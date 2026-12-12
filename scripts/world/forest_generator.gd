@@ -56,6 +56,7 @@ var _clump_noise := FastNoiseLite.new()
 var _generated: Node3D
 var _mesh_cache: Dictionary = {}  # escena + capa -> Mesh preparada
 var _heights_cache := PackedFloat32Array()
+var _blockers: Array = []  # [Transform3D inversa, Vector2 media huella]
 
 ## Estadísticas de la última generación (para depurar el rendimiento).
 var stats: Dictionary = {}
@@ -84,6 +85,7 @@ func generate() -> void:
 	_clump_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_clump_noise.frequency = 0.045
 
+	_collect_blockers()
 	var heights := _build_heights()
 	_heights_cache = heights
 	_build_terrain(heights)
@@ -290,6 +292,26 @@ func _build_boundary() -> void:
 # Vegetación
 # ---------------------------------------------------------------------------
 
+## Zonas sin vegetación: casas del pueblo y nodos [ScatterBlocker] de la escena.
+func _collect_blockers() -> void:
+	_blockers.clear()
+	if not is_inside_tree():
+		return
+	for node in get_tree().get_nodes_in_group(ScatterBlocker.GROUP):
+		var n3d := node as Node3D
+		if n3d and n3d.has_method("get_blocker_half_extents"):
+			_blockers.append([n3d.global_transform.affine_inverse(), n3d.get_blocker_half_extents()])
+
+
+func _is_blocked(x: float, z: float) -> bool:
+	for b in _blockers:
+		var local: Vector3 = b[0] * Vector3(x, 0.0, z)
+		var half: Vector2 = b[1]
+		if absf(local.x) < half.x and absf(local.z) < half.y:
+			return true
+	return false
+
+
 func _scatter_all() -> void:
 	var heights := _heights_cache
 	var occupied: Array[Vector3] = []  # x, z, radio
@@ -319,6 +341,8 @@ func _scatter_layer(layer: ScatterLayer, rng: RandomNumberGenerator, heights: Pa
 		var a := rng.randf() * TAU
 		var x := sin(a) * r
 		var z := cos(a) * r
+		if _is_blocked(x, z):
+			continue
 		var open := _path_distance(x, z) if layer.allow_in_clearings else open_distance(x, z)
 		if open < layer.min_open_distance or open > layer.max_open_distance:
 			continue

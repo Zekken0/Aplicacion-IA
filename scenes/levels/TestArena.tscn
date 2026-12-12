@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="7_layer"]
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="8_terrain"]
 [ext_resource type="Shader" path="res://assets/shaders/grid_triplanar.gdshader" id="2_grid"]
+[ext_resource type="PackedScene" path="res://scenes/levels/Village.tscn" id="9_village"]
 [ext_resource type="Resource" path="res://resources/world/forest/01_arboles_muertos.tres" id="L0"]
 [ext_resource type="Resource" path="res://resources/world/forest/02_pinos.tres" id="L1"]
 [ext_resource type="Resource" path="res://resources/world/forest/03_arboles_retorcidos.tres" id="L2"]
@@ -100,10 +101,14 @@ directional_shadow_max_distance = 50.0
 [node name="Forest" type="Node3D" parent="."]
 script = ExtResource("6_forest")
 terrain_material = SubResource("Mat_terrain")
+clearings = PackedVector3Array(0, 17, 17, 0, 36, 17, 0, -22, 15)
+path_points = PackedVector2Array(1, 64, -1, 47, 0, 36, 0, 24, 0, 12, -2, -6, 0, -22, 6, -40, 2, -62)
 layers = Array[ExtResource("7_layer")]([ExtResource("L0"), ExtResource("L1"), ExtResource("L2"), ExtResource("L3"), ExtResource("L4"), ExtResource("L5"), ExtResource("L6"), ExtResource("L7"), ExtResource("L8"), ExtResource("L9"), ExtResource("L10"), ExtResource("L11")])
 
+[node name="Village" parent="." instance=ExtResource("9_village")]
+
 [node name="TestPedestal" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.03, 25.5)
 script = ExtResource("3_pedestal")
 prompt_text = "Examinar pedestal"
 interaction_message = "El pedestal antiguo resuena en la oscuridad..."
@@ -122,7 +127,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 shape = SubResource("BoxShape3D_109")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 34)
 
 [node name="BossMaw" parent="." instance=ExtResource("5_boss")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -22)

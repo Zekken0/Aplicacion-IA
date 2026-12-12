@@ -18,8 +18,10 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos del
 *Stylized Nature MegaKit* de Quaternius (CC0), oscurecidos para un ambiente medieval.
 
-- **Inicio:** claro con el pedestal interactuable (mirarlo y pulsar E).
-- **Camino de tierra** hacia el norte hasta el **claro del jefe Maw**; continúa al sur.
+- **Inicio:** en la calle de la aldea, mirando al norte. El pedestal interactuable está
+  en la plaza (mirarlo y pulsar E).
+- **Camino de tierra** que cruza la aldea y sigue al norte hasta el **claro del jefe
+  Maw**; al sur sale del pueblo hacia el bosque.
 - Bosque de árboles muertos y pinos, algún árbol retorcido, rocas, helechos, setas y
   hierba seca. Colinas alrededor y niebla ocultan el horizonte; una pared invisible
   (radio 84 m) impide salir.
@@ -78,6 +80,46 @@ si están vacíos se usa una pose de guardia y una caída procedural.
 - **Bloqueo:** de frente reduce el daño un 75 % y gasta 15 de estamina por golpe; sin
   estamina la guardia se rompe. Por la espalda no protege.
 - El golpe del jugador se aplica en el momento del impacto de la animación (`event_time`).
+
+## Aldea (`scenes/levels/Village.tscn`)
+Pueblo pequeño hecho con el *Medieval Village MegaKit* (casas modulares) y el
+*Fantasy Props MegaKit* (objetos), ambos de Quaternius (CC0).
+
+- **Seis casas** a los lados de la calle: taberna, casa del herrero, casa del mercader,
+  casa estrecha, casa grande y un torreón de tres plantas.
+- **La taberna se puede visitar:** puerta abierta, mesa con bancos, cama, barriles,
+  estantería, arcón y luz de velas. Las demás casas son macizas (más baratas).
+- **Plaza empedrada** con el mercado (puesto, carro, cajas de fruta, barriles, sacos).
+- **Herrería** al aire libre junto a la taberna (yunque, piedra de afilar, banco de
+  trabajo, armero y muñeco de entrenamiento).
+- **Antorchas y faroles** con llama animada y luz cálida que parpadea; las ventanas
+  brillan como si hubiera gente dentro.
+
+### Cómo editarla
+- **Casas:** cada una es un nodo `VillageHouse` (`scripts/world/village_house.gd`) dentro
+  de `Village/Casas`. En el Inspector cambias ancho y fondo (en celdas de 2 m), número de
+  plantas, piedra o yeso en planta baja y altas, posición de la puerta, si se puede
+  entrar, chimenea, proporción de ventanas, contraventanas y una semilla de variación.
+  La casa se rehace al momento en el editor.
+- **Objetos:** son los modelos `.gltf` tal cual dentro de `Village/Objetos` (exterior) e
+  `Village/InteriorTaberna`: muévelos, cópialos o arrastra otros desde
+  `assets/props/models/` o `assets/village/models/`. Cada objeto recibe una caja de
+  colisión automática (salvo los muy bajos, como platos o monedas).
+- **Luces:** `scenes/world/Torch.tscn` (antorcha de pared) y `scenes/world/Lantern.tscn`
+  (farol), dentro de `Village/Luces`.
+- **Vegetación:** el bosque no pone árboles ni hierba dentro de las casas ni en la
+  plaza. Para despejar otra zona añade un nodo `ScatterBlocker` y marca `regenerate` en
+  el nodo `Forest`.
+
+### Rendimiento de la aldea
+- `StaticMeshBatcher` (`scripts/world/static_mesh_batcher.gd`) junta al empezar todas
+  las piezas: ~750 superficies de las casas quedan en 46 (una malla por casa) y los
+  objetos en ~30. En el editor no junta nada, para poder editar.
+- Genera niveles de detalle (LOD) de cada casa: de lejos se dibujan simplificadas,
+  también en las sombras.
+- Los muebles de la taberna no proyectan sombra y dejan de dibujarse a más de 30 m.
+- Las luces de las antorchas no tienen sombras y se apagan solas a más de 45 m.
+- Texturas reducidas a 1024 px y desaturadas para el tono sombrío.
 
 ## Notas de rendimiento
 - Renderizador **Forward+** (Vulkan). Para equipos muy modestos se puede cambiar a

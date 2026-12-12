@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/torch_light.gd" id="1_ijr0d"]
+[ext_resource type="PackedScene" path="res://assets/props/models/Torch_Metal.gltf" id="2_8tjh2"]
+[ext_resource type="Shader" path="res://assets/shaders/flame.gdshader" id="3_pw6oq"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_q2j73"]
+render_priority = 0
+shader = ExtResource("3_pw6oq")
+shader_parameter/core_color = null
+shader_parameter/edge_color = null
+shader_parameter/intensity = null
+shader_parameter/speed = null
+
+[sub_resource type="QuadMesh" id="QuadMesh_8prxb"]
+material = SubResource("ShaderMaterial_q2j73")
+size = Vector2(0.22, 0.38)
+
+[node name="Torch" type="Node3D" unique_id=614259652]
+script = ExtResource("1_ijr0d")
+energy = 1.8
+
+[node name="Model" type="Node3D" parent="." unique_id=1480045327 instance=ExtResource("2_8tjh2")]
+
+[node name="Flame" type="MeshInstance3D" parent="." unique_id=691090133]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.27)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_8prxb")
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=1375517991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0.45)
+light_color = Color(1, 0.6, 0.28, 1)
+light_energy = 1.8
+light_specular = 0.3
+omni_range = 7.0
+omni_attenuation = 1.2

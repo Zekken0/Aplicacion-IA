@@ -31,3 +31,13 @@ Personaje y animaciones de Mixamo (Adobe), `assets/boss/`.
 "Stylized Nature MegaKit" (versión gratuita) por Quaternius (https://quaternius.com),
 licencia CC0 1.0 (dominio público, sin obligación de crédito).
 Archivos: `assets/nature/models/` (texturas reducidas a 1024 px).
+
+## Aldea: casas modulares
+"Medieval Village MegaKit" (versión gratuita) por Quaternius (https://quaternius.com),
+licencia CC0 1.0 (dominio público, sin obligación de crédito).
+Archivos: `assets/village/models/` (texturas reducidas a 1024 px y desaturadas).
+
+## Aldea: objetos (mercado, herrería, muebles, antorchas...)
+"Fantasy Props MegaKit" (versión gratuita) por Quaternius (https://quaternius.com),
+licencia CC0 1.0 (dominio público, sin obligación de crédito).
+Archivos: `assets/props/models/` (texturas reducidas a 1024 px y desaturadas).

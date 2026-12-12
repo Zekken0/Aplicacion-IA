@@ -1,0 +1,1275 @@
+[gd_scene load_steps=115 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
+[ext_resource type="Shader" path="res://assets/shaders/grid_triplanar.gdshader" id="2_grid"]
+[ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DebugHUD.tscn" id="4_hud"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
+resource_name = "Suelo"
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.27, 0.26, 0.23, 1)
+shader_parameter/line_color = Color(0.15, 0.14, 0.13, 1)
+shader_parameter/cell_size = 1
+shader_parameter/line_width = 0.015
+shader_parameter/cell_variation = 0.08
+shader_parameter/surface_roughness = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_2"]
+resource_name = "Piedra"
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.42, 0.4, 0.37, 1)
+shader_parameter/line_color = Color(0.24, 0.23, 0.21, 1)
+shader_parameter/cell_size = 0.5
+shader_parameter/line_width = 0.015
+shader_parameter/cell_variation = 0.08
+shader_parameter/surface_roughness = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3"]
+resource_name = "Rampa"
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.36, 0.3, 0.24, 1)
+shader_parameter/line_color = Color(0.2, 0.16, 0.12, 1)
+shader_parameter/cell_size = 0.5
+shader_parameter/line_width = 0.015
+shader_parameter/cell_variation = 0.08
+shader_parameter/surface_roughness = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4"]
+resource_name = "Escalera"
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.33, 0.34, 0.37, 1)
+shader_parameter/line_color = Color(0.18, 0.19, 0.21, 1)
+shader_parameter/cell_size = 0.5
+shader_parameter/line_width = 0.015
+shader_parameter/cell_variation = 0.08
+shader_parameter/surface_roughness = 0.95
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5"]
+resource_name = "Madera"
+render_priority = 0
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.38, 0.26, 0.15, 1)
+shader_parameter/line_color = Color(0.2, 0.13, 0.07, 1)
+shader_parameter/cell_size = 0.5
+shader_parameter/line_width = 0.015
+shader_parameter/cell_variation = 0.08
+shader_parameter/surface_roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6"]
+resource_name = "Cristal"
+albedo_color = Color(0.35, 0.55, 0.9, 1)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.3, 0.55, 1, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="BoxMesh_7"]
+material = SubResource("ShaderMaterial_1")
+size = Vector3(120, 1, 120)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8"]
+size = Vector3(120, 1, 120)
+
+[sub_resource type="BoxMesh" id="BoxMesh_9"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(122, 5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_10"]
+size = Vector3(122, 5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_11"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(1, 5, 120)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_12"]
+size = Vector3(1, 5, 120)
+
+[sub_resource type="BoxMesh" id="BoxMesh_13"]
+material = SubResource("ShaderMaterial_3")
+size = Vector3(3, 0.5, 9.659258)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_14"]
+size = Vector3(3, 0.5, 9.659258)
+
+[sub_resource type="BoxMesh" id="BoxMesh_15"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(3, 2.5, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_16"]
+size = Vector3(3, 2.5, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_17"]
+material = SubResource("ShaderMaterial_3")
+size = Vector3(3, 0.5, 5.915504)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_18"]
+size = Vector3(3, 0.5, 5.915504)
+
+[sub_resource type="BoxMesh" id="BoxMesh_19"]
+material = SubResource("ShaderMaterial_3")
+size = Vector3(3, 0.5, 4.358617)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_20"]
+size = Vector3(3, 0.5, 4.358617)
+
+[sub_resource type="BoxMesh" id="BoxMesh_21"]
+material = SubResource("ShaderMaterial_3")
+size = Vector3(3, 0.5, 3.263518)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_22"]
+size = Vector3(3, 0.5, 3.263518)
+
+[sub_resource type="BoxMesh" id="BoxMesh_23"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_24"]
+size = Vector3(3, 0.2, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_25"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_26"]
+size = Vector3(3, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_27"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_28"]
+size = Vector3(3, 0.6, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_29"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.8, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_30"]
+size = Vector3(3, 0.8, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_31"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_32"]
+size = Vector3(3, 1, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_33"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_34"]
+size = Vector3(3, 1.2, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_35"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_36"]
+size = Vector3(3, 1.4, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_37"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_38"]
+size = Vector3(3, 1.6, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_39"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.8, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_40"]
+size = Vector3(3, 1.8, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_41"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_42"]
+size = Vector3(3, 2, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_43"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_44"]
+size = Vector3(3, 2.2, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_45"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_46"]
+size = Vector3(3, 2.4, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_47"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(3, 2.4, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_48"]
+size = Vector3(3, 2.4, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_49"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.3, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_50"]
+size = Vector3(3, 0.3, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_51"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.9, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_52"]
+size = Vector3(3, 0.9, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_53"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_54"]
+size = Vector3(3, 1.5, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_55"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2.1, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_56"]
+size = Vector3(3, 2.1, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_57"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 0.45, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_58"]
+size = Vector3(3, 0.45, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_59"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 1.35, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_60"]
+size = Vector3(3, 1.35, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_61"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2.25, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_62"]
+size = Vector3(3, 2.25, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_63"]
+material = SubResource("ShaderMaterial_4")
+size = Vector3(3, 2.7, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_64"]
+size = Vector3(3, 2.7, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_65"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(3, 2.7, 3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_66"]
+size = Vector3(3, 2.7, 3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_67"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(24.8, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_68"]
+size = Vector3(24.8, 4, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_69"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(0.8, 4, 14)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_70"]
+size = Vector3(0.8, 4, 14)
+
+[sub_resource type="BoxMesh" id="BoxMesh_71"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(10, 4, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_72"]
+size = Vector3(10, 4, 0.8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_73"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(4, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_74"]
+size = Vector3(4, 1, 0.8)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_75"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.36
+bottom_radius = 0.4
+height = 4.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_76"]
+height = 4.5
+radius = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_77"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(3, 0.6, 1.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_78"]
+size = Vector3(3, 0.6, 1.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_79"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(0.4, 1.3, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_80"]
+size = Vector3(0.4, 1.3, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_81"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(2.8, 0.3, 6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_82"]
+size = Vector3(2.8, 0.3, 6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_83"]
+material = SubResource("ShaderMaterial_5")
+size = Vector3(1, 0.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_84"]
+size = Vector3(1, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_85"]
+material = SubResource("ShaderMaterial_5")
+size = Vector3(1, 0.9, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_86"]
+size = Vector3(1, 0.9, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_87"]
+material = SubResource("ShaderMaterial_5")
+size = Vector3(1.2, 1.4, 1.2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_88"]
+size = Vector3(1.2, 1.4, 1.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_89"]
+material = SubResource("ShaderMaterial_5")
+size = Vector3(1.5, 1.9, 1.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_90"]
+size = Vector3(1.5, 1.9, 1.5)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_91"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 6
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_92"]
+height = 6
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_93"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 3.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_94"]
+height = 3.5
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_95"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_96"]
+height = 5
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_97"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 2.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_98"]
+height = 2.5
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_99"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 4
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_100"]
+height = 4
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_101"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 3
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_102"]
+height = 3
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_103"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 5.5
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_104"]
+height = 5.5
+radius = 0.55
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_105"]
+material = SubResource("ShaderMaterial_2")
+top_radius = 0.495
+bottom_radius = 0.55
+height = 7
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_106"]
+height = 7
+radius = 0.55
+
+[sub_resource type="BoxMesh" id="BoxMesh_107"]
+material = SubResource("ShaderMaterial_2")
+size = Vector3(0.7, 1, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_108"]
+material = SubResource("StandardMaterial3D_6")
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_109"]
+size = Vector3(0.8, 1.6, 0.8)
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.18, 0.19, 0.21, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.47, 0.53, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+tonemap_white = 6.0
+fog_enabled = true
+fog_light_color = Color(0.18, 0.19, 0.21, 1)
+fog_density = 0.055
+fog_sky_affect = 1.0
+
+[node name="TestArena" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.383798, 0.42625, 0, 0.743145, 0.669131, -0.573576, -0.54812, 0.608749, 0, 20, 0)
+light_color = Color(0.86, 0.83, 0.76, 1)
+light_energy = 0.9
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 1.5
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.25
+directional_shadow_blend_splits = false
+directional_shadow_max_distance = 50.0
+
+[node name="Geometry" type="Node3D" parent="."]
+
+[node name="Floor" type="Node3D" parent="Geometry"]
+
+[node name="Ground" type="StaticBody3D" parent="Geometry/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor/Ground"]
+cast_shadow = 0
+mesh = SubResource("BoxMesh_7")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor/Ground"]
+shape = SubResource("BoxShape3D_8")
+
+[node name="Boundary1" type="StaticBody3D" parent="Geometry/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -60.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor/Boundary1"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor/Boundary1"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="Boundary2" type="StaticBody3D" parent="Geometry/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 60.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor/Boundary2"]
+mesh = SubResource("BoxMesh_9")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor/Boundary2"]
+shape = SubResource("BoxShape3D_10")
+
+[node name="Boundary3" type="StaticBody3D" parent="Geometry/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60.5, 2.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor/Boundary3"]
+mesh = SubResource("BoxMesh_11")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor/Boundary3"]
+shape = SubResource("BoxShape3D_12")
+
+[node name="Boundary4" type="StaticBody3D" parent="Geometry/Floor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.5, 2.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Floor/Boundary4"]
+mesh = SubResource("BoxMesh_11")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Floor/Boundary4"]
+shape = SubResource("BoxShape3D_12")
+
+[node name="Ramps" type="Node3D" parent="Geometry"]
+
+[node name="Ramp15" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 8, 1.008519, -2.729768)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Ramp15"]
+mesh = SubResource("BoxMesh_13")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Ramp15"]
+shape = SubResource("BoxShape3D_14")
+
+[node name="Platform15" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.25, -9.320127)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Platform15"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Platform15"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="Label15" type="Label3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "15°"
+font_size = 48
+outline_size = 10
+
+[node name="Ramp25" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 0.906308, -0.422618, 0, 0.422618, 0.906308, 12.5, 1.023423, -0.786288)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Ramp25"]
+mesh = SubResource("BoxMesh_17")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Ramp25"]
+shape = SubResource("BoxShape3D_18")
+
+[node name="Platform25" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.25, -5.351267)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Platform25"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Platform25"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="Label25" type="Label3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "25°"
+font_size = 48
+outline_size = 10
+
+[node name="Ramp35" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 0.819152, -0.573576, 0, 0.573576, 0.819152, 17, 1.045212, 0.071421)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Ramp35"]
+mesh = SubResource("BoxMesh_19")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Ramp35"]
+shape = SubResource("BoxShape3D_20")
+
+[node name="Platform35" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1.25, -3.56037)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Platform35"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Platform35"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="Label35" type="Label3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "35°"
+font_size = 48
+outline_size = 10
+
+[node name="Ramp50" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 0.642788, -0.766044, 0, 0.766044, 0.642788, 21.5, 1.089303, 0.759614)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Ramp50"]
+mesh = SubResource("BoxMesh_21")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Ramp50"]
+shape = SubResource("BoxShape3D_22")
+
+[node name="Platform50" type="StaticBody3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 1.25, -2.087749)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ramps/Platform50"]
+mesh = SubResource("BoxMesh_15")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ramps/Platform50"]
+shape = SubResource("BoxShape3D_16")
+
+[node name="Label50" type="Label3D" parent="Geometry/Ramps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "50° (no transitable)"
+font_size = 48
+outline_size = 10
+
+[node name="Stairs" type="Node3D" parent="Geometry"]
+
+[node name="Stair1_Step01" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.1, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step01"]
+mesh = SubResource("BoxMesh_23")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step01"]
+shape = SubResource("BoxShape3D_24")
+
+[node name="Stair1_Step02" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.2, 1.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step02"]
+mesh = SubResource("BoxMesh_25")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step02"]
+shape = SubResource("BoxShape3D_26")
+
+[node name="Stair1_Step03" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.3, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step03"]
+mesh = SubResource("BoxMesh_27")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step03"]
+shape = SubResource("BoxShape3D_28")
+
+[node name="Stair1_Step04" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.4, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step04"]
+mesh = SubResource("BoxMesh_29")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step04"]
+shape = SubResource("BoxShape3D_30")
+
+[node name="Stair1_Step05" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.5, 0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step05"]
+mesh = SubResource("BoxMesh_31")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step05"]
+shape = SubResource("BoxShape3D_32")
+
+[node name="Stair1_Step06" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.6, -0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step06"]
+mesh = SubResource("BoxMesh_33")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step06"]
+shape = SubResource("BoxShape3D_34")
+
+[node name="Stair1_Step07" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.7, -0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step07"]
+mesh = SubResource("BoxMesh_35")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step07"]
+shape = SubResource("BoxShape3D_36")
+
+[node name="Stair1_Step08" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.8, -1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step08"]
+mesh = SubResource("BoxMesh_37")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step08"]
+shape = SubResource("BoxShape3D_38")
+
+[node name="Stair1_Step09" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.9, -1.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step09"]
+mesh = SubResource("BoxMesh_39")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step09"]
+shape = SubResource("BoxShape3D_40")
+
+[node name="Stair1_Step10" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, -1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step10"]
+mesh = SubResource("BoxMesh_41")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step10"]
+shape = SubResource("BoxShape3D_42")
+
+[node name="Stair1_Step11" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.1, -2.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step11"]
+mesh = SubResource("BoxMesh_43")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step11"]
+shape = SubResource("BoxShape3D_44")
+
+[node name="Stair1_Step12" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, -2.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Step12"]
+mesh = SubResource("BoxMesh_45")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Step12"]
+shape = SubResource("BoxShape3D_46")
+
+[node name="Stair1_Landing" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, -4.3)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair1_Landing"]
+mesh = SubResource("BoxMesh_47")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair1_Landing"]
+shape = SubResource("BoxShape3D_48")
+
+[node name="Label1" type="Label3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Escalón 0.20 m"
+font_size = 48
+outline_size = 10
+
+[node name="Stair2_Step01" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.15, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step01"]
+mesh = SubResource("BoxMesh_49")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step01"]
+shape = SubResource("BoxShape3D_50")
+
+[node name="Stair2_Step02" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.3, 1.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step02"]
+mesh = SubResource("BoxMesh_27")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step02"]
+shape = SubResource("BoxShape3D_28")
+
+[node name="Stair2_Step03" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.45, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step03"]
+mesh = SubResource("BoxMesh_51")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step03"]
+shape = SubResource("BoxShape3D_52")
+
+[node name="Stair2_Step04" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.6, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step04"]
+mesh = SubResource("BoxMesh_33")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step04"]
+shape = SubResource("BoxShape3D_34")
+
+[node name="Stair2_Step05" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.75, 0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step05"]
+mesh = SubResource("BoxMesh_53")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step05"]
+shape = SubResource("BoxShape3D_54")
+
+[node name="Stair2_Step06" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.9, -0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step06"]
+mesh = SubResource("BoxMesh_39")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step06"]
+shape = SubResource("BoxShape3D_40")
+
+[node name="Stair2_Step07" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.05, -0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step07"]
+mesh = SubResource("BoxMesh_55")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step07"]
+shape = SubResource("BoxShape3D_56")
+
+[node name="Stair2_Step08" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.2, -1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Step08"]
+mesh = SubResource("BoxMesh_45")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Step08"]
+shape = SubResource("BoxShape3D_46")
+
+[node name="Stair2_Landing" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.2, -2.7)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair2_Landing"]
+mesh = SubResource("BoxMesh_47")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair2_Landing"]
+shape = SubResource("BoxShape3D_48")
+
+[node name="Label2" type="Label3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Escalón 0.30 m"
+font_size = 48
+outline_size = 10
+
+[node name="Stair3_Step01" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.225, 1.8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step01"]
+mesh = SubResource("BoxMesh_57")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step01"]
+shape = SubResource("BoxShape3D_58")
+
+[node name="Stair3_Step02" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.45, 1.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step02"]
+mesh = SubResource("BoxMesh_51")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step02"]
+shape = SubResource("BoxShape3D_52")
+
+[node name="Stair3_Step03" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.675, 1)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step03"]
+mesh = SubResource("BoxMesh_59")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step03"]
+shape = SubResource("BoxShape3D_60")
+
+[node name="Stair3_Step04" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.9, 0.6)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step04"]
+mesh = SubResource("BoxMesh_39")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step04"]
+shape = SubResource("BoxShape3D_40")
+
+[node name="Stair3_Step05" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.125, 0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step05"]
+mesh = SubResource("BoxMesh_61")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step05"]
+shape = SubResource("BoxShape3D_62")
+
+[node name="Stair3_Step06" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.35, -0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Step06"]
+mesh = SubResource("BoxMesh_63")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Step06"]
+shape = SubResource("BoxShape3D_64")
+
+[node name="Stair3_Landing" type="StaticBody3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.35, -1.9)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Stairs/Stair3_Landing"]
+mesh = SubResource("BoxMesh_65")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Stairs/Stair3_Landing"]
+shape = SubResource("BoxShape3D_66")
+
+[node name="Label3" type="Label3D" parent="Geometry/Stairs"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.2, 3)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Escalón 0.45 m (saltar)"
+font_size = 48
+outline_size = 10
+
+[node name="Courtyard" type="Node3D" parent="Geometry"]
+
+[node name="WallBack" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -30)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/WallBack"]
+mesh = SubResource("BoxMesh_67")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/WallBack"]
+shape = SubResource("BoxShape3D_68")
+
+[node name="WallLeft" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2, -23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/WallLeft"]
+mesh = SubResource("BoxMesh_69")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/WallLeft"]
+shape = SubResource("BoxShape3D_70")
+
+[node name="WallRight" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 2, -23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/WallRight"]
+mesh = SubResource("BoxMesh_69")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/WallRight"]
+shape = SubResource("BoxShape3D_70")
+
+[node name="WallFrontLeft" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 2, -16)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/WallFrontLeft"]
+mesh = SubResource("BoxMesh_71")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/WallFrontLeft"]
+shape = SubResource("BoxShape3D_72")
+
+[node name="WallFrontRight" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2, -16)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/WallFrontRight"]
+mesh = SubResource("BoxMesh_71")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/WallFrontRight"]
+shape = SubResource("BoxShape3D_72")
+
+[node name="GateLintel" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.5, -16)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/GateLintel"]
+mesh = SubResource("BoxMesh_73")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/GateLintel"]
+shape = SubResource("BoxShape3D_74")
+
+[node name="ColumnL1" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.25, -19.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnL1"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnL1"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="ColumnR1" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.25, -19.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnR1"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnR1"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="ColumnL2" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.25, -23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnL2"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnL2"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="ColumnR2" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.25, -23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnR2"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnR2"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="ColumnL3" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2.25, -26.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnL3"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnL3"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="ColumnR3" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2.25, -26.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/ColumnR3"]
+mesh = SubResource("CylinderMesh_75")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/ColumnR3"]
+shape = SubResource("CylinderShape3D_76")
+
+[node name="Altar" type="StaticBody3D" parent="Geometry/Courtyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -27.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Courtyard/Altar"]
+mesh = SubResource("BoxMesh_77")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Courtyard/Altar"]
+shape = SubResource("BoxShape3D_78")
+
+[node name="CrouchTunnel" type="Node3D" parent="Geometry"]
+
+[node name="SideL" type="StaticBody3D" parent="Geometry/CrouchTunnel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 0.65, 17)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/CrouchTunnel/SideL"]
+mesh = SubResource("BoxMesh_79")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/CrouchTunnel/SideL"]
+shape = SubResource("BoxShape3D_80")
+
+[node name="SideR" type="StaticBody3D" parent="Geometry/CrouchTunnel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0.65, 17)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/CrouchTunnel/SideR"]
+mesh = SubResource("BoxMesh_79")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/CrouchTunnel/SideR"]
+shape = SubResource("BoxShape3D_80")
+
+[node name="Roof" type="StaticBody3D" parent="Geometry/CrouchTunnel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.45, 17)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/CrouchTunnel/Roof"]
+mesh = SubResource("BoxMesh_81")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/CrouchTunnel/Roof"]
+shape = SubResource("BoxShape3D_82")
+
+[node name="Label" type="Label3D" parent="Geometry/CrouchTunnel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2.2, 13.8)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Túnel 1.3 m (Ctrl)"
+font_size = 48
+outline_size = 10
+
+[node name="Crates" type="Node3D" parent="Geometry"]
+
+[node name="Crate1" type="StaticBody3D" parent="Geometry/Crates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.25, 14)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Crates/Crate1"]
+mesh = SubResource("BoxMesh_83")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Crates/Crate1"]
+shape = SubResource("BoxShape3D_84")
+
+[node name="Crate2" type="StaticBody3D" parent="Geometry/Crates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0.45, 15.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Crates/Crate2"]
+mesh = SubResource("BoxMesh_85")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Crates/Crate2"]
+shape = SubResource("BoxShape3D_86")
+
+[node name="Crate3" type="StaticBody3D" parent="Geometry/Crates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.2, 0.7, 17)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Crates/Crate3"]
+mesh = SubResource("BoxMesh_87")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Crates/Crate3"]
+shape = SubResource("BoxShape3D_88")
+
+[node name="Crate4" type="StaticBody3D" parent="Geometry/Crates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 0.95, 18.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Crates/Crate4"]
+mesh = SubResource("BoxMesh_89")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Crates/Crate4"]
+shape = SubResource("BoxShape3D_90")
+
+[node name="Label" type="Label3D" parent="Geometry/Crates"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.8, 13)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Cajas 0.5 / 0.9 / 1.4 / 1.9 m"
+font_size = 48
+outline_size = 10
+
+[node name="Ruins" type="Node3D" parent="Geometry"]
+
+[node name="RuinColumn1" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 3, -10)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn1"]
+mesh = SubResource("CylinderMesh_91")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn1"]
+shape = SubResource("CylinderShape3D_92")
+
+[node name="RuinColumn2" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34, 1.75, 8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn2"]
+mesh = SubResource("CylinderMesh_93")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn2"]
+shape = SubResource("CylinderShape3D_94")
+
+[node name="RuinColumn3" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 2.5, -14)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn3"]
+mesh = SubResource("CylinderMesh_95")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn3"]
+shape = SubResource("CylinderShape3D_96")
+
+[node name="RuinColumn4" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 1.25, 12)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn4"]
+mesh = SubResource("CylinderMesh_97")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn4"]
+shape = SubResource("CylinderShape3D_98")
+
+[node name="RuinColumn5" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 2, 34)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn5"]
+mesh = SubResource("CylinderMesh_99")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn5"]
+shape = SubResource("CylinderShape3D_100")
+
+[node name="RuinColumn6" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 3, 36)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn6"]
+mesh = SubResource("CylinderMesh_91")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn6"]
+shape = SubResource("CylinderShape3D_92")
+
+[node name="RuinColumn7" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 45)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn7"]
+mesh = SubResource("CylinderMesh_101")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn7"]
+shape = SubResource("CylinderShape3D_102")
+
+[node name="RuinColumn8" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -44, 2.75, -35)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn8"]
+mesh = SubResource("CylinderMesh_103")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn8"]
+shape = SubResource("CylinderShape3D_104")
+
+[node name="RuinColumn9" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 2, -38)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn9"]
+mesh = SubResource("CylinderMesh_99")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn9"]
+shape = SubResource("CylinderShape3D_100")
+
+[node name="RuinColumn10" type="StaticBody3D" parent="Geometry/Ruins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.5, -48)
+
+[node name="Mesh" type="MeshInstance3D" parent="Geometry/Ruins/RuinColumn10"]
+mesh = SubResource("CylinderMesh_105")
+
+[node name="Collision" type="CollisionShape3D" parent="Geometry/Ruins/RuinColumn10"]
+shape = SubResource("CylinderShape3D_106")
+
+[node name="TestPedestal" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4)
+script = ExtResource("3_pedestal")
+prompt_text = "Examinar pedestal"
+interaction_message = "El pedestal antiguo resuena en la oscuridad..."
+
+[node name="Pillar" type="MeshInstance3D" parent="TestPedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("BoxMesh_107")
+
+[node name="Crystal" type="MeshInstance3D" parent="TestPedestal"]
+transform = Transform3D(0.707107, -0.707107, 0, 0.577382, 0.577382, -0.577288, 0.408204, 0.408204, 0.816541, 0, 1.35, 0)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_108")
+
+[node name="Collision" type="CollisionShape3D" parent="TestPedestal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("BoxShape3D_109")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
+
+[node name="DebugHUD" parent="." instance=ExtResource("4_hud")]

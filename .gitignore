@@ -1,0 +1,7 @@
+# Caché e importaciones generadas por Godot 4
+.godot/
+*.tmp
+# Exportaciones
+/builds/
+*.zip
+aplicacion-ia/

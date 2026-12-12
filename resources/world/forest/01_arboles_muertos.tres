@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ScatterLayer" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/DeadTree_1.gltf" id="2_DeadTree_1"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/DeadTree_2.gltf" id="3_DeadTree_2"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/DeadTree_3.gltf" id="4_DeadTree_3"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/DeadTree_4.gltf" id="5_DeadTree_4"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/DeadTree_5.gltf" id="6_DeadTree_5"]
+
+[resource]
+script = ExtResource("1_script")
+layer_name = "Árboles muertos"
+scenes = Array[PackedScene]([ExtResource("2_DeadTree_1"), ExtResource("3_DeadTree_2"), ExtResource("4_DeadTree_3"), ExtResource("5_DeadTree_4"), ExtResource("6_DeadTree_5")])
+density = 0.55
+max_radius = 108.0
+min_open_distance = 4.0
+min_spacing = 3.5
+occupies_space = true
+scale_min = 0.55
+scale_max = 0.95
+tilt_degrees = 4.0
+sink = 0.3
+tint = Color(0.5, 0.46, 0.43, 1)
+collision_radius = 0.35
+collision_height = 6.0
+chunk_size = 48.0

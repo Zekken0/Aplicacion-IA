@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ScatterLayer" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Grass_Common_Short.gltf" id="2_Grass_Common_Short"]
+
+[resource]
+script = ExtResource("1_script")
+layer_name = "Hierba corta"
+scenes = Array[PackedScene]([ExtResource("2_Grass_Common_Short")])
+density = 80.0
+max_radius = 82.0
+min_open_distance = -0.5
+allow_in_clearings = true
+clumping = 0.4
+scale_min = 0.35
+scale_max = 0.6
+tilt_degrees = 6.0
+sink = 0.03
+foliage_tint = Color(0.33, 0.38, 0.22, 1)
+wind_strength = 0.1
+cast_shadow = false
+visibility_range = 28.0
+visibility_fade = 8.0
+chunk_size = 16.0

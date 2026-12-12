@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ScatterLayer" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Grass_Wispy_Tall.gltf" id="2_Grass_Wispy_Tall"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Grass_Common_Tall.gltf" id="3_Grass_Common_Tall"]
+
+[resource]
+script = ExtResource("1_script")
+layer_name = "Hierba alta seca"
+scenes = Array[PackedScene]([ExtResource("2_Grass_Wispy_Tall"), ExtResource("3_Grass_Common_Tall")])
+density = 8.0
+max_radius = 82.0
+min_open_distance = -1.0
+clumping = 0.45
+scale_min = 0.45
+scale_max = 0.8
+tilt_degrees = 6.0
+sink = 0.05
+foliage_tint = Color(0.42, 0.4, 0.25, 1)
+wind_strength = 0.15
+cast_shadow = false
+visibility_range = 42.0
+visibility_fade = 10.0
+chunk_size = 20.0

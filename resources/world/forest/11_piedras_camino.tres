@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ScatterLayer" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Pebble_Round_1.gltf" id="2_Pebble_Round_1"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Pebble_Round_2.gltf" id="3_Pebble_Round_2"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Pebble_Round_3.gltf" id="4_Pebble_Round_3"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Pebble_Square_1.gltf" id="5_Pebble_Square_1"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Pebble_Square_2.gltf" id="6_Pebble_Square_2"]
+
+[resource]
+script = ExtResource("1_script")
+layer_name = "Piedras del camino"
+scenes = Array[PackedScene]([ExtResource("2_Pebble_Round_1"), ExtResource("3_Pebble_Round_2"), ExtResource("4_Pebble_Round_3"), ExtResource("5_Pebble_Square_1"), ExtResource("6_Pebble_Square_2")])
+density = 2.0
+max_radius = 75.0
+min_open_distance = -2.5
+max_open_distance = 1.5
+scale_min = 0.5
+scale_max = 1.1
+align_to_ground = true
+sink = 0.02
+tint = Color(0.5, 0.5, 0.5, 1)
+cast_shadow = false
+visibility_range = 35.0
+visibility_fade = 5.0
+chunk_size = 20.0

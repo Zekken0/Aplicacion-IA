@@ -26,3 +26,8 @@ Archivos: `assets/player/weapons/shield/`.
 
 ## Jefe Maw y animaciones
 Personaje y animaciones de Mixamo (Adobe), `assets/boss/`.
+
+## Naturaleza (árboles, hierba, rocas...)
+"Stylized Nature MegaKit" (versión gratuita) por Quaternius (https://quaternius.com),
+licencia CC0 1.0 (dominio público, sin obligación de crédito).
+Archivos: `assets/nature/models/` (texturas reducidas a 1024 px).

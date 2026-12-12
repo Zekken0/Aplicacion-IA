@@ -14,13 +14,23 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 | Interactuar | E |
 | Liberar / capturar ratón | Escape (clic para recapturar) |
 
-## Arena de pruebas (`scenes/levels/TestArena.tscn`)
-- **Centro:** pedestal interactuable (mirarlo y pulsar E).
-- **Este:** rampas de 15°, 25°, 35° (transitables) y 50° (no transitable).
-- **Oeste:** escaleras de 0.20 m y 0.30 m (se suben andando) y 0.45 m (hay que saltar).
-- **Norte:** patio amurallado con columnata y el **jefe Maw** (ver abajo).
-- **Sureste:** túnel de 1.3 m de alto (solo agachado).
-- **Suroeste:** cajas de 0.5 / 0.9 / 1.4 / 1.9 m para probar saltos.
+## Escenario: bosque sombrío (`scenes/levels/TestArena.tscn`)
+Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos del
+*Stylized Nature MegaKit* de Quaternius (CC0), oscurecidos para un ambiente medieval.
+
+- **Inicio:** claro con el pedestal interactuable (mirarlo y pulsar E).
+- **Camino de tierra** hacia el norte hasta el **claro del jefe Maw**; continúa al sur.
+- Bosque de árboles muertos y pinos, algún árbol retorcido, rocas, helechos, setas y
+  hierba seca. Colinas alrededor y niebla ocultan el horizonte; una pared invisible
+  (radio 84 m) impide salir.
+- **Editar:** en el Inspector del nodo `Forest` cambia `world_seed`, las colinas, los
+  claros (`clearings`: x, z, radio) y el camino (`path_points`) y marca `regenerate`.
+  Cada capa de vegetación es un `.tres` en `resources/world/forest/` (densidad, escala,
+  tinte, saturación, viento, distancia de dibujado, colisión...).
+- **Rendimiento:** terreno de una sola malla con colisión `HeightMapShape3D`; vegetación
+  con `MultiMesh` por bloques (una llamada de dibujo por variante y bloque); la hierba
+  desaparece con difuminado a 28-42 m y no proyecta sombras; colisión de troncos y rocas
+  con cilindros simples. Se genera al cargar en ~0.15 s.
 
 ## Jefe de prueba: Maw (`scenes/enemies/Boss_Maw.tscn`)
 - Modelo y animaciones de Mixamo en `assets/boss/`.

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ScatterLayer" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/scatter_layer.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/nature/models/Plant_1.gltf" id="2_Plant_1"]
+
+[resource]
+script = ExtResource("1_script")
+layer_name = "Plantas pequeñas"
+scenes = Array[PackedScene]([ExtResource("2_Plant_1")])
+density = 0.8
+max_radius = 82.0
+min_open_distance = 0.0
+clumping = 0.4
+scale_min = 0.4
+scale_max = 0.7
+sink = 0.02
+foliage_tint = Color(0.3, 0.35, 0.22, 1)
+wind_strength = 0.06
+cast_shadow = false
+visibility_range = 30.0
+visibility_fade = 6.0
+chunk_size = 20.0

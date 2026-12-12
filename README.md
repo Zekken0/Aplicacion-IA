@@ -1,6 +1,6 @@
 # RPG Medieval Oscuro — Fase 1 (prototipo)
 
-Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
+Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 
 ## Controles
 | Acción | Tecla |
@@ -17,6 +17,7 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 | Inventario | I |
 | Mapa | M |
 | Prueba: lote de objetos a la mochila | F6 |
+| Abrir carpeta de registros | F9 |
 | Mapa: zoom | Rueda del ratón, Q / E, doble clic |
 | Mapa: mover | Arrastrar con el ratón, WASD o flechas |
 | Mapa: centrar en ti | C |
@@ -223,6 +224,17 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
   `impact_effect`, `impact_forward`, `impact_sound` e `impact_shake`.
 - **Superficie de los pasos:** meta `surface` (`grass`, `wood`...) en un
   `StaticBody3D`; `StaticMeshBatcher` la pone con `footstep_surface`.
+
+## Registro de partida y cierres (Autoload `Registro`, `scripts/systems/crash_log.gd`)
+- Escribe `user://registro/partida_actual.txt`; en Windows:
+  `%APPDATA%\Godot\app_userdata\RPG Medieval\registro\` (F9 abre la carpeta).
+- Guarda el equipo (GPU, driver, renderizador), cada 3 s FPS/memoria/VRAM/nodos, los
+  sucesos (menú, inventario, efectos, ataques del jefe, muertes) y **todos los errores
+  del motor y de GDScript con su traza**. Cada línea se guarda al momento.
+- Si la partida no termina con `=== FIN LIMPIO ===`, al siguiente arranque se guarda
+  como `cierre_inesperado_<fecha>.txt` (se conservan los 5 últimos). Ojo: parar el
+  juego desde el editor (F8) también cuenta como cierre brusco.
+- Para añadir sucesos: `Registro.note("texto")`.
 
 ## Música (`scripts/systems/music_director.gd`, `assets/music/`)
 - **Por zonas:** cada `MapMarker` con radio puede tener `music`. Valdeniebla usa

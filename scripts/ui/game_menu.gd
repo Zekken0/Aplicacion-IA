@@ -67,6 +67,7 @@ func open(page: int = -1) -> void:
 		return
 	_open = true
 	visible = true
+	Registro.note("Menú abierto (pestaña %s)" % Page.keys()[_page])
 	Sfx.play(&"map_open" if _page == Page.MAP else &"menu_open")
 	get_tree().paused = true
 	_previous_mouse_mode = Input.mouse_mode
@@ -86,6 +87,7 @@ func close() -> void:
 		return
 	_open = false
 	visible = false
+	Registro.note("Menú cerrado")
 	Sfx.play(&"menu_close")
 	get_tree().paused = false
 	if _previous_mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -96,6 +98,7 @@ func close() -> void:
 ## Cambia de pestaña.
 func _show_page(page: Page) -> void:
 	if _open and page != _page:
+		Registro.note("Menú: pestaña %s" % Page.keys()[page])
 		Sfx.play(&"map_open" if page == Page.MAP else &"menu_tab")
 	_page = page
 	_map_page.visible = page == Page.MAP

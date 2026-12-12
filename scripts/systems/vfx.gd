@@ -51,6 +51,7 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 	var root := _world_root()
 	if root == null:
 		return null
+	Registro.note("efecto %s" % effect)
 	var fx := Node3D.new()
 	fx.name = "FX_%s" % effect
 	root.add_child(fx)
@@ -197,9 +198,9 @@ func _blood_burst(fx: Node3D, amount: int, strength: float) -> float:
 		"gravity": Vector3(0, -9.0, 0), "scale": Vector2(0.05, 0.13), "sphere": 0.05, "damping": Vector2(0.5, 1.5),
 		"colors": [Color(0.75, 0.06, 0.04), BLOOD_BRIGHT, Color(BLOOD, 0.0)],
 	})
-	_particles_into(fx, "blood_mist", "dirt_02", maxi(2, amount / 5), 0.35, {
+	_particles_into(fx, "blood_mist", "smoke_04", maxi(2, amount / 5), 0.35, {
 		"direction": Vector3.FORWARD, "spread": 35.0, "velocity": Vector2(0.4, 1.2),
-		"scale": Vector2(0.45, 0.8) * strength, "angle": true, "sphere": 0.05,
+		"scale": Vector2(0.25, 0.45) * strength, "angle": true, "sphere": 0.05,
 		"colors": [Color(0.7, 0.05, 0.04, 0.95), Color(BLOOD_BRIGHT, 0.6), Color(BLOOD, 0.0)],
 	})
 	return 0.8
@@ -248,6 +249,7 @@ func _shockwave(fx: Node3D, radius: float) -> float:
 	ring.mesh = quad
 	var mat := _draw_material("shockwave", "circle_03", true, false, false).duplicate() as StandardMaterial3D
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	mat.proximity_fade_enabled = false  # va pegado al suelo: el fundido lo borraría
 	mat.albedo_color = Color(1.0, 0.7, 0.4, 0.8)
 	ring.material_override = mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -262,9 +264,9 @@ func _shockwave(fx: Node3D, radius: float) -> float:
 
 
 func _debris(fx: Node3D) -> float:
-	var p := _particles_into(fx, "debris", "dirt_02", 14, 1.0, {
+	var p := _particles_into(fx, "debris", "circle_05", 18, 1.0, {
 		"direction": Vector3.UP, "spread": 40.0, "velocity": Vector2(3.0, 6.0), "gravity": Vector3(0, -12.0, 0),
-		"sphere": 1.0, "scale": Vector2(0.12, 0.3), "angle": true,
+		"sphere": 1.0, "scale": Vector2(0.05, 0.12), "angle": true,
 		"colors": [Color(0.22, 0.2, 0.17), Color(0.18, 0.16, 0.14), Color(0.18, 0.16, 0.14, 0.0)], "shaded": true,
 	})
 	_level(fx, p)
@@ -488,6 +490,11 @@ func _draw_material(key: String, texture: String, additive: bool, shaded: bool, 
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.disable_receive_shadows = true
+	# Fundido suave donde la partícula toca el suelo o una pared: sin esto el humo y el
+	# polvo se cortan en líneas rectas y se ven como cuadros.
+	m.proximity_fade_enabled = true
+	m.proximity_fade_distance = 0.35 if additive else 0.6
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_draw_mats[key] = m
 	return m
 

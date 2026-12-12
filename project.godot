@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
+Registro="*res://scripts/systems/crash_log.gd"
 EventBus="*res://scripts/systems/event_bus.gd"
 InventoryManager="*res://scripts/systems/inventory_manager.gd"
 Vfx="*res://scripts/systems/vfx.gd"

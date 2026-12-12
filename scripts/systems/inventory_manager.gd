@@ -103,6 +103,7 @@ func remove_item_at(index: int) -> ItemInstance:
 
 
 func swap_backpack_slots(from_idx: int, to_idx: int) -> void:
+	Registro.note("Inventario: mover %d -> %d" % [from_idx, to_idx])
 	if from_idx == to_idx or from_idx < 0 or to_idx < 0 \
 			or from_idx >= backpack.size() or to_idx >= backpack.size():
 		return
@@ -123,6 +124,7 @@ func get_equipped(item_class: ItemData.ItemClass) -> ItemInstance:
 ## Equipa el objeto de la mochila en su ranura. Lo que hubiera equipado vuelve a la
 ## mochila, al mismo hueco.
 func equip_from_backpack(backpack_idx: int) -> bool:
+	Registro.note("Inventario: equipar desde %d" % backpack_idx)
 	var item := get_item_at(backpack_idx)
 	if item == null or not equipped.has(item.get_item_class()):
 		return false
@@ -137,6 +139,7 @@ func equip_from_backpack(backpack_idx: int) -> bool:
 
 ## Quita lo que haya en la ranura y lo guarda en la mochila (primer hueco libre).
 func unequip_slot(item_class: ItemData.ItemClass) -> bool:
+	Registro.note("Inventario: desequipar %d" % item_class)
 	return unequip_to(item_class, -1)
 
 

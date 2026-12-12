@@ -426,6 +426,7 @@ func _full_attack_anim(attack: BossAttack) -> StringName:
 
 
 func _start_attack(attack: BossAttack) -> void:
+	Registro.note("Jefe: ataque %s" % (attack.resource_path.get_file() if attack else "?"))
 	current_attack = attack
 	_attack_anim_name = _full_attack_anim(attack)
 	_attack_duration = _anim_player.get_animation(_attack_anim_name).length

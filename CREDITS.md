@@ -50,3 +50,13 @@ Archivos y licencias completas: `assets/fonts/` (OFL_*.txt).
 
 ## Música
 Pistas aportadas por el autor del proyecto, recortadas para bucles en `assets/music/`.
+
+## Efectos visuales
+- **Brackeys VFX Bundle** — texturas de partículas de Kenney, Picster, Thomas Iché y
+  CodeManu, licencia CC0 1.0. Archivos: `assets/vfx/textures/` (reducidas a 256 px).
+- **StylizedHitFX, ElectricFX y Magic Projectiles** — Binbun3D, licencia CC0 1.0.
+  Archivos: `assets/vfx/BinbunVFX/` y `assets/vfx/BinbunVFX_Vol2/`.
+
+## Sonidos
+"400 Sounds Pack" aportado por el autor del proyecto (el paquete no incluía archivo de
+licencia: confirmar antes de publicar). Archivos convertidos a OGG mono en `assets/sfx/`.

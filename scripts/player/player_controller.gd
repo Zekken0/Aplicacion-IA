@@ -188,6 +188,10 @@ var _pending_hit_timer: float = -1.0  # cuenta atrás hasta aplicar el impacto
 var _attack_query: PhysicsRayQueryParameters3D
 var _attack_punch: float = 0.0
 var _shake_strength: float = 0.0
+# Sonido: pasos, aterrizaje y silbido del tajo.
+var _step_distance: float = 0.0
+var _air_fall_speed: float = 0.0
+var _swing_sound_pending := false
 var _spawn_transform: Transform3D
 
 
@@ -374,7 +378,10 @@ func _physics_process(delta: float) -> void:
 	_update_stamina(delta)
 	if is_on_floor():
 		_try_step_up(delta)
+	var was_on_floor := is_on_floor()
+	var vertical_speed := velocity.y
 	move_and_slide()
+	_update_footsteps(delta, was_on_floor, vertical_speed)
 	_update_interaction_target()
 
 
@@ -594,6 +601,7 @@ func _try_attack() -> void:
 	_attack_anim_timer = duration
 	_attack_timer = maxf(attack_cooldown / attack_speed, duration * attack_chain_ratio)
 	_pending_hit_timer = hit_delay
+	_swing_sound_pending = true
 
 
 func _update_attack(delta: float) -> void:
@@ -605,6 +613,10 @@ func _update_attack(delta: float) -> void:
 		is_attacking = false
 	if _pending_hit_timer >= 0.0:
 		_pending_hit_timer -= delta
+		# El silbido suena justo antes del impacto, cuando la hoja barre.
+		if _swing_sound_pending and _pending_hit_timer <= SWING_SOUND_LEAD:
+			_swing_sound_pending = false
+			Sfx.play(&"sword_swing", 0.0, 1.0 / clampf(attack_speed, 0.7, 1.4))
 		if _pending_hit_timer < 0.0:
 			_resolve_attack_hit()
 
@@ -621,6 +633,8 @@ func _resolve_attack_hit() -> void:
 	if hit.is_empty():
 		return
 	var target := hit.collider as Node
+	var point: Vector3 = hit.position
+	var normal: Vector3 = hit.normal
 	if target and target.has_method("take_damage"):
 		var damage := attack_damage
 		var critical := crit_chance > 0.0 and randf() < crit_chance
@@ -628,9 +642,19 @@ func _resolve_attack_hit() -> void:
 			damage *= crit_multiplier
 		var killed: bool = target.take_damage(damage, self)
 		EventBus.hit_confirmed.emit(damage, killed)
+		# La sangre sale hacia el jugador (contra la dirección del tajo).
+		var out := (origin - point).normalized()
+		Vfx.spawn(&"crit" if critical else &"hit", point, out)
+		Sfx.play_at(&"sword_crit" if critical else &"sword_hit_flesh", point)
+		Sfx.play_at(&"flesh", point)
 		if critical:
 			EventBus.notification_requested.emit("¡Crítico!", 0.6)
-		_apply_hit_effects(target, damage, killed)
+			_shake_strength = maxf(_shake_strength, 0.05)
+		_apply_hit_effects(target, damage, killed, point)
+	else:
+		# Golpe contra el escenario (muro, árbol, roca): chispas y polvo.
+		Vfx.spawn(&"hit_world", point, normal)
+		Sfx.play_at(&"sword_hit_world", point)
 
 
 ## Punto de entrada común para recibir daño (lo usan jefes, trampas, etc.).
@@ -643,16 +667,30 @@ func take_damage(amount: float, source: Node = null) -> bool:
 	if active_effects.has("thorns") and source and source != self and source.has_method("take_damage"):
 		source.take_damage(amount * THORNS_RATIO, self)
 	var block_cost := block_stamina_cost * (FORTITUDE_BLOCK_MULT if active_effects.has("fortitude") else 1.0)
+	var blocked := false
 	if is_blocking and _is_in_front(source):
+		var shield_point := _shield_point()
+		var towards := _direction_to(source)
 		if stamina >= block_cost:
 			_spend_stamina(block_cost)
 			amount *= 1.0 - block_damage_reduction
+			blocked = true
 			EventBus.notification_requested.emit("¡Bloqueado!", 0.8)
+			Vfx.spawn(&"block", shield_point, towards)
+			Sfx.play(&"block")
+			Sfx.play(&"block_clang")
 		else:
 			# Sin estamina: la guardia se rompe y el golpe entra completo.
 			_spend_stamina(stamina)
 			_set_blocking(false)
 			EventBus.notification_requested.emit("¡Guardia rota!", 1.2)
+			Vfx.spawn(&"guard_break", shield_point, towards)
+			Sfx.play(&"guard_break")
+			Sfx.play(&"block_clang", 2.0, 0.8)
+	if not blocked and amount > 0.0:
+		Sfx.play(&"player_hurt")
+		if randf() < 0.6:
+			Sfx.play(&"player_voice")
 	health.take_damage(amount, source)
 	return is_dead
 
@@ -687,13 +725,17 @@ func apply_equipment_stats(stats: Dictionary) -> void:
 	active_effects = stats.get("active_effects", PackedStringArray())
 
 
-func _apply_hit_effects(target: Node, damage: float, killed: bool) -> void:
+func _apply_hit_effects(target: Node, damage: float, killed: bool, point: Vector3) -> void:
 	if active_effects.has("lifesteal"):
 		health.heal(damage * LIFESTEAL_RATIO)
+		Vfx.lifesteal_orb(point, self)
+		Sfx.play(&"lifesteal")
 	if killed:
 		return
 	if active_effects.has("frost_chill") and target.has_method("apply_chill"):
 		target.apply_chill(CHILL_DURATION)
+		Vfx.spawn(&"frost", point, Vector3.ZERO)
+		Sfx.play_at(&"frost", point)
 	if active_effects.has("bleed"):
 		_bleed(target, damage * BLEED_RATIO)
 
@@ -704,8 +746,117 @@ func _bleed(target: Node, tick_damage: float) -> void:
 		await get_tree().create_timer(BLEED_INTERVAL, false).timeout
 		if not is_instance_valid(target) or not target.has_method("take_damage"):
 			return
+		var target_3d := target as Node3D
+		if target_3d:
+			var p := target_3d.global_position + Vector3.UP * randf_range(1.2, 2.0)
+			Vfx.spawn(&"bleed", p, Vector3.DOWN)
+			Sfx.play_at(&"bleed", p)
 		if target.take_damage(tick_damage, self):
 			return
+
+
+# ---------------------------------------------------------------------------
+# Sonido y efectos
+# ---------------------------------------------------------------------------
+
+## Segundos antes del impacto en que suena el silbido de la espada.
+const SWING_SOUND_LEAD := 0.14
+## Metros entre pasos al andar / correr / agachado.
+const STRIDE_WALK := 1.7
+const STRIDE_SPRINT := 2.3
+const STRIDE_CROUCH := 1.2
+## Velocidad de caída a partir de la que el aterrizaje suena fuerte.
+const HARD_LANDING_SPEED := 5.0
+
+
+## Pasos según la distancia recorrida y el suelo que se pisa; golpe al aterrizar.
+func _update_footsteps(delta: float, was_on_floor: bool, vertical_speed: float) -> void:
+	if not is_on_floor():
+		_air_fall_speed = maxf(_air_fall_speed, -vertical_speed)
+		return
+	if not was_on_floor:
+		# Aterrizaje: dos pasos juntos, más fuertes si la caída fue larga.
+		var hard := _air_fall_speed >= HARD_LANDING_SPEED
+		var bank := _surface_bank()
+		Sfx.play(bank, 6.0 if hard else 2.0, 0.85)
+		if hard:
+			Sfx.play(bank, 4.0, 0.75)
+		_air_fall_speed = 0.0
+		_step_distance = 0.0
+		return
+	var speed := get_horizontal_speed()
+	if speed < 0.5:
+		_step_distance = STRIDE_WALK * 0.6  # el primer paso llega pronto al arrancar
+		return
+	_step_distance += speed * delta
+	var stride := STRIDE_CROUCH if is_crouching else (STRIDE_SPRINT if is_sprinting else STRIDE_WALK)
+	if _step_distance >= stride:
+		_step_distance = 0.0
+		var volume := -6.0 if is_crouching else (3.0 if is_sprinting else 0.0)
+		var bank := _surface_bank()
+		Sfx.play(bank, volume)
+		if bank == &"step_wood" and randf() < 0.12:
+			Sfx.play(&"wood_creak")
+
+
+## Banco de pasos según lo que hay bajo los pies: el suelo puede llevar el meta
+## "surface" (grass, gravel, stone, wood); el terreno dentro de la aldea es tierra.
+func _surface_bank() -> StringName:
+	var surface := "stone"
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y < 0.6:
+			continue
+		var body := c.get_collider() as Node
+		while body and not body.has_meta("surface") and body.get_parent() is CollisionObject3D:
+			body = body.get_parent()
+		if body and body.has_meta("surface"):
+			surface = String(body.get_meta("surface"))
+		break
+	if surface == "grass" and _in_settlement():
+		# Dentro de una casa (hay tejado encima) el suelo es de tablas; en la calle, tierra.
+		surface = "wood" if _under_roof() else "gravel"
+	return StringName("step_" + surface)
+
+
+func _under_roof() -> bool:
+	var from := global_position + Vector3.UP * 1.0
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 8.0)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var body := hit.collider as Node
+	return body != null and String(body.get_meta("surface", "")) == "wood"
+
+
+func _in_settlement() -> bool:
+	for node in get_tree().get_nodes_in_group(MapMarker.GROUP):
+		var marker := node as MapMarker
+		if marker and marker.kind == MapMarker.Kind.ASENTAMIENTO:
+			var d := Vector2(global_position.x, global_position.z).distance_to(marker.get_map_position())
+			if d <= marker.radius * 0.75:
+				return true
+	return false
+
+
+## Sacudida de cámara pedida desde fuera (golpes fuertes cercanos).
+func add_shake(amount: float) -> void:
+	_shake_strength = clampf(maxf(_shake_strength, amount), 0.0, 0.2)
+
+
+## Punto del escudo en el mundo (delante y a la izquierda de la cámara).
+func _shield_point() -> Vector3:
+	var b := _camera.global_basis
+	return _camera.global_position - b.z * 0.55 - b.x * 0.12 - b.y * 0.12
+
+
+func _direction_to(source: Node) -> Vector3:
+	var s := source as Node3D
+	if s == null:
+		return -_camera.global_basis.z
+	var d := s.global_position + Vector3.UP * 1.2 - _camera.global_position
+	return d.normalized() if d.length_squared() > 0.0001 else -_camera.global_basis.z
 
 
 ## ¿El atacante está dentro del arco frontal que cubre el escudo?
@@ -748,6 +899,7 @@ func _on_damaged(amount: float, _source: Node) -> void:
 
 
 func _on_died() -> void:
+	Sfx.play(&"player_death")
 	is_dead = true
 	is_sprinting = false
 	is_blocking = false

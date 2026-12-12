@@ -11,6 +11,8 @@ extends Node3D
 @export var flicker_speed: float = 7.0
 ## Luz y llama se apagan si la cámara está más lejos que esto (0 = nunca).
 @export var max_distance: float = 45.0
+## Brasas que suben de la llama (las antorchas sí, los faroles cerrados no).
+@export var with_embers: bool = true
 
 @onready var _light: OmniLight3D = $Light
 @onready var _flame: Node3D = get_node_or_null("Flame")
@@ -30,6 +32,9 @@ func _ready() -> void:
 		_light.distance_fade_enabled = true
 		_light.distance_fade_begin = max_distance
 		_light.distance_fade_length = 6.0
+	if _flame and with_embers:
+		# Brasas que suben de la llama (pocas partículas, se ocultan lejos).
+		Vfx.make_torch_embers(self, _flame.position + Vector3.UP * 0.12)
 	if _flame:
 		_base_flame_scale = _flame.scale
 		var mi := _flame as MeshInstance3D

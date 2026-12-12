@@ -35,6 +35,8 @@ extends Node3D
 @export var auto_collision: bool = false
 ## Objetos más bajos que esto no colisionan (monedas, libros, platos...).
 @export var min_collision_height: float = 0.35
+## Sonido de los pasos al pisar estas colisiones (meta "surface" del cuerpo).
+@export var footstep_surface: String = "wood"
 ## Escala de la caja en horizontal (algo menor que el modelo se siente mejor).
 @export var collision_shrink: float = 0.9
 
@@ -174,6 +176,7 @@ func _dark_material(key: String, original: Material) -> Material:
 func _build_collisions() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Colisiones"
+	body.set_meta("surface", footstep_surface)
 	var shapes: Array[CollisionShape3D] = []
 	for child in get_children():
 		var root := child as Node3D

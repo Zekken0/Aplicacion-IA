@@ -19,3 +19,4 @@ hit_range = 3.3
 hit_angle = 75.0
 avoidable_by_jumping = false
 windup_tracking = 0.35
+impact_forward = 2.0

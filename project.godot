@@ -19,6 +19,8 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 EventBus="*res://scripts/systems/event_bus.gd"
 InventoryManager="*res://scripts/systems/inventory_manager.gd"
+Vfx="*res://scripts/systems/vfx.gd"
+Sfx="*res://scripts/systems/sfx.gd"
 
 [display]
 

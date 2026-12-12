@@ -26,3 +26,7 @@ root_motion_fit_until = 1.65
 root_motion_stop_distance = 1.6
 root_motion_min_scale = 0.5
 root_motion_max_scale = 5.0
+impact_effect = &"slam"
+impact_forward = 1.2
+impact_sound = &"boss_slam"
+impact_shake = 0.12

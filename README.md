@@ -77,7 +77,9 @@ si están vacíos se usa una pose de guardia y una caída procedural.
   - Reposo: espada abajo a la derecha con la punta al frente; escudo atado al
     antebrazo izquierdo, de canto y casi fuera de cuadro. Solo entra en pantalla al
     bloquear (clic derecho).
-  - Tajo diagonal: preparación 0.17 s, impacto 0.31 s (`event_time`), vuelta a 0.72 s.
+  - **Ataque actual: el tajo de Mixamo** (`Sword_And_Shield_Slash`), con el impacto a
+    los 0.65 s (`event_time` 0.85 a velocidad 1.3). Reposo, bloqueo y salto siguen
+    siendo poses hechas a mano. El tajo propio anterior está en el historial de git.
   - Para retocarlas: abre el `.tres`, despliega `keyframes` y cambia posiciones,
     giros o tiempos. `speed` acelera o frena toda la animación.
 - También se pueden usar animaciones de Mixamo (campo `source`, si `keyframes` está
@@ -190,6 +192,37 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
 - Al pasar el ratón por un objeto **épico o ultra raro** aparecen destellos de escarcha (más en
   la ultra rara); el resto de casillas solo se resaltan en dorado. Solo se procesan mientras hay destellos vivos, así que no cuestan nada con el ratón fuera.
 - El modelo de espada en la mano es siempre el mismo, cambie la espada equipada.
+
+## Efectos visuales y sonido (Autoloads `Vfx` y `Sfx`)
+- **`Vfx.spawn(efecto, posición, normal)`** (`scripts/systems/vfx.gd`): `hit`, `crit`,
+  `hit_world`, `block`, `guard_break`, `frost`, `bleed`, `slam`, `spin_dust`, `enrage`,
+  `boss_death`, `magic`. Mezcla los impactos de Binbun (tintados) con partículas
+  propias hechas con texturas de Brackeys (`assets/vfx/textures/`). Además:
+  `lifesteal_orb()`, `make_enrage_aura()` y `make_torch_embers()`.
+- **`Sfx.play(banco)` / `Sfx.play_at(banco, posición)`** (`scripts/systems/sfx.gd`):
+  cada banco (constante `BANKS`) tiene varias variantes, volumen y variación de tono
+  para que no suene repetido. `Sfx.set_ambient()` para bucles de ambiente.
+- **Buses de audio:** `Musica`, `Efectos` y `Ambiente` (viento), listos para Ajustes.
+- **Dónde suena / se ve cada cosa:**
+  - Jugador: silbido de la espada justo antes del golpe; golpe en carne con sangre,
+    crítico con destello y sacudida; golpe contra el escenario con chispa y polvo;
+    bloqueo con chispas en el escudo y choque metálico; guardia rota; quejidos al
+    recibir daño; muerte.
+  - Encantamientos: escarcha (cristales azules), sangrado (gotas en cada tic) y robo
+    de vida (orbe que vuela del jefe a ti).
+  - Jefe: pisadas pesadas, silbido antes de cada ataque, onda de choque con rocas al
+    caer del salto, polvo en el giro bajo, furia con rayos rojos y aura, y al morir
+    humo oscuro y brasas.
+  - Mundo: brasas en las antorchas (no en los faroles), viento según la zona (fuerte
+    en el bosque, suave en la aldea, casi nada contra el jefe), cristal del pedestal.
+  - Pasos según el suelo: hierba en el bosque, grava en la aldea, madera dentro de
+    casas y sobre muebles; aterrizajes fuertes suenan más.
+  - Menú: abrir, cerrar, cambiar de pestaña, mapa, equipar armas y armaduras, mover
+    objetos, encantar, botín (F6) y un brillo al pasar por objetos épicos.
+- **Ataques del jefe:** en cada `BossAttack` (grupo "Efectos") se eligen
+  `impact_effect`, `impact_forward`, `impact_sound` e `impact_shake`.
+- **Superficie de los pasos:** meta `surface` (`grass`, `wood`...) en un
+  `StaticBody3D`; `StaticMeshBatcher` la pone con `footstep_surface`.
 
 ## Música (`scripts/systems/music_director.gd`, `assets/music/`)
 - **Por zonas:** cada `MapMarker` con radio puede tener `music`. Valdeniebla usa

@@ -36,6 +36,17 @@ extends Resource
 ## Fracción de la velocidad de giro que mantiene antes del primer impacto.
 @export_range(0.0, 1.0, 0.05) var windup_tracking: float = 0.35
 
+@export_group("Efectos")
+## Efecto visual de Vfx en cada impacto, aunque no alcance al jugador
+## (p. ej. "slam" para el salto, "spin_dust" para el giro). Vacío = ninguno.
+@export var impact_effect: StringName = &""
+## Distancia delante del jefe a la que aparece el efecto (m).
+@export var impact_forward: float = 1.5
+## Banco de Sfx que suena en el impacto (vacío = ninguno).
+@export var impact_sound: StringName = &""
+## Sacudida de cámara del jugador si está cerca (0 = ninguna).
+@export var impact_shake: float = 0.0
+
 @export_group("Desplazamiento (root motion)")
 ## Usa el desplazamiento horizontal de la cadera de la animación para mover al jefe.
 @export var use_root_motion: bool = false

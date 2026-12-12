@@ -237,6 +237,7 @@ func _build_terrain(heights: PackedFloat32Array) -> void:
 
 	var body := StaticBody3D.new()
 	body.name = "Terrain"
+	body.set_meta("surface", "grass")  # pasos del jugador
 	_generated.add_child(body)
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.name = "Mesh"

@@ -116,6 +116,13 @@ var _attack_anim_name: StringName
 var _attack_elapsed: float = 0.0  # en segundos de animación (velocidad 1)
 var _attack_duration: float = 0.0
 var _attack_hits_done: int = 0
+var _attack_whooshes_done: int = 0
+var _step_distance: float = 0.0
+var _enrage_aura: GPUParticles3D
+## Segundos antes de cada golpe en que suena el silbido del arma.
+const SWING_SOUND_LEAD := 0.28
+## Metros entre pisadas del jefe.
+const BOSS_STRIDE := 1.9
 var _attack_rate: float = 1.0
 var _root_motion_scale: float = 1.0
 var _root_motion_locked: bool = false
@@ -375,7 +382,12 @@ func _state_chase(delta: float) -> void:
 			return
 
 	if distance > approach_distance:
-		_move_forward(walk_speed * _speed_mult * (CHILL_SPEED_MULT if _chill_timer > 0.0 else 1.0))
+		var speed := walk_speed * _speed_mult * (CHILL_SPEED_MULT if _chill_timer > 0.0 else 1.0)
+		_move_forward(speed)
+		_step_distance += speed * delta
+		if _step_distance >= BOSS_STRIDE:
+			_step_distance = 0.0
+			Sfx.play_at(&"boss_step", global_position)
 	else:
 		_stop_horizontal()
 		_play(ANIM_IDLE)
@@ -440,8 +452,14 @@ func _state_attack(delta: float) -> void:
 	if attack.use_root_motion:
 		_apply_attack_root_motion(attack, previous_time, _attack_elapsed, delta)
 
+	while _attack_whooshes_done < attack.hit_times.size() \
+			and _attack_elapsed >= attack.hit_times[_attack_whooshes_done] - SWING_SOUND_LEAD:
+		_attack_whooshes_done += 1
+		Sfx.play_at(&"boss_swing", global_position + Vector3.UP * 1.5)
+
 	while _attack_hits_done < attack.hit_times.size() and _attack_elapsed >= attack.hit_times[_attack_hits_done]:
 		_attack_hits_done += 1
+		_play_attack_impact(attack)
 		_resolve_attack_hit(attack)
 
 	if _attack_elapsed >= _attack_duration:
@@ -516,6 +534,7 @@ func _enter_state(new_state: State) -> void:
 		State.ATTACK:
 			_attack_elapsed = 0.0
 			_attack_hits_done = 0
+			_attack_whooshes_done = 0
 			_root_motion_locked = false
 			_root_motion_scale = 1.0
 			_attack_rate = current_attack.speed * _anim_speed_mult
@@ -631,6 +650,22 @@ func _resolve_attack_hit(attack: BossAttack) -> void:
 		_player.take_damage(attack.damage, self)
 
 
+## Efecto y sonido del impacto de un ataque (aunque falle).
+func _play_attack_impact(attack: BossAttack) -> void:
+	var point := global_position + _forward() * attack.impact_forward + Vector3.UP * 0.03
+	if attack.impact_effect != &"":
+		Vfx.spawn(attack.impact_effect, point, Vector3.ZERO)
+	if attack.impact_sound != &"":
+		Sfx.play_at(attack.impact_sound, point)
+		if attack.impact_effect == &"slam":
+			Sfx.play_at(&"boss_slam_rocks", point)
+	if attack.impact_shake > 0.0 and _player_is_valid() and _player.has_method("add_shake"):
+		var d := _player.global_position.distance_to(point)
+		var falloff := clampf(1.0 - d / 10.0, 0.0, 1.0)
+		if falloff > 0.0:
+			_player.add_shake(attack.impact_shake * falloff)
+
+
 ## Escarcha: le ralentiza [param duration] segundos.
 func apply_chill(duration: float) -> void:
 	_chill_timer = maxf(_chill_timer, duration)
@@ -667,6 +702,14 @@ func _enrage() -> void:
 	_speed_mult = enrage_speed_multiplier
 	_anim_speed_mult = enrage_anim_multiplier
 	EventBus.notification_requested.emit("¡%s se enfurece!" % boss_name, 2.5)
+	Vfx.spawn(&"enrage", global_position, Vector3.ZERO)
+	Sfx.play_at(&"boss_enrage", global_position + Vector3.UP * 1.5)
+	if _enrage_aura == null or not is_instance_valid(_enrage_aura):
+		_enrage_aura = Vfx.make_enrage_aura(self)
+	_enrage_aura.emitting = true
+	for child in _enrage_aura.get_children():
+		if child is GPUParticles3D:
+			child.emitting = true
 	if state == State.CHASE:
 		_play(ANIM_WALK, _walk_anim_speed())
 
@@ -707,6 +750,7 @@ func _disengage() -> void:
 
 
 func _reset_combat_state() -> void:
+	_stop_enrage_aura()
 	is_enraged = false
 	_speed_mult = 1.0
 	_anim_speed_mult = 1.0
@@ -715,7 +759,22 @@ func _reset_combat_state() -> void:
 	current_attack = null
 
 
+func _stop_enrage_aura() -> void:
+	if _enrage_aura and is_instance_valid(_enrage_aura):
+		_enrage_aura.emitting = false
+		for child in _enrage_aura.get_children():
+			if child is GPUParticles3D:
+				child.emitting = false
+
+
 func _on_died() -> void:
+	_stop_enrage_aura()
+	Sfx.play_at(&"bone", global_position + Vector3.UP * 1.5)
+	Sfx.play_at(&"boss_death", global_position + Vector3.UP * 1.5)
+	# El humo sale cuando el cuerpo cae.
+	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
+		if is_instance_valid(self):
+			Vfx.spawn(&"boss_death", global_position, Vector3.ZERO))
 	state = State.DEAD
 	current_attack = null
 	collision_layer = 0

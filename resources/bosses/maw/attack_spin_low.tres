@@ -19,3 +19,6 @@ hit_range = 3.4
 hit_angle = 180.0
 avoidable_by_jumping = true
 windup_tracking = 0.0
+impact_effect = &"spin_dust"
+impact_forward = 0.0
+impact_shake = 0.03

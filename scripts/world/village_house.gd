@@ -239,6 +239,7 @@ static func _mesh(model: String) -> Mesh:
 func _build_collision(half: Vector2, door_index: int) -> void:
 	var body := StaticBody3D.new()
 	body.name = "Colision"
+	body.set_meta("surface", "wood")  # suelos de madera (pasos del jugador)
 	_built.add_child(body)
 	var height := floors * FLOOR_HEIGHT
 	if not enterable:

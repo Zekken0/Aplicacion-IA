@@ -272,6 +272,8 @@ func _on_slot_hovered(slot: InventorySlot) -> void:
 	_hovered = slot
 	if slot.item:
 		_tooltip.show_item(slot.item)
+		if slot.item.is_valid() and slot.item.base_data.rarity >= InventorySlot.SPARKLE_MIN_RARITY:
+			Sfx.play(&"epic_hover")
 	else:
 		_tooltip.hide_tooltip()
 
@@ -285,12 +287,27 @@ func _on_slot_unhovered(slot: InventorySlot) -> void:
 func _on_slot_right_clicked(slot: InventorySlot) -> void:
 	if _manager == null or slot.item == null:
 		return
+	var item_class := slot.item.get_item_class()
 	if slot.kind == InventorySlot.Kind.BACKPACK:
-		if not _manager.equip_from_backpack(slot.index):
+		if _manager.equip_from_backpack(slot.index):
+			_play_equip_sound(item_class, true)
+		else:
 			_show_message("Esto no se puede equipar.", true)
 	else:
-		if not _manager.unequip_slot(slot.equip_class):
+		if _manager.unequip_slot(slot.equip_class):
+			_play_equip_sound(item_class, false)
+		else:
 			_show_message("La mochila está llena.", true)
+
+
+## Sonido al poner o quitar una pieza: metal para armas y escudos, tela/cuero
+## para la armadura.
+func _play_equip_sound(item_class: ItemData.ItemClass, equipping: bool) -> void:
+	var weapon := item_class == ItemData.ItemClass.SWORD or item_class == ItemData.ItemClass.SHIELD
+	if weapon:
+		Sfx.play(&"equip_weapon" if equipping else &"unequip_weapon")
+	else:
+		Sfx.play(&"equip_armor", 0.0 if equipping else -3.0)
 
 
 ## ¿Se puede soltar lo arrastrado ([param data]) sobre [param target]?
@@ -316,14 +333,20 @@ func drop(target: InventorySlot, data: Variant) -> void:
 		return
 	if Input.is_key_pressed(KEY_SHIFT) and target.item != null:
 		var result: Dictionary = _manager.transfer_enchantment(source.item, 0, target.item, false)
-		_show_message(result.get("reason", ""), not result.get("ok", false))
+		var ok: bool = result.get("ok", false)
+		_show_message(result.get("reason", ""), not ok)
+		Sfx.play(&"enchant" if ok else &"ui_cancel")
 		return
+	var item_class := source.item.get_item_class()
 	if source.kind == InventorySlot.Kind.BACKPACK and target.kind == InventorySlot.Kind.BACKPACK:
 		_manager.swap_backpack_slots(source.index, target.index)
+		Sfx.play(&"item_move")
 	elif source.kind == InventorySlot.Kind.BACKPACK:
-		_manager.equip_from_backpack(source.index)
+		if _manager.equip_from_backpack(source.index):
+			_play_equip_sound(item_class, true)
 	else:
-		_manager.unequip_to(source.equip_class, target.index)
+		if _manager.unequip_to(source.equip_class, target.index):
+			_play_equip_sound(item_class, false)
 
 
 func _source_of(data: Variant) -> InventorySlot:

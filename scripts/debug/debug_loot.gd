@@ -18,5 +18,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if inventory == null:
 		return
 	var added: int = inventory.add_debug_batch()
+	Sfx.play(&"loot")
 	EventBus.notification_requested.emit("Lote de prueba: %d objetos en la mochila (I para verlos)" % added, 2.5)
 	get_viewport().set_input_as_handled()

@@ -28,6 +28,9 @@ func _on_interact(_interactor: Node) -> void:
 	print("[TestPedestal] ", message)
 	EventBus.notification_requested.emit(message, message_duration)
 	_pulse_crystal()
+	var p := (_crystal as Node3D).global_position if _crystal is Node3D else global_position + Vector3.UP * 1.2
+	Vfx.spawn(&"magic", p, Vector3.ZERO)
+	Sfx.play_at(&"magic_chime", p)
 
 
 ## Pequeña animación de escala para dar respuesta visual.

@@ -85,7 +85,35 @@ func _make_player(player_name: String) -> AudioStreamPlayer:
 	return p
 
 
+## Viento de ambiente (Sfx): más fuerte en el bosque, resguardado en la aldea y
+## casi apagado durante el combate con el jefe.
+const WIND_PATH := "res://assets/sfx/env/wind_loop.ogg"
+const WIND_FOREST_DB := -15.0
+const WIND_VILLAGE_DB := -24.0
+const WIND_COMBAT_DB := -28.0
+var _wind_db := INF
+var _wind_timer := 0.0
+
+
+func _update_wind(delta: float) -> void:
+	_wind_timer -= delta
+	if _wind_timer > 0.0:
+		return
+	_wind_timer = 0.5
+	var target := WIND_FOREST_DB
+	if state != State.ZONE:
+		target = WIND_COMBAT_DB
+	else:
+		var marker := _zone_marker()
+		if marker and marker.kind == MapMarker.Kind.ASENTAMIENTO:
+			target = WIND_VILLAGE_DB
+	if not is_equal_approx(target, _wind_db):
+		_wind_db = target
+		Sfx.set_ambient(WIND_PATH, target, 3.0)
+
+
 func _process(delta: float) -> void:
+	_update_wind(delta)
 	if state != State.ZONE:
 		return
 	_check_timer -= delta

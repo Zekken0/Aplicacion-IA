@@ -12,43 +12,51 @@ left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [sub_resource type="Resource" id="Resource_vyl72"]
 script = ExtResource("1_g2si8")
-time = 0.17
+time = 0.15
 ease = 3
-right_position = Vector3(0.22, -0.04, -0.26)
-right_rotation_degrees = Vector3(4.1, 53.8, 37.7)
-left_position = Vector3(-0.185, -0.23, -0.31)
+right_position = Vector3(0.24, -0.02, -0.27)
+right_rotation_degrees = Vector3(-11.5, 124.1, 21.4)
+left_position = Vector3(-0.245, -0.29500002, -0.3)
 left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [sub_resource type="Resource" id="Resource_dbxsl"]
 script = ExtResource("1_g2si8")
-time = 0.25
+time = 0.23
 ease = 2
-right_position = Vector3(0.15, -0.13, -0.38)
-right_rotation_degrees = Vector3(-50.2, 95, -44.9)
-left_position = Vector3(-0.185, -0.23, -0.31)
+right_position = Vector3(0.17, -0.07, -0.44)
+right_rotation_degrees = Vector3(-32.3, 62, -3.1)
+left_position = Vector3(-0.245, -0.29500002, -0.3)
 left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [sub_resource type="Resource" id="Resource_bvlmr"]
 script = ExtResource("1_g2si8")
-time = 0.31
+time = 0.3
 ease = 0
-right_position = Vector3(0.075, -0.25, -0.37)
-right_rotation_degrees = Vector3(-75.3, 167.5, -101.3)
-left_position = Vector3(-0.185, -0.23, -0.31)
+right_position = Vector3(0, -0.19, -0.5)
+right_rotation_degrees = Vector3(-74, 152.4, -79.5)
+left_position = Vector3(-0.245, -0.29500002, -0.3)
 left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [sub_resource type="Resource" id="Resource_rls8i"]
 script = ExtResource("1_g2si8")
-time = 0.42
+time = 0.38
 ease = 3
-right_position = Vector3(0.06, -0.31, -0.3)
-right_rotation_degrees = Vector3(-42.8, -161.1, -143)
-left_position = Vector3(-0.185, -0.23, -0.31)
+right_position = Vector3(-0.09, -0.22, -0.45)
+right_rotation_degrees = Vector3(-68.9, -137.5, -165.5)
+left_position = Vector3(-0.245, -0.29500002, -0.3)
 left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [sub_resource type="Resource" id="Resource_ctl7o"]
 script = ExtResource("1_g2si8")
-time = 0.72
+time = 0.55
+right_position = Vector3(0.12, -0.23, -0.33)
+right_rotation_degrees = Vector3(-73.4, 65.2, -46.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_etvdx"]
+script = ExtResource("1_g2si8")
+time = 0.8
 right_position = Vector3(0.19, -0.19, -0.33)
 right_rotation_degrees = Vector3(-63.7, 28, -18.4)
 left_position = Vector3(-0.175, -0.215, -0.33)
@@ -56,6 +64,6 @@ left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [resource]
 script = ExtResource("2_d6b88")
-keyframes = Array[ExtResource("1_g2si8")]([SubResource("Resource_o2wbs"), SubResource("Resource_vyl72"), SubResource("Resource_dbxsl"), SubResource("Resource_bvlmr"), SubResource("Resource_rls8i"), SubResource("Resource_ctl7o")])
-event_time = 0.31
+keyframes = Array[ExtResource("1_g2si8")]([SubResource("Resource_o2wbs"), SubResource("Resource_vyl72"), SubResource("Resource_dbxsl"), SubResource("Resource_bvlmr"), SubResource("Resource_rls8i"), SubResource("Resource_ctl7o"), SubResource("Resource_etvdx")])
+event_time = 0.3
 blend_in = 0.06

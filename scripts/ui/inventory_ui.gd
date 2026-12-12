@@ -30,6 +30,7 @@ var _count_label: Label
 var _tooltip: ItemTooltip
 var _hovered: InventorySlot
 var _message_tween: Tween
+var _fit_pending := false
 
 
 func _ready() -> void:
@@ -135,7 +136,9 @@ func _build() -> void:
 		bag.add_child(slot)
 		_backpack_slots.append(slot)
 	# Las ranuras crecen con el panel (pantallas grandes) sin pasar de 96 px.
-	center.resized.connect(_fit_backpack_slots.bind(center))
+	# Se calcula diferido y con el tamaño del panel (no del contenedor de la
+	# cuadrícula) para no reajustar la maquetación dentro de su propio cálculo.
+	right.resized.connect(_queue_fit_backpack.bind(center))
 	_message = _label(rv, " ", &"ItalicLabel")
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -149,13 +152,27 @@ func _build() -> void:
 	add_child(_tooltip)
 
 
+## Pide un reajuste de las ranuras para el siguiente frame (uno solo aunque el
+## panel cambie varias veces de tamaño en el mismo frame).
+func _queue_fit_backpack(area: Control) -> void:
+	if _fit_pending:
+		return
+	_fit_pending = true
+	_fit_backpack_slots.call_deferred(area)
+
+
 ## Ajusta el tamaño de las ranuras de la mochila al espacio disponible.
 func _fit_backpack_slots(area: Control) -> void:
+	_fit_pending = false
+	if not is_instance_valid(area) or not area.is_inside_tree():
+		return
 	const GAP := 8.0
 	var cols := float(InventoryManagerScript.BACKPACK_COLUMNS)
 	var rows := float(InventoryManagerScript.BACKPACK_ROWS)
 	var side := minf((area.size.x - GAP * (cols - 1.0)) / cols, (area.size.y - GAP * (rows - 1.0)) / rows)
 	side = floorf(clampf(side, SLOT_SIZE.x, 96.0))
+	if _backpack_slots.is_empty() or is_equal_approx(_backpack_slots[0].custom_minimum_size.x, side):
+		return
 	for slot in _backpack_slots:
 		slot.custom_minimum_size = Vector2(side, side)
 

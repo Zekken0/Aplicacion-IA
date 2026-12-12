@@ -33,7 +33,9 @@ var _hover := false
 ## Colores del destello: blanco helado y azul escarcha.
 const FROST_WHITE := Color(0.92, 0.97, 1.0)
 const FROST_BLUE := Color(0.55, 0.8, 1.0)
-## Destellos por segundo mientras el ratón está encima (más si hay objeto y es raro).
+## Rareza mínima para que el objeto brille (épico en adelante).
+const SPARKLE_MIN_RARITY := ItemData.Rarity.EPIC
+## Destellos por segundo mientras el ratón está encima (más en la ultra rara).
 const FROST_RATE := 14.0
 const FROST_MAX := 28
 ## Cada destello: posición, velocidad, vida restante, vida total y tamaño.
@@ -50,10 +52,11 @@ func _init() -> void:
 	set_process(false)
 	mouse_entered.connect(func() -> void:
 		_hover = true
-		# Ráfaga inicial para que el brillo se note al instante.
-		for i in 5:
-			_spawn_spark()
-		set_process(true)
+		if _sparkles():
+			# Ráfaga inicial para que el brillo se note al instante.
+			for i in 5:
+				_spawn_spark()
+			set_process(true)
 		queue_redraw()
 		hovered.emit(self))
 	mouse_exited.connect(func() -> void:
@@ -62,12 +65,18 @@ func _init() -> void:
 		unhovered.emit(self))
 
 
+## Solo brillan los objetos de rareza épica o superior.
+func _sparkles() -> bool:
+	return item != null and item.is_valid() and item.base_data.rarity >= SPARKLE_MIN_RARITY
+
+
 func _process(delta: float) -> void:
-	_frost = move_toward(_frost, 1.0 if _hover else 0.0, delta * (5.0 if _hover else 2.5))
-	if _hover:
+	var active := _hover and _sparkles()
+	_frost = move_toward(_frost, 1.0 if active else 0.0, delta * (5.0 if active else 2.5))
+	if active:
 		var rate := FROST_RATE
-		if item != null and item.is_valid():
-			rate *= 1.0 + float(item.base_data.rarity) * 0.25
+		if item.base_data.rarity == ItemData.Rarity.ULTRA_RARE:
+			rate *= 1.6
 		_spark_accum += delta * rate
 		while _spark_accum >= 1.0:
 			_spark_accum -= 1.0
@@ -81,12 +90,12 @@ func _process(delta: float) -> void:
 		sp.pos += sp.vel * delta
 		sp.vel *= 0.96
 	queue_redraw()
-	if not _hover and _sparks.is_empty() and _frost <= 0.0:
+	if not active and _sparks.is_empty() and _frost <= 0.0:
 		set_process(false)
 
 
 func _spawn_spark() -> void:
-	if _sparks.size() >= FROST_MAX or size.x <= 0.0:
+	if _sparks.size() >= FROST_MAX or size.x < 16.0 or size.y < 16.0:
 		return
 	# Nacen sobre todo cerca del borde, como escarcha que cristaliza en el marco.
 	var p: Vector2
@@ -194,7 +203,10 @@ func _draw() -> void:
 				draw_polyline(pts, UIStyle.GOLD, 1.2, true)
 			else:
 				draw_colored_polygon(pts, Color(0.2, 0.18, 0.16))
-	# Resaltado al pasar el ratón: velo y borde helados.
+	# Resaltado al pasar el ratón: dorado normal; helado en los objetos que brillan.
+	if _hover and _frost <= 0.0:
+		draw_rect(r.grow(-2), Color(UIStyle.GOLD, 0.12))
+		draw_rect(r.grow(-1), Color(UIStyle.GOLD, 0.9), false, 1.5)
 	if _frost > 0.0:
 		draw_rect(r.grow(-2), Color(FROST_BLUE, 0.10 * _frost))
 		draw_rect(r.grow(-1), Color(FROST_WHITE, 0.85 * _frost), false, 1.5)

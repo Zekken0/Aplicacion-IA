@@ -13,7 +13,7 @@ config_version=5
 config/name="RPG Medieval Oscuro - Fase 1"
 config/description="Prototipo base: controlador en primera persona, arena de pruebas y HUD de depuración."
 run/main_scene="res://scenes/levels/TestArena.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
@@ -73,11 +73,18 @@ toggle_mouse={
 ]
 }
 
+attack={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":1,"canceled":false,"pressed":false,"double_click":false,"script":null)
+]
+}
+
 [layer_names]
 
 3d_physics/layer_1="Mundo"
 3d_physics/layer_2="Jugador"
 3d_physics/layer_3="Interactuable"
+3d_physics/layer_4="Enemigo"
 
 [physics]
 

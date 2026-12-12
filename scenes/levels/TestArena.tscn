@@ -1,9 +1,10 @@
-[gd_scene load_steps=115 format=3]
+[gd_scene load_steps=116 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Shader" path="res://assets/shaders/grid_triplanar.gdshader" id="2_grid"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DebugHUD.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/Boss_Maw.tscn" id="5_boss"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_1"]
 resource_name = "Suelo"
@@ -1271,5 +1272,17 @@ shape = SubResource("BoxShape3D_109")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
+
+[node name="BossMaw" parent="." instance=ExtResource("5_boss")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -22)
+
+[node name="BossLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -15.4)
+pixel_size = 0.01
+modulate = Color(0.95, 0.88, 0.7, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "Jefe: Maw"
+font_size = 48
+outline_size = 10
 
 [node name="DebugHUD" parent="." instance=ExtResource("4_hud")]

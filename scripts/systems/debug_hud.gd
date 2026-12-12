@@ -1,39 +1,69 @@
 extends CanvasLayer
-## HUD minimalista de depuración.
+## HUD minimalista de pruebas.
 ##
-## - Mira central (cambia de color al apuntar a un interactuable).
-## - Estadísticas arriba a la izquierda: FPS, ms por frame, draw calls,
-##   velocidad, estamina y estado del jugador.
-## - Texto contextual "[E] ..." cuando hay algo interactuable delante.
-## - Mensajes temporales solicitados mediante EventBus.
+## - Mira central (dorada al apuntar a un interactuable, destello rojo al acertar un golpe).
+## - Estadísticas arriba a la izquierda: FPS, ms por frame, draw calls, velocidad y estado.
+## - Barras de vida y estamina del jugador (abajo a la izquierda).
+## - Barra del jefe (arriba, centrada) solo durante el combate.
+## - Texto "[E] ..." al mirar un interactuable y mensajes temporales vía EventBus.
 
 ## Cada cuántos segundos se refrescan los textos (evita crear strings cada frame).
 @export_range(0.02, 1.0, 0.01) var refresh_interval: float = 0.1
 @export var crosshair_color: Color = Color(1, 1, 1, 0.85)
 @export var crosshair_target_color: Color = Color(1.0, 0.78, 0.35, 1.0)
+@export var crosshair_hit_color: Color = Color(1.0, 0.25, 0.2, 1.0)
 
 @onready var _fps_label: Label = %FPSLabel
 @onready var _stats_label: Label = %StatsLabel
 @onready var _crosshair: Control = %Crosshair
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _message_label: Label = %MessageLabel
+@onready var _health_bar: ProgressBar = %HealthBar
+@onready var _stamina_bar: ProgressBar = %StaminaBar
+@onready var _boss_panel: Control = %BossPanel
+@onready var _boss_name_label: Label = %BossName
+@onready var _boss_bar: ProgressBar = %BossBar
+@onready var _damage_flash: ColorRect = %DamageFlash
+@onready var _death_label: Label = %DeathLabel
 
 var _player: PlayerController
 var _refresh_timer: float = 0.0
 var _interact_key: String = "E"
+var _has_interact_target: bool = false
 var _message_tween: Tween
+var _flash_tween: Tween
+var _hit_tween: Tween
 
 
 func _ready() -> void:
 	_prompt_label.hide()
+	_boss_panel.hide()
+	_death_label.hide()
 	_message_label.modulate.a = 0.0
+	_damage_flash.color.a = 0.0
 	_crosshair.modulate = crosshair_color
 	_interact_key = _get_action_key_label(&"interact")
+
 	EventBus.interaction_prompt_changed.connect(_on_interaction_prompt_changed)
 	EventBus.notification_requested.connect(_on_notification_requested)
+	EventBus.player_health_changed.connect(_on_player_health_changed)
+	EventBus.player_damaged.connect(_on_player_damaged)
+	EventBus.player_died.connect(_on_player_died)
+	EventBus.player_respawned.connect(_on_player_respawned)
+	EventBus.hit_confirmed.connect(_on_hit_confirmed)
+	EventBus.boss_engaged.connect(_on_boss_engaged)
+	EventBus.boss_health_changed.connect(_on_boss_health_changed)
+	EventBus.boss_disengaged.connect(_boss_panel.hide)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
 
 
 func _process(delta: float) -> void:
+	# La estamina cambia continuamente: asignar un float a la barra es barato.
+	if is_instance_valid(_player):
+		_stamina_bar.max_value = _player.max_stamina
+		_stamina_bar.value = _player.stamina
+		_stamina_bar.modulate = Color(1, 0.6, 0.5) if _player.is_exhausted else Color.WHITE
+
 	_refresh_timer -= delta
 	if _refresh_timer > 0.0:
 		return
@@ -61,7 +91,9 @@ func _update_stats() -> void:
 		return
 
 	var state := "Aire"
-	if _player.is_on_floor():
+	if _player.is_dead:
+		state = "Muerto"
+	elif _player.is_on_floor():
 		if _player.is_crouching:
 			state = "Agachado"
 		elif _player.is_sprinting:
@@ -71,20 +103,20 @@ func _update_stats() -> void:
 	if _player.is_exhausted:
 		state += " (agotado)"
 
-	_stats_label.text = "Draw calls: %d\nVelocidad: %.2f m/s\nEstamina: %d / %d\nEstado: %s" % [
+	_stats_label.text = "Draw calls: %d\nVelocidad: %.2f m/s\nEstado: %s" % [
 		draw_calls,
 		_player.get_horizontal_speed(),
-		roundi(_player.stamina),
-		roundi(_player.max_stamina),
 		state,
 	]
 
 
+# --- Interacción y mensajes ------------------------------------------------------
+
 func _on_interaction_prompt_changed(prompt: String) -> void:
-	var has_target := not prompt.is_empty()
-	_prompt_label.visible = has_target
-	_crosshair.modulate = crosshair_target_color if has_target else crosshair_color
-	if has_target:
+	_has_interact_target = not prompt.is_empty()
+	_prompt_label.visible = _has_interact_target
+	_crosshair.modulate = crosshair_target_color if _has_interact_target else crosshair_color
+	if _has_interact_target:
 		_prompt_label.text = "[%s] %s" % [_interact_key, prompt]
 
 
@@ -96,6 +128,64 @@ func _on_notification_requested(text: String, duration: float) -> void:
 	_message_tween.tween_property(_message_label, "modulate:a", 1.0, 0.15)
 	_message_tween.tween_interval(duration)
 	_message_tween.tween_property(_message_label, "modulate:a", 0.0, 0.5)
+
+
+# --- Jugador -----------------------------------------------------------------------
+
+func _on_player_health_changed(current: float, maximum: float) -> void:
+	_health_bar.max_value = maximum
+	_health_bar.value = current
+
+
+func _on_player_damaged(amount: float) -> void:
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_damage_flash.color.a = clampf(0.15 + amount * 0.008, 0.0, 0.5)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_damage_flash, "color:a", 0.0, 0.45)
+
+
+func _on_player_died() -> void:
+	_death_label.show()
+	if _flash_tween and _flash_tween.is_valid():
+		_flash_tween.kill()
+	_damage_flash.color.a = 0.45
+
+
+func _on_player_respawned() -> void:
+	_death_label.hide()
+	_damage_flash.color.a = 0.0
+
+
+## Marcador de impacto: la mira se agranda y se tiñe de rojo un instante.
+func _on_hit_confirmed(_damage: float, killed: bool) -> void:
+	if _hit_tween and _hit_tween.is_valid():
+		_hit_tween.kill()
+	_crosshair.modulate = crosshair_hit_color
+	_crosshair.scale = Vector2.ONE * (3.0 if killed else 2.0)
+	_hit_tween = create_tween().set_parallel(true)
+	_hit_tween.tween_property(_crosshair, "scale", Vector2.ONE, 0.2)
+	var back := crosshair_target_color if _has_interact_target else crosshair_color
+	_hit_tween.tween_property(_crosshair, "modulate", back, 0.2)
+
+
+# --- Jefe ------------------------------------------------------------------------------
+
+func _on_boss_engaged(boss_name: String, current: float, maximum: float) -> void:
+	_boss_name_label.text = boss_name
+	_on_boss_health_changed(current, maximum)
+	_boss_panel.show()
+
+
+func _on_boss_health_changed(current: float, maximum: float) -> void:
+	_boss_bar.max_value = maximum
+	_boss_bar.value = current
+
+
+func _on_boss_defeated(_boss_name: String) -> void:
+	_boss_bar.value = 0.0
+	await get_tree().create_timer(1.5).timeout
+	_boss_panel.hide()
 
 
 ## Devuelve el nombre de la tecla asignada a una acción, según la distribución del teclado.

@@ -6,8 +6,9 @@ extends CharacterBody3D
 ## [codeblock]
 ## Player (CharacterBody3D)  <- este script; gira en YAW (izquierda/derecha)
 ## ├─ CollisionShape3D       <- CapsuleShape3D, con la base a la altura de los pies
+## ├─ Health (HealthComponent)
 ## └─ Head (Node3D)          <- altura de los ojos; gira en PITCH (arriba/abajo)
-##    ├─ Camera3D            <- recibe el balanceo (head bob) y el cambio de FOV
+##    ├─ Camera3D            <- recibe el balanceo (head bob), el FOV y las sacudidas
 ##    └─ InteractRay         <- RayCast3D corto para detectar interactuables
 ## [/codeblock]
 ##
@@ -90,6 +91,20 @@ extends CharacterBody3D
 ## Alcance del rayo de interacción (m).
 @export var interact_distance: float = 2.5
 
+@export_group("Combate")
+## Daño de cada golpe del jugador.
+@export var attack_damage: float = 20.0
+## Alcance del golpe desde la cámara (m).
+@export var attack_range: float = 3.0
+## Tiempo mínimo entre golpes (s).
+@export var attack_cooldown: float = 0.6
+## Estamina necesaria y consumida por golpe.
+@export var attack_stamina_cost: float = 12.0
+## Capas que el golpe puede alcanzar (Mundo + Enemigo). El mundo bloquea golpes a través de muros.
+@export_flags_3d_physics var attack_mask: int = 1 | 8
+## Segundos tumbado antes de reaparecer tras morir.
+@export var respawn_delay: float = 3.0
+
 # ---------------------------------------------------------------------------
 # Estado público (lo lee el HUD de depuración)
 # ---------------------------------------------------------------------------
@@ -98,6 +113,7 @@ var stamina: float = 100.0
 var is_sprinting: bool = false
 var is_crouching: bool = false
 var is_exhausted: bool = false
+var is_dead: bool = false
 
 # ---------------------------------------------------------------------------
 # Referencias y estado interno
@@ -107,6 +123,7 @@ var is_exhausted: bool = false
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _interact_ray: RayCast3D = $Head/InteractRay
+@onready var health: HealthComponent = $Health
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _capsule: CapsuleShape3D
@@ -131,6 +148,13 @@ var _step_offset: float = 0.0
 
 var _current_interactable: Node = null
 
+# Combate y efectos de cámara.
+var _attack_timer: float = 0.0
+var _attack_query: PhysicsRayQueryParameters3D
+var _attack_punch: float = 0.0
+var _shake_strength: float = 0.0
+var _spawn_transform: Transform3D
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -152,7 +176,10 @@ func _ready() -> void:
 	_stand_query.exclude = [get_rid()]
 
 	# Consulta reutilizable para medir escalones (se evita crear objetos cada frame).
-	_step_ray_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, collision_mask, [get_rid()])
+	# Solo la capa Mundo: así no se "sube" encima de enemigos.
+	_step_ray_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, 1, [get_rid()])
+
+	_attack_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.FORWARD, attack_mask, [get_rid()])
 
 	_interact_ray.target_position = Vector3(0.0, 0.0, -interact_distance)
 	_interact_ray.add_exception(self)
@@ -161,6 +188,11 @@ func _ready() -> void:
 	_target_pitch = _head.rotation.x
 	_camera.fov = base_fov
 	_head.position.y = stand_eye_height
+	_spawn_transform = global_transform
+
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	EventBus.player_health_changed.emit.call_deferred(health.current_health, health.max_health)
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -181,6 +213,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_mouse_captured(true)
 		return
 
+	if is_dead:
+		return
+
 	if event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
 		var sens := deg_to_rad(mouse_sensitivity)
@@ -189,6 +224,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_target_pitch += motion.relative.y * sens * y_sign
 		var limit := deg_to_rad(pitch_limit_degrees)
 		_target_pitch = clampf(_target_pitch, -limit, limit)
+
+	elif event.is_action_pressed("attack"):
+		_try_attack()
 
 	elif event.is_action_pressed("interact"):
 		_try_interact()
@@ -224,7 +262,14 @@ func _update_head_height(delta: float) -> void:
 	var crouch_ratio := inverse_lerp(crouch_height, stand_height, _current_height)
 	var eye_height := lerpf(crouch_eye_height, stand_eye_height, clampf(crouch_ratio, 0.0, 1.0))
 	_step_offset = lerpf(_step_offset, 0.0, 1.0 - exp(-14.0 * delta))
-	_head.position.y = eye_height + _step_offset
+	# Al morir la cámara cae al suelo y se inclina.
+	var dead_t := 1.0 - exp(-4.0 * delta)
+	if is_dead:
+		eye_height = 0.3
+		_head.rotation.z = lerpf(_head.rotation.z, 0.6, dead_t)
+	elif _head.rotation.z != 0.0:
+		_head.rotation.z = 0.0
+	_head.position.y = lerpf(_head.position.y, eye_height + _step_offset, dead_t) if is_dead else eye_height + _step_offset
 
 
 func _update_head_bob(delta: float) -> void:
@@ -242,6 +287,13 @@ func _update_head_bob(delta: float) -> void:
 		target.x = sin(_bob_phase * 0.5) * amplitude * 0.6  # vaivén lateral cada dos pasos
 	_camera.position = _camera.position.lerp(target, 1.0 - exp(-10.0 * delta))
 
+	# Empuje hacia delante al golpear y sacudida al recibir daño (se suman tras el bob).
+	_attack_punch = lerpf(_attack_punch, 0.0, 1.0 - exp(-12.0 * delta))
+	_shake_strength = lerpf(_shake_strength, 0.0, 1.0 - exp(-8.0 * delta))
+	_camera.position.z -= _attack_punch
+	if _shake_strength > 0.002:
+		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake_strength
+
 
 func _update_fov(delta: float) -> void:
 	var target_fov := base_fov
@@ -255,6 +307,15 @@ func _update_fov(delta: float) -> void:
 # ---------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	_attack_timer = maxf(_attack_timer - delta, 0.0)
+	if is_dead:
+		# Muerto: solo gravedad y frenado, sin control.
+		_apply_gravity(delta)
+		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
+		move_and_slide()
+		return
+
 	_update_timers(delta)
 	_update_crouch(delta)
 	_apply_gravity(delta)
@@ -454,6 +515,74 @@ func _update_interaction_target() -> void:
 func _try_interact() -> void:
 	if _current_interactable and is_instance_valid(_current_interactable):
 		_current_interactable.interact(self)
+
+
+# ---------------------------------------------------------------------------
+# Combate
+# ---------------------------------------------------------------------------
+
+## Golpe cuerpo a cuerpo: rayo desde la cámara hacia donde apunta la mira.
+func _try_attack() -> void:
+	if _attack_timer > 0.0 or stamina < attack_stamina_cost:
+		return
+	_attack_timer = attack_cooldown
+	_spend_stamina(attack_stamina_cost)
+	_attack_punch = 0.12
+
+	var origin := _camera.global_position
+	_attack_query.from = origin
+	_attack_query.to = origin - _camera.global_basis.z * attack_range
+	var hit := get_world_3d().direct_space_state.intersect_ray(_attack_query)
+	if hit.is_empty():
+		return
+	var target := hit.collider as Node
+	if target and target.has_method("take_damage"):
+		var killed: bool = target.take_damage(attack_damage, self)
+		EventBus.hit_confirmed.emit(attack_damage, killed)
+
+
+## Punto de entrada común para recibir daño (lo usan jefes, trampas, etc.).
+## Devuelve true si el golpe ha matado al jugador.
+func take_damage(amount: float, source: Node = null) -> bool:
+	if is_dead:
+		return false
+	health.take_damage(amount, source)
+	return is_dead
+
+
+func _on_damaged(amount: float, _source: Node) -> void:
+	_shake_strength = clampf(0.04 + amount * 0.003, 0.0, 0.15)
+	EventBus.player_damaged.emit(amount)
+	EventBus.player_health_changed.emit(health.current_health, health.max_health)
+
+
+func _on_died() -> void:
+	is_dead = true
+	is_sprinting = false
+	if _current_interactable:
+		_current_interactable = null
+		EventBus.interaction_prompt_changed.emit("")
+	EventBus.player_died.emit()
+	print("[Player] Has muerto. Reapareciendo en %.1f s" % respawn_delay)
+	await get_tree().create_timer(respawn_delay).timeout
+	respawn()
+
+
+## Devuelve al jugador al punto de inicio con vida y estamina completas.
+func respawn() -> void:
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	_target_yaw = rotation.y
+	_target_pitch = 0.0
+	_head.rotation = Vector3.ZERO
+	is_dead = false
+	is_exhausted = false
+	is_crouching = false
+	_crouch_toggled = false
+	stamina = max_stamina
+	health.reset()
+	EventBus.player_health_changed.emit(health.current_health, health.max_health)
+	EventBus.player_respawned.emit()
 
 
 # ---------------------------------------------------------------------------

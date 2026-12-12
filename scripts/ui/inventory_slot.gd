@@ -29,18 +29,85 @@ var ui: InventoryUI
 
 var _hover := false
 
+# --- Brillo de escarcha al pasar el ratón ---------------------------------------
+## Colores del destello: blanco helado y azul escarcha.
+const FROST_WHITE := Color(0.92, 0.97, 1.0)
+const FROST_BLUE := Color(0.55, 0.8, 1.0)
+## Destellos por segundo mientras el ratón está encima (más si hay objeto y es raro).
+const FROST_RATE := 14.0
+const FROST_MAX := 28
+## Cada destello: posición, velocidad, vida restante, vida total y tamaño.
+var _sparks: Array[Dictionary] = []
+var _spark_accum := 0.0
+var _frost := 0.0  # 0..1: intensidad del borde helado (entra y sale suave)
+var _rng := RandomNumberGenerator.new()
+
 
 func _init() -> void:
 	custom_minimum_size = Vector2(64, 64)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Solo se procesa mientras hay brillos vivos: sin coste con el ratón fuera.
+	set_process(false)
 	mouse_entered.connect(func() -> void:
 		_hover = true
+		# Ráfaga inicial para que el brillo se note al instante.
+		for i in 5:
+			_spawn_spark()
+		set_process(true)
 		queue_redraw()
 		hovered.emit(self))
 	mouse_exited.connect(func() -> void:
 		_hover = false
 		queue_redraw()
 		unhovered.emit(self))
+
+
+func _process(delta: float) -> void:
+	_frost = move_toward(_frost, 1.0 if _hover else 0.0, delta * (5.0 if _hover else 2.5))
+	if _hover:
+		var rate := FROST_RATE
+		if item != null and item.is_valid():
+			rate *= 1.0 + float(item.base_data.rarity) * 0.25
+		_spark_accum += delta * rate
+		while _spark_accum >= 1.0:
+			_spark_accum -= 1.0
+			_spawn_spark()
+	for i in range(_sparks.size() - 1, -1, -1):
+		var sp: Dictionary = _sparks[i]
+		sp.life -= delta
+		if sp.life <= 0.0:
+			_sparks.remove_at(i)
+			continue
+		sp.pos += sp.vel * delta
+		sp.vel *= 0.96
+	queue_redraw()
+	if not _hover and _sparks.is_empty() and _frost <= 0.0:
+		set_process(false)
+
+
+func _spawn_spark() -> void:
+	if _sparks.size() >= FROST_MAX or size.x <= 0.0:
+		return
+	# Nacen sobre todo cerca del borde, como escarcha que cristaliza en el marco.
+	var p: Vector2
+	if _rng.randf() < 0.65:
+		var t := _rng.randf()
+		match _rng.randi() % 4:
+			0: p = Vector2(t * size.x, _rng.randf_range(2, 8))
+			1: p = Vector2(t * size.x, size.y - _rng.randf_range(2, 8))
+			2: p = Vector2(_rng.randf_range(2, 8), t * size.y)
+			_: p = Vector2(size.x - _rng.randf_range(2, 8), t * size.y)
+	else:
+		p = Vector2(_rng.randf_range(6, size.x - 6), _rng.randf_range(6, size.y - 6))
+	var life := _rng.randf_range(0.45, 0.95)
+	_sparks.append({
+		"pos": p,
+		"vel": Vector2(_rng.randf_range(-6, 6), _rng.randf_range(-14, -4)),
+		"life": life,
+		"max": life,
+		"size": _rng.randf_range(2.5, 5.5),
+		"blue": _rng.randf() < 0.5,
+	})
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -127,7 +194,28 @@ func _draw() -> void:
 				draw_polyline(pts, UIStyle.GOLD, 1.2, true)
 			else:
 				draw_colored_polygon(pts, Color(0.2, 0.18, 0.16))
-	# Resaltado al pasar el ratón.
-	if _hover:
-		draw_rect(r.grow(-2), Color(UIStyle.GOLD, 0.12))
-		draw_rect(r.grow(-1), Color(UIStyle.GOLD, 0.9), false, 1.5)
+	# Resaltado al pasar el ratón: velo y borde helados.
+	if _frost > 0.0:
+		draw_rect(r.grow(-2), Color(FROST_BLUE, 0.10 * _frost))
+		draw_rect(r.grow(-1), Color(FROST_WHITE, 0.85 * _frost), false, 1.5)
+		draw_rect(r.grow(-3), Color(FROST_BLUE, 0.35 * _frost), false, 1.0)
+	_draw_sparks()
+
+
+## Destellos de escarcha: estrellitas de cuatro puntas que aparecen, brillan y se
+## apagan mientras suben despacio.
+func _draw_sparks() -> void:
+	for sp: Dictionary in _sparks:
+		var k: float = sp.life / sp.max
+		# Brillo en campana: crece rápido, se apaga despacio.
+		var a := sin(clampf(1.0 - k, 0.0, 1.0) * PI)
+		var c: Color = FROST_BLUE if sp.blue else FROST_WHITE
+		var p: Vector2 = sp.pos
+		var len: float = sp.size * (0.6 + 0.4 * a)
+		var w := len * 0.22
+		# Halo suave.
+		draw_circle(p, len * 0.9, Color(c, 0.12 * a))
+		# Estrella de 4 puntas (rombo vertical + horizontal).
+		draw_colored_polygon(PackedVector2Array([p + Vector2(0, -len), p + Vector2(w, 0), p + Vector2(0, len), p + Vector2(-w, 0)]), Color(c, a))
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-len, 0), p + Vector2(0, -w), p + Vector2(len, 0), p + Vector2(0, w)]), Color(c, a))
+		draw_circle(p, w * 0.9, Color(1, 1, 1, a))

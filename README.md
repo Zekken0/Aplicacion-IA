@@ -187,6 +187,8 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
   equipa o quita, arrastrar mueve, **Shift + soltar** sobre otro objeto de la misma clase le
   transfiere su primer encantamiento. El tooltip muestra estadísticas base y totales,
   ranuras, habilidad y lore.
+- Al pasar el ratón por una casilla aparecen destellos de escarcha (más cuanto más rara es la
+  pieza). Solo se procesan mientras hay destellos vivos, así que no cuestan nada con el ratón fuera.
 - El modelo de espada en la mano es siempre el mismo, cambie la espada equipada.
 
 ## Música (`scripts/systems/music_director.gd`, `assets/music/`)

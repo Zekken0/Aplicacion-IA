@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BossAttack" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/boss_attack.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://assets/boss/anim_jump_attack.fbx" id="2_anim"]
+
+[resource]
+script = ExtResource("1_script")
+attack_name = &"jump"
+animation_source = ExtResource("2_anim")
+speed = 1.0
+min_range = 4.5
+max_range = 11.0
+weight = 1.0
+cooldown = 8.0
+max_start_angle = 25.0
+damage = 35.0
+hit_times = PackedFloat32Array(1.65)
+hit_range = 3.5
+hit_angle = 180.0
+avoidable_by_jumping = false
+windup_tracking = 0.6
+use_root_motion = true
+root_motion_fit_target = true
+root_motion_lock_time = 0.55
+root_motion_fit_until = 1.65
+root_motion_stop_distance = 1.6
+root_motion_min_scale = 0.5
+root_motion_max_scale = 5.0

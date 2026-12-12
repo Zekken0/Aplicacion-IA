@@ -1,10 +1,13 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/boss_controller.gd" id="1_boss"]
 [ext_resource type="PackedScene" path="res://assets/boss/anim_walk.fbx" id="2_walk"]
-[ext_resource type="PackedScene" path="res://assets/boss/anim_attack.fbx" id="3_attack"]
-[ext_resource type="Script" path="res://scripts/systems/health_component.gd" id="4_health"]
-[ext_resource type="PackedScene" path="res://assets/boss/maw_model.fbx" id="5_model"]
+[ext_resource type="Script" path="res://scripts/enemies/boss_attack.gd" id="3_attack_script"]
+[ext_resource type="Resource" path="res://resources/bosses/maw/attack_horizontal.tres" id="4_horizontal"]
+[ext_resource type="Resource" path="res://resources/bosses/maw/attack_spin_low.tres" id="5_spin"]
+[ext_resource type="Resource" path="res://resources/bosses/maw/attack_jump.tres" id="6_jump"]
+[ext_resource type="Script" path="res://scripts/systems/health_component.gd" id="7_health"]
+[ext_resource type="PackedScene" path="res://assets/boss/maw_model.fbx" id="8_model"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_boss"]
 radius = 0.75
@@ -14,16 +17,16 @@ height = 2.4
 collision_layer = 8
 collision_mask = 3
 script = ExtResource("1_boss")
+attacks = Array[ExtResource("3_attack_script")]([ExtResource("4_horizontal"), ExtResource("5_spin"), ExtResource("6_jump")])
 walk_animation_source = ExtResource("2_walk")
-attack_animation_source = ExtResource("3_attack")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 shape = SubResource("CapsuleShape3D_boss")
 
 [node name="Health" type="Node" parent="."]
-script = ExtResource("4_health")
+script = ExtResource("7_health")
 max_health = 400.0
 
-[node name="Model" parent="." instance=ExtResource("5_model")]
+[node name="Model" parent="." instance=ExtResource("8_model")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)

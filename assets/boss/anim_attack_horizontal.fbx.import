@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://ky8blbxeg68g"
-path="res://.godot/imported/anim_attack.fbx-9acd2d705c7184db74fc1ed96dc1f62b.scn"
+path="res://.godot/imported/anim_attack_horizontal.fbx-58b1ee0c81dcebd173349c591cc299d5.scn"
 
 [deps]
 
-source_file="res://assets/boss/anim_attack.fbx"
-dest_files=["res://.godot/imported/anim_attack.fbx-9acd2d705c7184db74fc1ed96dc1f62b.scn"]
+source_file="res://assets/boss/anim_attack_horizontal.fbx"
+dest_files=["res://.godot/imported/anim_attack_horizontal.fbx-58b1ee0c81dcebd173349c591cc299d5.scn"]
 
 [params]
 

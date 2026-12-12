@@ -11,17 +11,18 @@ extends CharacterBody3D
 ## [/codeblock]
 ##
 ## Las animaciones se extraen de escenas FBX/GLB separadas (como las que exporta
-## Mixamo, "sin skin") y se añaden al AnimationPlayer del modelo en una
-## biblioteca "boss": idle, walk y attack.
+## Mixamo, "sin skin") y se añaden al AnimationPlayer del modelo en la biblioteca
+## "boss". Los ataques se definen como recursos [BossAttack] (.tres) en [member attacks].
 ##
-## Máquina de estados: IDLE -> CHASE -> ATTACK -> CHASE ... -> RETURN / DEAD.
+## Máquina de estados: IDLE -> CHASE -> ATTACK -> CHASE ... -> RETURN / STAGGER / DEAD.
 
-enum State { IDLE, CHASE, ATTACK, RETURN, DEAD }
+enum State { IDLE, CHASE, ATTACK, RETURN, STAGGER, DEAD }
 
 const ANIM_LIBRARY := &"boss"
 const ANIM_IDLE := &"boss/idle"
 const ANIM_WALK := &"boss/walk"
-const ANIM_ATTACK := &"boss/attack"
+const ANIM_HIT := &"boss/hit"
+const ANIM_DEATH := &"boss/death"
 
 # ---------------------------------------------------------------------------
 # Parámetros exportados
@@ -29,19 +30,34 @@ const ANIM_ATTACK := &"boss/attack"
 
 @export var boss_name: String = "Maw, el Devorador"
 
+@export_group("Ataques")
+## Repertorio de ataques del jefe (recursos BossAttack).
+@export var attacks: Array[BossAttack] = []
+## Pausa mínima entre dos ataques cualesquiera (s).
+@export var attack_cooldown: float = 1.2
+## Distancia a la que deja de acercarse para atacar cuerpo a cuerpo.
+@export var approach_distance: float = 2.2
+
 @export_group("Animaciones")
 ## Escena con la animación de caminar (p. ej. FBX de Mixamo sin skin).
 @export var walk_animation_source: PackedScene
-## Escena con la animación de ataque.
-@export var attack_animation_source: PackedScene
+## Reposo. Si está vacío, se usa la pose inicial del primer ataque.
+@export var idle_animation_source: PackedScene
+## Si es true, del reposo solo se usa el primer fotograma (pose estática).
+@export var idle_use_first_frame_only: bool = false
+## Opcional: reacción al recibir un golpe.
+@export var hit_animation_source: PackedScene
+## Probabilidad de interrumpirse al recibir daño (solo si hay animación de golpe).
+@export_range(0.0, 1.0, 0.05) var hit_react_chance: float = 0.25
+## Opcional: muerte. Si está vacío, el modelo se desploma con una animación procedural.
+@export var death_animation_source: PackedScene
 ## Nombre de la animación dentro de esas escenas (Mixamo usa "mixamo_com").
 ## Si no existe, se usa la primera que haya.
 @export var source_animation_name: StringName = &"mixamo_com"
 ## Velocidad (m/s) a la que la animación de caminar no "patina" con speed_scale = 1.
 @export var walk_anim_reference_speed: float = 1.2
-## Elimina el desplazamiento horizontal de la cadera (root motion) para animar en el sitio.
-@export var strip_root_motion: bool = true
-## Hueso raíz cuyo desplazamiento se elimina.
+## Hueso raíz: su desplazamiento horizontal se elimina de las animaciones
+## (y se reaplica al cuerpo en ataques con root motion).
 @export var root_bone_track: NodePath = ^"Skeleton3D:mixamorig_Hips"
 ## Duración de las transiciones entre animaciones (s).
 @export var blend_time: float = 0.25
@@ -56,21 +72,6 @@ const ANIM_ATTACK := &"boss/attack"
 @export var leash_radius: float = 22.0
 ## Segundos sin ver al jugador antes de abandonar el combate.
 @export var lose_sight_time: float = 4.0
-
-@export_group("Ataque")
-## Distancia a la que empieza el ataque.
-@export var attack_range: float = 2.6
-## Alcance real del golpe en el momento del impacto (algo mayor: el brazo barre).
-@export var attack_hit_range: float = 3.3
-## Semiángulo del barrido frontal en grados.
-@export_range(10.0, 180.0, 1.0) var attack_hit_angle: float = 75.0
-@export var attack_damage: float = 25.0
-## Momento del impacto dentro de la animación (s, a velocidad 1).
-@export var attack_hit_time: float = 0.9
-## Pausa entre ataques (s).
-@export var attack_cooldown: float = 1.5
-## Fracción de la velocidad de giro mantenida durante la preparación del golpe.
-@export_range(0.0, 1.0, 0.05) var attack_windup_tracking: float = 0.35
 
 @export_group("Fase 2 (furia)")
 ## Porcentaje de vida por debajo del cual se enfurece (0 = sin fase 2).
@@ -96,6 +97,8 @@ const ANIM_ATTACK := &"boss/attack"
 
 var state: State = State.IDLE
 var is_enraged: bool = false
+## Ataque en curso (null si no está atacando).
+var current_attack: BossAttack
 
 var _anim_player: AnimationPlayer
 var _meshes: Array[MeshInstance3D] = []
@@ -108,10 +111,18 @@ var _spawn_transform: Transform3D
 var _default_layer: int
 var _engaged: bool = false
 
-var _attack_elapsed: float = 0.0
-var _attack_hit_done: bool = false
+# Ataque en curso.
+var _attack_anim_name: StringName
+var _attack_elapsed: float = 0.0  # en segundos de animación (velocidad 1)
 var _attack_duration: float = 0.0
-var _cooldown_timer: float = 0.0
+var _attack_hits_done: int = 0
+var _attack_rate: float = 1.0
+var _root_motion_scale: float = 1.0
+var _root_motion_locked: bool = false
+var _global_cooldown: float = 0.0
+var _attack_cooldowns: Dictionary = {}  # BossAttack -> segundos restantes
+
+var _stagger_timer: float = 0.0
 var _anim_speed_mult: float = 1.0
 var _speed_mult: float = 1.0
 
@@ -120,7 +131,8 @@ var _sight_timer: float = 0.0
 var _has_line_of_sight: bool = false
 var _time_without_sight: float = 0.0
 
-## Caché compartida de animaciones ya extraídas (por ruta de recurso).
+## Caché compartida de animaciones procesadas (por ruta de recurso):
+## { ruta: { "anim": Animation sin root motion, "source": Animation original } }
 static var _animation_cache: Dictionary = {}
 
 
@@ -129,15 +141,16 @@ func _ready() -> void:
 	_spawn_transform = global_transform
 	_default_layer = collision_layer
 
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		_meshes.append(node as MeshInstance3D)
+	_bind_meshes_to_skeleton()
+
 	_anim_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim_player == null:
 		push_error("[Boss] El modelo no tiene AnimationPlayer.")
 	else:
 		_setup_animations()
 
-	for node in _model.find_children("*", "MeshInstance3D", true, false):
-		_meshes.append(node as MeshInstance3D)
-	_bind_meshes_to_skeleton()
 	_flash_material = StandardMaterial3D.new()
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -154,7 +167,7 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Animaciones
+# Preparación del modelo y las animaciones
 # ---------------------------------------------------------------------------
 
 ## Algunos FBX se importan con la propiedad "skeleton" de la malla vacía: la malla
@@ -173,51 +186,95 @@ func _bind_meshes_to_skeleton() -> void:
 
 func _setup_animations() -> void:
 	var library := AnimationLibrary.new()
-	var walk := _get_source_animation(walk_animation_source)
-	var attack := _get_source_animation(attack_animation_source)
+
+	var walk := _get_animation(walk_animation_source)
 	if walk:
 		walk.loop_mode = Animation.LOOP_LINEAR
 		library.add_animation(&"walk", walk)
-	if attack:
-		attack.loop_mode = Animation.LOOP_NONE
-		library.add_animation(&"attack", attack)
-		_attack_duration = attack.length
-		# Sin animación de reposo: usamos la pose inicial del ataque (guardia).
-		library.add_animation(&"idle", _make_pose_animation(attack))
+
+	for i in attacks.size():
+		var attack := attacks[i]
+		if attack == null:
+			continue
+		var anim := _get_animation(attack.animation_source)
+		if anim == null:
+			push_warning("[Boss] El ataque '%s' no tiene animación." % attack.attack_name)
+			continue
+		anim.loop_mode = Animation.LOOP_NONE
+		library.add_animation(_attack_anim_key(attack), anim)
+
+	# Reposo: animación propia o, en su defecto, primer fotograma del primer ataque.
+	var idle_source := idle_animation_source
+	var idle_pose_only := idle_use_first_frame_only
+	if idle_source == null and not attacks.is_empty() and attacks[0]:
+		idle_source = attacks[0].animation_source
+		idle_pose_only = true
+	var idle := _get_animation(idle_source)
+	if idle:
+		idle = _make_pose_animation(idle) if idle_pose_only else idle.duplicate() as Animation
+		idle.loop_mode = Animation.LOOP_LINEAR
+		library.add_animation(&"idle", idle)
+
+	var hit := _get_animation(hit_animation_source)
+	if hit:
+		hit.loop_mode = Animation.LOOP_NONE
+		library.add_animation(&"hit", hit)
+
+	var death := _get_animation(death_animation_source)
+	if death:
+		death.loop_mode = Animation.LOOP_NONE
+		library.add_animation(&"death", death)
+
 	if _anim_player.has_animation_library(ANIM_LIBRARY):
 		_anim_player.remove_animation_library(ANIM_LIBRARY)
 	_anim_player.add_animation_library(ANIM_LIBRARY, library)
 
 
-## Extrae (y cachea) la animación de una escena importada.
+func _attack_anim_key(attack: BossAttack) -> StringName:
+	return StringName("attack_%s" % attack.attack_name)
+
+
+## Devuelve la animación (sin root motion horizontal) de una escena importada.
+func _get_animation(scene: PackedScene) -> Animation:
+	var entry := _get_cache_entry(scene)
+	return entry.get("anim") as Animation
+
+
+## Animación original, con el desplazamiento de la cadera intacto (para root motion).
 func _get_source_animation(scene: PackedScene) -> Animation:
+	var entry := _get_cache_entry(scene)
+	return entry.get("source") as Animation
+
+
+func _get_cache_entry(scene: PackedScene) -> Dictionary:
 	if scene == null:
-		return null
+		return {}
 	var key := scene.resource_path
 	if _animation_cache.has(key):
 		return _animation_cache[key]
 
 	var instance := scene.instantiate()
 	var player := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	var anim: Animation = null
+	var source: Animation = null
 	if player:
 		if player.has_animation(source_animation_name):
-			anim = player.get_animation(source_animation_name)
+			source = player.get_animation(source_animation_name)
 		elif not player.get_animation_list().is_empty():
-			anim = player.get_animation(player.get_animation_list()[0])
+			source = player.get_animation(player.get_animation_list()[0])
 	instance.free()
-	if anim == null:
+	if source == null:
 		push_warning("[Boss] No se encontró animación en %s" % key)
-		return null
+		_animation_cache[key] = {}
+		return {}
 
-	anim = anim.duplicate(true) as Animation
-	if strip_root_motion:
-		_strip_horizontal_root_motion(anim)
-	_animation_cache[key] = anim
-	return anim
+	var stripped := source.duplicate(true) as Animation
+	_strip_horizontal_root_motion(stripped)
+	var entry := {"anim": stripped, "source": source}
+	_animation_cache[key] = entry
+	return entry
 
 
-## Fija la X/Z de la cadera en su valor inicial para que el modelo no se desplace.
+## Fija la X/Z de la cadera en su valor inicial para que el modelo anime "en el sitio".
 func _strip_horizontal_root_motion(anim: Animation) -> void:
 	var track := anim.find_track(root_bone_track, Animation.TYPE_POSITION_3D)
 	if track < 0 or anim.track_get_key_count(track) == 0:
@@ -235,19 +292,17 @@ func _make_pose_animation(source: Animation) -> Animation:
 		while pose.track_get_key_count(t) > 1:
 			pose.track_remove_key(t, pose.track_get_key_count(t) - 1)
 	pose.length = 1.0
-	pose.loop_mode = Animation.LOOP_LINEAR
 	return pose
 
 
-func _play(anim_name: StringName, speed: float = 1.0) -> void:
+func _play(anim_name: StringName, speed: float = 1.0, restart: bool = false) -> void:
 	if _anim_player == null or not _anim_player.has_animation(anim_name):
 		return
-	if _anim_player.current_animation == anim_name and anim_name != ANIM_ATTACK:
-		_anim_player.speed_scale = speed
-		return
 	_anim_player.speed_scale = speed
+	if _anim_player.current_animation == anim_name and not restart:
+		return
 	_anim_player.play(anim_name, blend_time)
-	if anim_name == ANIM_ATTACK:
+	if restart:
 		_anim_player.seek(0.0, true)
 
 
@@ -262,12 +317,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	if state == State.DEAD:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		_stop_horizontal()
 		move_and_slide()
 		return
 
-	_cooldown_timer = maxf(_cooldown_timer - delta, 0.0)
+	_update_cooldowns(delta)
 	_update_player_reference()
 	_update_line_of_sight(delta)
 
@@ -280,8 +334,16 @@ func _physics_process(delta: float) -> void:
 			_state_attack(delta)
 		State.RETURN:
 			_state_return(delta)
+		State.STAGGER:
+			_state_stagger(delta)
 
 	move_and_slide()
+
+
+func _update_cooldowns(delta: float) -> void:
+	_global_cooldown = maxf(_global_cooldown - delta, 0.0)
+	for attack in _attack_cooldowns.keys():
+		_attack_cooldowns[attack] = maxf(_attack_cooldowns[attack] - delta, 0.0)
 
 
 func _state_idle() -> void:
@@ -300,35 +362,121 @@ func _state_chase(delta: float) -> void:
 	var distance := to_player.length()
 	_turn_towards(to_player, turn_speed, delta)
 
-	var facing := _forward().angle_to(to_player.normalized()) if distance > 0.01 else 0.0
-	if distance <= attack_range and _cooldown_timer <= 0.0 and facing < deg_to_rad(30.0):
-		_enter_state(State.ATTACK)
-		return
+	if _global_cooldown <= 0.0:
+		var attack := _choose_attack(distance, to_player)
+		if attack:
+			_start_attack(attack)
+			return
 
-	if distance > attack_range * 0.85:
+	if distance > approach_distance:
 		_move_forward(walk_speed * _speed_mult)
 	else:
 		_stop_horizontal()
 		_play(ANIM_IDLE)
 
 
+## Elige al azar (ponderado por "weight") entre los ataques posibles ahora mismo.
+func _choose_attack(distance: float, to_player: Vector3) -> BossAttack:
+	var facing := _forward().angle_to(to_player.normalized()) if distance > 0.01 else 0.0
+	var candidates: Array[BossAttack] = []
+	var total_weight := 0.0
+	for attack in attacks:
+		if attack == null or attack.weight <= 0.0:
+			continue
+		if distance < attack.min_range or distance > attack.max_range:
+			continue
+		if _attack_cooldowns.get(attack, 0.0) > 0.0:
+			continue
+		if facing > deg_to_rad(attack.max_start_angle):
+			continue
+		if not _anim_player or not _anim_player.has_animation(_full_attack_anim(attack)):
+			continue
+		candidates.append(attack)
+		total_weight += attack.weight
+	if candidates.is_empty():
+		return null
+	var roll := randf() * total_weight
+	for attack in candidates:
+		roll -= attack.weight
+		if roll <= 0.0:
+			return attack
+	return candidates.back()
+
+
+func _full_attack_anim(attack: BossAttack) -> StringName:
+	return StringName("%s/%s" % [ANIM_LIBRARY, _attack_anim_key(attack)])
+
+
+func _start_attack(attack: BossAttack) -> void:
+	current_attack = attack
+	_attack_anim_name = _full_attack_anim(attack)
+	_attack_duration = _anim_player.get_animation(_attack_anim_name).length
+	_enter_state(State.ATTACK)
+
+
 func _state_attack(delta: float) -> void:
+	var attack := current_attack
+	var previous_time := _attack_elapsed
+	_attack_elapsed += delta * _attack_rate
 	_stop_horizontal()
-	var anim_speed := _anim_speed_mult
-	_attack_elapsed += delta * anim_speed
 
-	# Durante la preparación sigue un poco al jugador; tras el golpe queda comprometido.
-	if not _attack_hit_done and _player_is_valid():
+	var first_hit: float = attack.hit_times[0] if not attack.hit_times.is_empty() else 0.0
+	var before_first_hit := _attack_hits_done == 0 and _attack_elapsed < first_hit
+
+	# Durante la preparación sigue al jugador; después queda comprometido con el golpe.
+	var tracking_window := before_first_hit
+	if attack.use_root_motion and attack.root_motion_fit_target:
+		tracking_window = _attack_elapsed < attack.root_motion_lock_time
+	if tracking_window and attack.windup_tracking > 0.0 and _player_is_valid():
 		var to_player := _flat(_player.global_position - global_position)
-		_turn_towards(to_player, turn_speed * attack_windup_tracking, delta)
+		_turn_towards(to_player, turn_speed * attack.windup_tracking, delta)
 
-	if not _attack_hit_done and _attack_elapsed >= attack_hit_time:
-		_attack_hit_done = true
-		_resolve_attack_hit()
+	if attack.use_root_motion:
+		_apply_attack_root_motion(attack, previous_time, _attack_elapsed, delta)
+
+	while _attack_hits_done < attack.hit_times.size() and _attack_elapsed >= attack.hit_times[_attack_hits_done]:
+		_attack_hits_done += 1
+		_resolve_attack_hit(attack)
 
 	if _attack_elapsed >= _attack_duration:
-		_cooldown_timer = attack_cooldown * (enrage_cooldown_multiplier if is_enraged else 1.0)
+		var cooldown_mult := enrage_cooldown_multiplier if is_enraged else 1.0
+		_global_cooldown = attack_cooldown * cooldown_mult
+		_attack_cooldowns[attack] = attack.cooldown * cooldown_mult
+		current_attack = null
 		_enter_state(State.CHASE)
+
+
+## Mueve el cuerpo según el desplazamiento horizontal de la cadera en la animación original.
+func _apply_attack_root_motion(attack: BossAttack, from_time: float, to_time: float, delta: float) -> void:
+	var source := _get_source_animation(attack.animation_source)
+	if source == null:
+		return
+	var track := source.find_track(root_bone_track, Animation.TYPE_POSITION_3D)
+	if track < 0:
+		return
+
+	# Al llegar al momento de fijar el objetivo, calcula la escala para caer junto al jugador.
+	if attack.root_motion_fit_target and not _root_motion_locked and to_time >= attack.root_motion_lock_time:
+		_root_motion_locked = true
+		_root_motion_scale = 1.0
+		if _player_is_valid():
+			var start := source.position_track_interpolate(track, attack.root_motion_lock_time)
+			var end := source.position_track_interpolate(track, attack.root_motion_fit_until)
+			var anim_distance := Vector2(end.x - start.x, end.z - start.z).length()
+			var desired := _flat(_player.global_position - global_position).length() - attack.root_motion_stop_distance
+			if anim_distance > 0.01:
+				_root_motion_scale = clampf(desired / anim_distance, attack.root_motion_min_scale, attack.root_motion_max_scale)
+
+	var a := source.position_track_interpolate(track, minf(from_time, _attack_duration))
+	var b := source.position_track_interpolate(track, minf(to_time, _attack_duration))
+	var motion_scale := 1.0
+	if attack.root_motion_fit_target and _root_motion_locked and to_time <= attack.root_motion_fit_until:
+		motion_scale = _root_motion_scale
+	# El modelo está girado 180° respecto al cuerpo: su +Z es el -Z del jefe.
+	var local_delta := Vector3(-(b.x - a.x), 0.0, -(b.z - a.z)) * motion_scale
+	var world_delta := global_basis * local_delta
+	velocity.x = world_delta.x / delta
+	velocity.z = world_delta.z / delta
 
 
 func _state_return(delta: float) -> void:
@@ -345,6 +493,13 @@ func _state_return(delta: float) -> void:
 		_enter_state(State.CHASE)
 
 
+func _state_stagger(delta: float) -> void:
+	_stop_horizontal()
+	_stagger_timer -= delta
+	if _stagger_timer <= 0.0:
+		_enter_state(State.CHASE)
+
+
 func _enter_state(new_state: State) -> void:
 	state = new_state
 	match new_state:
@@ -354,13 +509,18 @@ func _enter_state(new_state: State) -> void:
 			_play(ANIM_WALK, _walk_anim_speed())
 		State.ATTACK:
 			_attack_elapsed = 0.0
-			_attack_hit_done = false
-			_play(ANIM_ATTACK, _anim_speed_mult)
+			_attack_hits_done = 0
+			_root_motion_locked = false
+			_root_motion_scale = 1.0
+			_attack_rate = current_attack.speed * _anim_speed_mult
+			_play(_attack_anim_name, _attack_rate, true)
 		State.RETURN:
 			_play(ANIM_WALK, walk_speed / walk_anim_reference_speed)
+		State.STAGGER:
+			_play(ANIM_HIT, 1.0, true)
+			_stagger_timer = _anim_player.get_animation(ANIM_HIT).length if _anim_player.has_animation(ANIM_HIT) else 0.0
 		State.DEAD:
-			if _anim_player:
-				_anim_player.pause()
+			pass
 
 
 # ---------------------------------------------------------------------------
@@ -442,20 +602,27 @@ func _update_line_of_sight(delta: float) -> void:
 # Combate
 # ---------------------------------------------------------------------------
 
-## Barrido frontal: daña al jugador si está dentro del alcance y del ángulo.
-func _resolve_attack_hit() -> void:
+## Comprueba si el jugador está dentro de la zona del golpe y le aplica el daño.
+func _resolve_attack_hit(attack: BossAttack) -> void:
 	if not _player_is_valid():
 		return
 	var offset := _player.global_position - global_position
 	if absf(offset.y) > 2.5:
 		return
 	var flat := _flat(offset)
-	if flat.length() > attack_hit_range:
+	if flat.length() > attack.hit_range:
 		return
-	if flat.length() > 0.01 and _forward().angle_to(flat.normalized()) > deg_to_rad(attack_hit_angle):
-		return
+	if attack.hit_angle < 180.0 and flat.length() > 0.01:
+		if _forward().angle_to(flat.normalized()) > deg_to_rad(attack.hit_angle):
+			return
+	# Golpe bajo: si el jugador está en el aire por encima del barrido, lo esquiva.
+	if attack.avoidable_by_jumping and offset.y > 0.35:
+		var airborne: bool = _player.has_method("is_on_floor") and not _player.is_on_floor()
+		if airborne:
+			EventBus.notification_requested.emit("¡Esquivado!", 1.0)
+			return
 	if _player.has_method("take_damage"):
-		_player.take_damage(attack_damage, self)
+		_player.take_damage(attack.damage, self)
 
 
 ## Punto de entrada común para recibir daño. Devuelve true si el golpe lo mata.
@@ -477,6 +644,11 @@ func _on_damaged(_amount: float, _source: Node) -> void:
 
 	if not is_enraged and enrage_threshold > 0.0 and health.get_ratio() <= enrage_threshold and not health.is_dead():
 		_enrage()
+
+	# Reacción al golpe (solo si existe la animación y no está atacando).
+	if state == State.CHASE and not health.is_dead() and _anim_player and _anim_player.has_animation(ANIM_HIT):
+		if randf() < hit_react_chance:
+			_enter_state(State.STAGGER)
 
 
 func _enrage() -> void:
@@ -519,28 +691,38 @@ func _disengage() -> void:
 	_engaged = false
 	# Al perder al jugador se recupera por completo (comportamiento clásico de jefe).
 	health.reset()
-	_reset_enrage()
+	_reset_combat_state()
 	EventBus.boss_disengaged.emit()
 
 
-func _reset_enrage() -> void:
+func _reset_combat_state() -> void:
 	is_enraged = false
 	_speed_mult = 1.0
 	_anim_speed_mult = 1.0
+	_global_cooldown = 0.0
+	_attack_cooldowns.clear()
+	current_attack = null
 
 
 func _on_died() -> void:
-	_enter_state(State.DEAD)
+	state = State.DEAD
+	current_attack = null
 	collision_layer = 0
 	_engaged = false
 	EventBus.boss_defeated.emit(boss_name)
 	EventBus.notification_requested.emit("%s ha caído" % boss_name, 3.5)
 	print("[Boss] %s derrotado" % boss_name)
 
-	# Sin animación de muerte: el modelo se desploma y se hunde en el suelo.
 	var tween := create_tween()
-	tween.tween_property(_model, "rotation:x", deg_to_rad(-85.0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_interval(1.5)
+	if _anim_player and _anim_player.has_animation(ANIM_DEATH):
+		_play(ANIM_DEATH, 1.0, true)
+		tween.tween_interval(_anim_player.get_animation(ANIM_DEATH).length + 1.0)
+	else:
+		# Sin animación de muerte: el modelo se desploma.
+		if _anim_player:
+			_anim_player.pause()
+		tween.tween_property(_model, "rotation:x", deg_to_rad(-85.0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_interval(1.5)
 	tween.tween_property(_model, "position:y", -2.5, 2.5)
 	tween.tween_callback(_model.hide)
 
@@ -556,8 +738,7 @@ func _respawn() -> void:
 	_model.position.y = 0.0
 	_model.show()
 	collision_layer = _default_layer
-	_cooldown_timer = 0.0
-	_reset_enrage()
+	_reset_combat_state()
 	health.reset()
 	if _anim_player:
 		_anim_player.play()
@@ -571,8 +752,7 @@ func _on_player_respawned() -> void:
 		return
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
-	_cooldown_timer = 0.0
 	_disengage()
-	_reset_enrage()
+	_reset_combat_state()
 	health.reset()
 	_enter_state(State.IDLE)

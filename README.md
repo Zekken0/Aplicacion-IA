@@ -22,15 +22,27 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 - **Suroeste:** cajas de 0.5 / 0.9 / 1.4 / 1.9 m para probar saltos.
 
 ## Jefe de prueba: Maw (`scenes/enemies/Boss_Maw.tscn`)
-- Modelo y animaciones de Mixamo en `assets/boss/` (caminar y ataque horizontal).
-- Detecta al jugador a 16 m **con línea de visión** (los muros lo ocultan), persigue y
-  ataca con un barrido frontal (25 de daño, impacto a los 0.9 s de la animación).
+- Modelo y animaciones de Mixamo en `assets/boss/`.
+- Detecta al jugador a 16 m **con línea de visión** (los muros lo ocultan) y lo persigue.
 - 400 de vida. **Fase 2** al 50 %: más rápido y ataques más seguidos.
 - Si el jugador huye fuera de su zona o muere, vuelve a su sitio y recupera la vida.
 - Al morir se desploma y **reaparece a los 8 s** (`respawn_after_death`, para pruebas).
-- Todos los valores se ajustan en el Inspector del nodo `BossMaw`.
-- Faltan animaciones de reposo, daño y muerte: se pueden bajar de Mixamo con el mismo
-  personaje y añadirlas igual que `anim_walk.fbx`.
+
+### Ataques (`resources/bosses/maw/*.tres`, editables en el Inspector)
+| Ataque | Cuándo lo usa | Daño | Notas |
+|---|---|---|---|
+| Horizontal | 0–2.6 m | 25 | Barrido frontal. Velocidad ×1.3 |
+| Giro bajo 360° | 0–3 m (cada 5 s máx.) | 30 | Golpea alrededor. **Se esquiva saltando** |
+| Salto | 4.5–11 m (cada 8 s máx.) | 35 | Salta hacia el jugador y golpea al caer (3.5 m alrededor) |
+
+Para **añadir un ataque nuevo**: duplica un `.tres`, cambia `animation_source`, los
+tiempos de impacto (`hit_times`) y las distancias, y añádelo al array `attacks` del jefe.
+`speed` acelera o frena la animación sin descuadrar los golpes.
+
+### Animaciones opcionales ya preparadas
+En el Inspector del jefe hay huecos para `idle_animation_source`, `hit_animation_source`
+(reacción al golpe) y `death_animation_source`. Basta con arrastrar el FBX de Mixamo;
+si están vacíos se usa una pose de guardia y una caída procedural.
 
 ## Notas de rendimiento
 - Renderizador **Forward+** (Vulkan). Para equipos muy modestos se puede cambiar a

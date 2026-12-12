@@ -29,6 +29,8 @@ var map_texture: Texture2D:
 		queue_redraw()
 ## Zona del mundo que cubre la textura (x, z mínimos y tamaño).
 var map_rect := Rect2(-100, -100, 200, 200)
+## La textura ya trae rotulados algunos nombres (mapa dibujado): esos no se repiten.
+var labels_in_texture := false
 ## Cuando la textura horneada se amplía más de esto, la vegetación se dibuja en vivo.
 @export var live_vegetation_threshold: float = 1.15
 
@@ -266,6 +268,13 @@ func _draw_marker(m: MapMarker, zoom: float) -> void:
 	if hovered:
 		draw_circle(p, 20.0, Color(UIStyle.GOLD, 0.25))
 		draw_arc(p, 20.0, 0, TAU, 32, Color(UIStyle.GOLD, 0.8), 1.5, true)
+	if labels_in_texture and m.drawn_on_map:
+		# Ya está dibujado en el mapa: solo se mantiene el icono de peligro/interés.
+		if m.kind == MapMarker.Kind.PELIGRO:
+			MapIcons.danger(self, p, 26.0, alpha)
+		elif m.kind == MapMarker.Kind.INTERES:
+			MapIcons.interest(self, p, 16.0, alpha)
+		return
 	match m.kind:
 		MapMarker.Kind.REGION:
 			_text(UIStyle.FONT_TITLE, m.title.to_upper(), p, 30, Color(UIStyle.INK, 0.5 * alpha), 0, 4)

@@ -24,6 +24,8 @@ enum Kind {
 @export var radius: float = 0.0
 ## Música de la zona (necesita radio). Ver [MusicDirector].
 @export var music: AudioStream
+## El nombre ya está rotulado en el mapa dibujado a mano: no se escribe encima.
+@export var drawn_on_map: bool = false
 
 
 func _enter_tree() -> void:

@@ -17,6 +17,12 @@ extends CanvasLayer
 @onready var _detail_description: Label = %DetailDescription
 @onready var _tab_map: Button = %TabMapa
 
+## Mapa dibujado a mano (imagen). Si se asigna, se usa en lugar del mapa generado.
+## Debe ser una vista desde arriba con el norte arriba (−Z del mundo).
+@export var drawn_map: Texture2D
+## Zona del mundo que cubre [member drawn_map] (x, z mínimos y tamaño, en metros).
+@export var drawn_map_rect := Rect2(-102.5, -102.5, 205.0, 205.0)
+
 var _open := false
 var _baking := false
 var _tween: Tween
@@ -85,6 +91,13 @@ func _input(event: InputEvent) -> void:
 ## El mapa se dibuja una vez, unos frames después de cargar el nivel.
 func _bake_map() -> void:
 	if _baking:
+		return
+	if drawn_map:
+		# Mapa dibujado: no hace falta hornear nada. Los nombres ya rotulados en la
+		# imagen no se repiten encima (MapMarker.drawn_on_map).
+		_map.map_rect = drawn_map_rect
+		_map.labels_in_texture = true
+		_map.map_texture = drawn_map
 		return
 	_baking = true
 	for i in 3:

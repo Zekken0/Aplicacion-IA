@@ -146,6 +146,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -22)
 [node name="Region_Bosque" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, -8)
 script = ExtResource("11_marker")
+drawn_on_map = true
 title = "Bosque de Umbría"
 music = ExtResource("13_dark")
 description = "Pinos negros y árboles muertos que la niebla nunca abandona. Fuera del camino es fácil perderse."
@@ -155,6 +156,7 @@ radius = 90.0
 [node name="Region_Colinas" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0, 52)
 script = ExtResource("11_marker")
+drawn_on_map = true
 title = "Colinas Grises"
 description = "Lomas peladas que cierran el valle. Nadie sabe qué hay al otro lado."
 kind = 0
@@ -163,6 +165,7 @@ radius = 0.0
 [node name="Aldea" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
 script = ExtResource("11_marker")
+drawn_on_map = true
 title = "Valdeniebla"
 music = ExtResource("14_calm")
 description = "Aldea de leñadores y herreros envuelta en niebla. Aquí empieza tu viaje."
@@ -204,6 +207,7 @@ radius = 0.0
 [node name="Jefe" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -22)
 script = ExtResource("11_marker")
+drawn_on_map = true
 title = "Claro del Devorador"
 description = "Algo enorme ronda este claro. Los aldeanos no se acercan."
 kind = 3
@@ -220,6 +224,7 @@ radius = 0.0
 [node name="CaminoSur" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 62)
 script = ExtResource("11_marker")
+drawn_on_map = true
 title = "Camino del Sur"
 description = "Sale del valle hacia tierras que aún no conoces."
 kind = 4

@@ -153,6 +153,12 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
   con trazo de tinta irregular, aguada de acuarela y sombra rayada en el suelo. De lejos
   se usa una capa horneada; al acercarte, los árboles visibles se dibujan en vivo
   (`live_vegetation_threshold`), así el trazo siempre se ve nítido.
+- **Mapa dibujado a mano** (`assets/ui/map/mapa_dibujado.jpg`): si el nodo `GameMenu`
+  tiene una imagen en `drawn_map`, se usa como fondo en lugar del mapa generado. Debe
+  ser una vista cenital con el norte arriba; `drawn_map_rect` indica qué zona del mundo
+  cubre (por defecto 205 × 205 m centrados). Los lugares con `drawn_on_map` activado
+  ya están rotulados en la imagen y no se repite su nombre. Para volver al mapa
+  generado, deja `drawn_map` vacío.
 - **Nombres nítidos a cualquier zoom** (`scripts/ui/world_map_view.gd`): de lejos se
   ven las comarcas; al acercarte aparecen lugares de interés y luego los edificios.
   Brújula, barra de escala y la flecha del jugador.

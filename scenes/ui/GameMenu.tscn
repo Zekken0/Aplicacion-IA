@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ui/world_map_view.gd" id="5_c1yq5"]
 [ext_resource type="FontVariation" path="res://resources/ui/fonts/cabecera.tres" id="6_hcv51"]
 [ext_resource type="Script" path="res://scripts/ui/map_legend_icon.gd" id="7_02n1o"]
+[ext_resource type="Texture2D" path="res://assets/ui/map/mapa_dibujado.jpg" id="8_mapadib"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cq80k"]
 shader = ExtResource("3_7ye8g")
@@ -18,6 +19,7 @@ shader_parameter/saturation = null
 [node name="GameMenu" type="CanvasLayer" unique_id=737067179]
 layer = 20
 script = ExtResource("1_678jd")
+drawn_map = ExtResource("8_mapadib")
 
 [node name="Root" type="Control" parent="." unique_id=53242237]
 layout_mode = 3

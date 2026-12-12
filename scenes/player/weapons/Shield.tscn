@@ -6,4 +6,4 @@
 [node name="Shield" type="Node3D"]
 script = ExtResource("1_weapon")
 source_scene = ExtResource("2_model")
-mesh_transform = Transform3D(0, -0.045358, 0, 0.045358, 0, 0, 0, 0, 0.045358, 0, 0, 0.0273)
+mesh_transform = Transform3D(0, 0.045358, 0, -0.045358, 0, 0, 0, 0, 0.045358, 0, 0, 0.0273)

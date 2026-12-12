@@ -13,8 +13,10 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 | Bloquear (mantener) | Clic derecho |
 | Interactuar | E |
 | Liberar / capturar ratón | Escape (clic para recapturar) |
-| Menú (pausa) | Tab |
+| Menú (pausa, abre en Inventario) | Tab |
+| Inventario | I |
 | Mapa | M |
+| Prueba: lote de objetos a la mochila | F6 |
 | Mapa: zoom | Rueda del ratón, Q / E, doble clic |
 | Mapa: mover | Arrastrar con el ratón, WASD o flechas |
 | Mapa: centrar en ti | C |
@@ -165,6 +167,27 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
 - **Lugares:** nodos `MapMarker` (en `TestArena/MarcadoresMapa`): título, descripción,
   tipo (región, asentamiento, edificio, peligro, interés) y radio de zona. El panel
   lateral muestra la zona donde estás y la descripción del lugar bajo el ratón.
+
+## Inventario y equipo (`scripts/systems/inventory_manager.gd`, Autoload `InventoryManager`)
+- **Datos** (`scripts/items/`): `ItemData` (objeto base: clase, categoría de espada, rareza,
+  estadísticas, ranuras, habilidad y lore), `EnchantmentData` (encantamiento ligado a una clase)
+  e `ItemInstance` (el objeto concreto que llevas: ranuras desbloqueadas, encantamientos y bono
+  de botín).
+- **Catálogo** (`resources/catalog/`): 15 objetos (7 espadas, entre ellas la ultra rara
+  *Ceniza del Devorador*; cascos, corazas, guantes, botas y escudos) y 11 encantamientos.
+  Todo editable en el Inspector; para añadir uno, duplica un `.tres` y súmalo a `catalog.tres`.
+- **Mochila** de 30 huecos (6×5) y 6 ranuras de equipo. Señales: `inventory_changed`,
+  `equipment_changed`, `stats_recalculated`, `inventory_toggled`.
+- **Regla de encantamientos:** solo se incrustan o transfieren entre objetos de la **misma clase**
+  y si el destino tiene una ranura libre. `transfer_enchantment()` devuelve `{ok, reason}`.
+- **Efecto en el combate:** daño, velocidad de ataque, crítico (×1.75), coste de estamina y
+  armadura (reducción = armadura / (armadura + 100)) se aplican al jugador. Efectos activos:
+  sangrado, escarcha (ralentiza al jefe), robo de vida, espinas y fortaleza (bloquear gasta menos).
+- **Interfaz** (`scenes/ui/InventoryUI.tscn`, pestaña *Inventario* del menú): clic derecho
+  equipa o quita, arrastrar mueve, **Shift + soltar** sobre otro objeto de la misma clase le
+  transfiere su primer encantamiento. El tooltip muestra estadísticas base y totales,
+  ranuras, habilidad y lore.
+- El modelo de espada en la mano es siempre el mismo, cambie la espada equipada.
 
 ## Música (`scripts/systems/music_director.gd`, `assets/music/`)
 - **Por zonas:** cada `MapMarker` con radio puede tener `music`. Valdeniebla usa

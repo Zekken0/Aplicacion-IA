@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_w60lj"]
+
+[resource]
+script = ExtResource("1_w60lj")
+id = "coraza_vigia"
+display_name = "Coraza del Vigía"
+item_class = 3
+rarity = 2
+base_armor = 18.0
+base_crit_chance = 0.0
+max_enchant_slots = 2
+lore_text = "Placas grabadas con el emblema de un cuervo con los ojos cerrados."

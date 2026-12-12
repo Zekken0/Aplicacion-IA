@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_5kwua"]
+
+[resource]
+script = ExtResource("1_5kwua")
+id = "espada_guardia_gris"
+display_name = "Espada de la Guardia Gris"
+item_class = 1
+sword_category = 2
+rarity = 2
+base_damage = 26.0
+base_crit_chance = 0.07
+max_enchant_slots = 2
+lore_text = "Forjada para los vigías de Valdeniebla. El último de ellos no volvió del bosque."

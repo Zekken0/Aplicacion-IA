@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
@@ -29,6 +29,7 @@
 [ext_resource type="Resource" path="res://resources/world/forest/11_piedras_camino.tres" id="L10"]
 [ext_resource type="Resource" path="res://resources/world/forest/12_plantas.tres" id="L11"]
 
+[ext_resource type="Script" path="res://scripts/debug/debug_loot.gd" id="17_debugloot"]
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_2"]
 resource_name = "Piedra"
 render_priority = 0
@@ -236,3 +237,6 @@ radius = 0.0
 script = ExtResource("12_music")
 boss_music = ExtResource("15_boss")
 boss_finale = ExtResource("16_final")
+
+[node name="DebugLoot" type="Node" parent="."]
+script = ExtResource("17_debugloot")

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_54fi5"]
+
+[resource]
+script = ExtResource("1_54fi5")
+id = "botas_peregrino"
+display_name = "Botas del Peregrino"
+item_class = 5
+base_armor = 4.0
+base_crit_chance = 0.0
+max_enchant_slots = 1
+lore_text = "Han pisado todos los caminos del valle. Y algunos que ya no existen."

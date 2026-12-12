@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_sfw7l"]
+
+[resource]
+script = ExtResource("1_sfw7l")
+id = "estoque_duelista"
+display_name = "Estoque de la Duelista Ciega"
+item_class = 1
+sword_category = 4
+rarity = 2
+base_damage = 18.0
+base_attack_speed = 1.5
+base_crit_chance = 0.18
+max_enchant_slots = 2
+ability_title = "Precisión"
+ability_description = "Los golpes críticos hacen un 25 % más de daño."
+lore_text = "Ella no necesitaba ver. Escuchaba el corazón de su rival y apuntaba ahí."

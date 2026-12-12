@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_ug8q1"]
+
+[resource]
+script = ExtResource("1_ug8q1")
+id = "guanteletes_herrero"
+display_name = "Guanteletes del Herrero"
+item_class = 4
+rarity = 1
+base_damage = 2.0
+base_armor = 4.0
+base_crit_chance = 0.0
+max_enchant_slots = 1
+lore_text = "Aún huelen a forja. Dan firmeza al puño."

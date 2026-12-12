@@ -1,13 +1,17 @@
 class_name GameMenu
 extends CanvasLayer
-## Menú de juego (pausa). Por ahora su primera sección es el MAPA; las demás
-## pestañas están preparadas y desactivadas hasta que existan.
+## Menú de juego (pausa) con pestañas: INVENTARIO y MAPA. Diario y Ajustes están
+## preparadas y desactivadas hasta que existan.
 ##
-## - [Tab]: abrir/cerrar el menú.   - [M]: abrir directamente el mapa.
-## - [Esc]: cerrar.                 - [C]: centrar el mapa en el jugador.
-## - [Q]/[E] o [-]/[+]: alejar/acercar el mapa.
+## - [Tab]: abrir/cerrar el menú (se abre en la última pestaña usada).
+## - [I]: inventario.  - [M]: mapa.  (Si ya estás en esa pestaña, cierran el menú.)
+## - [Esc]: cerrar.
+## - En el mapa: [C] centrar en el jugador, [Q]/[E] o [-]/[+] alejar/acercar.
 ##
-## Mientras está abierto el juego se pausa (este nodo sigue funcionando).
+## Mientras está abierto el juego se pausa (este nodo sigue funcionando), así que el
+## jugador no puede girar la cámara ni atacar.
+
+enum Page { INVENTORY, MAP }
 
 @onready var _root: Control = $Root
 @onready var _map: WorldMapView = %WorldMapView
@@ -16,6 +20,11 @@ extends CanvasLayer
 @onready var _detail_title: Label = %DetailTitle
 @onready var _detail_description: Label = %DetailDescription
 @onready var _tab_map: Button = %TabMapa
+@onready var _tab_inventory: Button = %TabInventario
+@onready var _map_page: Control = %MapPage
+@onready var _inventory_page: Control = %InventoryPage
+@onready var _map_footer: Control = %MapFooter
+@onready var _inventory_footer: Control = %InventoryFooter
 
 ## Mapa dibujado a mano (imagen). Si se asigna, se usa en lugar del mapa generado.
 ## Debe ser una vista desde arriba con el norte arriba (−Z del mundo).
@@ -24,6 +33,9 @@ extends CanvasLayer
 @export var drawn_map_rect := Rect2(-102.5, -102.5, 205.0, 205.0)
 
 var _open := false
+var _page: Page = Page.INVENTORY
+## Modo del ratón antes de abrir: al cerrar solo se vuelve a capturar si lo estaba.
+var _previous_mouse_mode := Input.MOUSE_MODE_CAPTURED
 var _baking := false
 var _tween: Tween
 
@@ -31,7 +43,9 @@ var _tween: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
-	_tab_map.button_pressed = true
+	_tab_map.pressed.connect(_show_page.bind(Page.MAP))
+	_tab_inventory.pressed.connect(_show_page.bind(Page.INVENTORY))
+	_show_page(_page)
 	_map.hovered_marker_changed.connect(_on_hovered_marker_changed)
 	_on_hovered_marker_changed(null)
 	_bake_map.call_deferred()
@@ -41,15 +55,24 @@ func is_open() -> bool:
 	return _open
 
 
-func open() -> void:
+func get_page() -> Page:
+	return _page
+
+
+## Abre el menú en [param page] (-1 = la última pestaña usada).
+func open(page: int = -1) -> void:
+	if page >= 0:
+		_show_page(page as Page)
 	if _open:
 		return
 	_open = true
 	visible = true
 	get_tree().paused = true
+	_previous_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_update_zone()
 	_map.open()
+	_notify_inventory()
 	_root.modulate.a = 0.0
 	if _tween:
 		_tween.kill()
@@ -63,22 +86,57 @@ func close() -> void:
 	_open = false
 	visible = false
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if _previous_mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_notify_inventory()
+
+
+## Cambia de pestaña.
+func _show_page(page: Page) -> void:
+	_page = page
+	_map_page.visible = page == Page.MAP
+	_map_footer.visible = page == Page.MAP
+	_inventory_page.visible = page == Page.INVENTORY
+	_inventory_footer.visible = page == Page.INVENTORY
+	_tab_map.set_pressed_no_signal(page == Page.MAP)
+	_tab_inventory.set_pressed_no_signal(page == Page.INVENTORY)
+	_notify_inventory()
+
+
+## Avisa al InventoryManager de si el inventario está a la vista.
+func _notify_inventory() -> void:
+	var inventory := get_node_or_null(^"/root/InventoryManager")
+	if inventory:
+		inventory.set_open(_open and _page == Page.INVENTORY)
+
+
+## Tecla de una pestaña: abre el menú en ella, o lo cierra si ya estaba ahí.
+func _toggle_page(page: Page) -> void:
+	if _open and _page == page:
+		close()
+	else:
+		open(page)
 
 
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_menu") or event.is_action_pressed("open_map"):
+	if event.is_action_pressed("toggle_menu"):
 		if _open:
 			close()
 		else:
 			open()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_inventory"):
+		_toggle_page(Page.INVENTORY)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_map"):
+		_toggle_page(Page.MAP)
 		get_viewport().set_input_as_handled()
 	elif not _open:
 		return
 	elif event.is_action_pressed("toggle_mouse"):  # Escape
 		close()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo:
+	elif _page == Page.MAP and event is InputEventKey and event.pressed and not event.echo:
 		match (event as InputEventKey).physical_keycode:
 			KEY_C:
 				_map.center_on_player()

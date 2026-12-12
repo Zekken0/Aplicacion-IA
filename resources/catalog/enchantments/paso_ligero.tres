@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_0rfyd"]
+
+[resource]
+script = ExtResource("1_0rfyd")
+id = "paso_ligero"
+display_name = "Paso Ligero"
+allowed_class = 5
+bonus_armor = 1.0
+bonus_stamina_cost_mult = 0.85
+description = "Cada paso cansa menos."

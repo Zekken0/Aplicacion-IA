@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_tohso"]
+
+[resource]
+script = ExtResource("1_tohso")
+id = "escudo_roble"
+display_name = "Escudo de Roble"
+item_class = 6
+base_armor = 5.0
+base_crit_chance = 0.0
+max_enchant_slots = 1
+lore_text = "Tablas de roble y un borde de hierro. Suficiente, casi siempre."

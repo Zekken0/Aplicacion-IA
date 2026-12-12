@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_wc04y"]
+
+[resource]
+script = ExtResource("1_wc04y")
+id = "hoja_susurros"
+display_name = "Hoja de los Susurros"
+item_class = 1
+sword_category = 5
+rarity = 3
+base_damage = 30.0
+base_attack_speed = 1.1
+base_crit_chance = 0.1
+max_enchant_slots = 2
+ability_title = "Voces"
+ability_description = "Quien la empuña oye murmullos en la niebla. A veces aciertan."
+lore_text = "No la forjó ningún herrero. Apareció clavada en un árbol muerto, susurrando."

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_37ftv"]
+
+[resource]
+script = ExtResource("1_37ftv")
+id = "ojo_verdugo"
+display_name = "Ojo del Verdugo"
+tier = 2
+bonus_crit_chance = 0.08
+description = "Encuentra siempre el punto débil."

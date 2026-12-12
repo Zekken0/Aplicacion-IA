@@ -85,6 +85,7 @@ var _guard_blend: float = 0.0
 var _anim_settings: Dictionary = {}  # StringName -> ArmsAnimation
 var _base_state: StringName = &"idle"
 var _current_action: StringName = &""
+var _action_speed_scale: float = 1.0
 
 var _sway_offset: Vector3 = Vector3.ZERO
 var _sway_rotation: Vector3 = Vector3.ZERO
@@ -372,9 +373,10 @@ func set_motion(horizontal_speed: float, on_floor: bool) -> void:
 
 
 ## Reproduce el ataque. Devuelve la duración (s) hasta que termina.
-func play_attack() -> float:
+## [param speed_scale]: velocidad de ataque del equipo (1.0 = normal).
+func play_attack(speed_scale: float = 1.0) -> float:
 	if has_animation(&"attack"):
-		return play_action(&"attack")
+		return play_action(&"attack", speed_scale)
 	return _procedural_attack()
 
 
@@ -394,7 +396,8 @@ func get_event_delay(anim_name: StringName) -> float:
 	var settings: ArmsAnimation = _anim_settings[anim_name]
 	if settings.event_time < 0.0:
 		return -1.0
-	return maxf(settings.event_time - settings.trim_start, 0.0) / settings.speed
+	var scale := _action_speed_scale if _current_action == anim_name else 1.0
+	return maxf(settings.event_time - settings.trim_start, 0.0) / (settings.speed * scale)
 
 
 ## Termina una acción mantenida (p. ej. soltar el bloqueo) y vuelve al estado base.
@@ -405,15 +408,17 @@ func stop_action(anim_name: StringName) -> void:
 
 
 ## Reproduce una animación de acción (no en bucle) y luego vuelve al estado base.
-func play_action(anim_name: StringName) -> float:
+func play_action(anim_name: StringName, speed_scale: float = 1.0) -> float:
 	if _anim_player == null or not has_animation(anim_name):
 		return 0.0
 	var settings: ArmsAnimation = _anim_settings[anim_name]
 	var full := StringName("arms/%s" % anim_name)
+	var speed := settings.speed * maxf(speed_scale, 0.1)
 	_current_action = anim_name
-	_anim_player.play(full, settings.blend_in, settings.speed)
+	_action_speed_scale = maxf(speed_scale, 0.1)
+	_anim_player.play(full, settings.blend_in, speed)
 	_anim_player.seek(0.0, true)
-	return _anim_player.get_animation(full).length / settings.speed
+	return _anim_player.get_animation(full).length / speed
 
 
 func _play_base(force: bool = false) -> void:

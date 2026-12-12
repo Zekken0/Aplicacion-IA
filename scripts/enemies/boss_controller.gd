@@ -125,6 +125,10 @@ var _attack_cooldowns: Dictionary = {}  # BossAttack -> segundos restantes
 var _stagger_timer: float = 0.0
 var _anim_speed_mult: float = 1.0
 var _speed_mult: float = 1.0
+## Escarcha (encantamiento del jugador): segundos que le quedan ralentizado.
+var _chill_timer: float = 0.0
+## Velocidad mientras está helado (0.6 = un 40 % más lento).
+const CHILL_SPEED_MULT := 0.6
 
 var _sight_query: PhysicsRayQueryParameters3D
 var _sight_timer: float = 0.0
@@ -311,6 +315,8 @@ func _play(anim_name: StringName, speed: float = 1.0, restart: bool = false) -> 
 # ---------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if _chill_timer > 0.0:
+		_chill_timer -= delta
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	else:
@@ -369,7 +375,7 @@ func _state_chase(delta: float) -> void:
 			return
 
 	if distance > approach_distance:
-		_move_forward(walk_speed * _speed_mult)
+		_move_forward(walk_speed * _speed_mult * (CHILL_SPEED_MULT if _chill_timer > 0.0 else 1.0))
 	else:
 		_stop_horizontal()
 		_play(ANIM_IDLE)
@@ -623,6 +629,11 @@ func _resolve_attack_hit(attack: BossAttack) -> void:
 			return
 	if _player.has_method("take_damage"):
 		_player.take_damage(attack.damage, self)
+
+
+## Escarcha: le ralentiza [param duration] segundos.
+func apply_chill(duration: float) -> void:
+	_chill_timer = maxf(_chill_timer, duration)
 
 
 ## Punto de entrada común para recibir daño. Devuelve true si el golpe lo mata.

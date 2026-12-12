@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_l7jdy"]
+
+[resource]
+script = ExtResource("1_l7jdy")
+id = "filo_sangrante"
+display_name = "Filo Sangrante"
+tier = 2
+bonus_damage = 4.0
+special_effect_id = "bleed"
+description = "Los golpes abren heridas que sangran durante unos segundos."

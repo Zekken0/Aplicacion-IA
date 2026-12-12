@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_jwi4m"]
+
+[resource]
+script = ExtResource("1_jwi4m")
+id = "espada_viajero"
+display_name = "Espada del Viajero"
+item_class = 1
+sword_category = 2
+base_damage = 20.0
+max_enchant_slots = 1
+lore_text = "Acero sencillo, mellado en mil caminos. Ha visto más niebla que sangre."

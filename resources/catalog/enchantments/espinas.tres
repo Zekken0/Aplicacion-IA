@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_dfr84"]
+
+[resource]
+script = ExtResource("1_dfr84")
+id = "espinas"
+display_name = "Espinas"
+allowed_class = 3
+bonus_armor = 2.0
+special_effect_id = "thorns"
+description = "Púas negras brotan de la coraza."

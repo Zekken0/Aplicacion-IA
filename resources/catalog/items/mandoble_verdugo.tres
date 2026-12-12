@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_gx4dv"]
+
+[resource]
+script = ExtResource("1_gx4dv")
+id = "mandoble_verdugo"
+display_name = "Mandoble del Verdugo"
+item_class = 1
+sword_category = 3
+rarity = 3
+base_damage = 42.0
+base_attack_speed = 0.7
+base_crit_chance = 0.08
+max_enchant_slots = 2
+ability_title = "Golpe de Cadalso"
+ability_description = "Lento y brutal: cada impacto sacude al enemigo."
+lore_text = "Cien cabezas rodaron bajo su filo. Dicen que aún recuerda cada nombre."

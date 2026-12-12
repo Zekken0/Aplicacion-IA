@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_8stgh"]
+
+[resource]
+script = ExtResource("1_8stgh")
+id = "ceniza_devorador"
+display_name = "Ceniza del Devorador"
+item_class = 1
+sword_category = 5
+rarity = 4
+base_damage = 48.0
+base_attack_speed = 1.05
+base_crit_chance = 0.15
+max_enchant_slots = 3
+ability_title = "Hambre del Devorador"
+ability_description = "Cada golpe crítico roba vida y abre heridas que sangran. Cuanto más hiere, más pide."
+lore_text = "Forjada con la ceniza de la bestia del claro y templada en la sangre de sus víctimas. La hoja late como un corazón. Nadie la ha empuñado dos inviernos seguidos."

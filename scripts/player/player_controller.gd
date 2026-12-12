@@ -108,6 +108,9 @@ extends CharacterBody3D
 ## Fracción de la animación de ataque que debe pasar antes de poder volver a atacar.
 @export_range(0.3, 1.0, 0.05) var attack_chain_ratio: float = 0.8
 
+## Multiplicador de daño de los golpes críticos.
+@export var crit_multiplier: float = 1.75
+
 @export_group("Bloqueo")
 ## Fracción del daño que absorbe el bloqueo (0.75 = recibes el 25 %).
 @export_range(0.0, 1.0, 0.05) var block_damage_reduction: float = 0.75
@@ -133,6 +136,13 @@ var is_exhausted: bool = false
 var is_dead: bool = false
 var is_blocking: bool = false
 var is_attacking: bool = false
+
+## Estadísticas del equipo (las fija el InventoryManager con apply_equipment_stats).
+var attack_speed: float = 1.0
+var crit_chance: float = 0.0
+var stamina_cost_mult: float = 1.0
+var damage_reduction: float = 0.0
+var active_effects: PackedStringArray = PackedStringArray()
 
 # ---------------------------------------------------------------------------
 # Referencias y estado interno
@@ -219,6 +229,10 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	EventBus.player_health_changed.emit.call_deferred(health.current_health, health.max_health)
+	# Equipo: el inventario (Autoload) nos pasa sus estadísticas ahora y cada vez que cambian.
+	var inventory := get_node_or_null(^"/root/InventoryManager")
+	if inventory:
+		apply_equipment_stats(inventory.get_total_stats())
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -564,20 +578,21 @@ func _try_interact() -> void:
 
 ## Inicia un ataque. El daño se aplica en el momento del impacto de la animación.
 func _try_attack() -> void:
-	if _attack_timer > 0.0 or stamina < attack_stamina_cost or is_blocking:
+	var cost := attack_stamina_cost * stamina_cost_mult
+	if _attack_timer > 0.0 or stamina < cost or is_blocking:
 		return
-	_spend_stamina(attack_stamina_cost)
+	_spend_stamina(cost)
 	is_attacking = true
 
 	var duration := 0.0
-	var hit_delay := attack_hit_delay
+	var hit_delay := attack_hit_delay / attack_speed
 	if _arms:
-		duration = _arms.play_attack()
+		duration = _arms.play_attack(attack_speed)
 		var event_delay := _arms.get_event_delay(&"attack")
 		if event_delay >= 0.0:
 			hit_delay = event_delay
 	_attack_anim_timer = duration
-	_attack_timer = maxf(attack_cooldown, duration * attack_chain_ratio)
+	_attack_timer = maxf(attack_cooldown / attack_speed, duration * attack_chain_ratio)
 	_pending_hit_timer = hit_delay
 
 
@@ -607,8 +622,15 @@ func _resolve_attack_hit() -> void:
 		return
 	var target := hit.collider as Node
 	if target and target.has_method("take_damage"):
-		var killed: bool = target.take_damage(attack_damage, self)
-		EventBus.hit_confirmed.emit(attack_damage, killed)
+		var damage := attack_damage
+		var critical := crit_chance > 0.0 and randf() < crit_chance
+		if critical:
+			damage *= crit_multiplier
+		var killed: bool = target.take_damage(damage, self)
+		EventBus.hit_confirmed.emit(damage, killed)
+		if critical:
+			EventBus.notification_requested.emit("¡Crítico!", 0.6)
+		_apply_hit_effects(target, damage, killed)
 
 
 ## Punto de entrada común para recibir daño (lo usan jefes, trampas, etc.).
@@ -616,9 +638,14 @@ func _resolve_attack_hit() -> void:
 func take_damage(amount: float, source: Node = null) -> bool:
 	if is_dead:
 		return false
+	# Armadura: reduce todo el daño recibido.
+	amount *= 1.0 - damage_reduction
+	if active_effects.has("thorns") and source and source != self and source.has_method("take_damage"):
+		source.take_damage(amount * THORNS_RATIO, self)
+	var block_cost := block_stamina_cost * (FORTITUDE_BLOCK_MULT if active_effects.has("fortitude") else 1.0)
 	if is_blocking and _is_in_front(source):
-		if stamina >= block_stamina_cost:
-			_spend_stamina(block_stamina_cost)
+		if stamina >= block_cost:
+			_spend_stamina(block_cost)
 			amount *= 1.0 - block_damage_reduction
 			EventBus.notification_requested.emit("¡Bloqueado!", 0.8)
 		else:
@@ -628,6 +655,57 @@ func take_damage(amount: float, source: Node = null) -> bool:
 			EventBus.notification_requested.emit("¡Guardia rota!", 1.2)
 	health.take_damage(amount, source)
 	return is_dead
+
+
+# ---------------------------------------------------------------------------
+# Equipo y efectos de encantamientos
+# ---------------------------------------------------------------------------
+
+## Robo de vida: fracción del daño causado que se recupera.
+const LIFESTEAL_RATIO := 0.12
+## Sangrado: golpes extra (fracción del daño) y cada cuánto.
+const BLEED_TICKS := 3
+const BLEED_RATIO := 0.08
+const BLEED_INTERVAL := 1.0
+## Escarcha: segundos que ralentiza al enemigo.
+const CHILL_DURATION := 2.5
+## Espinas: fracción del daño recibido que se devuelve al atacante.
+const THORNS_RATIO := 0.15
+## Entereza: bloquear cuesta menos estamina.
+const FORTITUDE_BLOCK_MULT := 0.7
+
+
+## Lo llama el InventoryManager cuando cambia el equipo.
+func apply_equipment_stats(stats: Dictionary) -> void:
+	if stats.is_empty():
+		return
+	attack_damage = float(stats.get("total_damage", attack_damage))
+	attack_speed = maxf(float(stats.get("total_attack_speed", 1.0)), 0.1)
+	crit_chance = float(stats.get("total_crit_chance", 0.0))
+	stamina_cost_mult = maxf(float(stats.get("stamina_cost_mult", 1.0)), 0.1)
+	damage_reduction = clampf(float(stats.get("damage_reduction", 0.0)), 0.0, 0.9)
+	active_effects = stats.get("active_effects", PackedStringArray())
+
+
+func _apply_hit_effects(target: Node, damage: float, killed: bool) -> void:
+	if active_effects.has("lifesteal"):
+		health.heal(damage * LIFESTEAL_RATIO)
+	if killed:
+		return
+	if active_effects.has("frost_chill") and target.has_method("apply_chill"):
+		target.apply_chill(CHILL_DURATION)
+	if active_effects.has("bleed"):
+		_bleed(target, damage * BLEED_RATIO)
+
+
+## Sangrado: unos golpes pequeños tras el impacto (sin bloquear el juego).
+func _bleed(target: Node, tick_damage: float) -> void:
+	for i in BLEED_TICKS:
+		await get_tree().create_timer(BLEED_INTERVAL, false).timeout
+		if not is_instance_valid(target) or not target.has_method("take_damage"):
+			return
+		if target.take_damage(tick_damage, self):
+			return
 
 
 ## ¿El atacante está dentro del arco frontal que cubre el escudo?

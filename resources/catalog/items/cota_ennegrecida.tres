@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_h1dj6"]
+
+[resource]
+script = ExtResource("1_h1dj6")
+id = "cota_ennegrecida"
+display_name = "Cota de Malla Ennegrecida"
+item_class = 3
+base_armor = 12.0
+base_crit_chance = 0.0
+max_enchant_slots = 1
+lore_text = "Hollín y óxido. Pesa como una culpa."

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_pvdid"]
+
+[resource]
+script = ExtResource("1_pvdid")
+id = "bastion"
+display_name = "Bastión"
+allowed_class = 6
+tier = 2
+bonus_armor = 5.0
+special_effect_id = "fortitude"
+description = "El escudo aguanta lo que tu brazo no podría."

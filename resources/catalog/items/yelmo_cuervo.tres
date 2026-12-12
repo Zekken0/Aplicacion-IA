@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_61djh"]
+
+[resource]
+script = ExtResource("1_61djh")
+id = "yelmo_cuervo"
+display_name = "Yelmo del Cuervo"
+item_class = 2
+rarity = 1
+base_armor = 6.0
+base_crit_chance = 0.0
+max_enchant_slots = 1
+lore_text = "Su visera recuerda a un pico. Los aldeanos se santiguan al verlo."

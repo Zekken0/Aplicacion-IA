@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_t7l0a"]
+
+[resource]
+script = ExtResource("1_t7l0a")
+id = "paves_cripta"
+display_name = "Pavés de la Cripta"
+item_class = 6
+rarity = 3
+base_armor = 14.0
+base_crit_chance = 0.0
+max_enchant_slots = 2
+ability_title = "Muro de Huesos"
+ability_description = "Bloquear gasta menos estamina mientras lo llevas."
+lore_text = "Lo sacaron de una cripta sellada. La tapa estaba arañada por dentro."

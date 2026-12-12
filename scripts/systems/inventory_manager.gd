@@ -1,0 +1,314 @@
+extends Node
+## Inventario y equipo del jugador (Autoload "InventoryManager").
+##
+## - Mochila de [constant BACKPACK_SIZE] ranuras (6x5) con null en los huecos.
+## - Equipo: una ranura por clase (espada, casco, coraza, guantes, botas, escudo).
+## - Calcula las estadísticas totales y se las pasa al jugador
+##   (método apply_equipment_stats del Player, si existe).
+## - Transfiere encantamientos entre objetos de la misma clase.
+##
+## La interfaz ([InventoryUI]) solo llama a estos métodos y escucha las señales.
+
+signal inventory_changed
+signal equipment_changed
+signal stats_recalculated(total_stats: Dictionary)
+signal inventory_toggled(is_open: bool)
+
+const BACKPACK_COLUMNS := 6
+const BACKPACK_ROWS := 5
+const BACKPACK_SIZE := BACKPACK_COLUMNS * BACKPACK_ROWS
+## Ranuras de equipo, en el orden en que se muestran.
+const EQUIP_SLOTS: Array[ItemData.ItemClass] = [
+	ItemData.ItemClass.HELMET, ItemData.ItemClass.CHESTPLATE, ItemData.ItemClass.GLOVES,
+	ItemData.ItemClass.BOOTS, ItemData.ItemClass.SWORD, ItemData.ItemClass.SHIELD,
+]
+const CATALOG_PATH := "res://resources/catalog/catalog.tres"
+## Daño sin espada (puñetazo).
+const UNARMED_DAMAGE := 5.0
+
+## Equipo inicial: [id del objeto, ¿equipado?].
+const STARTING_KIT := [["espada_viajero", true], ["escudo_roble", true], ["cota_ennegrecida", false],
+		["botas_peregrino", false]]
+
+var backpack: Array[ItemInstance] = []
+## ItemData.ItemClass -> ItemInstance (o null).
+var equipped: Dictionary = {}
+var catalog: ItemCatalog
+var is_open := false
+
+var _stats: Dictionary = {}
+
+
+func _ready() -> void:
+	backpack.resize(BACKPACK_SIZE)
+	for slot in EQUIP_SLOTS:
+		equipped[slot] = null
+	if ResourceLoader.exists(CATALOG_PATH):
+		catalog = load(CATALOG_PATH) as ItemCatalog
+	if catalog == null:
+		push_warning("[Inventario] No se encuentra el catálogo en %s." % CATALOG_PATH)
+	_give_starting_kit()
+	recalculate_stats()
+
+
+func _give_starting_kit() -> void:
+	if catalog == null:
+		return
+	for entry in STARTING_KIT:
+		var data := catalog.find_item(entry[0])
+		if data == null:
+			continue
+		var item := ItemInstance.create(data)
+		if entry[1]:
+			equipped[data.item_class] = item
+		else:
+			add_item(item)
+
+
+# ---------------------------------------------------------------------------
+# Mochila
+# ---------------------------------------------------------------------------
+
+func get_item_at(index: int) -> ItemInstance:
+	if index < 0 or index >= backpack.size():
+		return null
+	return backpack[index]
+
+
+func get_free_index() -> int:
+	return backpack.find(null)
+
+
+## Añade el objeto al primer hueco libre. false si la mochila está llena.
+func add_item(item: ItemInstance) -> bool:
+	if item == null or not item.is_valid():
+		return false
+	var index := get_free_index()
+	if index < 0:
+		EventBus.notification_requested.emit("Mochila llena", 1.2)
+		return false
+	backpack[index] = item
+	inventory_changed.emit()
+	return true
+
+
+## Quita y devuelve el objeto de la ranura [param index] (null si estaba vacía).
+func remove_item_at(index: int) -> ItemInstance:
+	var item := get_item_at(index)
+	if item == null:
+		return null
+	backpack[index] = null
+	inventory_changed.emit()
+	return item
+
+
+func swap_backpack_slots(from_idx: int, to_idx: int) -> void:
+	if from_idx == to_idx or from_idx < 0 or to_idx < 0 \
+			or from_idx >= backpack.size() or to_idx >= backpack.size():
+		return
+	var tmp := backpack[from_idx]
+	backpack[from_idx] = backpack[to_idx]
+	backpack[to_idx] = tmp
+	inventory_changed.emit()
+
+
+# ---------------------------------------------------------------------------
+# Equipo
+# ---------------------------------------------------------------------------
+
+func get_equipped(item_class: ItemData.ItemClass) -> ItemInstance:
+	return equipped.get(item_class)
+
+
+## Equipa el objeto de la mochila en su ranura. Lo que hubiera equipado vuelve a la
+## mochila, al mismo hueco.
+func equip_from_backpack(backpack_idx: int) -> bool:
+	var item := get_item_at(backpack_idx)
+	if item == null or not equipped.has(item.get_item_class()):
+		return false
+	var slot := item.get_item_class()
+	var previous: ItemInstance = equipped[slot]
+	equipped[slot] = item
+	backpack[backpack_idx] = previous
+	inventory_changed.emit()
+	_on_equipment_changed()
+	return true
+
+
+## Quita lo que haya en la ranura y lo guarda en la mochila (primer hueco libre).
+func unequip_slot(item_class: ItemData.ItemClass) -> bool:
+	return unequip_to(item_class, -1)
+
+
+## Como [method unequip_slot] pero al hueco [param backpack_idx]. Si ese hueco tiene
+## un objeto de la misma clase, se intercambian (se equipa ese).
+func unequip_to(item_class: ItemData.ItemClass, backpack_idx: int) -> bool:
+	var item: ItemInstance = equipped.get(item_class)
+	if item == null:
+		return false
+	if backpack_idx < 0:
+		backpack_idx = get_free_index()
+		if backpack_idx < 0:
+			EventBus.notification_requested.emit("Mochila llena", 1.2)
+			return false
+	var target := get_item_at(backpack_idx)
+	if target != null:
+		if target.get_item_class() != item_class:
+			return false
+		return equip_from_backpack(backpack_idx)
+	backpack[backpack_idx] = item
+	equipped[item_class] = null
+	inventory_changed.emit()
+	_on_equipment_changed()
+	return true
+
+
+func _on_equipment_changed() -> void:
+	equipment_changed.emit()
+	recalculate_stats()
+
+
+# ---------------------------------------------------------------------------
+# Encantamientos
+# ---------------------------------------------------------------------------
+
+## Pasa el encantamiento [param enchant_index] de [param source_item] a [param target_item].
+## Solo entre objetos de la misma clase y si el destino tiene una ranura libre.
+## [param destroy_source]: true = la pieza origen se consume (desaparece);
+## false = se queda intacta, solo pierde ese encantamiento.
+func transfer_enchantment(source_item: ItemInstance, enchant_index: int, target_item: ItemInstance,
+		destroy_source: bool = false) -> Dictionary:
+	if source_item == null or target_item == null or not source_item.is_valid() or not target_item.is_valid():
+		return {"ok": false, "reason": "Objeto no válido."}
+	if source_item == target_item:
+		return {"ok": false, "reason": "El origen y el destino son el mismo objeto."}
+	if source_item.get_item_class() != target_item.get_item_class():
+		return {"ok": false, "reason": "Solo entre objetos de la misma clase (%s ≠ %s)." % [
+			source_item.base_data.get_class_name(), target_item.base_data.get_class_name()]}
+	if enchant_index < 0 or enchant_index >= source_item.enchantments.size():
+		return {"ok": false, "reason": "El origen no tiene ese encantamiento."}
+	var ench: EnchantmentData = source_item.enchantments[enchant_index]
+	if not target_item.can_add_enchantment(ench):
+		return {"ok": false, "reason": "El destino no tiene ranuras libres."}
+	source_item.remove_enchantment_at(enchant_index)
+	target_item.add_enchantment(ench)
+	if destroy_source:
+		_destroy(source_item)
+	inventory_changed.emit()
+	if _is_equipped(source_item) or _is_equipped(target_item):
+		_on_equipment_changed()
+	return {"ok": true, "reason": "%s transferido a %s." % [ench.display_name, target_item.get_display_name()]}
+
+
+func _is_equipped(item: ItemInstance) -> bool:
+	return item != null and equipped.values().has(item)
+
+
+func _destroy(item: ItemInstance) -> void:
+	var index := backpack.find(item)
+	if index >= 0:
+		backpack[index] = null
+	for slot in equipped:
+		if equipped[slot] == item:
+			equipped[slot] = null
+
+
+# ---------------------------------------------------------------------------
+# Estadísticas
+# ---------------------------------------------------------------------------
+
+## Suma lo equipado y avisa a quien escuche (el jugador y la interfaz).
+func recalculate_stats() -> Dictionary:
+	var sword: ItemInstance = equipped.get(ItemData.ItemClass.SWORD)
+	var damage := 0.0
+	var armor := 0.0
+	var crit := 0.0
+	var stamina_mult := 1.0
+	var effects := PackedStringArray()
+	var speed := sword.get_total_attack_speed() if sword else 1.0
+	for slot in EQUIP_SLOTS:
+		var item: ItemInstance = equipped[slot]
+		if item == null:
+			continue
+		damage += item.get_total_damage()
+		armor += item.get_total_armor()
+		stamina_mult *= item.get_stamina_cost_mult()
+		# El crítico base es de la espada; las demás piezas solo suman sus encantamientos.
+		crit += item.get_total_crit_chance() if slot == ItemData.ItemClass.SWORD \
+				else item.get_total_crit_chance() - item.base_data.base_crit_chance
+		for effect in item.get_effects():
+			if not effects.has(effect):
+				effects.append(effect)
+	if sword == null:
+		damage += UNARMED_DAMAGE
+	_stats = {
+		"total_damage": damage,
+		"total_armor": armor,
+		"total_attack_speed": speed,
+		"total_crit_chance": clampf(crit, 0.0, 1.0),
+		"stamina_cost_mult": stamina_mult,
+		"active_effects": effects,
+		"damage_reduction": armor / (armor + 100.0),
+	}
+	stats_recalculated.emit(_stats)
+	var player := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	if player and is_instance_valid(player) and player.has_method("apply_equipment_stats"):
+		player.apply_equipment_stats(_stats)
+	return _stats
+
+
+func get_total_stats() -> Dictionary:
+	if _stats.is_empty():
+		return recalculate_stats()
+	return _stats
+
+
+## Lo llama la interfaz al abrir/cerrar la pestaña de inventario.
+func set_open(value: bool) -> void:
+	if value == is_open:
+		return
+	is_open = value
+	inventory_toggled.emit(value)
+
+
+# ---------------------------------------------------------------------------
+# Pruebas
+# ---------------------------------------------------------------------------
+
+## Lote de prueba (F6 en la arena): espadas, armaduras y encantamientos variados.
+## Devuelve cuántos objetos entraron en la mochila.
+func add_debug_batch() -> int:
+	if catalog == null:
+		return 0
+	var plan := {
+		"hoja_bandido": ["presteza"],
+		"espada_guardia_gris": ["ojo_verdugo"],
+		"estoque_duelista": [],
+		"mandoble_verdugo": ["filo_sangrante", "aliento_escarcha"],
+		"hoja_susurros": ["sed_de_sangre"],
+		"ceniza_devorador": ["filo_sangrante", "sed_de_sangre"],
+		"yelmo_cuervo": ["temple_vigia"],
+		"yelmo_vigia": [],
+		"coraza_vigia": ["piel_hierro", "espinas"],
+		"guanteletes_herrero": ["puno_firme"],
+		"paves_cripta": ["bastion"],
+	}
+	var rng := RandomNumberGenerator.new()
+	var added := 0
+	for item_id in plan:
+		var data := catalog.find_item(item_id)
+		if data == null:
+			continue
+		var item := ItemInstance.create(data, -1, snappedf(rng.randf_range(0.0, 0.08), 0.01))
+		for ench_id in plan[item_id]:
+			var ench := catalog.find_enchantment(ench_id)
+			if ench and not item.add_enchantment(ench):
+				push_warning("[Inventario] %s no admite %s." % [data.display_name, ench.display_name])
+		if add_item(item):
+			added += 1
+	# Comprobación de la regla de clase: un encantamiento de casco no entra en una espada.
+	var helmet_ench := catalog.find_enchantment("temple_vigia")
+	var sword: ItemInstance = equipped.get(ItemData.ItemClass.SWORD)
+	if helmet_ench and sword:
+		print("[Inventario] Regla de clase: ¿casco -> espada? ", sword.can_add_enchantment(helmet_ench))
+	return added

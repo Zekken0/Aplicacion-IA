@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_y45ir"]
+
+[resource]
+script = ExtResource("1_y45ir")
+id = "hoja_bandido"
+display_name = "Hoja Corta del Bandido"
+item_class = 1
+sword_category = 1
+rarity = 1
+base_damage = 15.0
+base_attack_speed = 1.35
+base_crit_chance = 0.12
+max_enchant_slots = 1
+lore_text = "Corta, rápida y sin honor. Su dueño anterior no la vio venir."

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="EnchantmentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/enchantment_data.gd" id="1_lovil"]
+
+[resource]
+script = ExtResource("1_lovil")
+id = "puno_firme"
+display_name = "Puño Firme"
+allowed_class = 4
+bonus_damage = 3.0
+bonus_stamina_cost_mult = 0.92
+description = "El agarre no tiembla."

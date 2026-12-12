@@ -100,6 +100,10 @@ func _update_stats() -> void:
 			state = "Corriendo"
 		else:
 			state = "Suelo"
+	if _player.is_blocking:
+		state += " · Bloqueando"
+	elif _player.is_attacking:
+		state += " · Atacando"
 	if _player.is_exhausted:
 		state += " (agotado)"
 

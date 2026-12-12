@@ -10,6 +10,7 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 | Saltar | Espacio |
 | Agacharse | Ctrl |
 | Atacar | Clic izquierdo |
+| Bloquear (mantener) | Clic derecho |
 | Interactuar | E |
 | Liberar / capturar ratón | Escape (clic para recapturar) |
 
@@ -43,6 +44,23 @@ tiempos de impacto (`hit_times`) y las distancias, y añádelo al array `attacks
 En el Inspector del jefe hay huecos para `idle_animation_source`, `hit_animation_source`
 (reacción al golpe) y `death_animation_source`. Basta con arrastrar el FBX de Mixamo;
 si están vacíos se usa una pose de guardia y una caída procedural.
+
+## Brazos en primera persona (`scripts/player/first_person_arms.gd`)
+
+- Modelo: `assets/player/arms/arms.gltf` (licencia CC-BY 4.0, ver `CREDITS.md`).
+- Animaciones de Mixamo (FBX "Without Skin") en `assets/player/animations/`, configuradas en
+  `resources/player/arms/arms_*.tres`: `idle`, `attack`, `block`, `jump`.
+- Se convierten al esqueleto de los brazos al cargar (`mixamo_arms_retargeter.gd`).
+  En **modo relativo** (por defecto) la pose de primera persona del modelo es la base y de
+  Mixamo se copia el movimiento respecto al primer fotograma de `idle`, así las manos
+  siempre quedan a la vista. Los dedos copian la forma exacta de Mixamo.
+- Ajustes por animación en el Inspector: `speed`, `motion_scale` (amplitud del gesto),
+  `event_time` (momento del impacto del ataque), `blend_in`, `hold_last_frame`.
+- Para añadir una animación nueva: duplica un `.tres`, cambia `source` y `anim_name`,
+  y añádelo a la lista `animations` del nodo `Player/Head/Camera3D/Arms`.
+- **Bloqueo:** de frente reduce el daño un 75 % y gasta 15 de estamina por golpe; sin
+  estamina la guardia se rompe. Por la espalda no protege.
+- El golpe del jugador se aplica en el momento del impacto de la animación (`event_time`).
 
 ## Notas de rendimiento
 - Renderizador **Forward+** (Vulkan). Para equipos muy modestos se puede cambiar a

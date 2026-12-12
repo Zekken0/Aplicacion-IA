@@ -9,6 +9,7 @@ extends CharacterBody3D
 ## ├─ Health (HealthComponent)
 ## └─ Head (Node3D)          <- altura de los ojos; gira en PITCH (arriba/abajo)
 ##    ├─ Camera3D            <- recibe el balanceo (head bob), el FOV y las sacudidas
+##    │  └─ Arms (FirstPersonArms, opcional) <- brazos visibles
 ##    └─ InteractRay         <- RayCast3D corto para detectar interactuables
 ## [/codeblock]
 ##
@@ -102,6 +103,22 @@ extends CharacterBody3D
 @export var attack_stamina_cost: float = 12.0
 ## Capas que el golpe puede alcanzar (Mundo + Enemigo). El mundo bloquea golpes a través de muros.
 @export_flags_3d_physics var attack_mask: int = 1 | 8
+## Retraso del impacto si los brazos no tienen animación con evento de golpe (s).
+@export var attack_hit_delay: float = 0.1
+## Fracción de la animación de ataque que debe pasar antes de poder volver a atacar.
+@export_range(0.3, 1.0, 0.05) var attack_chain_ratio: float = 0.8
+
+@export_group("Bloqueo")
+## Fracción del daño que absorbe el bloqueo (0.75 = recibes el 25 %).
+@export_range(0.0, 1.0, 0.05) var block_damage_reduction: float = 0.75
+## Estamina gastada por cada golpe bloqueado. Sin estamina suficiente, la guardia se rompe.
+@export var block_stamina_cost: float = 15.0
+## Semiángulo frontal (grados) que cubre el escudo.
+@export_range(10.0, 180.0, 1.0) var block_angle: float = 75.0
+## Multiplicador de velocidad al moverse bloqueando.
+@export_range(0.1, 1.0, 0.05) var block_move_multiplier: float = 0.5
+
+@export_group("Muerte")
 ## Segundos tumbado antes de reaparecer tras morir.
 @export var respawn_delay: float = 3.0
 
@@ -114,6 +131,8 @@ var is_sprinting: bool = false
 var is_crouching: bool = false
 var is_exhausted: bool = false
 var is_dead: bool = false
+var is_blocking: bool = false
+var is_attacking: bool = false
 
 # ---------------------------------------------------------------------------
 # Referencias y estado interno
@@ -124,6 +143,7 @@ var is_dead: bool = false
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _interact_ray: RayCast3D = $Head/InteractRay
 @onready var health: HealthComponent = $Health
+@onready var _arms: FirstPersonArms = get_node_or_null(^"Head/Camera3D/Arms") as FirstPersonArms
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _capsule: CapsuleShape3D
@@ -150,6 +170,8 @@ var _current_interactable: Node = null
 
 # Combate y efectos de cámara.
 var _attack_timer: float = 0.0
+var _attack_anim_timer: float = 0.0  # tiempo hasta que termina la animación de ataque
+var _pending_hit_timer: float = -1.0  # cuenta atrás hasta aplicar el impacto
 var _attack_query: PhysicsRayQueryParameters3D
 var _attack_punch: float = 0.0
 var _shake_strength: float = 0.0
@@ -248,6 +270,8 @@ func _process(delta: float) -> void:
 	_update_head_height(delta)
 	_update_head_bob(delta)
 	_update_fov(delta)
+	if _arms:
+		_arms.set_motion(get_horizontal_speed(), is_on_floor())
 
 
 ## Interpola la rotación real hacia la que pide el ratón (independiente de los FPS).
@@ -308,6 +332,7 @@ func _update_fov(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_attack_timer = maxf(_attack_timer - delta, 0.0)
+	_update_attack(delta)
 	if is_dead:
 		# Muerto: solo gravedad y frenado, sin control.
 		_apply_gravity(delta)
@@ -318,6 +343,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_timers(delta)
 	_update_crouch(delta)
+	_update_block()
 	_apply_gravity(delta)
 	_handle_jump()
 	_handle_movement(delta)
@@ -350,6 +376,9 @@ func _handle_jump() -> void:
 	_jump_buffer_timer = 0.0
 	_coyote_timer = 0.0
 	_spend_stamina(jump_stamina_cost)
+	# La animación de salto no interrumpe un ataque ni un bloqueo.
+	if _arms and not is_attacking and not is_blocking:
+		_arms.play_action(&"jump")
 
 
 func _handle_movement(delta: float) -> void:
@@ -361,13 +390,15 @@ func _handle_movement(delta: float) -> void:
 	# El estado de sprint solo cambia en el suelo (en el aire se conserva el impulso).
 	if is_on_floor():
 		is_sprinting = (Input.is_action_pressed("sprint") and has_input and input_dir.y < 0.0
-				and not is_crouching and not is_exhausted and stamina > 0.0)
+				and not is_crouching and not is_exhausted and stamina > 0.0 and not is_blocking)
 
 	var target_speed := walk_speed
 	if is_crouching:
 		target_speed = crouch_speed
 	elif is_sprinting:
 		target_speed = sprint_speed
+	if is_blocking:
+		target_speed *= block_move_multiplier
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var target_velocity := wish_dir * target_speed
@@ -521,14 +552,43 @@ func _try_interact() -> void:
 # Combate
 # ---------------------------------------------------------------------------
 
-## Golpe cuerpo a cuerpo: rayo desde la cámara hacia donde apunta la mira.
+## Inicia un ataque. El daño se aplica en el momento del impacto de la animación.
 func _try_attack() -> void:
-	if _attack_timer > 0.0 or stamina < attack_stamina_cost:
+	if _attack_timer > 0.0 or stamina < attack_stamina_cost or is_blocking:
 		return
-	_attack_timer = attack_cooldown
 	_spend_stamina(attack_stamina_cost)
-	_attack_punch = 0.12
+	is_attacking = true
 
+	var duration := 0.0
+	var hit_delay := attack_hit_delay
+	if _arms:
+		duration = _arms.play_attack()
+		var event_delay := _arms.get_event_delay(&"attack")
+		if event_delay >= 0.0:
+			hit_delay = event_delay
+	_attack_anim_timer = duration
+	_attack_timer = maxf(attack_cooldown, duration * attack_chain_ratio)
+	_pending_hit_timer = hit_delay
+
+
+func _update_attack(delta: float) -> void:
+	if _attack_anim_timer > 0.0:
+		_attack_anim_timer -= delta
+		if _attack_anim_timer <= 0.0:
+			is_attacking = false
+	elif is_attacking and _pending_hit_timer < 0.0:
+		is_attacking = false
+	if _pending_hit_timer >= 0.0:
+		_pending_hit_timer -= delta
+		if _pending_hit_timer < 0.0:
+			_resolve_attack_hit()
+
+
+## Golpe cuerpo a cuerpo: rayo desde la cámara hacia donde apunta la mira.
+func _resolve_attack_hit() -> void:
+	if is_dead:
+		return
+	_attack_punch = 0.06
 	var origin := _camera.global_position
 	_attack_query.from = origin
 	_attack_query.to = origin - _camera.global_basis.z * attack_range
@@ -546,8 +606,51 @@ func _try_attack() -> void:
 func take_damage(amount: float, source: Node = null) -> bool:
 	if is_dead:
 		return false
+	if is_blocking and _is_in_front(source):
+		if stamina >= block_stamina_cost:
+			_spend_stamina(block_stamina_cost)
+			amount *= 1.0 - block_damage_reduction
+			EventBus.notification_requested.emit("¡Bloqueado!", 0.8)
+		else:
+			# Sin estamina: la guardia se rompe y el golpe entra completo.
+			_spend_stamina(stamina)
+			_set_blocking(false)
+			EventBus.notification_requested.emit("¡Guardia rota!", 1.2)
 	health.take_damage(amount, source)
 	return is_dead
+
+
+## ¿El atacante está dentro del arco frontal que cubre el escudo?
+func _is_in_front(source: Node) -> bool:
+	var source_3d := source as Node3D
+	if source_3d == null:
+		return true
+	var to_source := source_3d.global_position - global_position
+	to_source.y = 0.0
+	if to_source.length_squared() < 0.0001:
+		return true
+	var forward := -global_basis.z
+	forward.y = 0.0
+	return forward.angle_to(to_source) <= deg_to_rad(block_angle)
+
+
+## Mantener el botón de bloqueo levanta el escudo (no durante un ataque ni sin estamina).
+func _update_block() -> void:
+	var wants := (Input.is_action_pressed("block") and not is_attacking and not is_exhausted
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	if wants != is_blocking:
+		_set_blocking(wants)
+
+
+func _set_blocking(value: bool) -> void:
+	is_blocking = value
+	if value:
+		is_sprinting = false
+	if _arms:
+		if value:
+			_arms.play_action(&"block")
+		else:
+			_arms.stop_action(&"block")
 
 
 func _on_damaged(amount: float, _source: Node) -> void:
@@ -559,6 +662,11 @@ func _on_damaged(amount: float, _source: Node) -> void:
 func _on_died() -> void:
 	is_dead = true
 	is_sprinting = false
+	is_blocking = false
+	is_attacking = false
+	_pending_hit_timer = -1.0
+	if _arms:
+		_arms.hide()
 	if _current_interactable:
 		_current_interactable = null
 		EventBus.interaction_prompt_changed.emit("")
@@ -577,6 +685,8 @@ func respawn() -> void:
 	_head.rotation = Vector3.ZERO
 	is_dead = false
 	is_exhausted = false
+	if _arms:
+		_arms.show()
 	is_crouching = false
 	_crouch_toggled = false
 	stamina = max_stamina

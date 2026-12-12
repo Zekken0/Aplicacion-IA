@@ -23,6 +23,25 @@ const SIDES := {"L": "Left", "R": "Right"}
 ## [prefijo del dedo en los brazos, nombre del dedo en Mixamo]
 const FINGERS := [["thumb", "Thumb"], ["point", "Index"], ["middle", "Middle"], ["ring", "Ring"], ["pink", "Pinky"]]
 const SOURCE_CHEST := "Spine2"
+## La mano nunca se acerca al hombro (que queda detrás de la cámara) menos de esta
+## fracción del largo del brazo, medido hacia delante: evita que el brazo se pliegue
+## sobre la cámara y la malla se deforme.
+const MIN_REACH_FORWARD := 0.75
+## Cada mano se queda en su lado de la pantalla, a esta distancia mínima del centro
+## (fracción del largo del brazo). Si cruzase, el brazo pasaría por delante de la
+## cámara (los hombros quedan detrás de ella): es la hoja la que barre el centro.
+const MIN_SIDE_OFFSET := 0.1
+## Cuánto sigue el codo a Mixamo (0 = siempre hacia abajo y afuera, como en reposo).
+## Bajo para que el codo no pase por delante de la cámara.
+const ELBOW_FOLLOW := 0.2
+## Parte del giro de la muñeca que asume el antebrazo (evita que la manga se retuerza).
+const FOREARM_TWIST := 0.6
+## Puño cerrado sobre una empuñadura: flexión acumulada (grados) de cada falange.
+const GRIP_CURL := {"point": [62.0, 150.0, 205.0], "middle": [68.0, 158.0, 215.0],
+		"ring": [74.0, 165.0, 222.0], "pink": [80.0, 172.0, 230.0]}
+## Pulgar cerrado sobre los dedos, en la base de la mano (hacia los dedos, hacia el
+## índice, hacia la palma).
+const GRIP_THUMB := [Vector3(0.55, 0.45, 0.70), Vector3(0.75, 0.05, 0.66), Vector3(0.70, -0.35, 0.62)]
 
 
 ## Hornea [param source_anim] (que mueve [param source_skeleton]) para [param target_skeleton].
@@ -32,10 +51,18 @@ const SOURCE_CHEST := "Spine2"
 static func bake(source_anim: Animation, source_skeleton: Skeleton3D, target_skeleton: Skeleton3D,
 		skeleton_track_path: String, source_basis: Basis = Basis.IDENTITY,
 		target_basis: Basis = Basis.IDENTITY, fps: float = 30.0, view_rotation: Basis = Basis.IDENTITY,
-		reference_pose: Dictionary = {}, motion_scale: float = 1.0) -> Animation:
+		reference_pose: Dictionary = {}, motion_scale: float = 1.0, grip_sides: Array = [],
+		camera_position = null, hand_offsets: Dictionary = {}) -> Animation:
 	var job := _Job.new()
 	if not job.setup(source_skeleton, target_skeleton, source_basis, target_basis, view_rotation):
 		return null
+	job.camera_position = camera_position
+	# Desplazamientos de mano: vistos desde la cámara (X derecha) -> espacio destino.
+	# En el espacio común el personaje mira a +Z, así que su derecha es -X.
+	for side in hand_offsets:
+		var v: Vector3 = hand_offsets[side]
+		job.hand_offsets[side] = target_basis.inverse() * Vector3(-v.x, v.y, v.z)
+	job.set_grip(grip_sides)
 	if not reference_pose.is_empty():
 		job.set_reference(reference_pose, motion_scale)
 	return job.bake(source_anim, skeleton_track_path, fps)
@@ -114,7 +141,14 @@ class _Job:
 	var ref_global: Array[Transform3D] = []
 	var motion_scale := 1.0
 	var length_ratio := 1.0  # longitud del brazo destino / origen
+	var forward := Vector3.BACK  # "delante" en el espacio del esqueleto destino
+	var down := Vector3.DOWN  # "abajo" en el espacio del esqueleto destino
+	var camera_position = null  # Vector3 en el espacio del esqueleto destino, o null
+	var hand_offsets := {}  # lado -> desplazamiento constante de la mano (espacio destino)
 	var side_data := {}  # "L"/"R" -> datos del IK y de la mano
+	# Manos que agarran algo (puño cerrado) y hacia dónde queda la palma en su base.
+	var grip := {}  # lado -> signo de la palma (+1/-1) respecto al eje Z de hand_frame
+	var rest_finger_dirs := {}  # hueso -> dirección de reposo en la base de la mano
 
 	func setup(source: Skeleton3D, target: Skeleton3D, source_basis: Basis, target_basis: Basis, view_rotation: Basis) -> bool:
 		src = source
@@ -125,6 +159,8 @@ class _Job:
 		tgt_rest_global = _globals(tgt, _rest_locals(tgt), tgt_order)
 		# view_rotation se aplica en el espacio común (+Z delante, +Y arriba).
 		src_to_tgt = target_basis.inverse() * view_rotation * source_basis
+		forward = (target_basis.inverse() * Vector3.BACK).normalized()
+		down = (target_basis.inverse() * Vector3.DOWN).normalized()
 		src_chest = MixamoArmsRetargeter.find_source_bone(src, SOURCE_CHEST)
 		if src_chest < 0:
 			push_warning("[Retarget] El esqueleto origen no tiene '%s'." % SOURCE_CHEST)
@@ -143,6 +179,9 @@ class _Job:
 				for i in range(1, 4):
 					_add_aim("%s_%s%d" % [side, finger[0], i], "%s_%s%d" % [side, finger[0], i + 1],
 							"%sHand%s%d" % [full, src_finger, i], "%sHand%s%d" % [full, src_finger, i + 1], "finger", side)
+					if not steps.is_empty() and steps[-1].tgt == MixamoArmsRetargeter.find_target_bone(tgt, "%s_%s%d" % [side, finger[0], i]):
+						steps[-1]["finger"] = finger[0]
+						steps[-1]["seg"] = i - 1
 		if steps.is_empty():
 			push_warning("[Retarget] No se encontró ningún hueso equivalente.")
 			return false
@@ -181,6 +220,31 @@ class _Job:
 				"src_out": s_out, "offset": offset, "side": side, "rest_frame": rest_frame})
 		animated_bones.append(t)
 
+	## Cierra en puño los dedos de las manos indicadas ("L"/"R"), para agarrar un arma.
+	func set_grip(sides: Array) -> void:
+		for step in steps:
+			if step.kind != "hand" or not sides.has(step.side):
+				continue
+			var palm := 0.0
+			var frame: Basis = step.rest_frame
+			for other in steps:
+				if other.get("finger", "") != "" and other.side == step.side and other.finger != "thumb":
+					var d := tgt_rest_global[other.tgt_child].origin - tgt_rest_global[other.tgt].origin
+					palm += (frame.inverse() * d).z
+					rest_finger_dirs[other.tgt] = (frame.inverse() * d).normalized()
+			# Los dedos en reposo se curvan hacia la palma: eso indica su lado.
+			grip[step.side] = 1.0 if palm >= 0.0 else -1.0
+
+	## Dirección de una falange con el puño cerrado, en la base de la mano.
+	func _grip_dir(step: Dictionary) -> Vector3:
+		var palm: float = grip[step.side]
+		if step.finger == "thumb":
+			var t: Vector3 = GRIP_THUMB[step.seg]
+			return Vector3(t.x, t.y, t.z * palm).normalized()
+		var angle := deg_to_rad(GRIP_CURL[step.finger][step.seg])
+		var spread: float = rest_finger_dirs.get(step.tgt, Vector3.RIGHT).y * 0.5
+		return Vector3(cos(angle), spread, sin(angle) * palm).normalized()
+
 	## Activa el modo relativo. [param pose]: nombre de hueso -> Transform3D global del origen.
 	func set_reference(pose: Dictionary, scale: float) -> void:
 		ref_global = src_rest_global.duplicate()
@@ -206,7 +270,7 @@ class _Job:
 			var wr := tgt_rest_global[t_wrist].origin
 			side_data[side] = {"s_arm": s_arm, "s_fore": s_fore, "s_hand": s_hand,
 					"upper": sh.distance_to(el), "lower": el.distance_to(wr),
-					"rest_elbow": el - sh, "rest_wrist": wr - sh}
+					"rest_elbow": el - sh, "rest_wrist": wr - sh, "shoulder": sh}
 			src_len += src_rest_global[s_arm].origin.distance_to(src_rest_global[s_fore].origin) \
 					+ src_rest_global[s_fore].origin.distance_to(src_rest_global[s_hand].origin)
 			tgt_len += sh.distance_to(el) + el.distance_to(wr)
@@ -254,7 +318,33 @@ class _Job:
 				var d: Dictionary = side_data[side]
 				var wrist := _relative(src_global, to_target, d.s_hand, d.s_arm) - _relative(ref_global, to_target_ref, d.s_hand, d.s_arm)
 				var elbow := _relative(src_global, to_target, d.s_fore, d.s_arm) - _relative(ref_global, to_target_ref, d.s_fore, d.s_arm)
-				ik[side] = _two_bone(d.rest_wrist + wrist * k, d.rest_elbow + elbow * k, d.upper, d.lower)
+				var target: Vector3 = d.rest_wrist + wrist * k + hand_offsets.get(side, Vector3.ZERO)
+				var min_forward: float = MIN_REACH_FORWARD * (d.upper + d.lower)
+				var ahead := target.dot(forward)
+				if ahead < min_forward:
+					target += forward * (min_forward - ahead)
+				var pole: Vector3 = d.rest_elbow + elbow * k * ELBOW_FOLLOW
+				var solution := _two_bone(target, pole, d.upper, d.lower)
+				if camera_position != null:
+					# Mantener la mano en su mitad de la pantalla.
+					var from_eye: Vector3 = d.shoulder + target - camera_position
+					var outward: Vector3 = d.shoulder - camera_position
+					outward = (outward - forward * outward.dot(forward) - down * outward.dot(down)).normalized()
+					var min_side: float = MIN_SIDE_OFFSET * (d.upper + d.lower)
+					var side_offset := from_eye.dot(outward)
+					if side_offset < min_side:
+						target += outward * (min_side - side_offset)
+					solution = _two_bone(target, pole, d.upper, d.lower)
+				ik[side] = solution
+
+		# Orientación final de cada mano (no depende de los huesos padres).
+		var hand_basis := {}
+		for step in steps:
+			if step.kind == "hand":
+				var frame: Basis = src_frames[step.side]
+				if relative:
+					frame = hand_rot[step.side] * step.rest_frame
+				hand_basis[step.side] = {"basis": frame * step.offset, "bone": step.tgt}
 
 		var tgt_global: Array[Transform3D] = tgt_rest_global.duplicate()
 		var locals := {}
@@ -271,6 +361,9 @@ class _Job:
 					desired = ik[step.side][0]
 				elif relative and step.role == "elbow" and ik.has(step.side):
 					desired = ik[step.side][1]
+				elif step.role == "finger" and grip.has(step.side) and step.has("finger"):
+					# Puño cerrado sobre el arma.
+					desired = _hand_basis_now(step.side, tgt_global, touched) * _grip_dir(step)
 				else:
 					desired = to_target * (src_global[step.src_child].origin - src_global[step.src].origin)
 					# Dedos: misma forma respecto a la mano que en el origen.
@@ -282,16 +375,35 @@ class _Job:
 					new_basis = current_basis
 				else:
 					new_basis = Basis(Quaternion(current_dir.normalized(), desired.normalized())) * current_basis
+					if step.role == "elbow" and hand_basis.has(step.side):
+						new_basis = _forearm_twist(new_basis, desired.normalized(), hand_basis[step.side], bone)
 			else:
-				var frame: Basis = src_frames[step.side]
-				if relative:
-					frame = hand_rot[step.side] * step.rest_frame
-				new_basis = frame * step.offset
+				new_basis = hand_basis[step.side].basis
 			var local_rot := (parent_global.basis.orthonormalized().inverse() * new_basis.orthonormalized()).get_rotation_quaternion()
 			locals[bone] = local_rot
 			tgt_global[bone] = parent_global * Transform3D(Basis(local_rot), rest.origin)
 			touched[bone] = true
 		return locals
+
+	## Gira el antebrazo sobre su eje para acompañar parte del giro de la mano.
+	func _forearm_twist(elbow_basis: Basis, axis: Vector3, hand: Dictionary, elbow: int) -> Basis:
+		var hand_target: Basis = hand.basis.orthonormalized()
+		var rest_relation := tgt_rest_global[elbow].basis.orthonormalized().inverse() * tgt_rest_global[hand.bone].basis.orthonormalized()
+		var untwisted := elbow_basis.orthonormalized() * rest_relation
+		# Eje de la mano más perpendicular al antebrazo, para medir el giro.
+		var best := 0
+		var best_dot := 2.0
+		for i in 3:
+			var d := absf(hand_target[i].normalized().dot(axis))
+			if d < best_dot:
+				best_dot = d
+				best = i
+		var a := hand_target[best] - axis * hand_target[best].dot(axis)
+		var b := untwisted[best] - axis * untwisted[best].dot(axis)
+		if a.length_squared() < 1e-8 or b.length_squared() < 1e-8:
+			return elbow_basis
+		var angle := atan2(axis.dot(b.cross(a)), b.dot(a))
+		return Basis(axis, angle * FOREARM_TWIST) * elbow_basis
 
 	## Origen -> destino, compensando el giro del pecho (todo se mide respecto a él).
 	func _to_target(src_global: Array[Transform3D]) -> Basis:

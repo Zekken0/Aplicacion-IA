@@ -8,5 +8,21 @@ by DJMaesen (https://sketchfab.com/bumstrum) licensed under CC-BY-4.0
 
 Archivos: `assets/player/arms/` (licencia original en `assets/player/arms/license.txt`).
 
+## Espada
+This work is based on "medieval sword"
+(https://sketchfab.com/3d-models/medieval-sword-da574cba504e4b83a3293f3d3bd067fb)
+by LowSeb (https://sketchfab.com/lowseb) licensed under CC-BY-4.0
+(http://creativecommons.org/licenses/by/4.0/)
+
+Archivos: `assets/player/weapons/sword/` (texturas reducidas a 1024 px).
+
+## Escudo
+This work is based on "Shield"
+(https://sketchfab.com/3d-models/shield-a718744443134eab8c5e009060f5f564)
+by ArtLeaving (https://sketchfab.com/aptyphawk22) licensed under CC-BY-4.0
+(http://creativecommons.org/licenses/by/4.0/)
+
+Archivos: `assets/player/weapons/shield/`.
+
 ## Jefe Maw y animaciones
 Personaje y animaciones de Mixamo (Adobe), `assets/boss/`.

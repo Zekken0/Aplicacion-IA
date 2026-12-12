@@ -14,3 +14,4 @@ speed = 1.6
 blend_in = 0.08
 view_pitch_degrees = 0.0
 motion_scale = 0.5
+left_hand_offset = Vector3(0.09, 0, 0.02)

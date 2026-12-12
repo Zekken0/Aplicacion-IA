@@ -20,6 +20,10 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var blend_in: float = 0.12
 ## Amplitud del movimiento de las manos (modo relativo). <1 = gestos más contenidos.
 @export_range(0.0, 2.0, 0.05) var motion_scale: float = 1.0
+## Desplaza cada mano durante toda la animación (m; X = derecha, Y = arriba,
+## Z = adelante, vistos desde la cámara). Útil para centrar el escudo al bloquear.
+@export var left_hand_offset: Vector3 = Vector3.ZERO
+@export var right_hand_offset: Vector3 = Vector3.ZERO
 ## Inclina el movimiento hacia arriba (grados). En modo absoluto sirve para subir unas
 ## manos que en Mixamo quedan bajas (tercera persona).
 @export_range(-60.0, 60.0, 1.0) var view_pitch_degrees: float = 0.0

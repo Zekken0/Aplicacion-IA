@@ -32,6 +32,24 @@ signal animation_finished(anim_name: StringName)
 ## manos quedan siempre a la vista. Desactivado = copia la pose absoluta de Mixamo.
 @export var relative_motion: bool = true
 
+@export_group("Armas")
+## Arma de la mano derecha y escudo/arma de la izquierda (escenas con [WeaponModel]).
+@export var right_hand_item: PackedScene
+@export var left_hand_item: PackedScene
+## Dónde queda el puño respecto a la muñeca (m): X = hacia los dedos,
+## Y = hacia el pulgar/índice, Z = hacia la palma.
+@export var right_grip_position: Vector3 = Vector3(0.075, 0.0, 0.03)
+@export var left_grip_position: Vector3 = Vector3(0.075, 0.0, 0.03)
+## Giro extra del arma (grados, en su propio espacio) para afinar cómo se sujeta.
+@export var right_grip_rotation_degrees: Vector3 = Vector3.ZERO
+@export var left_grip_rotation_degrees: Vector3 = Vector3.ZERO
+## Al bloquear, el objeto de la mano izquierda (el escudo) se gira/desplaza así
+## (grados y metros, en su propio espacio) para ponerse de frente.
+@export var left_guard_rotation_degrees: Vector3 = Vector3(0.0, 35.0, 0.0)
+@export var left_guard_offset: Vector3 = Vector3.ZERO
+## Velocidad con la que el escudo entra y sale de la guardia.
+@export var guard_speed: float = 12.0
+
 @export_group("Render")
 ## Evita que los brazos atraviesen paredes (los dibuja "más cerca" de la cámara).
 @export_range(0.05, 1.0, 0.01) var z_clip_scale: float = 0.3
@@ -53,6 +71,9 @@ signal animation_finished(anim_name: StringName)
 var _model: Node3D
 var _skeleton: Skeleton3D
 var _anim_player: AnimationPlayer
+var _weapons: Dictionary = {}  # "R"/"L" -> Node3D
+var _weapon_base: Dictionary = {}  # "R"/"L" -> Transform3D de agarre
+var _guard_blend: float = 0.0
 var _anim_settings: Dictionary = {}  # StringName -> ArmsAnimation
 var _base_state: StringName = &"idle"
 var _current_action: StringName = &""
@@ -86,6 +107,7 @@ func _ready() -> void:
 	for node in _model.find_children("*", "Skeleton3D", true, false):
 		_skeleton = node as Skeleton3D
 		break
+	_setup_weapons()
 	_setup_meshes()
 	_setup_animations()
 	_last_camera_basis = global_basis
@@ -93,7 +115,11 @@ func _ready() -> void:
 
 ## Ajustes de render de "viewmodel": sin sombras, sin atravesar paredes, FOV propio.
 func _setup_meshes() -> void:
-	for node in _model.find_children("*", "MeshInstance3D", true, false):
+	var meshes: Array = _model.find_children("*", "MeshInstance3D", true, false)
+	for weapon in _weapons.values():
+		if weapon.has_method("get_mesh_instances"):
+			meshes.append_array(weapon.get_mesh_instances())
+	for node in meshes:
 		var mesh_instance := node as MeshInstance3D
 		mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh_instance.extra_cull_margin = 0.5
@@ -109,6 +135,71 @@ func _setup_meshes() -> void:
 				viewmodel.use_fov_override = true
 				viewmodel.fov_override = viewmodel_fov
 				mesh_instance.set_surface_override_material(surface, viewmodel)
+
+
+## Engancha cada arma a su muñeca, con el puño cerrado sobre la empuñadura.
+## El arma usa el espacio de [WeaponModel]: +Y hacia la punta, +Z hacia el filo.
+## En la mano: la punta sale por el lado del pulgar y el filo mira hacia los nudillos.
+func _setup_weapons() -> void:
+	if _skeleton == null:
+		return
+	# Metros -> unidades del esqueleto (el modelo viene en centímetros).
+	var skeleton_scale := (global_transform.affine_inverse() * _skeleton.global_transform).basis.get_scale().x
+	var unit := 1.0 / maxf(skeleton_scale, 0.000001)
+	for side in ["R", "L"]:
+		var scene: PackedScene = right_hand_item if side == "R" else left_hand_item
+		if scene == null:
+			continue
+		var wrist := MixamoArmsRetargeter.find_target_bone(_skeleton, side + "_wrist")
+		var middle := MixamoArmsRetargeter.find_target_bone(_skeleton, side + "_middle1")
+		var middle_tip := MixamoArmsRetargeter.find_target_bone(_skeleton, side + "_middle3")
+		var index := MixamoArmsRetargeter.find_target_bone(_skeleton, side + "_point1")
+		var outer := MixamoArmsRetargeter.find_target_bone(_skeleton, side + "_pink1")
+		if wrist < 0 or middle < 0 or middle_tip < 0 or index < 0 or outer < 0:
+			push_warning("[Arms] No se encuentran los huesos de la mano %s." % side)
+			continue
+		var w := _skeleton.get_bone_global_rest(wrist).origin
+		var frame := MixamoArmsRetargeter.hand_frame(_skeleton.get_bone_global_rest(middle).origin - w,
+				_skeleton.get_bone_global_rest(index).origin - _skeleton.get_bone_global_rest(outer).origin)
+		# Los dedos en reposo se curvan hacia la palma.
+		var curl := _skeleton.get_bone_global_rest(middle_tip).origin - _skeleton.get_bone_global_rest(middle).origin
+		var palm := frame.z if curl.dot(frame.z) >= 0.0 else -frame.z
+		var grip_pos: Vector3 = right_grip_position if side == "R" else left_grip_position
+		var grip_rot: Vector3 = right_grip_rotation_degrees if side == "R" else left_grip_rotation_degrees
+		var up := frame.y  # hacia el pulgar
+		var front := frame.x  # hacia los nudillos
+		var weapon_basis := Basis(up.cross(front), up, front) * Basis.from_euler(grip_rot * PI / 180.0)
+		var desired := Transform3D(weapon_basis.scaled_local(Vector3.ONE * unit),
+				w + (frame.x * grip_pos.x + frame.y * grip_pos.y + palm * grip_pos.z) * unit)
+
+		var attachment := BoneAttachment3D.new()
+		attachment.name = "%sHandAttachment" % side
+		_skeleton.add_child(attachment)
+		attachment.bone_name = _skeleton.get_bone_name(wrist)
+		var weapon := scene.instantiate() as Node3D
+		attachment.add_child(weapon)
+		weapon.transform = _skeleton.get_bone_global_rest(wrist).affine_inverse() * desired
+		_weapons[side] = weapon
+		_weapon_base[side] = weapon.transform
+
+
+## Pone el escudo de frente mientras se bloquea.
+func _update_guard(delta: float) -> void:
+	if not _weapons.has("L"):
+		return
+	var target := 1.0 if _current_action == &"block" else 0.0
+	if is_equal_approx(_guard_blend, target):
+		return
+	_guard_blend = move_toward(_guard_blend, target, delta * guard_speed * 0.5)
+	var eased := smoothstep(0.0, 1.0, _guard_blend)
+	var guard := Transform3D(Basis.from_euler(left_guard_rotation_degrees * PI / 180.0 * eased),
+			left_guard_offset * eased)
+	(_weapons["L"] as Node3D).transform = _weapon_base["L"] * guard
+
+
+## Arma enganchada a una mano ("R" o "L"), o null.
+func get_weapon(side: String) -> Node3D:
+	return _weapons.get(side)
 
 
 func _setup_animations() -> void:
@@ -142,9 +233,11 @@ func _setup_animations() -> void:
 
 func _bake(settings: ArmsAnimation, track_path: String, target_basis: Basis) -> Animation:
 	var reference := _reference_settings(settings) if relative_motion else null
-	var key := "%s|%s|%s|%.3f|%.3f|%.1f|%.1f|%s|%.2f" % [settings.source.resource_path, settings.source_animation_name,
+	var grip_sides := _grip_sides()
+	var key := "%s|%s|%s|%.3f|%.3f|%.1f|%.1f|%s|%.2f|%s|%s|%s" % [settings.source.resource_path, settings.source_animation_name,
 			arms_scene.resource_path, settings.trim_start, settings.trim_end, settings.view_pitch_degrees,
-			settings.view_yaw_degrees, reference.source.resource_path if reference else "", settings.motion_scale]
+			settings.view_yaw_degrees, reference.source.resource_path if reference else "", settings.motion_scale, grip_sides,
+			settings.left_hand_offset, settings.right_hand_offset]
 	if _bake_cache.has(key):
 		return _bake_cache[key]
 	var instance := settings.source.instantiate()
@@ -165,12 +258,30 @@ func _bake(settings: ArmsAnimation, track_path: String, target_basis: Basis) -> 
 		# Inclinación: rotar el eje "delante" (+Z) hacia arriba (+Y) es girar -X.
 		var view := Basis.from_euler(Vector3(deg_to_rad(-settings.view_pitch_degrees), deg_to_rad(settings.view_yaw_degrees), 0.0))
 		result = MixamoArmsRetargeter.bake(source_anim, source_skeleton, _skeleton, track_path,
-				source_basis, target_basis, bake_fps, view, reference_pose, settings.motion_scale)
+				source_basis, target_basis, bake_fps, view, reference_pose, settings.motion_scale, grip_sides,
+				_skeleton.global_transform.affine_inverse() * global_position, _hand_offsets(settings))
 		if result and (settings.trim_start > 0.0 or settings.trim_end > 0.0):
 			result = _trim(result, settings.trim_start, settings.trim_end)
 	instance.free()
 	_bake_cache[key] = result
 	return result
+
+
+## Desplazamientos de mano de una animación, en unidades del esqueleto.
+func _hand_offsets(settings: ArmsAnimation) -> Dictionary:
+	var skeleton_scale := (global_transform.affine_inverse() * _skeleton.global_transform).basis.get_scale().x
+	var unit := 1.0 / maxf(skeleton_scale, 0.000001)
+	return {"L": settings.left_hand_offset * unit, "R": settings.right_hand_offset * unit}
+
+
+## Manos que llevan algo y deben cerrarse en puño.
+func _grip_sides() -> Array:
+	var sides := []
+	if right_hand_item:
+		sides.append("R")
+	if left_hand_item:
+		sides.append("L")
+	return sides
 
 
 ## La animación cuyo primer fotograma sirve de pose neutra: "idle" o, si no hay, ella misma.
@@ -355,5 +466,6 @@ func _process(delta: float) -> void:
 	var t := 1.0 - exp(-sway_smoothing * delta)
 	_sway_offset = _sway_offset.lerp(target_offset, t)
 	_sway_rotation = _sway_rotation.lerp(target_rotation, t)
+	_update_guard(delta)
 	_model.position = model_offset + _sway_offset + _attack_offset
 	_model.rotation = model_rotation_degrees * PI / 180.0 + _sway_rotation + _attack_rotation

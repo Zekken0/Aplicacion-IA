@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/systems/health_component.gd" id="2_health"]
@@ -9,6 +9,8 @@
 [ext_resource type="Resource" path="res://resources/player/arms/arms_attack.tres" id="7_attack"]
 [ext_resource type="Resource" path="res://resources/player/arms/arms_block.tres" id="8_block"]
 [ext_resource type="Resource" path="res://resources/player/arms/arms_jump.tres" id="9_jump"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/Sword.tscn" id="10_sword"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/Shield.tscn" id="11_shield"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -42,6 +44,10 @@ far = 150.0
 [node name="Arms" type="Node3D" parent="Head/Camera3D"]
 script = ExtResource("3_arms")
 arms_scene = ExtResource("4_arms_model")
+right_hand_item = ExtResource("10_sword")
+left_hand_item = ExtResource("11_shield")
+right_grip_rotation_degrees = Vector3(35, 0, 30)
+left_grip_rotation_degrees = Vector3(0, -35, 0)
 animations = Array[ExtResource("5_arms_anim")]([ExtResource("6_idle"), ExtResource("7_attack"), ExtResource("8_block"), ExtResource("9_jump")])
 
 [node name="InteractRay" type="RayCast3D" parent="Head"]

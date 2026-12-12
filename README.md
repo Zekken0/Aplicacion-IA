@@ -58,6 +58,13 @@ si están vacíos se usa una pose de guardia y una caída procedural.
   `event_time` (momento del impacto del ataque), `blend_in`, `hold_last_frame`.
 - Para añadir una animación nueva: duplica un `.tres`, cambia `source` y `anim_name`,
   y añádelo a la lista `animations` del nodo `Player/Head/Camera3D/Arms`.
+- **Espada y escudo** (`scenes/player/weapons/`): cada arma es un `WeaponModel` que
+  coloca la malla con la empuñadura en el origen, la punta hacia +Y y el filo hacia +Z.
+  Se enganchan a las muñecas y los dedos se cierran en puño automáticamente.
+  En el nodo `Arms` (grupo "Armas") se cambian las armas y se afina el agarre
+  (`*_grip_position`, `*_grip_rotation_degrees`) y la guardia del escudo al bloquear.
+- `left_hand_offset` / `right_hand_offset` (por animación) desplazan la mano; el
+  bloqueo los usa para llevar el escudo al centro.
 - **Bloqueo:** de frente reduce el daño un 75 % y gasta 15 de estamina por golpe; sin
   estamina la guardia se rompe. Por la espalda no protege.
 - El golpe del jugador se aplica en el momento del impacto de la animación (`event_time`).

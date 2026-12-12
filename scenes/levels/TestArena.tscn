@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
@@ -9,6 +9,13 @@
 [ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="8_terrain"]
 [ext_resource type="Shader" path="res://assets/shaders/grid_triplanar.gdshader" id="2_grid"]
 [ext_resource type="PackedScene" path="res://scenes/levels/Village.tscn" id="9_village"]
+[ext_resource type="PackedScene" path="res://scenes/ui/GameMenu.tscn" id="10_menu"]
+[ext_resource type="Script" path="res://scripts/world/map_marker.gd" id="11_marker"]
+[ext_resource type="Script" path="res://scripts/systems/music_director.gd" id="12_music"]
+[ext_resource type="AudioStream" path="res://assets/music/ambiente_oscuro.ogg" id="13_dark"]
+[ext_resource type="AudioStream" path="res://assets/music/ambiente_tranquilo.ogg" id="14_calm"]
+[ext_resource type="AudioStream" path="res://assets/music/combate_jefe.ogg" id="15_boss"]
+[ext_resource type="AudioStream" path="res://assets/music/combate_jefe_final.ogg" id="16_final"]
 [ext_resource type="Resource" path="res://resources/world/forest/01_arboles_muertos.tres" id="L0"]
 [ext_resource type="Resource" path="res://resources/world/forest/02_pinos.tres" id="L1"]
 [ext_resource type="Resource" path="res://resources/world/forest/03_arboles_retorcidos.tres" id="L2"]
@@ -133,3 +140,94 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 34)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -22)
 
 [node name="DebugHUD" parent="." instance=ExtResource("4_hud")]
+
+[node name="MarcadoresMapa" type="Node3D" parent="."]
+
+[node name="Region_Bosque" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -48, 0, -8)
+script = ExtResource("11_marker")
+title = "Bosque de Umbría"
+music = ExtResource("13_dark")
+description = "Pinos negros y árboles muertos que la niebla nunca abandona. Fuera del camino es fácil perderse."
+kind = 0
+radius = 90.0
+
+[node name="Region_Colinas" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48, 0, 52)
+script = ExtResource("11_marker")
+title = "Colinas Grises"
+description = "Lomas peladas que cierran el valle. Nadie sabe qué hay al otro lado."
+kind = 0
+radius = 0.0
+
+[node name="Aldea" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 24)
+script = ExtResource("11_marker")
+title = "Valdeniebla"
+music = ExtResource("14_calm")
+description = "Aldea de leñadores y herreros envuelta en niebla. Aquí empieza tu viaje."
+kind = 1
+radius = 20.0
+
+[node name="Taberna" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 0, 20)
+script = ExtResource("11_marker")
+title = "Taberna del Cuervo"
+description = "Fuego, cerveza aguada y rumores. La puerta siempre está abierta."
+kind = 2
+radius = 0.0
+
+[node name="Herreria" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 12)
+script = ExtResource("11_marker")
+title = "Herrería"
+description = "Yunque, piedra de afilar y un muñeco de prácticas."
+kind = 2
+radius = 0.0
+
+[node name="Mercado" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, 21)
+script = ExtResource("11_marker")
+title = "Mercado"
+description = "Puestos de fruta y verdura en la plaza."
+kind = 2
+radius = 0.0
+
+[node name="Torreon" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, 40)
+script = ExtResource("11_marker")
+title = "Torreón"
+description = "La casa más alta del pueblo; desde arriba se vigila el camino del sur."
+kind = 2
+radius = 0.0
+
+[node name="Jefe" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -22)
+script = ExtResource("11_marker")
+title = "Claro del Devorador"
+description = "Algo enorme ronda este claro. Los aldeanos no se acercan."
+kind = 3
+radius = 15.0
+
+[node name="Pedestal" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, 25.5)
+script = ExtResource("11_marker")
+title = "Pedestal antiguo"
+description = "Una piedra tallada que resuena cuando alguien la toca."
+kind = 4
+radius = 0.0
+
+[node name="CaminoSur" type="Node3D" parent="MarcadoresMapa"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 62)
+script = ExtResource("11_marker")
+title = "Camino del Sur"
+description = "Sale del valle hacia tierras que aún no conoces."
+kind = 4
+radius = 0.0
+
+[node name="GameMenu" parent="." instance=ExtResource("10_menu")]
+
+[node name="MusicDirector" type="Node" parent="."]
+script = ExtResource("12_music")
+boss_music = ExtResource("15_boss")
+boss_finale = ExtResource("16_final")

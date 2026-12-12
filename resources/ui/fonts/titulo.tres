@@ -1,0 +1,10 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Cinzel-Variable.ttf" id="1_4nxek"]
+
+[resource]
+base_font = ExtResource("1_4nxek")
+variation_opentype = {
+"wght": 700
+}
+spacing_glyph = 2

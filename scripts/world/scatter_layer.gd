@@ -11,6 +11,8 @@ extends Resource
 @export var enabled: bool = true
 ## Modelos importados (glTF/FBX). Se reparten al azar entre ellos.
 @export var scenes: Array[PackedScene] = []
+## Símbolo con el que aparece en el mapa del menú (NINGUNO = no se dibuja).
+@export_enum("Ninguno", "Pino", "Árbol muerto", "Árbol", "Roca", "Arbusto") var map_symbol: int = 0
 
 @export_group("Reparto")
 ## Instancias por cada 100 m² (antes de aplicar la máscara de ruido).

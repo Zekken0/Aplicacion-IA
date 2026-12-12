@@ -41,3 +41,12 @@ Archivos: `assets/village/models/` (texturas reducidas a 1024 px y desaturadas).
 "Fantasy Props MegaKit" (versión gratuita) por Quaternius (https://quaternius.com),
 licencia CC0 1.0 (dominio público, sin obligación de crédito).
 Archivos: `assets/props/models/` (texturas reducidas a 1024 px y desaturadas).
+
+## Tipografías
+- **Cinzel** — Copyright 2020 The Cinzel Project Authors. SIL Open Font License 1.1.
+- **Alegreya** y **Alegreya SC** — Copyright 2011 The Alegreya Project Authors.
+  SIL Open Font License 1.1.
+Archivos y licencias completas: `assets/fonts/` (OFL_*.txt).
+
+## Música
+Pistas aportadas por el autor del proyecto, recortadas para bucles en `assets/music/`.

@@ -7,6 +7,7 @@
 
 [resource]
 script = ExtResource("1_script")
+map_symbol = 3
 layer_name = "Árboles retorcidos"
 scenes = Array[PackedScene]([ExtResource("2_TwistedTree_1"), ExtResource("3_TwistedTree_3"), ExtResource("4_TwistedTree_5")])
 density = 0.07

@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_script")
+map_symbol = 5
 layer_name = "Arbustos"
 scenes = Array[PackedScene]([ExtResource("2_Bush_Common")])
 density = 0.6

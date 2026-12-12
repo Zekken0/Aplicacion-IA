@@ -60,6 +60,13 @@ var _blockers: Array = []  # [Transform3D inversa, Vector2 media huella]
 
 ## Estadísticas de la última generación (para depurar el rendimiento).
 var stats: Dictionary = {}
+## Símbolos para el mapa del menú: Vector4(símbolo, x, z, escala) de cada árbol,
+## roca o arbusto de las capas con [member ScatterLayer.map_symbol].
+var map_symbols: Array[Vector4] = []
+
+
+func _enter_tree() -> void:
+	add_to_group("forest")
 
 
 func _ready() -> void:
@@ -76,6 +83,7 @@ func generate() -> void:
 	add_child(_generated, false, Node.INTERNAL_MODE_FRONT)
 	_mesh_cache.clear()
 	stats = {"instances": {}, "multimeshes": 0, "colliders": 0}
+	map_symbols.clear()
 
 	_height_noise.seed = world_seed
 	_height_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -249,6 +257,23 @@ func _build_terrain(heights: PackedFloat32Array) -> void:
 	body.add_child(collision)
 
 
+## Altura del terreno ya generado (la misma que se ve y se pisa).
+func terrain_height(x: float, z: float) -> float:
+	if _heights_cache.is_empty():
+		return height_at(x, z)
+	return sample_height(_heights_cache, x, z)
+
+
+## Distancia (m) al borde del camino. Negativa = sobre el camino.
+func path_distance(x: float, z: float) -> float:
+	return _path_distance(x, z)
+
+
+## Distancia (m) al borde del claro más cercano. Negativa = dentro.
+func clearing_distance(x: float, z: float) -> float:
+	return _clearing_distance(x, z)
+
+
 func _path_distance(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var best := INF
@@ -378,6 +403,8 @@ func _scatter_layer(layer: ScatterLayer, rng: RandomNumberGenerator, heights: Pa
 			chunks[key][variant] = []
 		chunks[key][variant].append(xf)
 		placed += 1
+		if layer.map_symbol > 0:
+			map_symbols.append(Vector4(layer.map_symbol, x, z, s))
 
 		if layer.collision_radius > 0.0:
 			var shape := CylinderShape3D.new()

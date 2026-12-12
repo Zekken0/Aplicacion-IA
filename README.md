@@ -13,6 +13,11 @@ Probado con **Godot 4.8** (compatible desde 4.3). Abrir la carpeta → `F5`.
 | Bloquear (mantener) | Clic derecho |
 | Interactuar | E |
 | Liberar / capturar ratón | Escape (clic para recapturar) |
+| Menú (pausa) | Tab |
+| Mapa | M |
+| Mapa: zoom | Rueda del ratón, Q / E, doble clic |
+| Mapa: mover | Arrastrar con el ratón, WASD o flechas |
+| Mapa: centrar en ti | C |
 
 ## Escenario: bosque sombrío (`scenes/levels/TestArena.tscn`)
 Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos del
@@ -120,6 +125,43 @@ Pueblo pequeño hecho con el *Medieval Village MegaKit* (casas modulares) y el
 - Los muebles de la taberna no proyectan sombra y dejan de dibujarse a más de 30 m.
 - Las luces de las antorchas no tienen sombras y se apagan solas a más de 45 m.
 - Texturas reducidas a 1024 px y desaturadas para el tono sombrío.
+
+## Menú y mapa (`scenes/ui/GameMenu.tscn`)
+Menú de pausa con estética medieval. Su primera sección es el **mapa**; Inventario,
+Diario y Ajustes están preparadas (desactivadas, "Próximamente").
+
+- **Tipografía** (licencia SIL OFL, `assets/fonts/`): *Cinzel* para títulos, pestañas
+  y nombres de lugares; *Alegreya* para textos y descripciones; *Alegreya SC*
+  (versalitas) para rótulos y teclas. Variantes listas en `resources/ui/fonts/`.
+- **Tema** `resources/ui/tema_medieval.tres` (por defecto en todo el proyecto):
+  paneles de cuero oscuro con filo de bronce, oro para lo activo, pergamino para el
+  texto. Variantes: `MenuTab`, `FramePanel`, `MapFrame`, `KeyCap`, `TitleLabel`,
+  `ZoneLabel`, `SectionLabel`, `BodyLabel`, `ItalicLabel`, `HintLabel`, `KeyLabel`.
+  Colores y fuentes para código en `scripts/ui/ui_style.gd`.
+- **El mapa se dibuja solo** a partir del mundo real (`scripts/ui/world_map_baker.gd`):
+  relieve sombreado y curvas de nivel del terreno, camino, cada árbol y roca del
+  bosque, las casas con su tejado y la plaza empedrada; fuera del límite, tierras
+  sin explorar rayadas. Se hornea una vez al cargar el nivel (~2048 px).
+- **Nombres nítidos a cualquier zoom** (`scripts/ui/world_map_view.gd`): de lejos se
+  ven las comarcas; al acercarte aparecen lugares de interés y luego los edificios.
+  Brújula, barra de escala y la flecha del jugador.
+- **Lugares:** nodos `MapMarker` (en `TestArena/MarcadoresMapa`): título, descripción,
+  tipo (región, asentamiento, edificio, peligro, interés) y radio de zona. El panel
+  lateral muestra la zona donde estás y la descripción del lugar bajo el ratón.
+
+## Música (`scripts/systems/music_director.gd`, `assets/music/`)
+- **Por zonas:** cada `MapMarker` con radio puede tener `music`. Valdeniebla usa
+  *ambiente_tranquilo* y el bosque *ambiente_oscuro*; gana la zona más pequeña.
+- **Cambios de zona sin mezclar:** se apaga la pista actual, un segundo de silencio y
+  entra la nueva. La zona actual aguanta 3 m de margen y el cambio debe mantenerse
+  1.2 s, así no salta al pisar el borde. Al volver a una zona sigue por donde iba.
+- **Jefe:** al entrar en combate el ambiente se corta en 0.5 s y la música del jefe
+  empieza directamente en su parte fuerte. Al derrotarlo el bucle se corta y suena el
+  cierre de la pieza; después silencio y vuelve el ambiente. Si huyes o mueres se
+  desvanece.
+- **Bucles** cortados en compases que encajan y sin chasquidos (detalles en
+  `assets/music/LEEME.txt`). Bus de audio `Musica` (−4 dB) listo para un control de
+  volumen en Ajustes.
 
 ## Notas de rendimiento
 - Renderizador **Forward+** (Vulkan). Para equipos muy modestos se puede cambiar a

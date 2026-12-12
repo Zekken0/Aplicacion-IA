@@ -1,0 +1,21 @@
+Música del mundo (cortada a partir de las pistas originales del proyecto).
+
+Archivo                    Uso                         Bucle (loop_offset)
+ambiente_tranquilo.ogg     Pueblos (Valdeniebla)       vuelve a 15.75 s
+ambiente_oscuro.ogg        Bosque / praderas           vuelve a 7.95 s
+combate_jefe.ogg           Combate contra el jefe      vuelve a 25.74 s
+combate_jefe_final.ogg     Al derrotar al jefe         sin bucle (cierre)
+
+Cómo se cortaron:
+- Se quitó el silencio inicial de cada pista y el desvanecimiento final.
+- Los puntos de bucle se buscaron comparando el sonido (espectro) alrededor de
+  cada posible punto de salida y de retorno, en múltiplos exactos de compás
+  (bosque 84.75 BPM, pueblo 120 BPM, jefe 140 BPM), y se afinaron a la muestra.
+  La costura lleva un fundido cruzado muy corto ya grabado en el archivo, así que
+  no hay chasquido al repetir.
+- Jefe: empieza directamente en el golpe fuerte de 0:13.9 de la pista original
+  (se salta la entrada lenta). El primer pase dura 2:46 y luego repite desde
+  la parte de 0:39.6.
+- Final del jefe: los últimos 9 s de la pista original (el clímax y el cierre).
+
+El punto de retorno se cambia en la pestaña Importar de Godot (Loop Offset).

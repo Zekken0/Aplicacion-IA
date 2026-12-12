@@ -1,0 +1,450 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/game_menu.gd" id="1_678jd"]
+[ext_resource type="Theme" path="res://resources/ui/tema_medieval.tres" id="2_js0bc"]
+[ext_resource type="Shader" path="res://assets/shaders/menu_backdrop.gdshader" id="3_7ye8g"]
+[ext_resource type="Script" path="res://scripts/ui/ornament_divider.gd" id="4_ruaqy"]
+[ext_resource type="Script" path="res://scripts/ui/world_map_view.gd" id="5_c1yq5"]
+[ext_resource type="FontVariation" path="res://resources/ui/fonts/cabecera.tres" id="6_hcv51"]
+[ext_resource type="Script" path="res://scripts/ui/map_legend_icon.gd" id="7_02n1o"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cq80k"]
+shader = ExtResource("3_7ye8g")
+shader_parameter/blur_lod = null
+shader_parameter/tint = null
+shader_parameter/darkness = null
+shader_parameter/saturation = null
+
+[node name="GameMenu" type="CanvasLayer" unique_id=737067179]
+layer = 20
+script = ExtResource("1_678jd")
+
+[node name="Root" type="Control" parent="." unique_id=53242237]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("2_js0bc")
+
+[node name="Backdrop" type="ColorRect" parent="Root" unique_id=1306579199]
+material = SubResource("ShaderMaterial_cq80k")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Margin" type="MarginContainer" parent="Root" unique_id=1641947409]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 56
+theme_override_constants/margin_bottom = 22
+
+[node name="Layout" type="VBoxContainer" parent="Root/Margin" unique_id=347418332]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="VBoxContainer" parent="Root/Margin/Layout" unique_id=433775739]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Tabs" type="HBoxContainer" parent="Root/Margin/Layout/Header" unique_id=1094888008]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TabMapa" type="Button" parent="Root/Margin/Layout/Header/Tabs" unique_id=110543860]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"MenuTab"
+toggle_mode = true
+text = "Mapa"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Header/Tabs" unique_id=1393012881]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.45, 0.35, 0.22, 1)
+text = "◆"
+vertical_alignment = 1
+
+[node name="TabInventario" type="Button" parent="Root/Margin/Layout/Header/Tabs" unique_id=239374908]
+layout_mode = 2
+tooltip_text = "Próximamente"
+focus_mode = 0
+theme_type_variation = &"MenuTab"
+disabled = true
+toggle_mode = true
+text = "Inventario"
+
+[node name="Label2" type="Label" parent="Root/Margin/Layout/Header/Tabs" unique_id=846453620]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.45, 0.35, 0.22, 1)
+text = "◆"
+vertical_alignment = 1
+
+[node name="TabDiario" type="Button" parent="Root/Margin/Layout/Header/Tabs" unique_id=32316497]
+layout_mode = 2
+tooltip_text = "Próximamente"
+focus_mode = 0
+theme_type_variation = &"MenuTab"
+disabled = true
+toggle_mode = true
+text = "Diario"
+
+[node name="Label3" type="Label" parent="Root/Margin/Layout/Header/Tabs" unique_id=887973032]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.45, 0.35, 0.22, 1)
+text = "◆"
+vertical_alignment = 1
+
+[node name="TabAjustes" type="Button" parent="Root/Margin/Layout/Header/Tabs" unique_id=984900283]
+layout_mode = 2
+tooltip_text = "Próximamente"
+focus_mode = 0
+theme_type_variation = &"MenuTab"
+disabled = true
+toggle_mode = true
+text = "Ajustes"
+
+[node name="Divider" type="Control" parent="Root/Margin/Layout/Header" unique_id=1459727]
+custom_minimum_size = Vector2(40, 14)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_ruaqy")
+
+[node name="Body" type="HBoxContainer" parent="Root/Margin/Layout" unique_id=1332997715]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="MapFrame" type="PanelContainer" parent="Root/Margin/Layout/Body" unique_id=1655818760]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MapFrame"
+
+[node name="WorldMapView" type="Control" parent="Root/Margin/Layout/Body/MapFrame" unique_id=1085317654]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_c1yq5")
+
+[node name="SidePanel" type="PanelContainer" parent="Root/Margin/Layout/Body" unique_id=1423475775]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_type_variation = &"FramePanel"
+
+[node name="Content" type="VBoxContainer" parent="Root/Margin/Layout/Body/SidePanel" unique_id=865781595]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=287267063]
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = "UBICACIÓN ACTUAL"
+
+[node name="ZoneName" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=18156463]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ZoneLabel"
+text = "—"
+autowrap_mode = 3
+
+[node name="ZoneDescription" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=1259598533]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ItalicLabel"
+text = " "
+autowrap_mode = 3
+
+[node name="Control" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=1091100922]
+custom_minimum_size = Vector2(40, 14)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_ruaqy")
+
+[node name="Label2" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=802357346]
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = "LUGAR SEÑALADO"
+
+[node name="DetailTitle" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=97879625]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_fonts/font = ExtResource("6_hcv51")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.86, 0.68, 0.38, 1)
+text = "—"
+autowrap_mode = 3
+
+[node name="DetailDescription" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=1103534201]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ItalicLabel"
+text = " "
+autowrap_mode = 3
+
+[node name="Control2" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=314405610]
+custom_minimum_size = Vector2(40, 14)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_ruaqy")
+
+[node name="Label3" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=1907011381]
+layout_mode = 2
+theme_type_variation = &"SectionLabel"
+text = "LEYENDA"
+
+[node name="Leyenda" type="GridContainer" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=299105914]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+columns = 4
+
+[node name="Control" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1766739506]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=942246849]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Tú"
+
+[node name="Control2" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=308280244]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 1
+
+[node name="Label2" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=879648950]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Aldea"
+
+[node name="Control3" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1627802568]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 2
+
+[node name="Label3" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=866268047]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Peligro"
+
+[node name="Control4" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1605113391]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 3
+
+[node name="Label4" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=165469902]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Lugar de interés"
+
+[node name="Control5" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1455880908]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 6
+
+[node name="Label5" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1414018564]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Edificio"
+
+[node name="Control6" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1262756978]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 4
+
+[node name="Label6" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=3098719]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Camino"
+
+[node name="Control7" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=573188392]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 5
+
+[node name="Label7" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=1205482533]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Bosque"
+
+[node name="Control8" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=380284673]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("7_02n1o")
+icon = 7
+
+[node name="Label8" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content/Leyenda" unique_id=793297491]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BodyLabel"
+theme_override_font_sizes/font_size = 17
+text = "Roca"
+
+[node name="Control3" type="Control" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=145266275]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Label4" type="Label" parent="Root/Margin/Layout/Body/SidePanel/Content" unique_id=2002377901]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ItalicLabel"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.63, 0.58, 0.49, 0.7)
+text = "«Quien no conoce el camino, lo paga con la niebla.»"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="Root/Margin/Layout" unique_id=1963196079]
+layout_mode = 2
+theme_override_constants/separation = 34
+alignment = 1
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=1006744698]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer" unique_id=312818201]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer/PanelContainer" unique_id=1288848424]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "Tab"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer" unique_id=984325683]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Cerrar menú"
+
+[node name="HBoxContainer2" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=402426108]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer2" unique_id=166389423]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer2/PanelContainer" unique_id=1508903945]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "M"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer2" unique_id=824895942]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Mapa"
+
+[node name="HBoxContainer3" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=101903658]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer3" unique_id=89145266]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer3/PanelContainer" unique_id=1727633792]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "Rueda"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer3" unique_id=229249889]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Zoom"
+
+[node name="HBoxContainer4" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=1692094745]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer4" unique_id=1211228557]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer4/PanelContainer" unique_id=1747386205]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "Arrastrar"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer4" unique_id=1396344041]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Mover"
+
+[node name="HBoxContainer5" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=314853873]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer5" unique_id=267630506]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer5/PanelContainer" unique_id=2096996508]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "Q · E"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer5" unique_id=620933069]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Alejar · Acercar"
+
+[node name="HBoxContainer6" type="HBoxContainer" parent="Root/Margin/Layout/Footer" unique_id=782673596]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PanelContainer" type="PanelContainer" parent="Root/Margin/Layout/Footer/HBoxContainer6" unique_id=2023567011]
+layout_mode = 2
+theme_type_variation = &"KeyCap"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer6/PanelContainer" unique_id=1863394691]
+layout_mode = 2
+theme_type_variation = &"KeyLabel"
+text = "C"
+
+[node name="Label" type="Label" parent="Root/Margin/Layout/Footer/HBoxContainer6" unique_id=1481592976]
+layout_mode = 2
+theme_type_variation = &"HintLabel"
+text = "Centrar en ti"

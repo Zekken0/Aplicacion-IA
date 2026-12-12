@@ -65,23 +65,29 @@ si están vacíos se usa una pose de guardia y una caída procedural.
 ## Brazos en primera persona (`scripts/player/first_person_arms.gd`)
 
 - Modelo: `assets/player/arms/arms.gltf` (licencia CC-BY 4.0, ver `CREDITS.md`).
-- Animaciones de Mixamo (FBX "Without Skin") en `assets/player/animations/`, configuradas en
-  `resources/player/arms/arms_*.tres`: `idle`, `attack`, `block`, `jump`.
-- Se convierten al esqueleto de los brazos al cargar (`mixamo_arms_retargeter.gd`).
-  En **modo relativo** (por defecto) la pose de primera persona del modelo es la base y de
-  Mixamo se copia el movimiento respecto al primer fotograma de `idle`, así las manos
-  siempre quedan a la vista. Los dedos copian la forma exacta de Mixamo.
-- Ajustes por animación en el Inspector: `speed`, `motion_scale` (amplitud del gesto),
-  `event_time` (momento del impacto del ataque), `blend_in`, `hold_last_frame`.
-- Para añadir una animación nueva: duplica un `.tres`, cambia `source` y `anim_name`,
-  y añádelo a la lista `animations` del nodo `Player/Head/Camera3D/Arms`.
+- **Animaciones hechas para primera persona** (`resources/player/arms/arms_*.tres`:
+  `idle`, `attack`, `block`, `jump`). Cada una es una lista de poses (`ArmsKeyframe`)
+  que dicen **dónde están la espada y el escudo vistos desde la cámara**; los brazos se
+  colocan solos con IK de dos huesos (`arms_pose_baker.gd`) y se hornean al cargar.
+  - Posición en metros desde la cámara (X derecha, Y arriba, −Z adelante) y giro en
+    grados (0 = arma vertical, filo o cara del escudo al frente).
+  - `ease` de cada pose: Lineal, Suave, Acelerando (golpes) o Frenando (preparaciones).
+  - Reposo: espada abajo a la derecha con la punta al frente; escudo atado al
+    antebrazo izquierdo, de canto y casi fuera de cuadro. Solo entra en pantalla al
+    bloquear (clic derecho).
+  - Tajo diagonal: preparación 0.17 s, impacto 0.31 s (`event_time`), vuelta a 0.72 s.
+  - Para retocarlas: abre el `.tres`, despliega `keyframes` y cambia posiciones,
+    giros o tiempos. `speed` acelera o frena toda la animación.
+- También se pueden usar animaciones de Mixamo (campo `source`, si `keyframes` está
+  vacío): se convierten con `mixamo_arms_retargeter.gd`. Los FBX siguen en
+  `assets/player/animations/`.
 - **Espada y escudo** (`scenes/player/weapons/`): cada arma es un `WeaponModel` que
   coloca la malla con la empuñadura en el origen, la punta hacia +Y y el filo hacia +Z.
-  Se enganchan a las muñecas y los dedos se cierran en puño automáticamente.
-  En el nodo `Arms` (grupo "Armas") se cambian las armas y se afina el agarre
-  (`*_grip_position`, `*_grip_rotation_degrees`) y la guardia del escudo al bloquear.
-- `left_hand_offset` / `right_hand_offset` (por animación) desplazan la mano; el
-  bloqueo los usa para llevar el escudo al centro.
+  En el nodo `Arms` (grupo "Armas"):
+  - `*_grip_style`: **Puño** (espada: la hoja sale por el lado del pulgar) o
+    **Correas** (escudo: atado al antebrazo, con la cara hacia el dorso de la mano).
+  - `*_grip_position` / `*_grip_rotation_degrees` afinan el agarre.
+  - `model_offset` mueve hombros y brazos respecto a la cámara.
 - **Bloqueo:** de frente reduce el daño un 75 % y gasta 15 de estamina por golpe; sin
   estamina la guardia se rompe. Por la espalda no protege.
 - El golpe del jugador se aplica en el momento del impacto de la animación (`event_time`).
@@ -142,6 +148,11 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
   relieve sombreado y curvas de nivel del terreno, camino, cada árbol y roca del
   bosque, las casas con su tejado y la plaza empedrada; fuera del límite, tierras
   sin explorar rayadas. Se hornea una vez al cargar el nivel (~2048 px).
+- **Vegetación a plumilla** (`scripts/ui/map_icons.gd`): pinos por pisos con rayado de
+  sombra, árboles de copa festoneada, árboles muertos ramificados, rocas y arbustos,
+  con trazo de tinta irregular, aguada de acuarela y sombra rayada en el suelo. De lejos
+  se usa una capa horneada; al acercarte, los árboles visibles se dibujan en vivo
+  (`live_vegetation_threshold`), así el trazo siempre se ve nítido.
 - **Nombres nítidos a cualquier zoom** (`scripts/ui/world_map_view.gd`): de lejos se
   ven las comarcas; al acercarte aparecen lugares de interés y luego los edificios.
   Brújula, barra de escala y la flecha del jugador.

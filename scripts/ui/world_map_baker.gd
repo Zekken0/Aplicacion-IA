@@ -4,7 +4,11 @@ extends Node
 ## reales de la escena: relieve del terreno, camino, árboles y rocas del bosque,
 ## casas y plazas del pueblo. Si cambias el mundo, el mapa cambia solo.
 ##
-## El resultado es una textura con mipmaps que [WorldMapView] amplía y desplaza.
+## Resultado: dos texturas con mipmaps que [WorldMapView] amplía y desplaza:
+##  - el papel (relieve, camino, plazas y casas), devuelto por [method bake];
+##  - la vegetación dibujada a mano en una capa transparente ([member vegetation_texture]).
+## De cerca, la vista deja la capa horneada y dibuja los árboles visibles como trazos
+## de verdad ([member vegetation_symbols]), así la plumilla siempre se ve nítida.
 ## Los nombres y los iconos NO van horneados: se dibujan encima, siempre nítidos.
 
 
@@ -12,6 +16,11 @@ extends Node
 var map_rect := Rect2(-100, -100, 200, 200)
 ## Lado de la textura en píxeles (~10 px por metro).
 var resolution := 2048
+
+## Capa transparente con los árboles, rocas y arbustos (tras [method bake]).
+var vegetation_texture: Texture2D
+## Símbolos de vegetación ordenados de arriba abajo: (tipo, x, z, tamaño en metros).
+var vegetation_symbols: Array[Vector4] = []
 
 var _forest: ForestGenerator
 var _scale := 1.0
@@ -47,15 +56,52 @@ func bake() -> Texture2D:
 	ink.draw.connect(_draw_ink.bind(ink))
 	viewport.add_child(ink)
 
+	# Capa de vegetación, con fondo transparente.
+	_collect_vegetation()
+	var veg_viewport := SubViewport.new()
+	veg_viewport.size = Vector2i(resolution, resolution)
+	veg_viewport.disable_3d = true
+	veg_viewport.transparent_bg = true
+	veg_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var veg := Node2D.new()
+	veg.draw.connect(_draw_vegetation.bind(veg))
+	veg_viewport.add_child(veg)
+
 	add_child(viewport)
+	add_child(veg_viewport)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
+	var veg_image := veg_viewport.get_texture().get_image()
 	viewport.queue_free()
+	veg_viewport.queue_free()
+	if veg_image and not veg_image.is_empty():
+		veg_image.generate_mipmaps()
+		vegetation_texture = ImageTexture.create_from_image(veg_image)
 	if image == null or image.is_empty():
 		return null
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+## Píxeles de la textura por metro del mundo.
+func get_pixels_per_meter() -> float:
+	return resolution / map_rect.size.x
+
+
+## Prepara la lista de símbolos (ordenada para que los de delante tapen a los de detrás).
+func _collect_vegetation() -> void:
+	vegetation_symbols.clear()
+	if _forest == null:
+		return
+	for s in _forest.map_symbols:
+		vegetation_symbols.append(Vector4(s.x, s.y, s.z, symbol_size(s.w)))
+	vegetation_symbols.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.z < b.z)
+
+
+## Tamaño (m) con que se dibuja un símbolo según la escala de la planta.
+static func symbol_size(plant_scale: float) -> float:
+	return clampf(plant_scale, 0.6, 1.6) * 2.8
 
 
 ## Mundo (x, z) -> píxel de la textura.
@@ -83,7 +129,7 @@ func _draw_ink(ci: Node2D) -> void:
 	_draw_paved(ci)
 	_draw_path(ci)
 	_draw_boundary(ci)
-	_draw_vegetation(ci)
+	_draw_forest_veil(ci)
 	_draw_houses(ci)
 
 
@@ -134,21 +180,20 @@ func _draw_boundary(ci: Node2D) -> void:
 		ci.draw_arc(c, r, a0, a0 + TAU / dashes * 0.5, 3, Color(UIStyle.INK, 0.55), 2.5, true)
 
 
-func _draw_vegetation(ci: Node2D) -> void:
+## Manchas de bosque: un velo verde oscuro bajo cada árbol, que se funde en masas.
+func _draw_forest_veil(ci: Node2D) -> void:
 	if _forest == null:
 		return
-	# De arriba abajo, para que los árboles de delante tapen a los de detrás.
-	# Manchas de bosque: un velo verde oscuro bajo cada árbol, que se funde en masas.
 	for s in _forest.map_symbols:
 		if int(s.x) <= 3:
 			for k in 4:
 				ci.draw_circle(_px(Vector2(s.y, s.z)), (7.0 - k * 1.5) * _scale, Color(UIStyle.FOREST_DARK, 0.022))
-	var symbols := _forest.map_symbols.duplicate()
-	symbols.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.z < b.z)
-	for s in symbols:
-		var p := _px(Vector2(s.y, s.z))
-		var size := clampf(s.w, 0.6, 1.6) * 2.4 * _scale
-		MapIcons.vegetation(ci, int(s.x), p, size)
+
+
+## Árboles, rocas y arbustos a plumilla (capa transparente).
+func _draw_vegetation(ci: Node2D) -> void:
+	for s in vegetation_symbols:
+		MapIcons.vegetation(ci, int(s.x), _px(Vector2(s.y, s.z)), s.w * _scale, Vector2(s.y, s.z))
 
 
 func _blockers() -> Array[Node3D]:
@@ -212,5 +257,5 @@ func _draw_houses(ci: Node2D) -> void:
 		var r0 := xf * Vector3(0, 0, -half.y)
 		var r1 := xf * Vector3(0, 0, half.y)
 		ci.draw_line(_px(Vector2(r0.x, r0.z)), _px(Vector2(r1.x, r1.z)), Color(UIStyle.INK, 0.8), 2.5, true)
-		pts.append(pts[0])
-		ci.draw_polyline(pts, UIStyle.INK, 3.0, true)
+		# Contorno a pluma, algo irregular como el resto del mapa.
+		MapIcons._ink(ci, pts, 2.6, MapIcons._rng_at(pts[0], 9), 0.9, UIStyle.INK, true)

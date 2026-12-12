@@ -1,16 +1,61 @@
-[gd_resource type="Resource" script_class="ArmsAnimation" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ArmsAnimation" format=3]
 
-[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://assets/player/animations/sword_shield_slash.fbx" id="2_anim"]
+[ext_resource type="Script" path="res://scripts/player/arms_keyframe.gd" id="1_g2si8"]
+[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="2_d6b88"]
+
+[sub_resource type="Resource" id="Resource_o2wbs"]
+script = ExtResource("1_g2si8")
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_vyl72"]
+script = ExtResource("1_g2si8")
+time = 0.17
+ease = 3
+right_position = Vector3(0.22, -0.04, -0.26)
+right_rotation_degrees = Vector3(4.1, 53.8, 37.7)
+left_position = Vector3(-0.185, -0.23, -0.31)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_dbxsl"]
+script = ExtResource("1_g2si8")
+time = 0.25
+ease = 2
+right_position = Vector3(0.15, -0.13, -0.38)
+right_rotation_degrees = Vector3(-50.2, 95, -44.9)
+left_position = Vector3(-0.185, -0.23, -0.31)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_bvlmr"]
+script = ExtResource("1_g2si8")
+time = 0.31
+ease = 0
+right_position = Vector3(0.075, -0.25, -0.37)
+right_rotation_degrees = Vector3(-75.3, 167.5, -101.3)
+left_position = Vector3(-0.185, -0.23, -0.31)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_rls8i"]
+script = ExtResource("1_g2si8")
+time = 0.42
+ease = 3
+right_position = Vector3(0.06, -0.31, -0.3)
+right_rotation_degrees = Vector3(-42.8, -161.1, -143)
+left_position = Vector3(-0.185, -0.23, -0.31)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_ctl7o"]
+script = ExtResource("1_g2si8")
+time = 0.72
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [resource]
-script = ExtResource("1_script")
-anim_name = &"attack"
-source = ExtResource("2_anim")
-loop = false
-hold_last_frame = false
-event_time = 0.85
-speed = 1.3
-blend_in = 0.08
-view_pitch_degrees = 0.0
-motion_scale = 0.7
+script = ExtResource("2_d6b88")
+keyframes = Array[ExtResource("1_g2si8")]([SubResource("Resource_o2wbs"), SubResource("Resource_vyl72"), SubResource("Resource_dbxsl"), SubResource("Resource_bvlmr"), SubResource("Resource_rls8i"), SubResource("Resource_ctl7o")])
+event_time = 0.31
+blend_in = 0.06

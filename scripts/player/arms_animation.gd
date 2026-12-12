@@ -1,10 +1,16 @@
 class_name ArmsAnimation
 extends Resource
-## Una animación de Mixamo (FBX "Without Skin") para los brazos en primera persona.
-## Se convierte automáticamente al esqueleto de los brazos al cargar el juego.
+## Una animación de los brazos en primera persona. Dos formas de definirla:
+##  - [member keyframes]: poses hechas a mano para primera persona (recomendado). Cada
+##    pose dice dónde están la espada y el escudo; los brazos se colocan solos.
+##  - [member source]: una animación de Mixamo (FBX "Without Skin"), que se convierte
+##    al esqueleto de los brazos. Se usa solo si no hay keyframes.
+## En ambos casos se "hornea" al cargar el juego: en partida no cuesta nada extra.
 
 ## Nombre con el que se reproduce. Nombres especiales: "idle", "walk", "attack".
 @export var anim_name: StringName = &"attack"
+## Poses de primera persona, ordenadas por tiempo. Si hay alguna, se ignora [member source].
+@export var keyframes: Array[ArmsKeyframe] = []
 ## Escena importada (FBX/GLB de Mixamo) que contiene la animación.
 @export var source: PackedScene
 ## Nombre de la animación dentro del archivo (Mixamo usa "mixamo_com").

@@ -92,6 +92,7 @@ func _bake_map() -> void:
 	var baker := WorldMapBaker.new()
 	add_child(baker)
 	var texture := await baker.bake()
+	_map.set_vegetation(baker.vegetation_texture, baker.vegetation_symbols, baker.get_pixels_per_meter())
 	baker.queue_free()
 	_map.map_texture = texture
 	_baking = false

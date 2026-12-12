@@ -1,16 +1,42 @@
-[gd_resource type="Resource" script_class="ArmsAnimation" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ArmsAnimation" format=3]
 
-[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://assets/player/animations/sword_shield_jump.fbx" id="2_anim"]
+[ext_resource type="Script" path="res://scripts/player/arms_keyframe.gd" id="1_cytgo"]
+[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="2_1vx0y"]
+
+[sub_resource type="Resource" id="Resource_wsohr"]
+script = ExtResource("1_cytgo")
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_drm5e"]
+script = ExtResource("1_cytgo")
+time = 0.18
+ease = 3
+right_position = Vector3(0.19, -0.16499999, -0.32000002)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.19, -0.32000002)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_o13am"]
+script = ExtResource("1_cytgo")
+time = 0.45
+right_position = Vector3(0.19, -0.21, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.235, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_i3r28"]
+script = ExtResource("1_cytgo")
+time = 0.75
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("2_1vx0y")
 anim_name = &"jump"
-source = ExtResource("2_anim")
-loop = false
-hold_last_frame = false
-event_time = -1.0
-speed = 1.0
+keyframes = Array[ExtResource("1_cytgo")]([SubResource("Resource_wsohr"), SubResource("Resource_drm5e"), SubResource("Resource_o13am"), SubResource("Resource_i3r28")])
 blend_in = 0.1
-view_pitch_degrees = 0.0
-motion_scale = 0.5

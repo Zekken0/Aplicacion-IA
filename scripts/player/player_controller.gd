@@ -150,6 +150,9 @@ var _capsule: CapsuleShape3D
 
 # Rotación objetivo (la que pide el ratón) y rotación actual suavizada.
 var _target_yaw: float = 0.0
+## Giro actual acumulado. No se lee de rotation.y porque Godot lo devuelve
+## envuelto en ±180° y el suavizado daría una vuelta entera al cruzar ese punto.
+var _yaw: float = 0.0
 var _target_pitch: float = 0.0
 
 # Altura actual de la cápsula (interpolada al agacharse).
@@ -206,7 +209,8 @@ func _ready() -> void:
 	_interact_ray.target_position = Vector3(0.0, 0.0, -interact_distance)
 	_interact_ray.add_exception(self)
 
-	_target_yaw = rotation.y
+	_yaw = rotation.y
+	_target_yaw = _yaw
 	_target_pitch = _head.rotation.x
 	_camera.fov = base_fov
 	_head.position.y = stand_eye_height
@@ -277,7 +281,13 @@ func _process(delta: float) -> void:
 ## Interpola la rotación real hacia la que pide el ratón (independiente de los FPS).
 func _update_camera_rotation(delta: float) -> void:
 	var t := 1.0 if mouse_smoothing <= 0.0 else 1.0 - exp(-mouse_smoothing * delta)
-	rotation.y = lerpf(rotation.y, _target_yaw, t)
+	_yaw = lerpf(_yaw, _target_yaw, t)
+	# Mantiene ambos valores cerca de 0 sin cambiar su diferencia (evita perder precisión).
+	if absf(_yaw) > TAU:
+		var wrap := floorf(_yaw / TAU) * TAU
+		_yaw -= wrap
+		_target_yaw -= wrap
+	rotation.y = _yaw
 	_head.rotation.x = lerpf(_head.rotation.x, _target_pitch, t)
 
 
@@ -680,7 +690,8 @@ func _on_died() -> void:
 func respawn() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
-	_target_yaw = rotation.y
+	_yaw = rotation.y
+	_target_yaw = _yaw
 	_target_pitch = 0.0
 	_head.rotation = Vector3.ZERO
 	is_dead = false

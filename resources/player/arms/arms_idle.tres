@@ -1,16 +1,34 @@
-[gd_resource type="Resource" script_class="ArmsAnimation" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="ArmsAnimation" format=3]
 
-[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://assets/player/animations/sword_shield_idle.fbx" id="2_anim"]
+[ext_resource type="Script" path="res://scripts/player/arms_keyframe.gd" id="1_fqwft"]
+[ext_resource type="Script" path="res://scripts/player/arms_animation.gd" id="2_7m7xo"]
+
+[sub_resource type="Resource" id="Resource_vf6yw"]
+script = ExtResource("1_fqwft")
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_5s0mx"]
+script = ExtResource("1_fqwft")
+time = 1.6
+right_position = Vector3(0.18699999, -0.183, -0.326)
+right_rotation_degrees = Vector3(-62.3, 27, -17.3)
+left_position = Vector3(-0.173, -0.209, -0.32700002)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
+
+[sub_resource type="Resource" id="Resource_vthac"]
+script = ExtResource("1_fqwft")
+time = 3.2
+right_position = Vector3(0.19, -0.19, -0.33)
+right_rotation_degrees = Vector3(-63.7, 28, -18.4)
+left_position = Vector3(-0.175, -0.215, -0.33)
+left_rotation_degrees = Vector3(9.7, 104.2, -14.7)
 
 [resource]
-script = ExtResource("1_script")
+script = ExtResource("2_7m7xo")
 anim_name = &"idle"
-source = ExtResource("2_anim")
+keyframes = Array[ExtResource("1_fqwft")]([SubResource("Resource_vf6yw"), SubResource("Resource_5s0mx"), SubResource("Resource_vthac")])
 loop = true
-hold_last_frame = false
-event_time = -1.0
-speed = 1.0
 blend_in = 0.2
-view_pitch_degrees = 0.0
-motion_scale = 1.0

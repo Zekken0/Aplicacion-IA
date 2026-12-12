@@ -29,6 +29,12 @@ var map_texture: Texture2D:
 		queue_redraw()
 ## Zona del mundo que cubre la textura (x, z mínimos y tamaño).
 var map_rect := Rect2(-100, -100, 200, 200)
+## Cuando la textura horneada se amplía más de esto, la vegetación se dibuja en vivo.
+@export var live_vegetation_threshold: float = 1.15
+
+var _vegetation_texture: Texture2D
+var _vegetation_symbols: Array[Vector4] = []
+var _bake_pixels_per_meter := 10.0
 
 var _center := Vector2.ZERO
 var _scale := 1.0
@@ -50,6 +56,14 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_clamp_view)
+
+
+## Capa de vegetación horneada y los símbolos para dibujarla en vivo de cerca.
+func set_vegetation(texture: Texture2D, symbols: Array[Vector4], pixels_per_meter: float) -> void:
+	_vegetation_texture = texture
+	_vegetation_symbols = symbols
+	_bake_pixels_per_meter = pixels_per_meter
+	queue_redraw()
 
 
 ## Llamar al mostrar el mapa: busca al jugador y los marcadores.
@@ -208,6 +222,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.085, 0.07))
 	if map_texture:
 		draw_texture_rect(map_texture, Rect2(_to_screen(map_rect.position), map_rect.size * _scale), false)
+		_draw_vegetation()
 	else:
 		_text(UIStyle.FONT_ITALIC, "Dibujando el mapa...", size * 0.5, 22, UIStyle.PARCHMENT_DIM, 0)
 		return
@@ -223,6 +238,21 @@ func _draw() -> void:
 	# Sombra interior para que el papel parezca dentro del marco.
 	for i in 6:
 		draw_rect(Rect2(Vector2.ZERO, size).grow(-i * 2.0), Color(0, 0, 0, 0.09 - i * 0.014), false, 2.0)
+
+
+## De lejos, la capa horneada; de cerca, cada árbol visible a plumilla (siempre nítido).
+func _draw_vegetation() -> void:
+	if _scale <= _bake_pixels_per_meter * live_vegetation_threshold or _vegetation_symbols.is_empty():
+		if _vegetation_texture:
+			draw_texture_rect(_vegetation_texture, Rect2(_to_screen(map_rect.position), map_rect.size * _scale), false)
+		return
+	var margin := 3.0
+	var lo := _to_world(Vector2.ZERO, _center, _scale) - Vector2(margin, margin)
+	var hi := _to_world(size, _center, _scale) + Vector2(margin, margin)
+	for s in _vegetation_symbols:
+		if s.y < lo.x or s.y > hi.x or s.z < lo.y or s.z > hi.y:
+			continue
+		MapIcons.vegetation(self, int(s.x), _to_screen(Vector2(s.y, s.z)), s.w * _scale, Vector2(s.y, s.z))
 
 
 func _draw_marker(m: MapMarker, zoom: float) -> void:

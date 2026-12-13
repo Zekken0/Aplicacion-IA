@@ -22,6 +22,22 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 | Mapa: mover | Arrastrar con el ratón, WASD o flechas |
 | Mapa: centrar en ti | C |
 
+## Pantalla de carga (`scenes/ui/LoadingScreen.tscn`, escena principal)
+Al pulsar F5 primero aparece la pantalla de carga, que hace todo lo pesado antes de
+dejarte jugar, para que no haya tirones la primera vez que ves algo:
+1. Carga el nivel en un hilo aparte, con barra de progreso.
+2. Genera el bosque, la aldea, la muralla y la cueva con el nivel congelado.
+3. Precarga todos los sonidos y prepara el menú (mapa e inventario).
+4. **Calienta el render:** una cámara recorre la aldea, las puertas, el bosque, la
+   montaña y el interior de la cueva mirando en todas direcciones, y lanza una vez cada
+   efecto y cada tipo de enemigo (y el destello del jefe). Así se compilan los
+   sombreadores y se suben las texturas ahora, no en mitad de un combate.
+5. Descongela el nivel y se desvanece.
+
+Godot guarda los sombreadores compilados, así que la segunda vez carga más rápido.
+Para probar solo el nivel sin carga, abre `TestArena.tscn` y pulsa F6. Los puntos de
+vista del calentamiento están en `VIEWPOINTS` de `scripts/systems/loading_screen.gd`.
+
 ## Escenario: bosque sombrío (`scenes/levels/TestArena.tscn`)
 Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos del
 *Stylized Nature MegaKit* de Quaternius (CC0), oscurecidos para un ambiente medieval.

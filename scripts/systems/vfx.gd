@@ -47,6 +47,14 @@ var _process_mats := {}  # clave -> ParticleProcessMaterial
 var _meshes := {}        # clave -> QuadMesh
 var _cpu_templates := {} # clave -> CPUParticles3D (plantilla, fuera del árbol)
 
+## Mientras la pantalla de carga calienta los efectos, se crean aquí.
+var warm_root: Node = null
+
+## Todos los efectos que se pueden lanzar con spawn().
+const ALL_EFFECTS: Array[StringName] = [&"hit", &"crit", &"hit_world", &"block",
+		&"guard_break", &"parry", &"frost", &"bleed", &"slam", &"spin_dust", &"enrage",
+		&"boss_death", &"magic"]
+
 
 ## Crea un efecto de un solo uso en [param position]. [param normal] orienta los que
 ## salen de una superficie (sangre, chispas). Devuelve el nodo (o null).
@@ -105,6 +113,22 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 		return null
 	get_tree().create_timer(life + 0.2, false).timeout.connect(retire.bind(fx))
 	return fx
+
+
+## Pantalla de carga: lanza una vez cada efecto (y el aura y el orbe) delante de
+## [param at] para que sus texturas, materiales y sombreadores queden listos.
+func prewarm_all(at: Vector3, target: Node3D) -> void:
+	for i in ALL_EFFECTS.size():
+		var offset := Vector3((i % 5 - 2) * 0.8, (i / 5) * 0.7, 0.0)
+		spawn(ALL_EFFECTS[i], at + offset, Vector3.UP)
+	if warm_root and is_instance_valid(warm_root):
+		var holder := Node3D.new()
+		warm_root.add_child(holder)
+		holder.global_position = at + Vector3(0.0, -1.0, 0.0)
+		make_enrage_aura(holder)
+		make_torch_embers(holder, Vector3.ZERO)
+	if target and is_instance_valid(target):
+		lifesteal_orb(at, target)
 
 
 func _exit_tree() -> void:
@@ -652,5 +676,7 @@ func _level(_fx: Node3D, p: Node3D) -> void:
 
 
 func _world_root() -> Node:
+	if warm_root and is_instance_valid(warm_root):
+		return warm_root
 	var scene := get_tree().current_scene
 	return scene if scene else get_tree().root

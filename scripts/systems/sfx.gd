@@ -77,6 +77,7 @@ var _players_3d: Array[AudioStreamPlayer3D] = []
 var _next_2d := 0
 var _next_3d := 0
 var _ambient: AudioStreamPlayer
+var _preloaded: Array[Resource] = []  # mantiene en memoria lo precargado
 var _ambient_tween: Tween
 
 
@@ -150,6 +151,22 @@ func set_ambient(path: String, volume_db: float = -14.0, fade: float = 2.0) -> v
 		_ambient.volume_db = -80.0
 		_ambient.play()
 	_ambient_tween.tween_property(_ambient, "volume_db", volume_db, fade)
+
+
+## Carga de antemano todos los sonidos (pantalla de carga), para que el primer
+## golpe, paso o rugido no tenga que leer el archivo del disco en mitad del juego.
+func preload_all(extra_paths: PackedStringArray = PackedStringArray()) -> void:
+	for bank: StringName in BANKS:
+		if _streams.get(bank, []).is_empty():
+			var list: Array = []
+			for file: String in BANKS[bank][0]:
+				var s := load(SFX_DIR + file + ".ogg") as AudioStream
+				if s:
+					list.append(s)
+			_streams[bank] = list
+	for path in extra_paths:
+		if ResourceLoader.exists(path):
+			_preloaded.append(load(path))
 
 
 func _pick(bank: StringName) -> AudioStream:

@@ -51,6 +51,24 @@ func _ready() -> void:
 	_bake_map.call_deferred()
 
 
+## Pantalla de carga: muestra un momento cada pestaña (tapada por la carga) para
+## que fuentes, iconos y el mapa se preparen antes de la primera vez que abras el menú.
+func prewarm() -> void:
+	if _open:
+		return
+	var old_page := _page
+	visible = true
+	_map.open()
+	for page: Page in [Page.MAP, Page.INVENTORY]:
+		_page = page
+		_map_page.visible = page == Page.MAP
+		_inventory_page.visible = page == Page.INVENTORY
+		for i in 3:
+			await get_tree().process_frame
+	_show_page(old_page)
+	visible = false
+
+
 func is_open() -> bool:
 	return _open
 

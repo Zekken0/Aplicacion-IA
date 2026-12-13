@@ -353,6 +353,12 @@ func take_damage(amount: float, source: Node = null) -> bool:
 	return health.is_dead()
 
 
+## El jugador ha parado su golpe: se tambalea un momento.
+func on_parried() -> void:
+	if state != State.DEAD:
+		_enter_state(State.STAGGER)
+
+
 ## Escarcha del encantamiento del jugador.
 func apply_chill(duration: float) -> void:
 	_chill_timer = maxf(_chill_timer, duration)

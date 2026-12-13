@@ -126,6 +126,12 @@ si están vacíos se usa una pose de guardia y una caída procedural.
   - `model_offset` mueve hombros y brazos respecto a la cámara.
 - **Bloqueo:** de frente reduce el daño un 75 % y gasta 15 de estamina por golpe; sin
   estamina la guardia se rompe. Por la espalda no protege.
+- **Parada (parry):** cada golpe bloqueado tiene un 20 % de ser una parada; si
+  levantas el escudo justo antes del golpe (0.3 s), sube al 60 %. En una parada no
+  recibes daño ni gastas estamina, el golpe se devuelve entero al atacante y los
+  enemigos normales se tambalean (el jefe no). Se ajusta en el Inspector del jugador
+  (grupo "Bloqueo": `parry_chance`, `parry_window`, `parry_timed_chance`,
+  `parry_reflect_ratio`).
 - El golpe del jugador se aplica en el momento del impacto de la animación (`event_time`).
 
 ## Aldea (`scenes/levels/Village.tscn`)

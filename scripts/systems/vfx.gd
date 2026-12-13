@@ -77,6 +77,9 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 			life = _sparks(fx, 18)
 		&"guard_break":
 			life = _sparks(fx, 34)
+		&"parry":
+			# Parada: un estallido de chispas mayor que el de un bloqueo normal.
+			life = _sparks(fx, 50)
 		&"frost":
 			life = _binbun(fx, &"hit_frost", 0.45)
 			life = maxf(life, _frost_burst(fx))

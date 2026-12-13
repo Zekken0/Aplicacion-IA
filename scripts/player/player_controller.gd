@@ -120,6 +120,15 @@ extends CharacterBody3D
 @export_range(10.0, 180.0, 1.0) var block_angle: float = 75.0
 ## Multiplicador de velocidad al moverse bloqueando.
 @export_range(0.1, 1.0, 0.05) var block_move_multiplier: float = 0.5
+## Probabilidad de que un bloqueo sea una PARADA (parry): no recibes daño, no gastas
+## estamina y el golpe se devuelve al atacante.
+@export_range(0.0, 1.0, 0.05) var parry_chance: float = 0.2
+## Si levantas el escudo justo antes del golpe (dentro de esta ventana, en segundos),
+## la probabilidad de parada sube a parry_timed_chance.
+@export_range(0.0, 1.0, 0.05) var parry_window: float = 0.3
+@export_range(0.0, 1.0, 0.05) var parry_timed_chance: float = 0.6
+## Fracción del daño del golpe que se refleja al atacante en una parada.
+@export_range(0.0, 3.0, 0.05) var parry_reflect_ratio: float = 1.0
 
 @export_group("Muerte")
 ## Segundos tumbado antes de reaparecer tras morir.
@@ -135,6 +144,8 @@ var is_crouching: bool = false
 var is_exhausted: bool = false
 var is_dead: bool = false
 var is_blocking: bool = false
+## Momento (ms) en que se levantó el escudo por última vez, para las paradas a tiempo.
+var _block_started_ms: int = -100000
 var is_attacking: bool = false
 
 ## Estadísticas del equipo (las fija el InventoryManager con apply_equipment_stats).
@@ -662,6 +673,9 @@ func _resolve_attack_hit() -> void:
 func take_damage(amount: float, source: Node = null) -> bool:
 	if is_dead:
 		return false
+	if is_blocking and _is_in_front(source) and _roll_parry():
+		_parry(amount, source)
+		return false
 	# Armadura: reduce todo el daño recibido.
 	amount *= 1.0 - damage_reduction
 	if active_effects.has("thorns") and source and source != self and source.has_method("take_damage"):
@@ -881,10 +895,39 @@ func _update_block() -> void:
 		_set_blocking(wants)
 
 
+## ¿Este bloqueo es una parada? Más probable si el escudo se acaba de levantar.
+func _roll_parry() -> bool:
+	var since := (Time.get_ticks_msec() - _block_started_ms) / 1000.0
+	var chance := parry_timed_chance if since <= parry_window else parry_chance
+	return randf() < chance
+
+
+## Parada: el golpe no entra y se devuelve al atacante.
+func _parry(amount: float, source: Node) -> void:
+	var shield_point := _shield_point()
+	var towards := _direction_to(source)
+	Vfx.spawn(&"parry", shield_point, towards)
+	Sfx.play(&"block_clang", 0.0, 1.25)
+	Sfx.play(&"sword_crit")
+	var reflected := amount * parry_reflect_ratio
+	var killed := false
+	if reflected > 0.0 and source and source != self and is_instance_valid(source) and source.has_method("take_damage"):
+		var target := source as Node3D
+		if target:
+			Vfx.spawn(&"hit", target.global_position + Vector3.UP * 1.0, -towards)
+		killed = bool(source.take_damage(reflected, self))
+		if not killed and source.has_method("on_parried"):
+			source.call("on_parried")
+		EventBus.hit_confirmed.emit(reflected, killed)
+	EventBus.notification_requested.emit("¡Parada! Daño devuelto: %d" % roundi(reflected), 1.0)
+	Registro.note("Parada: %.1f de daño devuelto" % reflected)
+
+
 func _set_blocking(value: bool) -> void:
 	is_blocking = value
 	if value:
 		is_sprinting = false
+		_block_started_ms = Time.get_ticks_msec()
 	if _arms:
 		if value:
 			_arms.play_action(&"block")

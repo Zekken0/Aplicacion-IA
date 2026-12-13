@@ -120,7 +120,7 @@ enum Alpha_Mode {
 		mesh_resolutions = value
 		_set_mesh_resolutions(mesh_resolutions)
 
-var particles : Array[GPUParticles3D] = []
+var particles : Array = []
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
@@ -154,10 +154,10 @@ func play():
 func _get_anim() -> AnimationPlayer:
 	return get_node("AnimationPlayer")
 
-func _get_particles() -> Array[GPUParticles3D]:
-	var result : Array[GPUParticles3D] = []
+func _get_particles() -> Array:
+	var result : Array = []
 	for p in get_children():
-		if p is GPUParticles3D:
+		if p is GPUParticles3D or p is CPUParticles3D:
 			result.append(p)
 	return result
 
@@ -171,7 +171,7 @@ func _get_meshinstances() -> Array[MeshInstance3D]:
 func _get_meshes() -> Array[Mesh]:
 	var result : Array[Mesh]
 	for p in _get_particles(): if is_instance_valid(p):
-		result.append(p.draw_pass_1)
+		result.append(p.draw_pass_1 if p is GPUParticles3D else p.mesh)
 	for m in _get_meshinstances(): if is_instance_valid(m):
 		result.append(m.mesh)
 	return result

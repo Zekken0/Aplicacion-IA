@@ -203,6 +203,10 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
 - **`Sfx.play(banco)` / `Sfx.play_at(banco, posición)`** (`scripts/systems/sfx.gd`):
   cada banco (constante `BANKS`) tiene varias variantes, volumen y variación de tono
   para que no suene repetido. `Sfx.set_ambient()` para bucles de ambiente.
+- **Todas las partículas son CPUParticles3D.** En Godot 4.8 con Vulkan las
+  GPUParticles3D daban errores "Parameter particles is null" (particles_storage.cpp) y
+  cierres, incluso con el jugador quieto. `Vfx._cpu_only()` convierte también las de
+  las escenas de Binbun al instanciarlas. Los efectos se retiran con `Vfx.retire()`.
 - **Buses de audio:** `Musica`, `Efectos` y `Ambiente` (viento), listos para Ajustes.
 - **Dónde suena / se ve cada cosa:**
   - Jugador: silbido de la espada justo antes del golpe; golpe en carne con sangre,

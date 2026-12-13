@@ -118,7 +118,7 @@ var _attack_duration: float = 0.0
 var _attack_hits_done: int = 0
 var _attack_whooshes_done: int = 0
 var _step_distance: float = 0.0
-var _enrage_aura: GPUParticles3D
+var _enrage_aura: CPUParticles3D
 ## Segundos antes de cada golpe en que suena el silbido del arma.
 const SWING_SOUND_LEAD := 0.28
 ## Metros entre pisadas del jefe.
@@ -709,7 +709,7 @@ func _enrage() -> void:
 		_enrage_aura = Vfx.make_enrage_aura(self)
 	_enrage_aura.emitting = true
 	for child in _enrage_aura.get_children():
-		if child is GPUParticles3D:
+		if child is CPUParticles3D:
 			child.emitting = true
 	if state == State.CHASE:
 		_play(ANIM_WALK, _walk_anim_speed())
@@ -764,7 +764,7 @@ func _stop_enrage_aura() -> void:
 	if _enrage_aura and is_instance_valid(_enrage_aura):
 		_enrage_aura.emitting = false
 		for child in _enrage_aura.get_children():
-			if child is GPUParticles3D:
+			if child is CPUParticles3D:
 				child.emitting = false
 
 

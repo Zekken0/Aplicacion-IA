@@ -9,21 +9,21 @@ var materials : Array[ShaderMaterial]:
 		
 		var result : Array[ShaderMaterial]
 		for c in get_children():
-			if c is GPUParticles3D || c is MeshInstance3D:
+			if (c is GPUParticles3D or c is CPUParticles3D) || c is MeshInstance3D:
 				if c.material_override:
 					result.append(c.material_override)
 		if !Engine.is_editor_hint():
 			materials = result
 		return result
 
-var particles : Array[GPUParticles3D]:
+var particles : Array:
 	get():
 		if !particles.is_empty():
 			return particles
 		
-		var result : Array[GPUParticles3D]
+		var result : Array
 		for c in get_children():
-			if c is GPUParticles3D:
+			if (c is GPUParticles3D or c is CPUParticles3D):
 				result.append(c)
 		if !Engine.is_editor_hint():
 			particles = result

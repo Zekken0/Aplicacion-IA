@@ -2,7 +2,7 @@
 extends VFXControllerBB
 class_name VFXZapBB
 
-var zap : GPUParticles3D:
+var zap : GeometryInstance3D:
 	get():
 		if zap and !Engine.is_editor_hint():
 			return zap
@@ -12,7 +12,7 @@ var zap : GPUParticles3D:
 			zap = result
 		return result
 
-var zap_extra : GPUParticles3D:
+var zap_extra : GeometryInstance3D:
 	get():
 		if zap_extra and !Engine.is_editor_hint():
 			return zap_extra
@@ -111,10 +111,10 @@ var light : VFXOmniLightBB:
 		
 		if zap:
 			zap.position.y = height / 2.0
-			zap.draw_pass_1.height = height
+			_pass_mesh(zap).height = height
 		if zap_extra:
 			zap_extra.position.y = height / 2.0
-			zap_extra.draw_pass_1.height = height
+			_pass_mesh(zap_extra).height = height
 
 @export var impact_frequency : float = 4.0:
 	set(v):
@@ -144,3 +144,10 @@ var light : VFXOmniLightBB:
 	set(v):
 		edge_position = v
 		_set_shader_param("edge_position", edge_position)
+
+
+## Malla de dibujo, tanto en partículas GPU (draw_pass_1) como CPU (mesh).
+func _pass_mesh(node: Node) -> Mesh:
+	if node is GPUParticles3D:
+		return (node as GPUParticles3D).draw_pass_1
+	return node.get("mesh") as Mesh

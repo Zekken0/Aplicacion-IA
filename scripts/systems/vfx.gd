@@ -10,7 +10,7 @@ extends Node
 ##    pack de Brackeys, creadas en código con materiales compartidos.
 ##
 ## Rendimiento: los materiales se crean una vez y se reutilizan; cada efecto son
-## pocos nodos de vida corta (GPUParticles3D en una sola ráfaga) y se liberan solos.
+## pocos nodos de vida corta (CPUParticles3D en una sola ráfaga) y se liberan solos.
 
 ## Fotogramas que espera un efecto oculto antes de borrarse (ver retire()).
 const RETIRE_FRAMES := 4
@@ -45,6 +45,7 @@ var _textures := {}      # nombre -> Texture2D
 var _draw_mats := {}     # clave -> StandardMaterial3D
 var _process_mats := {}  # clave -> ParticleProcessMaterial
 var _meshes := {}        # clave -> QuadMesh
+var _cpu_templates := {} # clave -> CPUParticles3D (plantilla, fuera del árbol)
 
 
 ## Crea un efecto de un solo uso en [param position]. [param normal] orienta los que
@@ -103,6 +104,59 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 	return fx
 
 
+func _exit_tree() -> void:
+	# Las plantillas viven fuera del árbol: hay que liberarlas a mano.
+	for t in _cpu_templates.values():
+		if is_instance_valid(t):
+			(t as Node).free()
+	_cpu_templates.clear()
+
+
+## Cambia todas las partículas GPU de [param node] (y sus hijos) por partículas CPU.
+##
+## En Godot 4.8 con Vulkan (Forward+) las GPUParticles3D provocaban errores
+## "Parameter particles is null" (particles_storage.cpp, vectores de movimiento) y
+## cierres del juego, incluso con el jugador quieto. Las CPUParticles3D se dibujan
+## como una malla múltiple normal y no pasan por ese código. Con tan pocas partículas
+## por efecto, el coste en CPU es despreciable.
+func _cpu_only(node: Node) -> Node:
+	if node == null:
+		return null
+	for child in node.get_children():
+		_cpu_only(child)
+	var gpu := node as GPUParticles3D
+	if gpu == null:
+		return node
+	var cpu := _gpu_to_cpu(gpu)
+	var parent := gpu.get_parent()
+	if parent:
+		var index := gpu.get_index()
+		parent.remove_child(gpu)
+		parent.add_child(cpu)
+		parent.move_child(cpu, index)
+		cpu.owner = gpu.owner
+	for child in gpu.get_children():
+		child.reparent(cpu, false)
+	gpu.free()
+	return cpu
+
+
+## Copia unas GPUParticles3D (fuera del árbol) en unas CPUParticles3D nuevas.
+func _gpu_to_cpu(gpu: GPUParticles3D) -> CPUParticles3D:
+	var cpu := CPUParticles3D.new()
+	cpu.convert_from_particles(gpu)
+	if not String(gpu.name).is_empty():
+		cpu.name = gpu.name
+	cpu.transform = gpu.transform
+	cpu.visible = gpu.visible
+	cpu.material_override = gpu.material_override
+	cpu.cast_shadow = gpu.cast_shadow
+	cpu.visibility_range_end = gpu.visibility_range_end
+	cpu.speed_scale = gpu.speed_scale
+	cpu.emitting = gpu.emitting
+	return cpu
+
+
 ## Quita un efecto sin cerrar el juego.
 ##
 ## Borrar unas partículas GPU de golpe puede tumbar Godot 4.8 en Vulkan: el nodo libera
@@ -126,9 +180,8 @@ func retire(node: Node) -> void:
 
 
 func _stop_emitters(node: Node) -> void:
-	var particles := node as GPUParticles3D
-	if particles:
-		particles.emitting = false
+	if node is GPUParticles3D or node is CPUParticles3D:
+		node.set("emitting", false)
 	for child in node.get_children():
 		_stop_emitters(child)
 
@@ -141,7 +194,7 @@ func lifesteal_orb(from: Vector3, target: Node3D, height: float = 1.2) -> void:
 	var scene := _magic_scene()
 	if scene == null:
 		return
-	var orb := scene.instantiate() as Node3D
+	var orb := _cpu_only(scene.instantiate()) as Node3D
 	root.add_child(orb)
 	orb.global_position = from
 	orb.scale = Vector3.ONE * 0.18
@@ -165,7 +218,7 @@ func lifesteal_orb(from: Vector3, target: Node3D, height: float = 1.2) -> void:
 ## Aura de furia: partículas rojas que suben del cuerpo mientras dure.
 ## Se añade como hijo de [param parent]; ponla a [code]emitting = false[/code] para
 ## apagarla.
-func make_enrage_aura(parent: Node3D, height: float = 2.6, radius: float = 0.9) -> GPUParticles3D:
+func make_enrage_aura(parent: Node3D, height: float = 2.6, radius: float = 0.9) -> CPUParticles3D:
 	var embers := _particles("aura_embers", "circle_05", 40, 1.4, {
 		"blend_add": true, "one_shot": false, "explosiveness": 0.0,
 		"box": Vector3(radius, height * 0.5, radius), "direction": Vector3.UP, "spread": 25.0,
@@ -187,7 +240,7 @@ func make_enrage_aura(parent: Node3D, height: float = 2.6, radius: float = 0.9) 
 
 
 ## Brasas que suben de una antorcha (en bucle, baratas).
-func make_torch_embers(parent: Node3D, offset: Vector3) -> GPUParticles3D:
+func make_torch_embers(parent: Node3D, offset: Vector3) -> CPUParticles3D:
 	var embers := _particles("torch_embers", "circle_05", 6, 1.6, {
 		"blend_add": true, "one_shot": false, "explosiveness": 0.0,
 		"box": Vector3(0.05, 0.02, 0.05), "direction": Vector3.UP, "spread": 18.0,
@@ -210,7 +263,7 @@ func _binbun(fx: Node3D, id: StringName, scale: float) -> float:
 	var scene := _binbun_scene(id)
 	if scene == null:
 		return 0.0
-	var node := scene.instantiate() as Node3D
+	var node := _cpu_only(scene.instantiate()) as Node3D
 	node.scale = Vector3.ONE * scale
 	fx.add_child(node)
 	if "one_shot" in node:
@@ -323,7 +376,7 @@ func _enrage_burst(fx: Node3D) -> float:
 	var zap_scene := load(ELECTRIC_DIR + "zap/vfx_zap_lightning_01.tscn") as PackedScene
 	if zap_scene:
 		for i in 2:
-			var zap := zap_scene.instantiate() as Node3D
+			var zap := _cpu_only(zap_scene.instantiate()) as Node3D
 			fx.add_child(zap)
 			zap.position = Vector3(randf_range(-0.8, 0.8), randf_range(0.5, 2.2), randf_range(-0.8, 0.8))
 			zap.rotation = Vector3(randf() * TAU, randf() * TAU, 0.0)
@@ -386,19 +439,21 @@ func _magic_burst(fx: Node3D) -> float:
 # Construcción de partículas (materiales compartidos por clave)
 # ---------------------------------------------------------------------------
 
-func _particles_into(fx: Node3D, key: String, texture: String, amount: int, lifetime: float, o: Dictionary) -> GPUParticles3D:
+func _particles_into(fx: Node3D, key: String, texture: String, amount: int, lifetime: float, o: Dictionary) -> CPUParticles3D:
 	var p := _particles(key, texture, amount, lifetime, o)
 	fx.add_child(p)
 	p.emitting = true
 	return p
 
 
-## Crea un GPUParticles3D. Opciones en [param o] (todas opcionales): blend_add,
+## Crea unas partículas (CPUParticles3D, ver _cpu_only). Opciones en [param o] (todas opcionales): blend_add,
 ## shaded, one_shot, explosiveness, direction, spread, flatness, velocity (min,max),
 ## gravity, damping (min,max), scale (min,max), angle, spin, sphere (radio),
 ## box (extensión), ring (radio), align_velocity, mesh_size, turbulence, flipbook,
 ## colors (degradado a lo largo de la vida).
-func _particles(key: String, texture: String, amount: int, lifetime: float, o: Dictionary) -> GPUParticles3D:
+func _particles(key: String, texture: String, amount: int, lifetime: float, o: Dictionary) -> CPUParticles3D:
+	if _cpu_templates.has(key):
+		return (_cpu_templates[key] as CPUParticles3D).duplicate() as CPUParticles3D
 	var p := GPUParticles3D.new()
 	p.amount = maxi(amount, 1)
 	p.lifetime = lifetime
@@ -410,7 +465,11 @@ func _particles(key: String, texture: String, amount: int, lifetime: float, o: D
 	p.emitting = false
 	p.process_material = _process_material(key, o)
 	p.draw_pass_1 = _quad(key, texture, o)
-	return p
+	# Se usa solo como plantilla: se convierte a partículas por CPU (ver _cpu_only).
+	var cpu := _gpu_to_cpu(p)
+	p.free()
+	_cpu_templates[key] = cpu
+	return cpu.duplicate() as CPUParticles3D
 
 
 func _process_material(key: String, o: Dictionary) -> ParticleProcessMaterial:

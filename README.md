@@ -65,6 +65,18 @@ En el Inspector del jefe hay huecos para `idle_animation_source`, `hit_animation
 (reacción al golpe) y `death_animation_source`. Basta con arrastrar el FBX de Mixamo;
 si están vacíos se usa una pose de guardia y una caída procedural.
 
+## Enemigo estándar: araña cazadora (`scenes/enemies/Spider.tscn`)
+- Modelo `assets/enemies/spider/huntsman_spider.fbx` (sin esqueleto). Las patas se
+  animan con `assets/shaders/spider_legs.gdshader`: paso alterno en diagonal, patas
+  delanteras arriba al preparar el mordisco y encogidas al morir.
+- IA (`scripts/enemies/spider_controller.gd`): merodea cerca de su sitio, te ve a
+  14 m (o te nota a 4 m aunque no te vea), te persigue, se prepara 0.45 s y embiste
+  con un mordisco de 12 de daño. Un golpe la frena un instante; si te alejas o mueres
+  vuelve a su sitio y se cura. 60 de vida (3 espadazos). Al morir reaparece a los 30 s
+  si estás lejos. Barra de vida flotante al combatir.
+- Cinco arañas en `TestArena/Enemigos` (oeste, este, un nido de dos al suroeste y
+  otra al sureste). Todo se ajusta en el Inspector de cada una.
+
 ## Brazos en primera persona (`scripts/player/first_person_arms.gd`)
 
 - Modelo: `assets/player/arms/arms.gltf` (licencia CC-BY 4.0, ver `CREDITS.md`).

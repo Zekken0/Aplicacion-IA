@@ -60,3 +60,8 @@ Pistas aportadas por el autor del proyecto, recortadas para bucles en `assets/mu
 ## Sonidos
 "400 Sounds Pack" aportado por el autor del proyecto (el paquete no incluía archivo de
 licencia: confirmar antes de publicar). Archivos convertidos a OGG mono en `assets/sfx/`.
+
+## Araña cazadora (enemigo)
+"Huntsman Spider (FREE)", aportada por el autor del proyecto. El paquete no incluía
+archivo de licencia: confirmar autor y licencia antes de publicar.
+Archivos: `assets/enemies/spider/`.

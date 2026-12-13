@@ -18,6 +18,7 @@ const CLEAN_END := "=== FIN LIMPIO ==="
 const HEARTBEAT := 3.0
 const MAX_LINES := 6000
 const KEEP_CRASH_FILES := 5
+const ENGINE_LOG_LINES := 120
 
 var _file: FileAccess
 var _mutex := Mutex.new()
@@ -155,7 +156,35 @@ func _rescue_previous_session() -> void:
 	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "-").replace(" ", "_")
 	_previous_crash = "cierre_inesperado_%s.txt" % stamp
 	DirAccess.rename_absolute(CURRENT, DIR + _previous_crash)
+	_append_engine_log(DIR + _previous_crash)
 	_trim_old_crash_files()
+
+
+## Añade al registro del cierre el final del log del propio motor de esa partida.
+## Si Godot se cae por dentro (fallo nativo, la GPU se pierde...), el motivo y la traza
+## del motor solo quedan ahí. Al arrancar, Godot renombra el log anterior a
+## godot<fecha>.log, así que el más reciente de esos es el de la partida que se cayó.
+func _append_engine_log(target: String) -> void:
+	var log_path := String(ProjectSettings.get_setting("debug/file_logging/log_path", "user://logs/godot.log"))
+	var log_dir := log_path.get_base_dir() + "/"
+	var base := log_path.get_file().get_basename()
+	var rotated: Array[String] = []
+	for f in DirAccess.get_files_at(log_dir):
+		if f.begins_with(base) and f != log_path.get_file() and f.ends_with(".log"):
+			rotated.append(f)
+	if rotated.is_empty():
+		return
+	rotated.sort()
+	var lines := FileAccess.get_file_as_string(log_dir + rotated[-1]).split("\n")
+	var out := FileAccess.open(target, FileAccess.READ_WRITE)
+	if out == null:
+		return
+	out.seek_end()
+	out.store_line("")
+	out.store_line("=== Final del log del motor (%s) ===" % rotated[-1])
+	for i in range(maxi(0, lines.size() - ENGINE_LOG_LINES), lines.size()):
+		out.store_line(lines[i])
+	out.close()
 
 
 func _trim_old_crash_files() -> void:

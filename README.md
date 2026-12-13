@@ -238,6 +238,8 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
 - Si la partida no termina con `=== FIN LIMPIO ===`, al siguiente arranque se guarda
   como `cierre_inesperado_<fecha>.txt` (se conservan los 5 últimos). Ojo: parar el
   juego desde el editor (F8) también cuenta como cierre brusco.
+- Si el motor se cae por dentro, el informe de cierre incluye además el final del log
+  de Godot de esa partida (`user://logs/`), con el motivo y la traza del motor.
 - Para añadir sucesos: `Registro.note("texto")`.
 
 ## Música (`scripts/systems/music_director.gd`, `assets/music/`)

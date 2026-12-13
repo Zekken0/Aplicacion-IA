@@ -12,6 +12,8 @@ extends Node
 ## Rendimiento: los materiales se crean una vez y se reutilizan; cada efecto son
 ## pocos nodos de vida corta (GPUParticles3D en una sola ráfaga) y se liberan solos.
 
+## Fotogramas que espera un efecto oculto antes de borrarse (ver retire()).
+const RETIRE_FRAMES := 4
 const TEX_DIR := "res://assets/vfx/textures/"
 const HIT_DIR := "res://assets/vfx/BinbunVFX_Vol2/StylizedHitFX/effects/"
 const ELECTRIC_DIR := "res://assets/vfx/BinbunVFX_Vol2/ElectricFX/effects/"
@@ -95,10 +97,40 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 		_:
 			push_warning("Vfx: efecto desconocido '%s'" % effect)
 	if life <= 0.0:
-		fx.queue_free()
+		retire(fx)
 		return null
-	get_tree().create_timer(life + 0.2, false).timeout.connect(fx.queue_free)
+	get_tree().create_timer(life + 0.2, false).timeout.connect(retire.bind(fx))
 	return fx
+
+
+## Quita un efecto sin cerrar el juego.
+##
+## Borrar unas partículas GPU de golpe puede tumbar Godot 4.8 en Vulkan: el nodo libera
+## sus partículas antes que su instancia y, como el render va en otro hilo, ese fotograma
+## intenta dibujar unas partículas que ya no existen ("Parameter particles is null" en
+## particles_storage.cpp y cierre). Por eso primero se paran y se ocultan (el render deja
+## de usarlas) y solo se borran unos fotogramas después.
+func retire(node: Node) -> void:
+	if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
+		return
+	if node.has_meta(&"_retiring"):
+		return
+	node.set_meta(&"_retiring", true)
+	_stop_emitters(node)
+	if node is Node3D:
+		(node as Node3D).visible = false
+	for i in RETIRE_FRAMES:
+		await get_tree().process_frame
+	if is_instance_valid(node) and not node.is_queued_for_deletion():
+		node.queue_free()
+
+
+func _stop_emitters(node: Node) -> void:
+	var particles := node as GPUParticles3D
+	if particles:
+		particles.emitting = false
+	for child in node.get_children():
+		_stop_emitters(child)
 
 
 ## Robo de vida: un orbe carmesí vuela desde [param from] hasta [param target].
@@ -127,7 +159,7 @@ func lifesteal_orb(from: Vector3, target: Node3D, height: float = 1.2) -> void:
 			orb.look_at(p + dir, Vector3.UP)
 	var tween := orb.create_tween()
 	tween.tween_method(mover, 0.0, 1.0, duration).set_ease(Tween.EASE_IN)
-	tween.tween_callback(orb.queue_free)
+	tween.tween_callback(retire.bind(orb))
 
 
 ## Aura de furia: partículas rojas que suben del cuerpo mientras dure.

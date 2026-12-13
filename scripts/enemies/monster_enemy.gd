@@ -55,6 +55,13 @@ enum State { IDLE, CHASE, ATTACK, RETURN, STAGGER, DEAD }
 ## Altura de la barra de vida sobre los pies.
 @export var bar_height: float = 2.0
 
+@export_group("Aparición")
+## Al empezar se apoya en el suelo lanzando un rayo desde esta altura. En cuevas
+## hay que usar poca altura para no acabar encima del techo.
+@export var snap_from_height: float = 30.0
+## false = no reaparece tras morir (enemigos de oleadas).
+@export var respawn_enabled: bool = true
+
 @export_group("Muerte")
 @export var respawn_time: float = 30.0
 @export var respawn_min_player_distance: float = 30.0
@@ -158,7 +165,7 @@ func _setup_materials() -> void:
 
 func _snap_to_ground() -> void:
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 30.0, global_position + Vector3.DOWN * 30.0, 1)
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * snap_from_height, global_position + Vector3.DOWN * 30.0, 1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		global_position = hit.position + Vector3.UP * 0.05
@@ -288,6 +295,8 @@ func _process_dead(delta: float) -> void:
 		_sink += delta * 0.25
 	if _state_time > 8.0 and _model.visible:
 		_model.visible = false
+	if not respawn_enabled:
+		return
 	if _state_time > respawn_time:
 		var far := not _player_alive() or _player.global_position.distance_to(_home) > respawn_min_player_distance
 		if far:

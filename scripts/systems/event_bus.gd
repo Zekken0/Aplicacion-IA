@@ -30,3 +30,5 @@ signal boss_health_changed(current: float, maximum: float)
 ## Un jefe sale de combate (el jugador huyó o murió). El HUD oculta su barra.
 signal boss_disengaged
 signal boss_defeated(boss_name: String)
+## El jefe ha vuelto a aparecer tras su muerte.
+signal boss_respawned(boss_name: String)

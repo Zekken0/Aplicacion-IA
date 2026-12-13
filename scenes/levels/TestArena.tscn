@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=58 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
@@ -36,6 +36,16 @@
 [ext_resource type="Texture2D" path="res://assets/enemies/imp/imp_color_3.png" id="93_impc2"]
 [ext_resource type="Texture2D" path="res://assets/enemies/puglin/puglin_color_2.png" id="94_pugc2"]
 [ext_resource type="Texture2D" path="res://assets/enemies/puglin/puglin_color_3.png" id="95_pugc3"]
+[ext_resource type="Script" path="res://scripts/world/village_wall.gd" id="96_wall"]
+[ext_resource type="Script" path="res://scripts/world/cave_mountain.gd" id="97_cave"]
+[ext_resource type="Script" path="res://scripts/world/portcullis.gd" id="98_portcullis"]
+[ext_resource type="Script" path="res://scripts/world/wave_arena.gd" id="99_waves"]
+[ext_resource type="Script" path="res://scripts/world/enemy_wave.gd" id="100_wave"]
+[ext_resource type="Material" path="res://resources/world/materials/piedra_muro.tres" id="101_stone"]
+[ext_resource type="Material" path="res://resources/world/materials/madera_puerta.tres" id="102_wood"]
+[ext_resource type="Material" path="res://resources/world/materials/hierro.tres" id="103_iron"]
+[ext_resource type="Material" path="res://resources/world/materials/roca_montana.tres" id="104_rock"]
+[ext_resource type="PackedScene" path="res://scenes/world/Torch.tscn" id="105_torch"]
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_2"]
 resource_name = "Piedra"
 render_priority = 0
@@ -95,6 +105,21 @@ fog_height_density = 0.04
 adjustment_enabled = true
 adjustment_saturation = 0.8
 
+[sub_resource type="Resource" id="Wave_1"]
+script = ExtResource("100_wave")
+enemies = Array[PackedScene]([ExtResource("92_puglin"), ExtResource("92_puglin"), ExtResource("92_puglin")])
+title = "Oleada 1 de 3: los puglins de la cueva"
+
+[sub_resource type="Resource" id="Wave_2"]
+script = ExtResource("100_wave")
+enemies = Array[PackedScene]([ExtResource("91_imp"), ExtResource("92_puglin"), ExtResource("90_spider"), ExtResource("92_puglin")])
+title = "Oleada 2 de 3"
+
+[sub_resource type="Resource" id="Wave_3"]
+script = ExtResource("100_wave")
+enemies = Array[PackedScene]([ExtResource("91_imp"), ExtResource("90_spider"), ExtResource("91_imp"), ExtResource("90_spider"), ExtResource("92_puglin")])
+title = "Oleada 3 de 3: la guardia del Devorador"
+
 [node name="TestArena" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -116,7 +141,8 @@ directional_shadow_max_distance = 50.0
 script = ExtResource("6_forest")
 terrain_material = SubResource("Mat_terrain")
 clearings = PackedVector3Array(0, 17, 17, 0, 36, 17, 0, -22, 15)
-path_points = PackedVector2Array(1, 64, -1, 47, 0, 36, 0, 24, 0, 12, -2, -6, 0, -22, 6, -40, 2, -62)
+path_points = PackedVector2Array(1, 64, -1, 47, 0, 36, 0, 24, 0, 12, -2, -6, 0, -22, 2, -33)
+sunken_areas = PackedVector3Array(2, -62, 21)
 layers = Array[ExtResource("7_layer")]([ExtResource("L0"), ExtResource("L1"), ExtResource("L2"), ExtResource("L3"), ExtResource("L4"), ExtResource("L5"), ExtResource("L6"), ExtResource("L7"), ExtResource("L8"), ExtResource("L9"), ExtResource("L10"), ExtResource("L11")])
 
 [node name="Village" parent="." instance=ExtResource("9_village")]
@@ -124,7 +150,7 @@ layers = Array[ExtResource("7_layer")]([ExtResource("L0"), ExtResource("L1"), Ex
 [node name="TestPedestal" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.03, 25.5)
 script = ExtResource("3_pedestal")
-prompt_text = "Examinar pedestal"
+prompt_text = "Tocar el pedestal (recupera la vida)"
 interaction_message = "El pedestal antiguo resuena en la oscuridad..."
 
 [node name="Pillar" type="MeshInstance3D" parent="TestPedestal"]
@@ -144,7 +170,8 @@ shape = SubResource("BoxShape3D_109")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 34)
 
 [node name="BossMaw" parent="." instance=ExtResource("5_boss")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -22)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7, -7.45, -72)
+respawn_delay = 300.0
 
 [node name="DebugHUD" parent="." instance=ExtResource("4_hud")]
 
@@ -212,19 +239,18 @@ kind = 2
 radius = 0.0
 
 [node name="Jefe" type="Node3D" parent="MarcadoresMapa"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, -72)
 script = ExtResource("11_marker")
-drawn_on_map = true
-title = "Claro del Devorador"
-description = "Algo enorme ronda este claro. Los aldeanos no se acercan."
+title = "Cueva del Devorador"
+description = "En lo más hondo de la montaña duerme el Devorador. Su guardia de monstruos defiende la antesala."
 kind = 3
-radius = 15.0
+radius = 10.0
 
 [node name="Pedestal" type="Node3D" parent="MarcadoresMapa"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0, 25.5)
 script = ExtResource("11_marker")
 title = "Pedestal antiguo"
-description = "Una piedra tallada que resuena cuando alguien la toca."
+description = "Una piedra tallada que resuena cuando alguien la toca. Tocarla te devuelve la vida."
 kind = 4
 radius = 0.0
 
@@ -246,6 +272,140 @@ boss_finale = ExtResource("16_final")
 
 [node name="DebugLoot" type="Node" parent="."]
 script = ExtResource("17_debugloot")
+
+[node name="MurallaAldea" type="Node3D" parent="."]
+script = ExtResource("96_wall")
+gates = PackedVector2Array(-1.5, -2, 0, 57, 21, 27.5, -21, 27.5)
+stone_material = ExtResource("101_stone")
+wood_material = ExtResource("102_wood")
+iron_material = ExtResource("103_iron")
+
+[node name="Montana" type="Node3D" parent="."]
+script = ExtResource("97_cave")
+material = ExtResource("104_rock")
+
+[node name="Cueva" type="Node3D" parent="."]
+
+[node name="RastrilloEntrada" type="AnimatableBody3D" parent="Cueva"]
+transform = Transform3D(-0.8779, 0, 0.4789, 0, 1.0, 0, -0.4789, 0, -0.8779, 0.5, -0.95, -43.75)
+script = ExtResource("98_portcullis")
+height = 5.2
+start_open = true
+lift = 5.0
+bar_material = ExtResource("103_iron")
+
+[node name="RastrilloJefe" type="AnimatableBody3D" parent="Cueva"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1.0, 0, 0.7071, 0, -0.7071, -4.5, -6.25, -68.5)
+script = ExtResource("98_portcullis")
+height = 5.2
+lift = 5.0
+bar_material = ExtResource("103_iron")
+
+[node name="SalaOleadas" type="Node3D" parent="Cueva" node_paths=PackedStringArray("entrance_gate", "boss_gate")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, -3.5, -54)
+script = ExtResource("99_waves")
+waves = Array[ExtResource("100_wave")]([SubResource("Wave_1"), SubResource("Wave_2"), SubResource("Wave_3")])
+entrance_gate = NodePath("../RastrilloEntrada")
+boss_gate = NodePath("../RastrilloJefe")
+
+[node name="Aparicion1" type="Marker3D" parent="Cueva/SalaOleadas"]
+transform = Transform3D(0.5812, 0, -0.8137, 0, 1.0, 0, 0.8137, 0, 0.5812, -3.5, 0.05, -2.5)
+
+[node name="Aparicion2" type="Marker3D" parent="Cueva/SalaOleadas"]
+transform = Transform3D(0.9762, 0, 0.2169, 0, 1.0, 0, -0.2169, 0, 0.9762, 1, 0.05, -4.5)
+
+[node name="Aparicion3" type="Marker3D" parent="Cueva/SalaOleadas"]
+transform = Transform3D(-0.3162, 0, -0.9487, 0, 1.0, 0, 0.9487, 0, -0.3162, -4.5, 0.05, 1.5)
+
+[node name="Aparicion4" type="Marker3D" parent="Cueva/SalaOleadas"]
+transform = Transform3D(0.5547, 0, 0.8321, 0, 1.0, 0, -0.8321, 0, 0.5547, 3, 0.05, -2)
+
+[node name="Aparicion5" type="Marker3D" parent="Cueva/SalaOleadas"]
+transform = Transform3D(0.9578, 0, -0.2873, 0, 1.0, 0, 0.2873, 0, 0.9578, -1.5, 0.05, -5)
+
+[node name="Antorcha1" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.3420, 0, -0.9397, 0, 1.0, 0, 0.9397, 0, 0.3420, -13.05, -1.2000000000000002, -56.57)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha1"]
+omni_range = 10.0
+
+[node name="Antorcha2" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.9397, 0, 0.3420, 0, 1.0, 0, -0.3420, 0, 0.9397, -3.43, -1.2000000000000002, -61.05)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha2"]
+omni_range = 10.0
+
+[node name="Antorcha3" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(-0.3420, 0, 0.9397, 0, 1.0, 0, -0.9397, 0, -0.3420, 1.05, -1.2000000000000002, -51.43)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha3"]
+omni_range = 10.0
+
+[node name="Antorcha4" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(-0.9397, 0, -0.3420, 0, 1.0, 0, 0.3420, 0, -0.9397, -8.57, -1.2000000000000002, -46.95)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha4"]
+omni_range = 10.0
+
+[node name="Antorcha5" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1.0, 0, -1.0000, 0, 0.0000, 16.1, -5.2, -72.0)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha5"]
+omni_range = 10.0
+
+[node name="Antorcha6" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(-0.9397, 0, 0.3420, 0, 1.0, 0, -0.3420, 0, -0.9397, 10.11, -5.2, -63.45)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha6"]
+omni_range = 10.0
+
+[node name="Antorcha7" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(-0.6428, 0, -0.7660, 0, 1.0, 0, 0.7660, 0, -0.6428, 0.03, -5.2, -66.15)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha7"]
+omni_range = 10.0
+
+[node name="Antorcha8" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.9397, 0, -0.3420, 0, 1.0, 0, 0.3420, 0, 0.9397, 3.89, -5.2, -80.55)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha8"]
+omni_range = 10.0
+
+[node name="Antorcha9" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.7660, 0, 0.6428, 0, 1.0, 0, -0.6428, 0, 0.7660, 12.85, -5.2, -78.97)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha9"]
+omni_range = 10.0
+
+[node name="Antorcha10" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1.0, 0, -1.0000, 0, 0.0000, 4.65, 2.4, -37.5)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha10"]
+omni_range = 10.0
+
+[node name="Antorcha11" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.0000, 0, -1.0000, 0, 1.0, 0, 1.0000, 0, 0.0000, -0.6, 2.4, -37.5)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha11"]
+omni_range = 10.0
+
+[node name="Antorcha12" parent="Cueva" instance=ExtResource("105_torch")]
+transform = Transform3D(0.1961, 0, -0.9806, 0, 1.0, 0, 0.9806, 0, 0.1961, -9.8, -1.8, -64.0)
+energy = 3.2
+
+[node name="Light" parent="Cueva/Antorcha12"]
+omni_range = 10.0
 
 [node name="Enemigos" type="Node3D" parent="."]
 

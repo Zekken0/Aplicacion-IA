@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/triplanar_texture.gdshader" id="1_val2c"]
+[ext_resource type="Texture2D" path="res://assets/nature/models/Rocks_Diffuse.png" id="2_val2c"]
+[ext_resource type="Texture2D" path="res://resources/world/materials/ruido_roca.tres" id="3_di3bl"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_val2c")
+shader_parameter/albedo_tex = ExtResource("2_val2c")
+shader_parameter/tex_scale = 0.07
+shader_parameter/uv_rect = Vector4(0, 0, 1, 1)
+shader_parameter/tint = Color(0.62, 0.62, 0.6, 1)
+shader_parameter/saturation = 0.45
+shader_parameter/blend_sharpness = 8.0
+shader_parameter/moss_color = null
+shader_parameter/moss_amount = 0.7
+shader_parameter/depth_start = 0.5
+shader_parameter/depth_darken = 0.45
+shader_parameter/noise_tex = ExtResource("3_di3bl")
+shader_parameter/noise_scale = 0.05

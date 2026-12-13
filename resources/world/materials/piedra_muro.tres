@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/triplanar_texture.gdshader" id="1_uesf7"]
+[ext_resource type="Texture2D" path="res://assets/village/models/T_UnevenBrick_BaseColor.png" id="2_hpd7l"]
+[ext_resource type="Texture2D" path="res://resources/world/materials/ruido_roca.tres" id="3_2q87w"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_uesf7")
+shader_parameter/albedo_tex = ExtResource("2_hpd7l")
+shader_parameter/tex_scale = 0.42
+shader_parameter/uv_rect = null
+shader_parameter/tint = Color(0.66, 0.64, 0.6, 1)
+shader_parameter/saturation = 0.55
+shader_parameter/blend_sharpness = null
+shader_parameter/moss_color = null
+shader_parameter/moss_amount = 0.55
+shader_parameter/depth_start = null
+shader_parameter/depth_darken = null
+shader_parameter/noise_tex = ExtResource("3_2q87w")
+shader_parameter/noise_scale = 0.15

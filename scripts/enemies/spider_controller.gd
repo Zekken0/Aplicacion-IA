@@ -48,6 +48,13 @@ const LEG_SHADER := preload("res://assets/shaders/spider_legs.gdshader")
 ## No se aleja más de esto de su sitio.
 @export var leash_radius: float = 30.0
 
+@export_group("Aparición")
+## Al empezar se apoya en el suelo lanzando un rayo desde esta altura. En cuevas
+## hay que usar poca altura para no acabar encima del techo.
+@export var snap_from_height: float = 30.0
+## false = no reaparece tras morir (enemigos de oleadas).
+@export var respawn_enabled: bool = true
+
 @export_group("Muerte")
 @export var respawn_time: float = 30.0
 ## Solo reaparece si el jugador está al menos a esta distancia.
@@ -136,7 +143,7 @@ func _setup_materials() -> void:
 ## Al empezar, se apoya en el terreno (por si se colocó un poco alta o baja).
 func _snap_to_ground() -> void:
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 30.0, global_position + Vector3.DOWN * 30.0, 1)
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * snap_from_height, global_position + Vector3.DOWN * 30.0, 1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		global_position = hit.position + Vector3.UP * 0.05
@@ -267,6 +274,8 @@ func _process_dead(delta: float) -> void:
 		_model.position.y -= delta * 0.25
 	if _state_time > 7.0 and _model.visible:
 		_model.visible = false
+	if not respawn_enabled:
+		return
 	if _state_time > respawn_time:
 		var far := not _player_alive() or _player.global_position.distance_to(_home) > respawn_min_player_distance
 		if far:

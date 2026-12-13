@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/triplanar_texture.gdshader" id="1_m2jgu"]
+[ext_resource type="Texture2D" path="res://assets/village/models/T_WoodTrim_BaseColor.png" id="2_si08s"]
+[ext_resource type="Texture2D" path="res://resources/world/materials/ruido_roca.tres" id="3_n05a0"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_m2jgu")
+shader_parameter/albedo_tex = ExtResource("2_si08s")
+shader_parameter/tex_scale = 0.55
+shader_parameter/uv_rect = Vector4(0, 0.32, 1, 0.27)
+shader_parameter/tint = Color(0.62, 0.55, 0.5, 1)
+shader_parameter/saturation = 0.6
+shader_parameter/blend_sharpness = null
+shader_parameter/moss_color = null
+shader_parameter/moss_amount = null
+shader_parameter/depth_start = null
+shader_parameter/depth_darken = null
+shader_parameter/noise_tex = ExtResource("3_n05a0")
+shader_parameter/noise_scale = null

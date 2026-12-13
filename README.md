@@ -26,10 +26,10 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos del
 *Stylized Nature MegaKit* de Quaternius (CC0), oscurecidos para un ambiente medieval.
 
-- **Inicio:** en la calle de la aldea, mirando al norte. El pedestal interactuable está
-  en la plaza (mirarlo y pulsar E).
-- **Camino de tierra** que cruza la aldea y sigue al norte hasta el **claro del jefe
-  Maw**; al sur sale del pueblo hacia el bosque.
+- **Inicio:** en la calle de la aldea, mirando al norte. El pedestal está en la plaza:
+  mirarlo y pulsar E **recupera toda la vida y la estamina** (se puede usar siempre).
+- **Camino de tierra** que cruza la aldea y sigue al norte hasta la **montaña del jefe**;
+  al sur sale del pueblo hacia el bosque.
 - Bosque de árboles muertos y pinos, algún árbol retorcido, rocas, helechos, setas y
   hierba seca. Colinas alrededor y niebla ocultan el horizonte; una pared invisible
   (radio 84 m) impide salir.
@@ -42,12 +42,38 @@ Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos
   desaparece con difuminado a 28-42 m y no proyecta sombras; colisión de troncos y rocas
   con cilindros simples. Se genera al cargar en ~0.15 s.
 
+## Muralla de la aldea (`scripts/world/village_wall.gd`, nodo `MurallaAldea`)
+- Muralla de piedra de **3 m** con almenas y contrafuertes que rodea toda la aldea
+  (rectángulo redondeado; centro, tamaño y radio de esquina en el Inspector).
+- **Cuatro puertas** (`gates`): norte (hacia la montaña), sur, este y oeste, con torres,
+  dintel y hojas de madera abiertas.
+- **Los monstruos no pueden entrar:** en cada puerta hay una barrera invisible en la capa
+  de física 5 **"BarreraEnemigos"**. Los enemigos la tienen en su máscara (19) y el
+  jugador no, así que tú pasas y ellos se quedan fuera.
+- El bosque no pone árboles ni hierba sobre la muralla (grupo
+  `scatter_blocker_provider`). Se dibuja con 3 `MultiMesh` (piedra, madera, hierro).
+
+## Montaña y cueva del jefe (`scripts/world/cave_mountain.gd`, nodos `Montana` y `Cueva`)
+- **Montaña** al norte de la aldea, hecha de bultos de roca facetados y picos (CSG
+  horneado al cargar en una sola malla con colisión, ~0.2 s y ~4.500 triángulos).
+  Bultos, picos, rocas de la entrada, túneles y salas se editan en el Inspector.
+- **Recorrido:** boca de la cueva → túnel descendente → **rastrillo** → **antesala de
+  oleadas** → segundo túnel → **rastrillo del jefe** → **cámara de Maw** (unos 8 m bajo
+  tierra). Al entrar baja la luz del exterior y la cueva se ilumina con antorchas.
+- **Oleadas** (`scripts/world/wave_arena.gd`, nodo `Cueva/SalaOleadas`): al pisar la
+  antesala se cierra el rastrillo de entrada y salen 3 oleadas (`EnemyWave`, editables):
+  1. tres puglins; 2. diablillo, araña y dos puglins; 3. dos diablillos, dos arañas y un
+  puglin. Al limpiar la última se abren **los dos rastrillos**.
+- Si mueres durante las oleadas, la sala se reinicia. Cuando el jefe reaparece, las
+  oleadas vuelven a estar listas y el rastrillo del jefe se cierra otra vez.
+
 ## Jefe de prueba: Maw (`scenes/enemies/Boss_Maw.tscn`)
 - Modelo y animaciones de Mixamo en `assets/boss/`.
 - Detecta al jugador a 16 m **con línea de visión** (los muros lo ocultan) y lo persigue.
 - 400 de vida. **Fase 2** al 50 %: más rápido y ataques más seguidos.
 - Si el jugador huye fuera de su zona o muere, vuelve a su sitio y recupera la vida.
-- Al morir se desploma y **reaparece a los 8 s** (`respawn_after_death`, para pruebas).
+- Vive en la cámara del fondo de la cueva. Al morir se desploma y **reaparece a los
+  5 minutos** (`respawn_delay` = 300 s; el tiempo se detiene con el juego en pausa).
 
 ### Ataques (`resources/bosses/maw/*.tres`, editables en el Inspector)
 | Ataque | Cuándo lo usa | Daño | Notas |

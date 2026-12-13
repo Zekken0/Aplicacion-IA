@@ -798,7 +798,7 @@ func _on_died() -> void:
 	tween.tween_callback(_model.hide)
 
 	if respawn_after_death:
-		await get_tree().create_timer(respawn_delay).timeout
+		await get_tree().create_timer(respawn_delay, false).timeout
 		_respawn()
 
 
@@ -815,6 +815,7 @@ func _respawn() -> void:
 		_anim_player.play()
 	_enter_state(State.IDLE)
 	print("[Boss] %s ha vuelto a aparecer" % boss_name)
+	EventBus.boss_respawned.emit(boss_name)
 
 
 ## Cuando el jugador reaparece, el jefe vuelve a su sitio y recupera la vida.

@@ -48,6 +48,14 @@ extends Node3D
 ## Distancia a la que el terreno vuelve a su altura natural junto a claros y camino.
 @export var flatten_falloff: float = 9.0
 
+@export_group("Hundimientos")
+## Zonas (x, z, radio) donde el terreno se hunde bajo tierra, para que quepan cuevas
+## que bajan dentro de una montaña. Deben quedar tapadas por la montaña.
+@export var sunken_areas: PackedVector3Array = PackedVector3Array()
+@export var sunken_depth: float = 20.0
+## Metros que tarda el terreno en bajar desde el borde de la zona.
+@export var sunken_falloff: float = 3.0
+
 @export_group("Vegetación")
 @export var layers: Array[ScatterLayer] = []
 
@@ -57,6 +65,7 @@ var _generated: Node3D
 var _mesh_cache: Dictionary = {}  # escena + capa -> Mesh preparada
 var _heights_cache := PackedFloat32Array()
 var _blockers: Array = []  # [Transform3D inversa, Vector2 media huella]
+var _blocker_circles: Array[Vector3] = []  # (x, z, radio)
 
 ## Estadísticas de la última generación (para depurar el rendimiento).
 var stats: Dictionary = {}
@@ -133,7 +142,11 @@ func _natural_height(x: float, z: float) -> float:
 ## Altura final: los claros y el camino quedan llanos a la altura 0.
 func height_at(x: float, z: float) -> float:
 	var flat := 1.0 - smoothstep(0.0, flatten_falloff, open_distance(x, z))
-	return lerpf(_natural_height(x, z), 0.0, flat)
+	var h := lerpf(_natural_height(x, z), 0.0, flat)
+	for a in sunken_areas:
+		var d := Vector2(x, z).distance_to(Vector2(a.x, a.y)) - a.z
+		h = lerpf(h, -sunken_depth, 1.0 - smoothstep(0.0, sunken_falloff, d))
+	return h
 
 
 func _build_heights() -> PackedFloat32Array:
@@ -318,18 +331,38 @@ func _build_boundary() -> void:
 # Vegetación
 # ---------------------------------------------------------------------------
 
-## Zonas sin vegetación: casas del pueblo y nodos [ScatterBlocker] de la escena.
+## Zonas sin vegetación: casas del pueblo, nodos [ScatterBlocker] de la escena y
+## construcciones que avisan de su huella (muro de la aldea, montaña...): nodos del
+## grupo [constant PROVIDER_GROUP] con get_scatter_blockers(), que devuelve
+## [Transform3D inversa, Vector2 media huella] por rectángulo o Vector3(x, z, radio)
+## por círculo.
+const PROVIDER_GROUP := "scatter_blocker_provider"
+
 func _collect_blockers() -> void:
 	_blockers.clear()
+	_blocker_circles.clear()
+	for a in sunken_areas:
+		_blocker_circles.append(Vector3(a.x, a.y, a.z + sunken_falloff + 1.0))
 	if not is_inside_tree():
 		return
 	for node in get_tree().get_nodes_in_group(ScatterBlocker.GROUP):
 		var n3d := node as Node3D
 		if n3d and n3d.has_method("get_blocker_half_extents"):
 			_blockers.append([n3d.global_transform.affine_inverse(), n3d.get_blocker_half_extents()])
+	for node in get_tree().get_nodes_in_group(PROVIDER_GROUP):
+		if not node.has_method("get_scatter_blockers"):
+			continue
+		for entry in node.get_scatter_blockers():
+			if entry is Vector3:
+				_blocker_circles.append(entry)
+			elif entry is Array and entry.size() == 2:
+				_blockers.append(entry)
 
 
 func _is_blocked(x: float, z: float) -> bool:
+	for c in _blocker_circles:
+		if Vector2(x, z).distance_squared_to(Vector2(c.x, c.y)) < c.z * c.z:
+			return true
 	for b in _blockers:
 		var local: Vector3 = b[0] * Vector3(x, 0.0, z)
 		var half: Vector2 = b[1]

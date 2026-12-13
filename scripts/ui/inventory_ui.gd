@@ -289,6 +289,11 @@ func _on_slot_right_clicked(slot: InventorySlot) -> void:
 		return
 	var item_class := slot.item.get_item_class()
 	if slot.kind == InventorySlot.Kind.BACKPACK:
+		if slot.item.base_data.is_consumable():
+			# Clic derecho sobre una poción: beberla.
+			_manager.use_item_at(slot.index)
+			_on_slot_hovered(slot)
+			return
 		if _manager.equip_from_backpack(slot.index):
 			_play_equip_sound(item_class, true)
 		else:

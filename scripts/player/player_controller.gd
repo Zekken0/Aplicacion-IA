@@ -262,6 +262,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_mouse_captured(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
 		return
 
+	# Beber una poción (también con el ratón libre).
+	if event.is_action_pressed("use_potion"):
+		if not is_dead:
+			InventoryManager.use_first_potion()
+		return
+
 	# Con el ratón libre, un clic en la ventana lo vuelve a capturar.
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed:

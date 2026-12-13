@@ -64,6 +64,9 @@ const BANKS := {
 	&"ui_select": [["ui/select"], -16.0, 0.05],
 	&"enchant": [["ui/enchant"], -8.0, 0.0],
 	&"loot": [["ui/coins", "ui/pickup"], -8.0, 0.03],
+	&"drink": [["ui/drink"], -6.0, 0.05],
+	&"cork": [["ui/cork"], -8.0, 0.08],
+	&"pickup": [["ui/pickup"], -8.0, 0.06],
 	&"epic_hover": [["combat/ping"], -20.0, 0.08],
 }
 

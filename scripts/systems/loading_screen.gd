@@ -145,6 +145,16 @@ func _warm_up(enemies: Array[PackedScene]) -> void:
 			dummies.add_child(e)
 			e.position = Vector3((i - 1) * 2.2, -1.6, -5.0)
 	_flash_boss(true)
+	# Botín de muestra (poción y bolsa) para preparar sus modelos y su haz de luz.
+	var catalog: ItemCatalog = LootTable.inventory_manager().catalog
+	if catalog:
+		var samples: Array[ItemData] = [catalog.find_item(LootTable.POTION_ID), LootTable.pick_gear(catalog)]
+		for i in samples.size():
+			if samples[i]:
+				var drop := LootDrop.new()
+				drop.item = ItemInstance.create(samples[i])
+				dummies.add_child(drop)
+				drop.position = Vector3(-1.0 + i * 2.0, -1.4, -3.0)
 
 	var mountain := _level.get_node_or_null(^"Montana")
 	var total := VIEWPOINTS.size() * DIRECTIONS

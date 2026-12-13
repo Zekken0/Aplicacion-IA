@@ -18,6 +18,8 @@ extends CanvasLayer
 @onready var _crosshair: Control = %Crosshair
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _message_label: Label = %MessageLabel
+var _potion_label: Label
+var _potion_box: Control
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _boss_panel: Control = %BossPanel
@@ -55,6 +57,47 @@ func _ready() -> void:
 	EventBus.boss_health_changed.connect(_on_boss_health_changed)
 	EventBus.boss_disengaged.connect(_boss_panel.hide)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
+	_build_potion_counter()
+
+
+## Contador de pociones sobre las barras: icono, cantidad y tecla para beber.
+func _build_potion_counter() -> void:
+	var bars := get_node_or_null(^"Root/PlayerBars") as Control
+	if bars == null:
+		return
+	var box := HBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 6)
+	box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	box.offset_left = bars.offset_left
+	box.offset_top = bars.offset_top - 40.0
+	box.offset_bottom = bars.offset_top - 6.0
+	box.offset_right = bars.offset_left + 160.0
+	bars.get_parent().add_child(box)
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/ui/items/pocion_sangre.png")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(32, 32)
+	box.add_child(icon)
+	_potion_label = Label.new()
+	_potion_label.add_theme_font_override("font", UIStyle.FONT_SMALLCAPS_BOLD)
+	_potion_label.add_theme_font_size_override("font_size", 18)
+	_potion_label.add_theme_color_override("font_color", UIStyle.PARCHMENT)
+	_potion_label.add_theme_constant_override("outline_size", 4)
+	_potion_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	box.add_child(_potion_label)
+	_potion_box = box
+	InventoryManager.inventory_changed.connect(_update_potion_counter)
+	_update_potion_counter()
+
+
+func _update_potion_counter() -> void:
+	if _potion_label == null:
+		return
+	var n: int = InventoryManager.count_item()
+	_potion_label.text = "×%d  [%s]" % [n, _get_action_key_label(&"use_potion")]
+	_potion_box.modulate.a = 1.0 if n > 0 else 0.45
 
 
 func _process(delta: float) -> void:

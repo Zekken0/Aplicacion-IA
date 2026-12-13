@@ -29,6 +29,9 @@ const UNARMED_DAMAGE := 5.0
 ## Equipo inicial: [id del objeto, ¿equipado?].
 const STARTING_KIT := [["espada_viajero", true], ["escudo_roble", true], ["cota_ennegrecida", false],
 		["botas_peregrino", false]]
+## Pociones con las que empieza el jugador.
+const STARTING_POTIONS := 2
+const POTION_ID := "pocion_sangre"
 
 var backpack: Array[ItemInstance] = []
 ## ItemData.ItemClass -> ItemInstance (o null).
@@ -63,6 +66,11 @@ func _give_starting_kit() -> void:
 			equipped[data.item_class] = item
 		else:
 			add_item(item)
+	var potion := catalog.find_item(POTION_ID)
+	if potion:
+		var stack := ItemInstance.create(potion)
+		stack.count = STARTING_POTIONS
+		add_item(stack)
 
 
 # ---------------------------------------------------------------------------
@@ -83,6 +91,18 @@ func get_free_index() -> int:
 func add_item(item: ItemInstance) -> bool:
 	if item == null or not item.is_valid():
 		return false
+	# Los consumibles se apilan con los iguales que ya haya.
+	if item.base_data.max_stack > 1:
+		for other in backpack:
+			if item.count <= 0:
+				break
+			if other and other.base_data == item.base_data and other.count < item.base_data.max_stack:
+				var moved := mini(item.count, item.base_data.max_stack - other.count)
+				other.count += moved
+				item.count -= moved
+		if item.count <= 0:
+			inventory_changed.emit()
+			return true
 	var index := get_free_index()
 	if index < 0:
 		EventBus.notification_requested.emit("Mochila llena", 1.2)
@@ -280,6 +300,59 @@ func set_open(value: bool) -> void:
 
 ## Lote de prueba (F6 en la arena): espadas, armaduras y encantamientos variados.
 ## Devuelve cuántos objetos entraron en la mochila.
+# ---------------------------------------------------------------------------
+# Consumibles
+# ---------------------------------------------------------------------------
+
+## Usa el consumible de la casilla [param index] (beber una poción).
+## Devuelve false si no es consumible o no hace falta (vida llena).
+func use_item_at(index: int) -> bool:
+	var item := get_item_at(index)
+	if item == null or not item.is_valid() or not item.base_data.is_consumable():
+		return false
+	var player := get_tree().get_first_node_in_group("player")
+	var health: HealthComponent = null
+	if player:
+		health = player.get("health") as HealthComponent
+	if health == null or health.is_dead():
+		return false
+	if health.current_health >= health.max_health - 0.01:
+		EventBus.notification_requested.emit("Ya estás en plena forma.", 1.2)
+		return false
+	var before := health.current_health
+	health.heal(item.base_data.heal_amount)
+	Registro.note("Inventario: %s usada" % item.get_display_name())
+	item.count -= 1
+	if item.count <= 0:
+		backpack[index] = null
+	inventory_changed.emit()
+	Sfx.play(&"cork")
+	Sfx.play(&"drink")
+	if player is Node3D:
+		Vfx.spawn(&"heal", (player as Node3D).global_position + Vector3.UP * 0.9, Vector3.UP)
+	EventBus.notification_requested.emit("+%d de vida" % roundi(health.current_health - before), 1.0)
+	return true
+
+
+## Bebe la primera poción de la mochila (tecla R). false si no hay ninguna.
+func use_first_potion() -> bool:
+	for i in backpack.size():
+		var item := backpack[i]
+		if item and item.is_valid() and item.base_data.is_consumable() and item.base_data.heal_amount > 0.0:
+			return use_item_at(i)
+	EventBus.notification_requested.emit("No te quedan pociones.", 1.2)
+	return false
+
+
+## Unidades de un objeto (por id) en la mochila; por defecto, pociones.
+func count_item(item_id: String = POTION_ID) -> int:
+	var total := 0
+	for item in backpack:
+		if item and item.is_valid() and item.base_data.id == item_id:
+			total += item.count
+	return total
+
+
 func add_debug_batch() -> int:
 	if catalog == null:
 		return 0
@@ -308,6 +381,12 @@ func add_debug_batch() -> int:
 			if ench and not item.add_enchantment(ench):
 				push_warning("[Inventario] %s no admite %s." % [data.display_name, ench.display_name])
 		if add_item(item):
+			added += 1
+	var potion := catalog.find_item(POTION_ID)
+	if potion:
+		var stack := ItemInstance.create(potion)
+		stack.count = 5
+		if add_item(stack):
 			added += 1
 	# Comprobación de la regla de clase: un encantamiento de casco no entra en una espada.
 	var helmet_ench := catalog.find_enchantment("temple_vigia")

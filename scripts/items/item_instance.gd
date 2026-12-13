@@ -9,6 +9,8 @@ extends Resource
 @export var enchantments: Array[EnchantmentData] = []
 ## Pequeña variación al caer como botín (0.05 = +5 % a daño y armadura).
 @export var instance_power_bonus: float = 0.0
+## Unidades apiladas en la casilla (pociones). Los equipables siempre son 1.
+@export var count: int = 1
 
 
 ## Crea una instancia lista para usar a partir de una plantilla.

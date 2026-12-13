@@ -80,6 +80,14 @@ const ANIM_DEATH := &"boss/death"
 @export var enrage_anim_multiplier: float = 1.2
 @export var enrage_cooldown_multiplier: float = 0.6
 
+@export_group("Botín")
+## Probabilidad de soltar una poción de curación al morir (0.25 = 25 %).
+@export_range(0.0, 1.0, 0.01) var potion_drop_chance: float = 1.0
+## Probabilidad de soltar una pieza de equipo (espada, armadura o escudo).
+@export_range(0.0, 1.0, 0.01) var gear_drop_chance: float = 0.6
+## Favorece rarezas altas en la pieza de equipo (0 = normal).
+@export_range(0.0, 5.0, 0.1) var loot_rarity_boost: float = 2.0
+
 @export_group("Muerte")
 ## Para pruebas: el jefe vuelve a aparecer tras morir.
 @export var respawn_after_death: bool = true
@@ -775,7 +783,8 @@ func _on_died() -> void:
 	# El humo sale cuando el cuerpo cae.
 	get_tree().create_timer(0.7, false).timeout.connect(func() -> void:
 		if is_instance_valid(self):
-			Vfx.spawn(&"boss_death", global_position, Vector3.ZERO))
+			Vfx.spawn(&"boss_death", global_position, Vector3.ZERO)
+			LootTable.roll(self, potion_drop_chance, gear_drop_chance, loot_rarity_boost))
 	state = State.DEAD
 	current_attack = null
 	collision_layer = 0

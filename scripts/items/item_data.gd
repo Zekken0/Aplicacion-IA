@@ -7,7 +7,8 @@ extends Resource
 
 ## A qué ranura de equipo va el objeto. Los encantamientos solo se incrustan o
 ## transfieren entre objetos de la MISMA clase.
-enum ItemClass { NONE, SWORD, HELMET, CHESTPLATE, GLOVES, BOOTS, SHIELD }
+## CONSUMABLE: pociones y similares (no se equipan; se usan desde la mochila).
+enum ItemClass { NONE, SWORD, HELMET, CHESTPLATE, GLOVES, BOOTS, SHIELD, CONSUMABLE }
 enum SwordCategory { NONE, SHORT_SWORD, LONGSWORD, GREATSWORD, RAPIER, CURSED_BLADE }
 enum Rarity { COMMON, UNCOMMON, RARE, EPIC, ULTRA_RARE }
 
@@ -32,6 +33,12 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, ULTRA_RARE }
 ## Ranuras de encantamiento que puede llegar a tener.
 @export_range(0, 4, 1) var max_enchant_slots: int = 0
 
+@export_group("Consumible")
+## Vida que recupera al usarlo (solo consumibles).
+@export var heal_amount: float = 0.0
+## Cuántas unidades caben en una misma casilla de la mochila.
+@export_range(1, 99, 1) var max_stack: int = 1
+
 @export_group("Texto")
 ## Habilidad especial (vacío = no tiene).
 @export var ability_title: String = ""
@@ -42,7 +49,7 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, ULTRA_RARE }
 const CLASS_NAMES := {
 	ItemClass.NONE: "Objeto", ItemClass.SWORD: "Espada", ItemClass.HELMET: "Casco",
 	ItemClass.CHESTPLATE: "Coraza", ItemClass.GLOVES: "Guanteletes", ItemClass.BOOTS: "Botas",
-	ItemClass.SHIELD: "Escudo",
+	ItemClass.SHIELD: "Escudo", ItemClass.CONSUMABLE: "Consumible",
 }
 const CATEGORY_NAMES := {
 	SwordCategory.NONE: "", SwordCategory.SHORT_SWORD: "Espada corta",
@@ -83,6 +90,10 @@ func get_rarity_name() -> String:
 
 func get_class_name() -> String:
 	return class_display_name(item_class)
+
+
+func is_consumable() -> bool:
+	return item_class == ItemClass.CONSUMABLE
 
 
 func get_category_name() -> String:

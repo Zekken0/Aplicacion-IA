@@ -53,7 +53,7 @@ var warm_root: Node = null
 ## Todos los efectos que se pueden lanzar con spawn().
 const ALL_EFFECTS: Array[StringName] = [&"hit", &"crit", &"hit_world", &"block",
 		&"guard_break", &"parry", &"frost", &"bleed", &"slam", &"spin_dust", &"enrage",
-		&"boss_death", &"magic"]
+		&"boss_death", &"magic", &"heal"]
 
 
 ## Crea un efecto de un solo uso en [param position]. [param normal] orienta los que
@@ -106,6 +106,8 @@ func spawn(effect: StringName, position: Vector3, normal: Vector3 = Vector3.UP) 
 			life = _death_smoke(fx)
 		&"magic":
 			life = _magic_burst(fx)
+		&"heal":
+			life = _heal_burst(fx)
 		_:
 			push_warning("Vfx: efecto desconocido '%s'" % effect)
 	if life <= 0.0:
@@ -396,6 +398,16 @@ func _frost_burst(fx: Node3D) -> float:
 		"colors": [Color(FROST, 0.0), Color(FROST, 0.25), Color(FROST, 0.0)],
 	})
 	return 1.2
+
+
+## Curación: chispas rojas y doradas que suben alrededor del jugador.
+func _heal_burst(fx: Node3D) -> float:
+	_particles_into(fx, "heal_motes", "star_07", 18, 1.1, {
+		"blend_add": true, "sphere": 0.55, "direction": Vector3.UP, "spread": 25.0,
+		"velocity": Vector2(0.4, 1.3), "gravity": Vector3(0, 0.4, 0), "scale": Vector2(0.06, 0.16),
+		"colors": [Color(1, 0.5, 0.4, 0.0), Color(1.0, 0.25, 0.2, 1.0), Color(1.0, 0.8, 0.4, 0.0)],
+	})
+	return 1.3
 
 
 func _enrage_burst(fx: Node3D) -> float:

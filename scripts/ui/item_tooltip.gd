@@ -93,6 +93,14 @@ static func build_text(item: ItemInstance) -> String:
 		kind = "%s · %s" % [kind, d.get_category_name()]
 	t += "[color=#%s]%s[/color]   [color=#%s]%s[/color]\n" % [rc, d.get_rarity_name(), dim, kind]
 	t += "[color=#%s]────────────────────[/color]\n" % _hex(UIStyle.BRONZE)
+	if d.is_consumable():
+		if d.heal_amount > 0.0:
+			t += "Recupera [color=#%s]%.0f de vida[/color]\n" % [good, d.heal_amount]
+		t += "[color=#%s]Tienes %d (máx. %d por casilla)[/color]\n" % [dim, item.count, d.max_stack]
+		t += "[color=#%s]Clic derecho: beber · Tecla R en combate[/color]\n" % gold
+		if d.lore_text != "":
+			t += "\n[i][color=#%s]«%s»[/color][/i]" % [dim, d.lore_text]
+		return t.strip_edges()
 	# Estadísticas: base y total (con encantamientos y variación del botín).
 	if d.base_damage > 0.0 or item.get_total_damage() > 0.0:
 		t += _stat_line("Daño", d.base_damage, item.get_total_damage(), "%.0f", good, dim)

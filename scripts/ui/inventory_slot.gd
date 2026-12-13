@@ -187,6 +187,15 @@ func _draw() -> void:
 	# Remaches en las esquinas.
 	for c: Vector2 in [Vector2(5, 5), Vector2(r.size.x - 5, 5), Vector2(5, r.size.y - 5), r.size - Vector2(5, 5)]:
 		draw_circle(c, 1.6, UIStyle.BRONZE.lightened(0.1))
+	# Cantidad apilada (pociones).
+	if valid and item.count > 1:
+		var font := UIStyle.FONT_BOLD
+		var fs := int(maxf(12.0, r.size.y * 0.24))
+		var txt := str(item.count)
+		var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var pos := Vector2(r.size.x - tw - 6.0, r.size.y - 6.0)
+		draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0, 0, 0, 0.9))
+		draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIStyle.PARCHMENT)
 	# Ranuras de encantamiento: rombos abajo (lleno = encantamiento, hueco = libre,
 	# oscuro = bloqueada).
 	if valid and item.base_data.max_enchant_slots > 0:

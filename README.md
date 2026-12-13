@@ -11,7 +11,8 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 | Agacharse | Ctrl |
 | Atacar | Clic izquierdo |
 | Bloquear (mantener) | Clic derecho |
-| Interactuar | E |
+| Interactuar / recoger botín | E (o pasar por encima) |
+| Beber poción de curación | R (o clic derecho sobre ella en la mochila) |
 | Liberar / capturar ratón | Escape (clic para recapturar) |
 | Menú (pausa, abre en Inventario) | Tab |
 | Inventario | I |
@@ -249,6 +250,34 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
 - **Lugares:** nodos `MapMarker` (en `TestArena/MarcadoresMapa`): título, descripción,
   tipo (región, asentamiento, edificio, peligro, interés) y radio de zona. El panel
   lateral muestra la zona donde estás y la descripción del lugar bajo el ratón.
+
+## Pociones y botín
+- **Poción de Sangre** (`resources/catalog/items/pocion_sangre.tres`, icono en
+  `assets/ui/items/pocion_sangre.png`): recupera 45 de vida. Se apila hasta 10 por casilla.
+  Empiezas con 2. Se bebe con **R** o con clic derecho en la mochila (no se gasta con la
+  vida llena). El HUD muestra cuántas te quedan encima de la barra de vida.
+- **Botín** (`scripts/items/loot_table.gd` y `loot_drop.gd`): al morir, cada monstruo
+  tira los dados. Cae al suelo con un haz de luz del color de su rareza; se recoge
+  pasando por encima o con E, y desaparece a los 3 minutos.
+
+  | Enemigo | Poción | Pieza de equipo |
+  |---|---|---|
+  | Diablillo, Puglin | 25 % | 4 % |
+  | Araña | 25 % | 3 % |
+  | Maw (jefe) | 100 % | 60 %, con más opciones de rarezas altas |
+
+  La pieza se elige por rareza (común 50, poco común 30, rara 14, épica 5, ultra rara 1).
+  Todo se ajusta en el Inspector de cada enemigo, grupo **"Botín"**.
+
+## Exportar el juego para Windows
+El proyecto trae el preajuste **"Windows Desktop"** (`export_presets.cfg`), que crea un
+único `.exe` con todo dentro en `builds/windows/Valdeniebla.exe`.
+1. En Godot: *Editor → Gestionar plantillas de exportación → Descargar e instalar*
+   (una sola vez, ~1 GB, misma versión que tu Godot).
+2. *Proyecto → Exportar…* → selecciona "Windows Desktop" → **Exportar proyecto**.
+   Desmarca "Exportar con depuración" para la versión normal.
+3. Ejecuta el `.exe`. Los registros siguen en `%APPDATA%\Godot\app_userdata\RPG Medieval
+   Oscuro - Fase 1\` (F9 abre la carpeta).
 
 ## Inventario y equipo (`scripts/systems/inventory_manager.gd`, Autoload `InventoryManager`)
 - **Datos** (`scripts/items/`): `ItemData` (objeto base: clase, categoría de espada, rareza,

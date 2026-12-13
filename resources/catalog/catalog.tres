@@ -28,9 +28,10 @@
 [ext_resource type="Resource" path="res://resources/catalog/items/botas_peregrino.tres" id="26_3v63w"]
 [ext_resource type="Resource" path="res://resources/catalog/items/escudo_roble.tres" id="27_qlfdn"]
 [ext_resource type="Resource" path="res://resources/catalog/items/paves_cripta.tres" id="28_nyfet"]
+[ext_resource type="Resource" path="res://resources/catalog/items/pocion_sangre.tres" id="29_pot"]
 [ext_resource type="Script" path="res://scripts/items/item_catalog.gd" id="29_iw0is"]
 
 [resource]
 script = ExtResource("29_iw0is")
-items = Array[ExtResource("13_xe6rf")]([ExtResource("14_qgbos"), ExtResource("15_174le"), ExtResource("16_44xtf"), ExtResource("17_0x4xj"), ExtResource("18_j0io0"), ExtResource("19_a3sf5"), ExtResource("20_qh2q0"), ExtResource("21_j75nw"), ExtResource("22_4qehd"), ExtResource("23_cp3x5"), ExtResource("24_youxj"), ExtResource("25_yciwb"), ExtResource("26_3v63w"), ExtResource("27_qlfdn"), ExtResource("28_nyfet")])
+items = Array[ExtResource("13_xe6rf")]([ExtResource("14_qgbos"), ExtResource("15_174le"), ExtResource("16_44xtf"), ExtResource("17_0x4xj"), ExtResource("18_j0io0"), ExtResource("19_a3sf5"), ExtResource("20_qh2q0"), ExtResource("21_j75nw"), ExtResource("22_4qehd"), ExtResource("23_cp3x5"), ExtResource("24_youxj"), ExtResource("25_yciwb"), ExtResource("26_3v63w"), ExtResource("27_qlfdn"), ExtResource("28_nyfet"), ExtResource("29_pot")])
 enchantments = Array[ExtResource("1_5q2vl")]([ExtResource("2_drv48"), ExtResource("3_b3x13"), ExtResource("4_5npqj"), ExtResource("5_4dlna"), ExtResource("6_bit8p"), ExtResource("7_88jxp"), ExtResource("8_rxy4o"), ExtResource("9_bikwi"), ExtResource("10_3mpq2"), ExtResource("11_md5gj"), ExtResource("12_3l0vl")])

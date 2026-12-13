@@ -55,6 +55,14 @@ const LEG_SHADER := preload("res://assets/shaders/spider_legs.gdshader")
 ## false = no reaparece tras morir (enemigos de oleadas).
 @export var respawn_enabled: bool = true
 
+@export_group("Botín")
+## Probabilidad de soltar una poción de curación al morir (0.25 = 25 %).
+@export_range(0.0, 1.0, 0.01) var potion_drop_chance: float = 0.25
+## Probabilidad de soltar una pieza de equipo (espada, armadura o escudo).
+@export_range(0.0, 1.0, 0.01) var gear_drop_chance: float = 0.03
+## Favorece rarezas altas en la pieza de equipo (0 = normal).
+@export_range(0.0, 5.0, 0.1) var loot_rarity_boost: float = 0.0
+
 @export_group("Muerte")
 @export var respawn_time: float = 30.0
 ## Solo reaparece si el jugador está al menos a esta distancia.
@@ -375,6 +383,7 @@ func _on_died() -> void:
 	Sfx.play_at(&"bone", global_position + Vector3.UP * 0.4, -2.0, 1.3)
 	Sfx.play_at(&"boss_death", global_position + Vector3.UP * 0.4, -12.0, 1.8)
 	Registro.note("%s muerta" % display_name)
+	LootTable.roll(self, potion_drop_chance, gear_drop_chance, loot_rarity_boost)
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:

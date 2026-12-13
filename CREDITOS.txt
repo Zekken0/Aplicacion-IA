@@ -1,0 +1,26 @@
+VALDENIEBLA — Créditos y licencias
+==================================
+
+Música
+  ambiente_tranquilo, ambiente_oscuro, combate_jefe, combate_jefe_final
+  Pistas propias del autor del juego. Cortes y puntos de bucle hechos para el proyecto.
+
+Fuentes (SIL Open Font License 1.1 — textos en Fonts/OFL_*.txt)
+  Cinzel     — The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+  Alegreya   — The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+  Alegreya SC — The Alegreya Project Authors
+  Cinzel y Alegreya se incluyen como versiones estáticas generadas de las variables.
+
+Gráficos
+  Dungeon Crawl Stone Soup 32x32 tiles — CC0 (dominio público)
+    https://opengameart.org/content/dungeon-crawl-32x32-tiles
+    Artistas: equipo de Dungeon Crawl Stone Soup y rltiles (lista en el README del pack).
+    Usados en: battlers (Diablillo, Puglin, Araña Cazadora, Maw) e iconos de escudos y calavera.
+  496 pixel art icons for medieval/fantasy RPG — 7Soul — CC0
+    https://opengameart.org/node/39455
+    Usados en: IconSet (armas, armaduras, objetos, estados, habilidades).
+  Windowskin, fondo y rótulo del título — hechos para el proyecto.
+
+RPG Maker VX Ace
+  Motor y RTP © KADOKAWA / Enterbrain. El juego usa los recursos del RTP de VX Ace
+  (animaciones de batalla, sonidos y gráficos de personaje) bajo su licencia.

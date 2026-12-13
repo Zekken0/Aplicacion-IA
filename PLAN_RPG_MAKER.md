@@ -49,7 +49,7 @@ El proyecto de Godot sigue guardado en la rama `rpg-fase1`. Este plan vive en la
 
 | Sistema en Godot | En VX Ace | Cómo |
 |---|---|---|
-| Ranuras Casco, Coraza, Guantes, Botas, Espada, Escudo | VX Ace trae 5 ranuras (arma, escudo, cabeza, cuerpo, accesorio) | Script **Yanfly Ace Equip Engine** para añadir Guantes y Botas como ranuras propias |
+| Ranuras Casco, Coraza, Guantes, Botas, Espada, Escudo | VX Ace trae 5 ranuras (arma, escudo, cabeza, cuerpo, accesorio) | Script propio `DF_Ranuras` (hecho): Guantes y Botas como ranuras propias, sin depender de scripts de terceros |
 | Categorías de espada (corta, larga, mandoble, estoque, maldita) | **Tipos de arma** (*Términos*) | Nativo |
 | Rarezas (común → ultra rara) con colores | Etiqueta `<rareza: epica>` en la nota del objeto | Script propio `DF_Rarezas`: nombre coloreado, marco del icono y brillo en épicos o más |
 | Encantamientos por clase, ranuras y transferencia | Cada pieza es un objeto único con ranuras | Base: **Hime Instance Items** (cada arma o armadura es una copia propia). Encima, script propio `DF_Encantamientos`: ranuras, regla de misma clase y escena para incrustar y transferir |
@@ -119,7 +119,7 @@ reutilizamos las animaciones que trae el RTP de VX Ace, teñidas de rojo y negro
 ### Scripts gratuitos de la comunidad
 | Script | Para qué | Condiciones | Enlace |
 |---|---|---|---|
-| **Yanfly Ace Equip Engine** (Yanfly Engine Ace) | Ranuras de Guantes y Botas | Gratis, también comercial; crédito "Yanfly" | https://www.rpgmaker.net/scripts/93 · condiciones: https://yanfly.moe/wiki/Yanfly |
+| Yanfly Ace Equip Engine (Yanfly Engine Ace) | Ya no hace falta: las ranuras las resuelve `DF_Ranuras` | Gratis, también comercial; crédito "Yanfly" | https://www.rpgmaker.net/scripts/93 · condiciones: https://yanfly.moe/wiki/Yanfly |
 | **Hime Instance Items** | Cada pieza de equipo es única (base de los encantamientos) | Gratis, también comercial (condiciones de HimeWorks desde 2015) | https://himeworks.com/?p=2322 · https://www.himeworks.com/terms-of-use/ |
 | Hime Item Affixes | Alternativa: prefijos y sufijos que modifican objetos | Igual que el anterior | https://himeworks.com/?p=2357 |
 | CSCA Light Effects | Luces de antorcha en los mapas (necesita CSCA Core) | Gratis; **revisar condiciones antes de usarlo** | https://casper-gaming.itch.io/csca-light-effects |

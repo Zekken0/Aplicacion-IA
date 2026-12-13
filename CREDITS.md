@@ -65,3 +65,10 @@ licencia: confirmar antes de publicar). Archivos convertidos a OGG mono en `asse
 "Huntsman Spider (FREE)", aportada por el autor del proyecto. El paquete no incluía
 archivo de licencia: confirmar autor y licencia antes de publicar.
 Archivos: `assets/enemies/spider/`.
+
+## Diablillo (Imp) y Puglin (enemigos)
+"Bestiary - Dungeon Monsters Kit" (versión gratuita) de Quaternius
+(https://quaternius.com). Licencia Quaternius Asset License: uso libre también
+comercial, sin obligación de citar; no se permite revender los modelos.
+Texturas reducidas a 1024 px y apagadas de color. Animaciones hechas por código.
+Archivos: `assets/enemies/imp/`, `assets/enemies/puglin/`.

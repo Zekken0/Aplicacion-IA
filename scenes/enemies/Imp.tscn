@@ -1,0 +1,41 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/monster_enemy.gd" id="1_monster"]
+[ext_resource type="Script" path="res://scripts/systems/health_component.gd" id="2_health"]
+[ext_resource type="PackedScene" path="res://assets/enemies/imp/imp.glb" id="3_model"]
+[ext_resource type="Texture2D" path="res://assets/enemies/imp/imp_color_1.png" id="4_color"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.32
+height = 1.66
+
+[node name="Imp" type="CharacterBody3D" groups=["enemy"]]
+collision_layer = 8
+collision_mask = 3
+floor_snap_length = 0.4
+script = ExtResource("1_monster")
+color_variant = ExtResource("4_color")
+display_name = "Diablillo"
+attack_damage = 16.0
+attack_range = 1.9
+attack_reach = 2.5
+attack_time = 1.15
+attack_cooldown = 1.7
+lunge_speed = 3.0
+chase_speed = 3.6
+hunch = 1.0
+stride_length = 1.7
+sway = 1.0
+voice_pitch = 1.35
+bar_height = 2.05
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.83, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+max_health = 90.0
+
+[node name="Model" parent="." instance=ExtResource("3_model")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/interactables/test_pedestal.gd" id="3_pedestal"]
@@ -31,6 +31,11 @@
 
 [ext_resource type="Script" path="res://scripts/debug/debug_loot.gd" id="17_debugloot"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/Spider.tscn" id="90_spider"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/Imp.tscn" id="91_imp"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/Puglin.tscn" id="92_puglin"]
+[ext_resource type="Texture2D" path="res://assets/enemies/imp/imp_color_3.png" id="93_impc2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/puglin/puglin_color_2.png" id="94_pugc2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/puglin/puglin_color_3.png" id="95_pugc3"]
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_2"]
 resource_name = "Piedra"
 render_priority = 0
@@ -258,3 +263,29 @@ transform = Transform3D(-0.9397, 0, -0.3420, 0, 1, 0, 0.3420, 0, -0.9397, -26, 2
 
 [node name="Arana_Sureste" parent="Enemigos" instance=ExtResource("90_spider")]
 transform = Transform3D(-0.5000, 0, 0.8660, 0, 1, 0, -0.8660, 0, -0.5000, 30, 2, -40)
+
+
+[node name="Imp_Oeste" parent="Enemigos" instance=ExtResource("91_imp")]
+transform = Transform3D(0.5000, 0, -0.8660, 0, 1, 0, 0.8660, 0, 0.5000, -48, 2, -8)
+
+[node name="Imp_Oeste2" parent="Enemigos" instance=ExtResource("91_imp")]
+transform = Transform3D(-0.1736, 0, -0.9848, 0, 1, 0, 0.9848, 0, -0.1736, -44, 2, -13)
+color_variant = ExtResource("93_impc2")
+
+[node name="Imp_Este" parent="Enemigos" instance=ExtResource("91_imp")]
+transform = Transform3D(0.3420, 0, 0.9397, 0, 1, 0, -0.9397, 0, 0.3420, 46, 2, -26)
+
+[node name="Puglin_Campamento1" parent="Enemigos" instance=ExtResource("92_puglin")]
+transform = Transform3D(0.0000, 0, 1.0000, 0, 1, 0, -1.0000, 0, 0.0000, 40, 2, 30)
+
+[node name="Puglin_Campamento2" parent="Enemigos" instance=ExtResource("92_puglin")]
+transform = Transform3D(-0.5000, 0, 0.8660, 0, 1, 0, -0.8660, 0, -0.5000, 43, 2, 34)
+color_variant = ExtResource("94_pugc2")
+
+[node name="Puglin_Campamento3" parent="Enemigos" instance=ExtResource("92_puglin")]
+transform = Transform3D(0.5000, 0, 0.8660, 0, 1, 0, -0.8660, 0, 0.5000, 37, 2, 35)
+color_variant = ExtResource("95_pugc3")
+
+[node name="Puglin_Sur" parent="Enemigos" instance=ExtResource("92_puglin")]
+transform = Transform3D(-1.0000, 0, -0.0000, 0, 1, 0, 0.0000, 0, -1.0000, -22, 2, 56)
+color_variant = ExtResource("94_pugc2")

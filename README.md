@@ -77,6 +77,25 @@ si están vacíos se usa una pose de guardia y una caída procedural.
 - Cinco arañas en `TestArena/Enemigos` (oeste, este, un nido de dos al suroeste y
   otra al sureste). Todo se ajusta en el Inspector de cada una.
 
+## Monstruos con arma: Diablillo y Puglin (`scenes/enemies/Imp.tscn`, `Puglin.tscn`)
+- Modelos del *Bestiary* de Quaternius (`assets/enemies/imp|puglin/`), con esqueleto
+  pero **sin animaciones**: se animan por código.
+  - `scripts/enemies/humanoid_rig_animator.gd`: aplica poses a cualquier esqueleto
+    humanoide con nombres estilo Unreal (pelvis, spine_01..., upperarm_l...). Una pose
+    son giros en grados respecto a la pose T; el lado derecho se refleja solo.
+  - `scripts/enemies/monster_moves.gd`: los movimientos (reposo que respira, paso,
+    mazazo de arriba abajo, reacción al golpe y caída de espaldas). Se mezclan con
+    suavidad; `hunch`, `stride_length` y `sway` dan a cada monstruo su carácter.
+- IA (`scripts/enemies/monster_enemy.gd`), igual que la araña: merodea, te ve a 15 m,
+  te persigue, prepara el golpe (puedes verlo venir y bloquearlo) y lo descarga con
+  un paso adelante. Si le golpeas mientras prepara, lo interrumpes.
+  - **Diablillo**: 90 de vida (5 espadazos), mazazo de 16, lento y pesado.
+  - **Puglin**: 45 de vida (3 espadazos), golpe de 6, rápido; van en grupo.
+- Variantes de color (`color_variant`), apagadas para el tono del mundo.
+- En `TestArena/Enemigos`: dos diablillos al oeste, uno al este, un campamento de tres
+  puglins al este de la aldea y otro puglin al sur.
+- La barra de vida flotante es común a todos los enemigos: `enemy_health_bar.gd`.
+
 ## Brazos en primera persona (`scripts/player/first_person_arms.gd`)
 
 - Modelo: `assets/player/arms/arms.gltf` (licencia CC-BY 4.0, ver `CREDITS.md`).

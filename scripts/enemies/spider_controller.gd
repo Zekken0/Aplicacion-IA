@@ -88,12 +88,9 @@ var _sight_timer: float = 0.0
 var _sees_player: bool = false
 
 # Barra de vida flotante.
-var _bar_layer: CanvasLayer
-var _bar: Control
-var _bar_fill: ColorRect
+var _bar: EnemyHealthBar
 var _bar_timer: float = 0.0
 const BAR_VISIBLE_TIME := 5.0
-const BAR_MAX_DISTANCE := 28.0
 
 
 func _ready() -> void:
@@ -102,7 +99,9 @@ func _ready() -> void:
 	_home_yaw = rotation.y
 	_model_base_y = _model.position.y
 	_setup_materials()
-	_build_health_bar()
+	_bar = EnemyHealthBar.new()
+	add_child(_bar)
+	_bar.setup(display_name)
 	_sight_query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.FORWARD, 1, [get_rid()])
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
@@ -364,8 +363,7 @@ func _on_died() -> void:
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:
-	if _bar_fill:
-		_bar_fill.anchor_right = health.get_ratio()
+	_bar.set_ratio(health.get_ratio())
 
 
 func _on_player_died() -> void:
@@ -451,49 +449,7 @@ func _animate(delta: float) -> void:
 	_update_bar(delta)
 
 
-func _build_health_bar() -> void:
-	_bar_layer = CanvasLayer.new()
-	_bar_layer.layer = 0
-	add_child(_bar_layer)
-	_bar = Control.new()
-	_bar.size = Vector2(110, 22)
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar.visible = false
-	_bar_layer.add_child(_bar)
-	var name_label := Label.new()
-	name_label.text = display_name
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.size = Vector2(110, 14)
-	name_label.position = Vector2(0, -2)
-	name_label.add_theme_font_override("font", UIStyle.FONT_SMALLCAPS)
-	name_label.add_theme_font_size_override("font_size", 12)
-	name_label.add_theme_color_override("font_color", UIStyle.PARCHMENT)
-	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	name_label.add_theme_constant_override("outline_size", 4)
-	_bar.add_child(name_label)
-	var back := ColorRect.new()
-	back.color = Color(0.05, 0.03, 0.03, 0.85)
-	back.position = Vector2(5, 15)
-	back.size = Vector2(100, 6)
-	_bar.add_child(back)
-	_bar_fill = ColorRect.new()
-	_bar_fill.color = Color(0.62, 0.08, 0.06)
-	_bar_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bar_fill.offset_left = 1
-	_bar_fill.offset_top = 1
-	_bar_fill.offset_right = -1
-	_bar_fill.offset_bottom = -1
-	back.add_child(_bar_fill)
-
-
 func _update_bar(delta: float) -> void:
 	_bar_timer = maxf(_bar_timer - delta, 0.0)
-	var bar_on := _bar_timer > 0.0 or state in [State.CHASE, State.ATTACK, State.STAGGER]
-	bar_on = bar_on and state != State.DEAD
-	var cam := get_viewport().get_camera_3d()
-	if bar_on and cam:
-		var head := global_position + Vector3.UP * 1.1
-		bar_on = not cam.is_position_behind(head) and cam.global_position.distance_to(head) < BAR_MAX_DISTANCE
-		if bar_on:
-			_bar.position = cam.unproject_position(head) - Vector2(_bar.size.x * 0.5, _bar.size.y)
-	_bar.visible = bar_on
+	var wanted := _bar_timer > 0.0 or state in [State.CHASE, State.ATTACK, State.STAGGER]
+	_bar.follow(global_position + Vector3.UP * 1.1, wanted and state != State.DEAD)

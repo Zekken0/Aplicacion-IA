@@ -85,6 +85,8 @@ func save_game(reason: String = "", announce: bool = false) -> bool:
 	var health := player.get("health") as HealthComponent
 	var head := player.get_node_or_null(^"Head") as Node3D
 	var p := player.global_position
+	# Los jefes apuntan en Progreso.world_flags si están muertos y cuánto les falta.
+	get_tree().call_group("jefe", "store_save_state")
 	var data := {
 		"version": VERSION,
 		"fecha": _now_text(),

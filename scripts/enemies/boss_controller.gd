@@ -94,6 +94,9 @@ const ANIM_DEATH := &"boss/death"
 ## Para pruebas: el jefe vuelve a aparecer tras morir.
 @export var respawn_after_death: bool = true
 @export var respawn_delay: float = 8.0
+## Clave en Progreso.world_flags donde la partida guardada recuerda si está muerto
+## y cuánto le falta para reaparecer (vacía = no se guarda).
+@export var save_flag: String = "jefe_maw"
 
 @export_group("Efectos")
 @export var hit_flash_color: Color = Color(1.0, 0.25, 0.15, 0.45)
@@ -140,6 +143,9 @@ var _global_cooldown: float = 0.0
 var _attack_cooldowns: Dictionary = {}  # BossAttack -> segundos restantes
 
 var _stagger_timer: float = 0.0
+## Segundos que faltan para reaparecer estando muerto (< 0 = no hay reaparición pendiente).
+## Se descuenta en _physics_process, así que se detiene con el juego en pausa.
+var _respawn_left: float = -1.0
 var _anim_speed_mult: float = 1.0
 var _speed_mult: float = 1.0
 ## Escarcha (encantamiento del jugador): segundos que le quedan ralentizado.
@@ -183,8 +189,10 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	EventBus.player_respawned.connect(_on_player_respawned)
+	add_to_group("jefe")
 
 	_enter_state(State.IDLE)
+	_restore_saved_state()
 
 
 # ---------------------------------------------------------------------------
@@ -342,6 +350,11 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		_stop_horizontal()
 		move_and_slide()
+		if _respawn_left >= 0.0:
+			_respawn_left -= delta
+			if _respawn_left <= 0.0:
+				_respawn_left = -1.0
+				_respawn()
 		return
 
 	_update_cooldowns(delta)
@@ -810,8 +823,51 @@ func _on_died() -> void:
 	tween.tween_callback(_model.hide)
 
 	if respawn_after_death:
-		await get_tree().create_timer(respawn_delay, false).timeout
-		_respawn()
+		_respawn_left = respawn_delay
+
+
+# ---------------------------------------------------------------------------
+# Partida guardada
+# ---------------------------------------------------------------------------
+
+## Lo llama Partida justo antes de guardar: apunta en Progreso.world_flags si el
+## jefe está muerto y los segundos que le faltan para reaparecer (-1 = nunca).
+func store_save_state() -> void:
+	if save_flag.is_empty():
+		return
+	if state == State.DEAD:
+		Progreso.world_flags[save_flag] = {
+			"muerto": true,
+			"reaparece_en": _respawn_left if respawn_after_death else -1.0,
+		}
+	else:
+		Progreso.world_flags.erase(save_flag)
+
+
+## Al construir el nivel tras "Continuar": si se guardó muerto, aparece ya muerto
+## (sin cuerpo ni colisión) y reaparece cuando pase el tiempo que le quedaba.
+## No emite boss_defeated, así que ni la barra ni la música se activan.
+func _restore_saved_state() -> void:
+	if save_flag.is_empty():
+		return
+	var saved: Variant = Progreso.world_flags.get(save_flag)
+	if typeof(saved) != TYPE_DICTIONARY or not bool((saved as Dictionary).get("muerto", false)):
+		return
+	var left := float((saved as Dictionary).get("reaparece_en", -1.0))
+	if respawn_after_death and left <= 0.0:
+		return  # Ya le tocaba reaparecer: empieza vivo.
+	state = State.DEAD
+	current_attack = null
+	_engaged = false
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	# Vida a cero sin emitir "died" (no da experiencia ni botín otra vez).
+	health.current_health = 0.0
+	if _anim_player:
+		_anim_player.pause()
+	_model.hide()
+	_respawn_left = minf(left, respawn_delay) if respawn_after_death else -1.0
+	print("[Boss] %s sigue derrotado (reaparece en %.0f s)" % [boss_name, maxf(_respawn_left, 0.0)])
 
 
 func _respawn() -> void:

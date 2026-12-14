@@ -84,6 +84,7 @@ func _build_settings_page() -> void:
 	var panel := SettingsPanel.new()
 	panel.show_exit_buttons = true
 	panel.exit_to_title_requested.connect(_exit_to_title)
+	panel.edit_touch_layout_requested.connect(_edit_touch_layout)
 	margin.add_child(panel)
 	_settings_page = frame
 
@@ -103,6 +104,15 @@ func _build_close_button() -> void:
 	b.custom_minimum_size = Vector2(0, 48)
 	b.pressed.connect(close)
 	tabs.add_child(b)
+
+
+## Cierra el menú y deja que el jugador arrastre los botones táctiles.
+func _edit_touch_layout() -> void:
+	var touch := get_tree().get_first_node_in_group(TouchControls.GROUP) as TouchControls
+	if touch == null:
+		return
+	close()
+	touch.start_edit()
 
 
 func _exit_to_title() -> void:

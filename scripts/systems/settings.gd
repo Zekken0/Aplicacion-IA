@@ -29,6 +29,8 @@ const DEFAULTS := {
 	"volumen_musica": 0.8,
 	"volumen_efectos": 1.0,
 	"mostrar_fps": true,
+	# Posición de cada botón táctil colocado a mano: id -> [x, y] (0..1 de la pantalla).
+	"posiciones_botones": {},
 }
 
 var _values := {}

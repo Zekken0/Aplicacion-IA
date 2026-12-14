@@ -7,6 +7,8 @@ extends VBoxContainer
 ## (con confirmación: hay que tocarlos dos veces).
 
 signal exit_to_title_requested
+## El jugador quiere colocar los botones táctiles a su gusto.
+signal edit_touch_layout_requested
 
 @export var show_exit_buttons := false
 
@@ -48,6 +50,7 @@ func _build() -> void:
 	_check(grid, "Invertir eje vertical", "invertir_y")
 	_slider(grid, "Tamaño de los botones", "tamano_botones", 0.7, 1.5, 0.05)
 	_slider(grid, "Opacidad de los botones", "opacidad_botones", 0.25, 1.0, 0.05)
+	_touch_layout_row(grid)
 	_section(grid, "Sonido")
 	_slider(grid, "Música", "volumen_musica", 0.0, 1.0, 0.05)
 	_slider(grid, "Efectos", "volumen_efectos", 0.0, 1.0, 0.05)
@@ -69,6 +72,24 @@ func _build() -> void:
 		row.add_child(_confirm_button("Salir del juego", func() -> void:
 			Partida.save_game("salir del juego")
 			get_tree().quit()))
+
+
+## "Posición de los botones": abre el editor (solo durante la partida y con táctil).
+func _touch_layout_row(grid: GridContainer) -> void:
+	_label(grid, "Posición de los botones")
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(260, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	if not show_exit_buttons:
+		b.text = "Durante la partida"
+		b.disabled = true
+	elif not Ajustes.is_touch():
+		b.text = "Solo con controles táctiles"
+		b.disabled = true
+	else:
+		b.text = "Colocar botones…"
+		b.pressed.connect(func() -> void: edit_touch_layout_requested.emit())
+	grid.add_child(b)
 
 
 func _section(grid: GridContainer, text: String) -> void:

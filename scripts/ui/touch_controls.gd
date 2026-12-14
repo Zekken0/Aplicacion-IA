@@ -10,7 +10,10 @@ extends CanvasLayer
 ##
 ## Los botones pulsan las mismas acciones del InputMap que el teclado, así que el
 ## jugador y los menús no necesitan saber si se juega con dedos o con teclado.
-## Tamaño y opacidad se cambian en Ajustes.
+## Tamaño y opacidad se cambian en Ajustes, y en Ajustes > "Colocar botones…" se
+## puede arrastrar cada botón (y el joystick) a donde se quiera ([method start_edit]).
+## Las posiciones se guardan en Ajustes ("posiciones_botones") como fracción de la
+## pantalla, así sirven para cualquier resolución.
 
 ## Jugador al que se envía el giro de cámara.
 var player: Node
@@ -23,6 +26,11 @@ const JOY_RADIUS := 105.0
 const JOY_DEADZONE := 0.12
 ## Zona del joystick: fracción del ancho de pantalla desde la izquierda.
 const JOY_ZONE := 0.42
+## Si el joystick se ha colocado a mano, se activa tocando a esta distancia
+## (en radios del joystick) de su sitio.
+const JOY_CUSTOM_REACH := 2.0
+const GROUP := "touch_controls"
+const SETTINGS_KEY := "posiciones_botones"
 
 ## Botón: acción, icono, centro relativo a una esquina, radio, modo.
 ## modo: "tap" (pulsar/soltar con el dedo), "hold" (mantener), "toggle" (alternar),
@@ -51,10 +59,24 @@ var _scale := 1.0
 var _opacity := 0.75
 var _interact_prompt := ""
 var _was_paused := false
+## Posición del joystick en reposo (centro de su círculo).
+var _joy_rest := Vector2.ZERO
+var _joy_custom := false
+
+# --- Editor de posiciones ---
+var _editing := false
+var _edit_layout: Dictionary = {}
+var _edit_backup: Dictionary = {}
+var _drag_id: StringName = &""
+var _drag_finger := -1
+var _drag_offset := Vector2.ZERO
+var _edit_ui: Control
+var _edit_bar: Control
 
 
 func _ready() -> void:
 	layer = 8
+	add_to_group(GROUP)
 	_pad = Control.new()
 	_pad.name = "Pad"
 	_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -120,11 +142,37 @@ func _layout() -> void:
 	if _pad == null:
 		return
 	var size := _pad.size
+	var custom: Dictionary = _edit_layout if _editing else Ajustes.get_value(SETTINGS_KEY)
 	for b in _buttons:
 		b.r = b.radius * _scale
 		var corner := Vector2(size.x * b.anchor.x, size.y * b.anchor.y)
 		b.center = corner + b.offset * _scale
+		if custom.has(String(b.id)):
+			b.center = _clamp_center(_from_fraction(custom[String(b.id)]), b.r)
+	var rr := JOY_RADIUS * _scale
+	_joy_custom = custom.has("joystick")
+	_joy_rest = Vector2(rr + 70.0, size.y - rr - 60.0)
+	if _joy_custom:
+		_joy_rest = _clamp_center(_from_fraction(custom["joystick"]), rr)
 	_pad.queue_redraw()
+
+
+func _from_fraction(v: Variant) -> Vector2:
+	if v is Array and (v as Array).size() == 2:
+		return Vector2(float(v[0]) * _pad.size.x, float(v[1]) * _pad.size.y)
+	return Vector2.ZERO
+
+
+func _to_fraction(p: Vector2) -> Array:
+	var size := _pad.size
+	return [snappedf(p.x / maxf(size.x, 1.0), 0.0001), snappedf(p.y / maxf(size.y, 1.0), 0.0001)]
+
+
+## Que el botón quede entero dentro de la pantalla.
+func _clamp_center(p: Vector2, radius: float) -> Vector2:
+	var size := _pad.size
+	return Vector2(clampf(p.x, radius, maxf(size.x - radius, radius)),
+			clampf(p.y, radius, maxf(size.y - radius, radius)))
 
 
 # ---------------------------------------------------------------------------
@@ -132,6 +180,8 @@ func _layout() -> void:
 # ---------------------------------------------------------------------------
 
 func _process(_delta: float) -> void:
+	if _editing:
+		return
 	# Con el menú abierto (juego en pausa) los controles se esconden y se sueltan.
 	var paused := get_tree().paused
 	if paused != _was_paused:
@@ -144,6 +194,9 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _editing:
+		_edit_input(event)
+		return
 	if get_tree().paused:
 		return
 	if event is InputEventScreenTouch:
@@ -170,12 +223,18 @@ func _on_touch_down(index: int, pos: Vector2) -> void:
 					_send(b.action, b.toggled)
 			_pad.queue_redraw()
 			return
-	# 2) ¿Joystick? (mitad izquierda, si no hay otro dedo moviéndolo)
-	if _joy_finger < 0 and pos.x < _pad.size.x * JOY_ZONE and pos.y > _pad.size.y * 0.25:
+	# 2) ¿Joystick? (mitad izquierda, o cerca de donde se colocó, si no hay otro dedo)
+	var rr := JOY_RADIUS * _scale
+	var in_zone := pos.distance_to(_joy_rest) <= rr * JOY_CUSTOM_REACH if _joy_custom \
+			else (pos.x < _pad.size.x * JOY_ZONE and pos.y > _pad.size.y * 0.25)
+	if _joy_finger < 0 and in_zone:
 		_joy_finger = index
-		var rr := JOY_RADIUS * _scale
-		_joy_origin = Vector2(clampf(pos.x, rr + 10.0, _pad.size.x * JOY_ZONE),
-				clampf(pos.y, rr + 10.0, _pad.size.y - rr - 10.0))
+		if _joy_custom:
+			# Colocado a mano: nace donde se toca, pero sin alejarse de su sitio.
+			_joy_origin = _clamp_center(_joy_rest + (pos - _joy_rest).limit_length(rr * 0.8), rr)
+		else:
+			_joy_origin = Vector2(clampf(pos.x, rr + 10.0, _pad.size.x * JOY_ZONE),
+					clampf(pos.y, rr + 10.0, _pad.size.y - rr - 10.0))
 		_update_joystick(pos)
 		return
 	# 3) Mirar.
@@ -278,8 +337,14 @@ func _draw_pad() -> void:
 	var a := _opacity
 	# Joystick: base tenue en reposo, o donde está el dedo.
 	var rr := JOY_RADIUS * _scale
-	var base := _joy_origin if _joy_finger >= 0 else Vector2(rr + 70.0, _pad.size.y - rr - 60.0)
-	var base_alpha := a * (0.9 if _joy_finger >= 0 else 0.45)
+	if _editing:
+		# Fondo oscuro para que se vea que estamos colocando botones.
+		_pad.draw_rect(Rect2(Vector2.ZERO, _pad.size), Color(0, 0, 0, 0.55))
+		a = maxf(a, 0.9)
+	var base := _joy_origin if _joy_finger >= 0 else _joy_rest
+	var base_alpha := a * (0.9 if _joy_finger >= 0 or _editing else 0.45)
+	if _editing:
+		_draw_edit_ring(base, rr, &"joystick")
 	_pad.draw_circle(base, rr, Color(COLOR_FILL, 0.45 * base_alpha))
 	_pad.draw_arc(base, rr, 0.0, TAU, 48, Color(COLOR_RING, base_alpha), 3.0, true)
 	var knob := base + _joy_vector * rr
@@ -290,6 +355,8 @@ func _draw_pad() -> void:
 	for b in _buttons:
 		if not b.visible:
 			continue
+		if _editing:
+			_draw_edit_ring(b.center, b.r, b.id)
 		var active := b.finger >= 0 or b.toggled
 		if b.id == &"crouch" and player and player.get(&"is_crouching"):
 			active = true
@@ -312,3 +379,180 @@ func _draw_pad() -> void:
 			var w := font.get_string_size(_interact_prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 			_pad.draw_string(font, b.center + Vector2(-w * 0.5, b.r + fs2 + 4), _interact_prompt,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 0.92, 0.8, a))
+
+
+func _draw_edit_ring(center: Vector2, radius: float, id: StringName) -> void:
+	var grabbed := id == _drag_id
+	var col := COLOR_ACTIVE if grabbed else Color(1, 1, 1, 0.55)
+	_pad.draw_arc(center, radius + 8.0, 0.0, TAU, 48, col, 2.0 if not grabbed else 4.0, true)
+
+
+# ---------------------------------------------------------------------------
+# Editor de posiciones (Ajustes > Posición de los botones)
+# ---------------------------------------------------------------------------
+
+## Pausa el juego y deja arrastrar cada botón y el joystick con el dedo.
+func start_edit() -> void:
+	if _editing:
+		return
+	release_all()
+	_editing = true
+	_edit_backup = (Ajustes.get_value(SETTINGS_KEY) as Dictionary).duplicate()
+	_edit_layout = _edit_backup.duplicate()
+	add_to_group(CompetenciasPanel.GROUP)  # el botón Atrás no abre el menú
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
+	visible = true
+	for b in _buttons:
+		b.visible = true
+	_build_edit_ui()
+	if not Ajustes.back_requested.is_connected(_edit_cancel):
+		Ajustes.back_requested.connect(_edit_cancel)
+	_layout()
+	Registro.note("Editor de botones táctiles abierto")
+
+
+func _build_edit_ui() -> void:
+	_edit_ui = Control.new()
+	_edit_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_edit_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_edit_ui)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	box.position = Vector2(-330, 120)
+	box.custom_minimum_size = Vector2(660, 0)
+	box.add_theme_constant_override("separation", 12)
+	_edit_ui.add_child(box)
+	var title := Label.new()
+	title.text = "Arrastra los botones y el joystick a donde quieras"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", UIStyle.FONT_HEADING)
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", UIStyle.GOLD)
+	title.add_theme_constant_override("outline_size", 6)
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	box.add_child(title)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	for entry in [["Guardar", _edit_save], ["Restablecer", _edit_reset], ["Cancelar", _edit_cancel]]:
+		var b := Button.new()
+		b.text = entry[0]
+		b.custom_minimum_size = Vector2(190, 64)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(entry[1])
+		row.add_child(b)
+	_edit_bar = box
+
+
+func _edit_input(event: InputEvent) -> void:
+	var pos := Vector2.ZERO
+	var finger := -1
+	var pressed := false
+	var is_press_event := false
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		pos = t.position
+		finger = t.index
+		pressed = t.pressed
+		is_press_event = true
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		pos = d.position
+		finger = d.index
+	elif event is InputEventMouseButton and not OS.has_feature("mobile"):
+		# En el PC (pruebas) también se puede con el ratón.
+		var m := event as InputEventMouseButton
+		if m.button_index != MOUSE_BUTTON_LEFT:
+			return
+		pos = m.position
+		finger = 100
+		pressed = m.pressed
+		is_press_event = true
+	elif event is InputEventMouseMotion and not OS.has_feature("mobile"):
+		pos = (event as InputEventMouseMotion).position
+		finger = 100
+	else:
+		return
+	if is_press_event:
+		if pressed:
+			# Los botones Guardar/Restablecer/Cancelar los gestiona la interfaz.
+			if _edit_bar and _edit_bar.get_global_rect().has_point(pos):
+				return
+			var id := _pick(pos)
+			if id != &"":
+				_drag_id = id
+				_drag_finger = finger
+				_drag_offset = _center_of(id) - pos
+				get_viewport().set_input_as_handled()
+				_pad.queue_redraw()
+		elif finger == _drag_finger:
+			_drag_id = &""
+			_drag_finger = -1
+			_pad.queue_redraw()
+	elif finger == _drag_finger and _drag_id != &"":
+		var radius := JOY_RADIUS * _scale if _drag_id == &"joystick" else _button(_drag_id).r
+		var p := _clamp_center(pos + _drag_offset, radius)
+		_edit_layout[String(_drag_id)] = _to_fraction(p)
+		_layout()
+		get_viewport().set_input_as_handled()
+
+
+## El control más cercano bajo el dedo (los botones tienen prioridad sobre el joystick).
+func _pick(pos: Vector2) -> StringName:
+	var best: StringName = &""
+	var best_d := INF
+	for b in _buttons:
+		var d := pos.distance_to(b.center)
+		if d <= b.r * 1.3 and d < best_d:
+			best = b.id
+			best_d = d
+	if best == &"" and pos.distance_to(_joy_rest) <= JOY_RADIUS * _scale:
+		best = &"joystick"
+	return best
+
+
+func _center_of(id: StringName) -> Vector2:
+	if id == &"joystick":
+		return _joy_rest
+	var b := _button(id)
+	return b.center if b else Vector2.ZERO
+
+
+func _edit_save() -> void:
+	Ajustes.set_value(SETTINGS_KEY, _edit_layout.duplicate())
+	EventBus.notification_requested.emit("Posición de los botones guardada", 1.6)
+	_end_edit()
+
+
+func _edit_reset() -> void:
+	_edit_layout = {}
+	_layout()
+
+
+func _edit_cancel() -> void:
+	if not _editing:
+		return
+	_edit_layout = _edit_backup
+	_end_edit()
+
+
+func _end_edit() -> void:
+	_editing = false
+	_drag_id = &""
+	_drag_finger = -1
+	if Ajustes.back_requested.is_connected(_edit_cancel):
+		Ajustes.back_requested.disconnect(_edit_cancel)
+	remove_from_group(CompetenciasPanel.GROUP)
+	if _edit_ui:
+		_edit_ui.queue_free()
+		_edit_ui = null
+		_edit_bar = null
+	process_mode = Node.PROCESS_MODE_INHERIT
+	get_tree().paused = false
+	_was_paused = false
+	visible = true
+	_on_prompt_changed(_interact_prompt)
+	_layout()
+	Registro.note("Editor de botones táctiles cerrado")

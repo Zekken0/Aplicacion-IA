@@ -36,6 +36,10 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
   de visión y cantidad de hierba. En automático: Baja en el móvil, Alta en el PC.
 - Controles táctiles (Automático / Siempre / Nunca), sensibilidad táctil y de ratón, invertir
   eje, tamaño y opacidad de los botones, volumen de música y efectos, mostrar FPS.
+- **Colocar botones…** (solo en partida y con controles táctiles): pausa el juego y deja
+  arrastrar cada botón y el joystick. Guardar / Restablecer / Cancelar. Se guarda en
+  `posiciones_botones` como fracción de la pantalla (vale para cualquier resolución). Si el
+  joystick se ha colocado a mano, se activa tocando cerca de su sitio en vez de en la mitad izquierda.
 
 ## Controles táctiles (`scripts/ui/touch_controls.gd`)
 - **Mitad izquierda:** joystick que aparece donde pones el dedo. **Resto de la pantalla:** girar la cámara.

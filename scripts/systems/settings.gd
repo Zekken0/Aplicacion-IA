@@ -20,6 +20,7 @@ const TOUCH_MODE_NAMES := ["Automático", "Siempre", "Nunca"]
 const DEFAULTS := {
 	"calidad": -1,              # -1 = automática (Baja en móvil, Alta en PC)
 	"modo_tactil": 0,           # 0 auto, 1 siempre, 2 nunca
+	"auto_apuntado": 0,         # 0 auto (activo en táctil), 1 siempre, 2 nunca
 	"sensibilidad_tactil": 0.22,  # grados por píxel arrastrado
 	"sensibilidad_raton": 0.12,
 	"invertir_y": false,
@@ -94,6 +95,16 @@ func is_mobile() -> bool:
 
 
 ## ¿Se usan los controles táctiles?
+## Auto-apuntado: al atacar o bloquear la cámara gira hacia la criatura más cercana.
+func auto_aim_enabled() -> bool:
+	match int(get_value("auto_apuntado")):
+		1:
+			return true
+		2:
+			return false
+	return is_touch()
+
+
 func is_touch() -> bool:
 	match int(get_value("modo_tactil")):
 		1:
@@ -149,6 +160,8 @@ func _apply_viewport() -> void:
 	vp.scaling_3d_scale = [0.67, 0.85, 1.0][q]
 	vp.msaa_3d = Viewport.MSAA_DISABLED if q == 0 else Viewport.MSAA_2X
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][q], true)
+	# Detalle de las mallas a distancia: en baja se simplifican antes (menos triángulos).
+	vp.mesh_lod_threshold = [3.0, 1.5, 1.0][q]
 
 
 ## Ajusta un nivel recién cargado: sombras, niebla y distancia de dibujado.
@@ -159,7 +172,7 @@ func apply_to_level(level: Node) -> void:
 	for light: Node in level.find_children("*", "DirectionalLight3D", true, false):
 		var sun := light as DirectionalLight3D
 		sun.shadow_enabled = true
-		sun.directional_shadow_max_distance = [28.0, 40.0, 50.0][q]
+		sun.directional_shadow_max_distance = [22.0, 40.0, 50.0][q]
 		sun.directional_shadow_mode = (DirectionalLight3D.SHADOW_ORTHOGONAL if q == 0
 				else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS)
 	for node: Node in level.find_children("*", "WorldEnvironment", true, false):
@@ -178,5 +191,20 @@ func apply_to_level(level: Node) -> void:
 			omni.shadow_enabled = false
 			if omni.distance_fade_enabled:
 				omni.distance_fade_begin = minf(omni.distance_fade_begin, 28.0)
+	# En baja: la hierba, las plantas y los objetos con distancia de dibujado
+	# desaparecen antes (la niebla lo disimula). Es lo que más llamadas de dibujo ahorra.
+	if q == 0:
+		for node: Node in level.find_children("*", "GeometryInstance3D", true, false):
+			var geo := node as GeometryInstance3D
+			if geo.visibility_range_end > 0.0 and not geo.has_meta(&"_vis_scaled"):
+				geo.set_meta(&"_vis_scaled", true)
+				geo.visibility_range_end = maxf(geo.visibility_range_end * 0.7, 14.0)
+				if geo.visibility_range_begin >= geo.visibility_range_end:
+					geo.visibility_range_begin = 0.0
+		for node: Node in level.find_children("*", "OmniLight3D", true, false):
+			var omni := node as OmniLight3D
+			omni.distance_fade_enabled = true
+			omni.distance_fade_begin = minf(omni.distance_fade_begin if omni.distance_fade_begin > 0.0 else 22.0, 22.0)
+			omni.distance_fade_length = 4.0
 	for node: Node in level.find_children("*", "Camera3D", true, false):
-		(node as Camera3D).far = [110.0, 140.0, 150.0][q] if (node as Camera3D).far > 100.0 else (node as Camera3D).far
+		(node as Camera3D).far = [95.0, 140.0, 150.0][q] if (node as Camera3D).far > 90.0 else (node as Camera3D).far

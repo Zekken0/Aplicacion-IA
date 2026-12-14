@@ -42,6 +42,7 @@ func _build() -> void:
 	_check(grid, "Mostrar FPS", "mostrar_fps")
 	_section(grid, "Controles")
 	_option(grid, "Controles táctiles", "modo_tactil", Ajustes.TOUCH_MODE_NAMES, 0)
+	_option(grid, "Auto-apuntado", "auto_apuntado", Ajustes.TOUCH_MODE_NAMES, 0)
 	_slider(grid, "Sensibilidad táctil", "sensibilidad_tactil", 0.05, 0.6, 0.01)
 	_slider(grid, "Sensibilidad del ratón", "sensibilidad_raton", 0.02, 0.5, 0.01)
 	_check(grid, "Invertir eje vertical", "invertir_y")

@@ -45,6 +45,10 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 - Inventario: doble toque = equipar / quitar / beber; mantén y arrastra = mover.
 - Mapa: pellizca con dos dedos para el zoom, arrastra para moverte.
 - Botón Atrás del móvil: abre o cierra el menú. Si sales de la app, el juego se pausa.
+- **Auto-apuntado** (activo en el móvil; en Ajustes se puede forzar o quitar): al atacar o
+  bloquear, la cámara gira hacia la criatura viva más cercana que tengas delante o a los
+  lados (hasta 7 m, sin muros en medio) y el golpe entra aunque la mira no esté justo encima.
+  Se ajusta en el Inspector del jugador, grupo "Auto-apuntado".
 
 ## Android
 - El proyecto usa el renderizador **Compatibilidad (OpenGL ES 3)** en el móvil: no usa Vulkan.

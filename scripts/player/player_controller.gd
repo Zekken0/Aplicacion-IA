@@ -111,6 +111,16 @@ extends CharacterBody3D
 ## Multiplicador de daño de los golpes críticos.
 @export var crit_multiplier: float = 1.75
 
+@export_group("Auto-apuntado")
+## Distancia máxima a la que se busca una criatura al atacar o bloquear.
+@export var auto_aim_range: float = 7.0
+## Ángulo máximo (a cada lado) respecto a donde miras para elegir objetivo.
+@export_range(10.0, 180.0, 1.0) var auto_aim_angle: float = 110.0
+## Velocidad de giro de la cámara hacia el objetivo (grados por segundo).
+@export var auto_aim_turn_speed: float = 420.0
+## Segundos que la cámara sigue al objetivo tras pulsar atacar.
+@export var auto_aim_hold: float = 0.5
+
 @export_group("Bloqueo")
 ## Fracción del daño que absorbe el bloqueo (0.75 = recibes el 25 %).
 @export_range(0.0, 1.0, 0.05) var block_damage_reduction: float = 0.75
@@ -175,6 +185,10 @@ var _target_yaw: float = 0.0
 ## envuelto en ±180° y el suavizado daría una vuelta entera al cruzar ese punto.
 var _yaw: float = 0.0
 var _target_pitch: float = 0.0
+
+# Auto-apuntado: criatura elegida y tiempo que queda siguiéndola.
+var _aim_target: Node3D
+var _aim_timer: float = 0.0
 
 # Altura actual de la cápsula (interpolada al agacharse).
 var _current_height: float = 1.8
@@ -243,6 +257,8 @@ func _ready() -> void:
 
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	# Cualquier cambio de vida (daño, poción, pedestal, robo de vida) llega a la barra.
+	health.health_changed.connect(func(c: float, m: float) -> void: EventBus.player_health_changed.emit(c, m))
 	EventBus.player_health_changed.emit.call_deferred(health.current_health, health.max_health)
 	# Equipo: el inventario (Autoload) nos pasa sus estadísticas ahora y cada vez que cambian.
 	var inventory := get_node_or_null(^"/root/InventoryManager")
@@ -341,6 +357,7 @@ func _set_mouse_captured(captured: bool) -> void:
 # ---------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	_update_auto_aim(delta)
 	_update_camera_rotation(delta)
 	_update_head_height(delta)
 	_update_head_bob(delta)
@@ -643,6 +660,7 @@ func _try_attack() -> void:
 		return
 	_spend_stamina(cost)
 	is_attacking = true
+	_engage_auto_aim()
 
 	var duration := 0.0
 	var hit_delay := attack_hit_delay / attack_speed
@@ -683,6 +701,15 @@ func _resolve_attack_hit() -> void:
 	_attack_query.from = origin
 	_attack_query.to = origin - _camera.global_basis.z * attack_range
 	var hit := get_world_3d().direct_space_state.intersect_ray(_attack_query)
+	# Auto-apuntado: si la mira no acaba justo encima pero el objetivo está a tiro
+	# y casi delante, el golpe le alcanza igualmente.
+	if (hit.is_empty() or not (hit.collider as Node).has_method("take_damage")) and _aim_target_valid():
+		var center := _aim_point(_aim_target)
+		var to_target := center - origin
+		if (to_target.length() <= attack_range + 0.6
+				and rad_to_deg((-_camera.global_basis.z).angle_to(to_target)) <= 40.0):
+			hit = {"collider": _aim_target, "position": center - to_target.normalized() * 0.3,
+					"normal": -to_target.normalized()}
 	if hit.is_empty():
 		return
 	var target := hit.collider as Node
@@ -935,6 +962,99 @@ func _update_block() -> void:
 			and controls_active())
 	if wants != is_blocking:
 		_set_blocking(wants)
+		if wants:
+			_engage_auto_aim()
+	# Con el escudo alzado se sigue encarando al objetivo.
+	if is_blocking and _aim_target_valid():
+		_aim_timer = maxf(_aim_timer, 0.15)
+
+
+# ---------------------------------------------------------------------------
+# Auto-apuntado
+# ---------------------------------------------------------------------------
+
+func _engage_auto_aim() -> void:
+	if not Ajustes.auto_aim_enabled():
+		return
+	if not _aim_target_valid() or _aim_timer <= 0.0:
+		_aim_target = _find_aim_target()
+	if _aim_target:
+		_aim_timer = auto_aim_hold
+
+
+## La criatura viva más conveniente: cerca, delante y sin muros en medio.
+func _find_aim_target() -> Node3D:
+	var forward := -global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var space := get_world_3d().direct_space_state
+	var best: Node3D = null
+	var best_score := INF
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if not _enemy_alive(enemy):
+			continue
+		var to_enemy := enemy.global_position - global_position
+		var dist := to_enemy.length()
+		if dist > auto_aim_range:
+			continue
+		var flat := Vector3(to_enemy.x, 0.0, to_enemy.z)
+		var angle := 0.0 if flat.length() < 0.01 else rad_to_deg(forward.angle_to(flat.normalized()))
+		if angle > auto_aim_angle:
+			continue
+		# Línea de visión (solo el mundo: ignora a las criaturas).
+		var los := PhysicsRayQueryParameters3D.create(_camera.global_position, _aim_point(enemy), 1, [get_rid()])
+		if not space.intersect_ray(los).is_empty():
+			continue
+		var score := dist + angle * 0.05
+		if score < best_score:
+			best_score = score
+			best = enemy
+	return best
+
+
+func _enemy_alive(enemy: Node3D) -> bool:
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_visible_in_tree():
+		return false
+	var st: Variant = enemy.get(&"state")
+	if st != null and int(st) == 5:  # State.DEAD en todas las criaturas
+		return false
+	var h: Variant = enemy.get(&"health")
+	if h is HealthComponent and (h as HealthComponent).is_dead():
+		return false
+	return true
+
+
+func _aim_target_valid() -> bool:
+	return _aim_target != null and _enemy_alive(_aim_target)
+
+
+## Centro del cuerpo de la criatura (su forma de colisión), no sus pies.
+func _aim_point(enemy: Node3D) -> Vector3:
+	for child in enemy.get_children():
+		if child is CollisionShape3D:
+			return (child as CollisionShape3D).global_position
+	return enemy.global_position + Vector3.UP * 0.9
+
+
+func _update_auto_aim(delta: float) -> void:
+	if _aim_timer <= 0.0:
+		return
+	_aim_timer -= delta
+	if not _aim_target_valid() or is_dead:
+		_aim_target = null
+		_aim_timer = 0.0
+		return
+	var to_target := _aim_point(_aim_target) - _camera.global_position
+	var flat := Vector2(to_target.x, to_target.z)
+	if flat.length() < 0.3:
+		return
+	var step := deg_to_rad(auto_aim_turn_speed) * delta
+	var want_yaw := atan2(-to_target.x, -to_target.z)
+	_target_yaw += clampf(angle_difference(_target_yaw, want_yaw), -step, step)
+	var limit := deg_to_rad(pitch_limit_degrees)
+	var want_pitch := clampf(atan2(to_target.y, flat.length()), -limit, limit)
+	_target_pitch = move_toward(_target_pitch, want_pitch, step)
 
 
 ## ¿Este bloqueo es una parada? Más probable si el escudo se acaba de levantar.
@@ -980,7 +1100,6 @@ func _set_blocking(value: bool) -> void:
 func _on_damaged(amount: float, _source: Node) -> void:
 	_shake_strength = clampf(0.04 + amount * 0.003, 0.0, 0.15)
 	EventBus.player_damaged.emit(amount)
-	EventBus.player_health_changed.emit(health.current_health, health.max_health)
 
 
 func _on_died() -> void:
@@ -1017,7 +1136,6 @@ func respawn() -> void:
 	_crouch_toggled = false
 	stamina = max_stamina
 	health.reset()
-	EventBus.player_health_changed.emit(health.current_health, health.max_health)
 	EventBus.player_respawned.emit()
 
 

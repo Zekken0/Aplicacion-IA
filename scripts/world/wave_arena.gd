@@ -4,8 +4,9 @@ extends Node3D
 ## monstruos en oleadas. Al acabar con todas se abren la entrada y el paso al jefe.
 ##
 ## - Si el jugador muere a mitad, los monstruos desaparecen y todo vuelve a empezar.
-## - Cuando el jefe reaparece (EventBus.boss_respawned), el paso al jefe se cierra y
-##   hay que volver a superar las oleadas.
+## - Se superan una sola vez: después los rastrillos quedan abiertos para siempre
+##   (también al continuar una partida guardada, con Progreso.world_flags).
+## - Los monstruos de las oleadas sueltan pociones más a menudo.
 ##
 ## Los puntos de aparición son los hijos [Marker3D]. Las oleadas son [EnemyWave].
 
@@ -17,6 +18,10 @@ enum Phase { READY, FIGHTING, CLEARED }
 ## Radio de la zona que inicia las oleadas al pisarla.
 @export var trigger_radius: float = 5.0
 @export var time_between_waves: float = 3.5
+## Probabilidad de poción de los monstruos de las oleadas.
+@export_range(0.0, 1.0, 0.01) var wave_potion_chance: float = 0.5
+## Clave en Progreso.world_flags que recuerda que ya se superaron.
+const CLEARED_FLAG := "oleadas_cueva"
 
 var phase: Phase = Phase.READY
 var current_wave: int = -1
@@ -43,8 +48,11 @@ func _ready() -> void:
 	add_child(area)
 	area.body_entered.connect(_on_body_entered)
 	EventBus.player_died.connect(_on_player_died)
-	EventBus.boss_respawned.connect(_on_boss_respawned)
-	_set_gates(true, false)
+	if bool(Progreso.world_flags.get(CLEARED_FLAG, false)):
+		phase = Phase.CLEARED
+		_set_gates(true, true)
+	else:
+		_set_gates(true, false)
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -99,6 +107,7 @@ func _spawn(scene: PackedScene, point: Marker3D, index: int) -> void:
 	_set_if(enemy, "lose_radius", 60.0)
 	_set_if(enemy, "leash_radius", 60.0)
 	_set_if(enemy, "wander_radius", 1.0)
+	_set_if(enemy, "potion_drop_chance", wave_potion_chance)
 	var at := point.global_position if point else global_position
 	at += Vector3(randf_range(-0.6, 0.6), 0.0, randf_range(-0.6, 0.6)) * float(index / maxi(_spawn_points.size(), 1))
 	var yaw := (point.global_rotation.y if point else 0.0)
@@ -131,7 +140,9 @@ func _on_enemy_died(enemy: Node) -> void:
 
 func _finish() -> void:
 	phase = Phase.CLEARED
+	Progreso.world_flags[CLEARED_FLAG] = true
 	_set_gates(true, true)
+	Partida.save_game.call_deferred("oleadas superadas")
 	EventBus.notification_requested.emit("Los rastrillos se alzan... el Devorador te espera.", 3.5)
 	Registro.note("Oleadas: superadas")
 
@@ -139,10 +150,6 @@ func _finish() -> void:
 func _on_player_died() -> void:
 	if phase != Phase.FIGHTING:
 		return
-	_reset()
-
-
-func _on_boss_respawned(_boss_name: String) -> void:
 	_reset()
 
 

@@ -15,6 +15,7 @@ collision_mask = 19
 floor_snap_length = 0.4
 script = ExtResource("1_monster")
 color_variant = ExtResource("4_color")
+xp_reward = 30.0
 display_name = "Diablillo"
 attack_damage = 16.0
 attack_range = 1.9

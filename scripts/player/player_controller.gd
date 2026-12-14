@@ -218,6 +218,8 @@ var _step_distance: float = 0.0
 var _air_fall_speed: float = 0.0
 var _swing_sound_pending := false
 var _spawn_transform: Transform3D
+## Valores del Inspector antes de sumar competencias.
+var _base_stats: Dictionary = {}
 
 
 func _ready() -> void:
@@ -806,6 +808,38 @@ func apply_equipment_stats(stats: Dictionary) -> void:
 	stamina_cost_mult = maxf(float(stats.get("stamina_cost_mult", 1.0)), 0.1)
 	damage_reduction = clampf(float(stats.get("damage_reduction", 0.0)), 0.0, 0.9)
 	active_effects = stats.get("active_effects", PackedStringArray())
+	_apply_progression_stats(stats)
+
+
+## Competencias del pedestal: vida y estamina máximas, parada y velocidad al moverse.
+## Los valores del Inspector se guardan la primera vez como base.
+func _apply_progression_stats(stats: Dictionary) -> void:
+	if _base_stats.is_empty():
+		_base_stats = {"stamina": max_stamina, "parry": parry_chance, "parry_timed": parry_timed_chance,
+				"walk": walk_speed, "sprint": sprint_speed, "health": -1.0}
+	var hp := get_node_or_null(^"Health") as HealthComponent
+	if hp and float(_base_stats.health) < 0.0:
+		_base_stats.health = hp.max_health
+	var bonus_parry := float(stats.get("bonus_parry", 0.0))
+	parry_chance = minf(float(_base_stats.parry) + bonus_parry, 0.9)
+	parry_timed_chance = minf(float(_base_stats.parry_timed) + bonus_parry, 0.95)
+	var move := float(stats.get("move_speed_mult", 1.0))
+	walk_speed = float(_base_stats.walk) * move
+	sprint_speed = float(_base_stats.sprint) * move
+	var new_stamina := float(_base_stats.stamina) + float(stats.get("bonus_max_stamina", 0.0))
+	if new_stamina > max_stamina:
+		stamina += new_stamina - max_stamina
+	max_stamina = new_stamina
+	stamina = minf(stamina, max_stamina)
+	if hp and float(_base_stats.health) > 0.0:
+		var new_max := float(_base_stats.health) + float(stats.get("bonus_max_health", 0.0))
+		if not is_equal_approx(new_max, hp.max_health):
+			# Al subir la vida máxima, la vida actual sube lo mismo (sin revivir).
+			var diff := new_max - hp.max_health
+			hp.max_health = new_max
+			if not hp.is_dead():
+				hp.current_health = clampf(hp.current_health + maxf(diff, 0.0), 0.0, new_max)
+			hp.health_changed.emit(hp.current_health, hp.max_health)
 
 
 func _apply_hit_effects(target: Node, damage: float, killed: bool, point: Vector3) -> void:

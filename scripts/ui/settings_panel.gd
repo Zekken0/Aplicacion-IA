@@ -66,7 +66,9 @@ func _build() -> void:
 		row.add_theme_constant_override("separation", 24)
 		add_child(row)
 		row.add_child(_confirm_button("Salir al título", func() -> void: exit_to_title_requested.emit()))
-		row.add_child(_confirm_button("Salir del juego", func() -> void: get_tree().quit()))
+		row.add_child(_confirm_button("Salir del juego", func() -> void:
+			Partida.save_game("salir del juego")
+			get_tree().quit()))
 
 
 func _section(grid: GridContainer, text: String) -> void:

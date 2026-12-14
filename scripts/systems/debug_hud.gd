@@ -35,6 +35,12 @@ var _has_interact_target: bool = false
 var _message_tween: Tween
 var _flash_tween: Tween
 var _hit_tween: Tween
+var _level_label: Label
+var _points_label: Label
+var _xp_bar: ProgressBar
+var _xp_popup: Label
+var _xp_popup_tween: Tween
+var _xp_popup_total: float = 0.0
 
 
 func _ready() -> void:
@@ -58,6 +64,7 @@ func _ready() -> void:
 	EventBus.boss_disengaged.connect(_boss_panel.hide)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	_build_potion_counter()
+	_build_xp_bar()
 	_apply_touch_layout()
 	Ajustes.changed.connect(_apply_settings)
 	_apply_settings()
@@ -78,8 +85,8 @@ func _apply_touch_layout() -> void:
 		bars.grow_vertical = Control.GROW_DIRECTION_END
 		var stats := get_node_or_null(^"Root/Stats") as Control
 		if stats:
-			stats.offset_top = 84.0
-			stats.offset_bottom = 204.0
+			stats.offset_top = 110.0
+			stats.offset_bottom = 230.0
 			stats.offset_left = 24.0
 	if _potion_box:
 		_potion_box.hide()
@@ -121,6 +128,104 @@ func _build_potion_counter() -> void:
 	_potion_box = box
 	InventoryManager.inventory_changed.connect(_update_potion_counter)
 	_update_potion_counter()
+
+
+## Nivel y barra de experiencia encima de la vida, y "+X exp" bajo la mira.
+func _build_xp_bar() -> void:
+	var bars := get_node_or_null(^"Root/PlayerBars") as Container
+	if bars == null:
+		return
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 8)
+	_level_label = Label.new()
+	_level_label.add_theme_font_override("font", UIStyle.FONT_SMALLCAPS_BOLD)
+	_level_label.add_theme_font_size_override("font_size", 17)
+	_level_label.add_theme_color_override("font_color", UIStyle.GOLD)
+	_level_label.add_theme_constant_override("outline_size", 4)
+	_level_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	row.add_child(_level_label)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.show_percentage = false
+	_xp_bar.custom_minimum_size = Vector2(0, 5)
+	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.05, 0.04, 0.03, 0.75)
+	bg.border_color = Color(0.45, 0.35, 0.2, 0.8)
+	bg.set_border_width_all(1)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color(0.85, 0.66, 0.28)
+	_xp_bar.add_theme_stylebox_override("background", bg)
+	_xp_bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(_xp_bar)
+	_points_label = Label.new()
+	_points_label.add_theme_font_override("font", UIStyle.FONT_SMALLCAPS_BOLD)
+	_points_label.add_theme_font_size_override("font_size", 15)
+	_points_label.add_theme_color_override("font_color", Color(0.75, 0.55, 1.0))
+	_points_label.add_theme_constant_override("outline_size", 4)
+	_points_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	row.add_child(_points_label)
+	bars.add_child(row)
+	bars.move_child(row, 0)
+
+	_xp_popup = Label.new()
+	_xp_popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_xp_popup.set_anchors_preset(Control.PRESET_CENTER)
+	_xp_popup.position = Vector2(-120, 34)
+	_xp_popup.size = Vector2(240, 30)
+	_xp_popup.add_theme_font_override("font", UIStyle.FONT_SMALLCAPS_BOLD)
+	_xp_popup.add_theme_font_size_override("font_size", 20)
+	_xp_popup.add_theme_color_override("font_color", UIStyle.GOLD)
+	_xp_popup.add_theme_constant_override("outline_size", 5)
+	_xp_popup.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_xp_popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_popup.modulate.a = 0.0
+	$Root.add_child(_xp_popup)
+
+	Progreso.xp_changed.connect(_on_xp_changed)
+	Progreso.points_changed.connect(_on_points_changed)
+	Progreso.leveled_up.connect(_on_leveled_up)
+	EventBus.xp_gained.connect(_on_xp_gained)
+	_on_xp_changed(Progreso.level, Progreso.xp, Progreso.xp_needed())
+	_on_points_changed(Progreso.points)
+
+
+func _on_xp_changed(level: int, xp: float, needed: float) -> void:
+	if _level_label == null:
+		return
+	_level_label.text = "Nv. %d" % level
+	_xp_bar.max_value = maxf(needed, 1.0)
+	_xp_bar.value = xp if level < Progreso.MAX_LEVEL else needed
+
+
+func _on_points_changed(points: int) -> void:
+	if _points_label:
+		_points_label.text = "+%d" % points if points > 0 else ""
+		_points_label.tooltip_text = "Puntos de competencia sin gastar"
+
+
+func _on_xp_gained(amount: float, _at: Vector3) -> void:
+	if _xp_popup == null:
+		return
+	# Varias muertes seguidas se suman en el mismo texto.
+	_xp_popup_total = (_xp_popup_total if _xp_popup.modulate.a > 0.05 else 0.0) + amount
+	_xp_popup.text = "+%d exp" % roundi(_xp_popup_total)
+	if _xp_popup_tween and _xp_popup_tween.is_valid():
+		_xp_popup_tween.kill()
+	_xp_popup_tween = create_tween()
+	_xp_popup_tween.tween_property(_xp_popup, "modulate:a", 1.0, 0.12)
+	_xp_popup_tween.tween_interval(1.4)
+	_xp_popup_tween.tween_property(_xp_popup, "modulate:a", 0.0, 0.6)
+
+
+func _on_leveled_up(level: int, points: int) -> void:
+	_on_notification_requested("¡Nivel %d!  Tienes %d punto%s de competencia: gástalos en el pedestal de la aldea."
+			% [level, points, "" if points == 1 else "s"], 4.0)
+	Sfx.play(&"magic_chime")
+	if _player and is_instance_valid(_player):
+		Vfx.spawn(&"magic", _player.global_position + Vector3.UP * 1.0, Vector3.UP)
 
 
 func _update_potion_counter() -> void:

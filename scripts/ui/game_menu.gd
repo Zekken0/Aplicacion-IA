@@ -107,6 +107,7 @@ func _build_close_button() -> void:
 
 func _exit_to_title() -> void:
 	Registro.note("Salir al título")
+	Partida.save_game("salir al título")
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file("res://scenes/ui/TitleScreen.tscn")
@@ -114,6 +115,9 @@ func _exit_to_title() -> void:
 
 ## Botón Atrás de Android: abre o cierra el menú.
 func _on_back_requested() -> void:
+	# El altar del pedestal (u otra ventana) se cierra con su propio botón Atrás.
+	if get_tree().get_first_node_in_group(CompetenciasPanel.GROUP) != null:
+		return
 	if _open:
 		close()
 	else:

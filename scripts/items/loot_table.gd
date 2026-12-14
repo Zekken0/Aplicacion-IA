@@ -31,6 +31,12 @@ static func roll(origin: Node3D, potion_chance: float, gear_chance: float, rarit
 	if catalog == null:
 		return
 	var drops: Array[ItemInstance] = []
+	# Competencia Suerte.
+	var progreso := (Engine.get_main_loop() as SceneTree).root.get_node_or_null(^"Progreso")
+	if progreso:
+		var luck: float = progreso.loot_mult()
+		potion_chance = minf(potion_chance * luck, 1.0)
+		gear_chance = minf(gear_chance * luck, 1.0)
 	if randf() < potion_chance:
 		var potion := catalog.find_item(POTION_ID)
 		if potion:

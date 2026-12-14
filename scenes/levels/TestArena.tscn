@@ -150,7 +150,7 @@ layers = Array[ExtResource("7_layer")]([ExtResource("L0"), ExtResource("L1"), Ex
 [node name="TestPedestal" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.03, 25.5)
 script = ExtResource("3_pedestal")
-prompt_text = "Tocar el pedestal (recupera la vida)"
+prompt_text = "Tocar el pedestal (vida y competencias)"
 interaction_message = "El pedestal antiguo resuena en la oscuridad..."
 
 [node name="Pillar" type="MeshInstance3D" parent="TestPedestal"]
@@ -353,17 +353,17 @@ omni_range = 10.0
 
 [node name="Antorcha5" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1.0, 0, -1.0000, 0, 0.0000, 16.1, -5.2, -72.0)
-energy = 3.2
+energy = 4.5
 
 [node name="Light" parent="Cueva/Antorcha5"]
-omni_range = 10.0
+omni_range = 13.0
 
 [node name="Antorcha6" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(-0.9397, 0, 0.3420, 0, 1.0, 0, -0.3420, 0, -0.9397, 10.11, -5.2, -63.45)
-energy = 3.2
+energy = 4.5
 
 [node name="Light" parent="Cueva/Antorcha6"]
-omni_range = 10.0
+omni_range = 13.0
 
 [node name="Antorcha7" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(-0.6428, 0, -0.7660, 0, 1.0, 0, 0.7660, 0, -0.6428, 0.03, -5.2, -66.15)
@@ -374,17 +374,17 @@ omni_range = 10.0
 
 [node name="Antorcha8" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(0.9397, 0, -0.3420, 0, 1.0, 0, 0.3420, 0, 0.9397, 3.89, -5.2, -80.55)
-energy = 3.2
+energy = 4.5
 
 [node name="Light" parent="Cueva/Antorcha8"]
-omni_range = 10.0
+omni_range = 13.0
 
 [node name="Antorcha9" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(0.7660, 0, 0.6428, 0, 1.0, 0, -0.6428, 0, 0.7660, 12.85, -5.2, -78.97)
-energy = 3.2
+energy = 4.5
 
 [node name="Light" parent="Cueva/Antorcha9"]
-omni_range = 10.0
+omni_range = 13.0
 
 [node name="Antorcha10" parent="Cueva" instance=ExtResource("105_torch")]
 transform = Transform3D(0.0000, 0, 1.0000, 0, 1.0, 0, -1.0000, 0, 0.0000, 4.65, 2.4, -37.5)
@@ -406,6 +406,19 @@ energy = 3.2
 
 [node name="Light" parent="Cueva/Antorcha12"]
 omni_range = 10.0
+
+[node name="LuzCamaraJefe" type="OmniLight3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, -1.8, -72)
+light_color = Color(1, 0.72, 0.48, 1)
+light_energy = 3.0
+omni_range = 16.0
+omni_attenuation = 0.8
+
+[node name="LuzCamaraRelleno" type="OmniLight3D" parent="Cueva"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -4.5, -72)
+light_color = Color(0.62, 0.7, 1, 1)
+light_energy = 0.9
+omni_range = 12.0
 
 [node name="Enemigos" type="Node3D" parent="."]
 

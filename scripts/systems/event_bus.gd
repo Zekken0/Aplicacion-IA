@@ -22,6 +22,9 @@ signal player_respawned
 ## El ataque del jugador ha impactado en algo que puede recibir daño.
 signal hit_confirmed(damage: float, killed: bool)
 
+## Experiencia ganada al matar algo en [param at] (el HUD muestra "+X exp").
+signal xp_gained(amount: float, at: Vector3)
+
 # --- Jefes -----------------------------------------------------------------------
 
 ## Un jefe entra en combate (el HUD muestra su barra).

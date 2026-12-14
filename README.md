@@ -120,8 +120,11 @@ Generado por `scripts/world/forest_generator.gd` (nodo `Forest`) con los modelos
   antesala se cierra el rastrillo de entrada y salen 3 oleadas (`EnemyWave`, editables):
   1. tres puglins; 2. diablillo, araña y dos puglins; 3. dos diablillos, dos arañas y un
   puglin. Al limpiar la última se abren **los dos rastrillos**.
-- Si mueres durante las oleadas, la sala se reinicia. Cuando el jefe reaparece, las
-  oleadas vuelven a estar listas y el rastrillo del jefe se cierra otra vez.
+- Las oleadas se superan **una sola vez**: después los rastrillos quedan abiertos para
+  siempre (se guarda con la partida). Si mueres a mitad, la sala se reinicia.
+- Los monstruos de las oleadas sueltan poción con un 50 % de probabilidad
+  (`wave_potion_chance`).
+- La cámara de Maw tiene una luz cálida central, un relleno frío y antorchas más fuertes.
 
 ## Jefe de prueba: Maw (`scenes/enemies/Boss_Maw.tscn`)
 - Modelo y animaciones de Mixamo en `assets/boss/`.
@@ -290,6 +293,41 @@ Diario y Ajustes están preparadas (desactivadas, "Próximamente").
   tipo (región, asentamiento, edificio, peligro, interés) y radio de zona. El panel
   lateral muestra la zona donde estás y la descripción del lugar bajo el ratón.
 
+## Niveles y competencias (Autoload `Progreso`, `scripts/systems/progression.gd`)
+- Experiencia al matar: Puglin 12, Araña 18, Diablillo 30, Maw 250 (campo `xp_reward`
+  de cada enemigo en el Inspector). Para pasar del nivel N al siguiente hacen falta
+  `80 × N^1,4` puntos de experiencia (80, 211, 373…). Nivel máximo 50.
+- Cada nivel da **2 puntos de competencia**; si no se gastan, se acumulan.
+- Se gastan en el **pedestal de la aldea**: al tocarlo cura y abre el *Altar de las
+  Competencias* (`scripts/ui/competencias_panel.gd`). Con + y − se reparten los puntos y
+  nada cambia hasta pulsar *Confirmar*. Rango máximo de cada competencia: 25.
+
+| Competencia | Cada punto da |
+|---|---|
+| Salud | +8 de vida máxima |
+| Armadura | +2 de armadura |
+| Destreza | +1,5 % de probabilidad de parada y +1 % de velocidad al moverte |
+| Estamina | +8 de estamina máxima |
+| Fuerza | +1,5 de daño por golpe |
+| Crítico | +1 % de probabilidad de crítico |
+| Suerte | +4 % de probabilidad de botín (relativa) |
+| Velocidad de ataque | +2 % de rapidez de los golpes |
+
+- El HUD muestra el nivel, la barra de experiencia, los puntos sin gastar y "+X exp" al matar.
+
+## Partida guardada (Autoload `Partida`, `scripts/systems/save_game.gd`)
+- Guarda cada 5 minutos de juego (el reloj se para con el menú abierto) y además al subir
+  de nivel, al gastar puntos, al superar las oleadas, al vencer al jefe, al salir al
+  título o del juego y cuando Android manda la app a segundo plano.
+- Guarda: posición y orientación, vida y estamina, nivel, experiencia, puntos y
+  competencias, mochila y equipo (con encantamientos) y si las oleadas ya se superaron.
+- El jefe y los monstruos no se guardan: al continuar vuelven a estar vivos.
+- Archivo: `user://partida.json` (en Windows `%APPDATA%\Godot\app_userdata\RPG Medieval
+  Oscuro - Fase 1\partida.json`). Se escribe en un temporal y se renombra, para que un
+  cierre a mitad no lo estropee.
+- Pantalla de título: *Continuar* (con el nivel y la fecha) si hay partida; *Nueva
+  partida* pide un segundo toque porque la sobrescribe.
+
 ## Pociones y botín
 - **Poción de Sangre** (`resources/catalog/items/pocion_sangre.tres`, icono en
   `assets/ui/items/pocion_sangre.png`): recupera 45 de vida. Se apila hasta 10 por casilla.
@@ -416,8 +454,9 @@ El proyecto trae el preajuste **"Windows Desktop"** (`export_presets.cfg`), que 
 - La mayoría son ilustraciones pintadas con Gemini a partir de `tools/prompts_iconos.md`
   (recortadas a 256 px, sin el marco). Las que aún faltan (espada del viajero, hoja del
   bandido, estoque, mandoble y yelmo del cuervo) siguen siendo los dibujos por código.
-- Conjunto épico del Carnero Abisal (yelmo, coraza, guanteletes y botas) y el Elixir Abisal
-  (30 de vida y toda la estamina; cae con un 15 % de la probabilidad de la poción).
+- Conjunto épico del Carnero Abisal (yelmo, coraza, guanteletes y botas) y la poción
+  épica Elixir Abisal (80 de vida y toda la estamina; cae con un 15 % de la probabilidad
+  de la poción).
 - Pintados por código con `tools/pintar_iconos.py` (Python + Pillow), 256 px con fondo transparente.
 - Mismo estilo para todos: contorno de tinta, sombreado por planos y brillo.
 - La rareza se nota en el dibujo: común gastado y con manchas; poco común limpio con un

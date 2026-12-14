@@ -1,6 +1,7 @@
 extends Interactable
 ## Pedestal antiguo: al tocarlo (E) te devuelve toda la vida y la estamina,
-## y hace "latir" el cristal que flota encima.
+## hace "latir" el cristal que flota encima y abre el Altar de las Competencias,
+## donde se gastan los puntos ganados al subir de nivel.
 
 ## Vida que recupera cada vez que lo tocas (0 = toda).
 @export var heal_amount: float = 0.0
@@ -42,6 +43,9 @@ func _on_interact(interactor: Node) -> void:
 	Registro.note("Pedestal: curación")
 	EventBus.notification_requested.emit(message, message_duration)
 	_pulse_crystal()
+	# Abrir el altar un instante después, para que se vea el destello.
+	get_tree().create_timer(0.25).timeout.connect(func() -> void:
+		CompetenciasPanel.open_panel(get_tree()))
 	var p := (_crystal as Node3D).global_position if _crystal is Node3D else global_position + Vector3.UP * 1.2
 	Vfx.spawn(&"magic", p, Vector3.ZERO)
 	Sfx.play_at(&"magic_chime", p)

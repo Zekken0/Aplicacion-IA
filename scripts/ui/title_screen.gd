@@ -3,7 +3,8 @@ extends Control
 ##
 ## - Fondo: el mapa dibujado de Valdeniebla, oscurecido, con viñeta y una niebla
 ##   que se desplaza despacio.
-## - Botones: Nueva partida, Ajustes, Créditos y Salir del juego.
+## - Botones: Continuar (si hay partida guardada), Nueva partida, Ajustes, Créditos y Salir.
+## - Nueva partida con una partida guardada pide un segundo toque (la sobrescribe).
 ## - Botón Atrás de Android / Escape: cierra el panel abierto; si no hay ninguno,
 ##   pide confirmación para salir.
 ## Funciona igual con ratón, teclado/mando y pantalla táctil.
@@ -43,6 +44,8 @@ var _settings_panel: Control
 var _credits_panel: Control
 var _quit_button: Button
 var _quit_armed := false
+var _new_button: Button
+var _new_armed := false
 var _fog: ColorRect
 var _time := 0.0
 
@@ -139,7 +142,12 @@ func _build_menu() -> void:
 	_menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_theme_constant_override("separation", 14)
 	center.add_child(_menu)
-	_menu_button("Nueva partida", _on_new_game)
+	if Partida.has_save():
+		var cont := _menu_button("Continuar", _on_continue)
+		var info := Partida.describe_save()
+		if not info.is_empty():
+			cont.text = "Continuar  ·  %s" % info
+	_new_button = _menu_button("Nueva partida", _on_new_game)
 	_menu_button("Ajustes", _open_overlay.bind(true))
 	_menu_button("Créditos", _open_overlay.bind(false))
 	_quit_button = _menu_button("Salir del juego", _on_quit)
@@ -273,11 +281,31 @@ func _close_overlays() -> void:
 	_menu.get_child(0).grab_focus()
 
 
+func _on_continue() -> void:
+	if not Partida.load_game():
+		return
+	_start_game()
+
+
 func _on_new_game() -> void:
+	# Con partida guardada, hace falta confirmar: la nueva la sobrescribirá.
+	if Partida.has_save() and not _new_armed:
+		_new_armed = true
+		_new_button.text = "¿Empezar de cero? Toca otra vez"
+		await get_tree().create_timer(3.0).timeout
+		if is_instance_valid(_new_button):
+			_new_armed = false
+			_new_button.text = "Nueva partida"
+		return
 	Registro.note("Nueva partida")
+	Partida.new_game()
+	Partida.delete_save()
+	_start_game()
+
+
+func _start_game() -> void:
 	for b in _menu.get_children():
 		(b as Button).disabled = true
-	InventoryManager.new_game()
 	var tw := create_tween().set_parallel()
 	tw.tween_property(self, "modulate:a", 0.0, 0.6)
 	tw.tween_property(_music, "volume_db", -40.0, 0.6)

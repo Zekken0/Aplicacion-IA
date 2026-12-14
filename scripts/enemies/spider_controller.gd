@@ -56,6 +56,8 @@ const LEG_SHADER := preload("res://assets/shaders/spider_legs.gdshader")
 @export var respawn_enabled: bool = true
 
 @export_group("Botín")
+## Experiencia que da al morir.
+@export var xp_reward: float = 18.0
 ## Probabilidad de soltar una poción de curación al morir (0.25 = 25 %).
 @export_range(0.0, 1.0, 0.01) var potion_drop_chance: float = 0.25
 ## Probabilidad de soltar una pieza de equipo (espada, armadura o escudo).
@@ -384,6 +386,7 @@ func _on_died() -> void:
 	Sfx.play_at(&"boss_death", global_position + Vector3.UP * 0.4, -12.0, 1.8)
 	Registro.note("%s muerta" % display_name)
 	LootTable.roll(self, potion_drop_chance, gear_drop_chance, loot_rarity_boost)
+	Progreso.add_xp(xp_reward, global_position + Vector3.UP * 1.6)
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:

@@ -15,6 +15,7 @@ collision_mask = 19
 floor_snap_length = 0.4
 script = ExtResource("1_monster")
 color_variant = ExtResource("4_color")
+xp_reward = 12.0
 display_name = "Puglin"
 attack_damage = 6.0
 attack_range = 1.4

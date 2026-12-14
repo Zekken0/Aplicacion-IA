@@ -277,6 +277,13 @@ func recalculate_stats() -> Dictionary:
 		for effect in item.get_effects():
 			if not effects.has(effect):
 				effects.append(effect)
+	# Competencias (pedestal de la aldea).
+	var prog := get_node_or_null(^"/root/Progreso")
+	var extra: Dictionary = prog.stat_bonuses() if prog else {}
+	damage += float(extra.get("damage", 0.0))
+	armor += float(extra.get("armor", 0.0))
+	crit += float(extra.get("crit", 0.0))
+	speed *= float(extra.get("attack_speed_mult", 1.0))
 	if sword == null:
 		damage += UNARMED_DAMAGE
 	_stats = {
@@ -287,6 +294,10 @@ func recalculate_stats() -> Dictionary:
 		"stamina_cost_mult": stamina_mult,
 		"active_effects": effects,
 		"damage_reduction": armor / (armor + 100.0),
+		"bonus_max_health": float(extra.get("max_health", 0.0)),
+		"bonus_max_stamina": float(extra.get("max_stamina", 0.0)),
+		"bonus_parry": float(extra.get("parry", 0.0)),
+		"move_speed_mult": float(extra.get("move_speed_mult", 1.0)),
 	}
 	stats_recalculated.emit(_stats)
 	var player := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
@@ -384,6 +395,76 @@ func count_item(item_id: String = POTION_ID) -> int:
 		if item and item.is_valid() and item.base_data.id == item_id:
 			total += item.count
 	return total
+
+
+# ---------------------------------------------------------------------------
+# Guardado (lo usa el Autoload Partida)
+# ---------------------------------------------------------------------------
+
+func to_dict() -> Dictionary:
+	var bag := []
+	for i in backpack.size():
+		if backpack[i] and backpack[i].is_valid():
+			var entry := _item_to_dict(backpack[i])
+			entry["slot"] = i
+			bag.append(entry)
+	var gear := {}
+	for slot in EQUIP_SLOTS:
+		var item: ItemInstance = equipped[slot]
+		if item and item.is_valid():
+			gear[str(int(slot))] = _item_to_dict(item)
+	return {"mochila": bag, "equipo": gear}
+
+
+func from_dict(d: Dictionary) -> void:
+	is_open = false
+	backpack.clear()
+	backpack.resize(BACKPACK_SIZE)
+	for slot in EQUIP_SLOTS:
+		equipped[slot] = null
+	for entry in d.get("mochila", []):
+		var item := _item_from_dict(entry)
+		var idx := int((entry as Dictionary).get("slot", -1))
+		if item == null:
+			continue
+		if idx >= 0 and idx < BACKPACK_SIZE and backpack[idx] == null:
+			backpack[idx] = item
+		else:
+			add_item(item)
+	var gear: Dictionary = d.get("equipo", {})
+	for key in gear:
+		var item := _item_from_dict(gear[key])
+		var slot := int(key) as ItemData.ItemClass
+		if item and equipped.has(slot) and item.get_item_class() == slot:
+			equipped[slot] = item
+	recalculate_stats()
+	inventory_changed.emit()
+	equipment_changed.emit()
+
+
+func _item_to_dict(item: ItemInstance) -> Dictionary:
+	var enchants := []
+	for e in item.enchantments:
+		if e:
+			enchants.append(e.id)
+	return {"id": item.base_data.id, "n": item.count, "ranuras": item.unlocked_slots,
+			"bono": item.instance_power_bonus, "encantamientos": enchants}
+
+
+func _item_from_dict(v: Variant) -> ItemInstance:
+	if typeof(v) != TYPE_DICTIONARY or catalog == null:
+		return null
+	var d: Dictionary = v
+	var data := catalog.find_item(str(d.get("id", "")))
+	if data == null:
+		return null
+	var item := ItemInstance.create(data, int(d.get("ranuras", -1)), float(d.get("bono", 0.0)))
+	item.count = clampi(int(d.get("n", 1)), 1, data.max_stack)
+	for ench_id in d.get("encantamientos", []):
+		var ench := catalog.find_enchantment(str(ench_id))
+		if ench:
+			item.add_enchantment(ench)
+	return item
 
 
 func add_debug_batch() -> int:

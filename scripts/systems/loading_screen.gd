@@ -112,6 +112,8 @@ func _run() -> void:
 	if not is_instance_valid(_level):
 		queue_free()
 		return
+	# Partida guardada: posición, vida y estamina del jugador.
+	Partida.apply_to_level(_level)
 	_level.process_mode = Node.PROCESS_MODE_INHERIT
 	Registro.note("Carga: lista en %d ms" % (Time.get_ticks_msec() - start))
 	_set_status("", 1.0)

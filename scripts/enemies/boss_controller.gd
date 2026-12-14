@@ -81,6 +81,8 @@ const ANIM_DEATH := &"boss/death"
 @export var enrage_cooldown_multiplier: float = 0.6
 
 @export_group("Botín")
+## Experiencia que da al morir.
+@export var xp_reward: float = 250.0
 ## Probabilidad de soltar una poción de curación al morir (0.25 = 25 %).
 @export_range(0.0, 1.0, 0.01) var potion_drop_chance: float = 1.0
 ## Probabilidad de soltar una pieza de equipo (espada, armadura o escudo).
@@ -789,6 +791,7 @@ func _on_died() -> void:
 	current_attack = null
 	collision_layer = 0
 	_engaged = false
+	Progreso.add_xp(xp_reward, global_position + Vector3.UP * 3.0)
 	EventBus.boss_defeated.emit(boss_name)
 	EventBus.notification_requested.emit("%s ha caído" % boss_name, 3.5)
 	print("[Boss] %s derrotado" % boss_name)

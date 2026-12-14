@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_eli"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/elixir_abisal.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_eli")
+icon = ExtResource("2_icon")
+id = "elixir_abisal"
+display_name = "Elixir Abisal"
+item_class = 7
+rarity = 2
+base_attack_speed = 1.0
+base_crit_chance = 0.0
+heal_amount = 30.0
+stamina_amount = 100.0
+max_stack = 5
+ability_title = "Beber"
+ability_description = "Recupera 30 de vida y toda la estamina."
+lore_text = "Destilado de la niebla del fondo de la cueva. Sabe a tormenta y a tumba."

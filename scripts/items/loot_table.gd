@@ -7,6 +7,9 @@ extends RefCounted
 ## comunes salen mucho más que las raras, y la ultra rara casi nunca.
 
 const POTION_ID := "pocion_sangre"
+const ELIXIR_ID := "elixir_abisal"
+## Probabilidad del elixir, relativa a la de la poción (0.15 = 15 % de ella).
+const ELIXIR_FACTOR := 0.15
 
 ## Peso de cada rareza al elegir una pieza de equipo.
 const RARITY_WEIGHTS := {
@@ -32,6 +35,10 @@ static func roll(origin: Node3D, potion_chance: float, gear_chance: float, rarit
 		var potion := catalog.find_item(POTION_ID)
 		if potion:
 			drops.append(ItemInstance.create(potion))
+	if randf() < potion_chance * ELIXIR_FACTOR:
+		var elixir := catalog.find_item(ELIXIR_ID)
+		if elixir:
+			drops.append(ItemInstance.create(elixir))
 	if randf() < gear_chance:
 		var gear := pick_gear(catalog, rarity_boost)
 		if gear:

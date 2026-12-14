@@ -413,6 +413,11 @@ El proyecto trae el preajuste **"Windows Desktop"** (`export_presets.cfg`), que 
   niebla densa que oculta el horizonte y cámara con `far = 150`.
 
 ## Iconos de objetos (`assets/ui/items/`)
+- La mayoría son ilustraciones pintadas con Gemini a partir de `tools/prompts_iconos.md`
+  (recortadas a 256 px, sin el marco). Las que aún faltan (espada del viajero, hoja del
+  bandido, estoque, mandoble y yelmo del cuervo) siguen siendo los dibujos por código.
+- Conjunto épico del Carnero Abisal (yelmo, coraza, guanteletes y botas) y el Elixir Abisal
+  (30 de vida y toda la estamina; cae con un 15 % de la probabilidad de la poción).
 - Pintados por código con `tools/pintar_iconos.py` (Python + Pillow), 256 px con fondo transparente.
 - Mismo estilo para todos: contorno de tinta, sombreado por planos y brillo.
 - La rareza se nota en el dibujo: común gastado y con manchas; poco común limpio con un

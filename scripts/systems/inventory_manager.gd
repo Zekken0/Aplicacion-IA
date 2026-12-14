@@ -32,6 +32,7 @@ const STARTING_KIT := [["espada_viajero", true], ["escudo_roble", true], ["cota_
 ## Pociones con las que empieza el jugador.
 const STARTING_POTIONS := 2
 const POTION_ID := "pocion_sangre"
+const ELIXIR_ID := "elixir_abisal"
 
 var backpack: Array[ItemInstance] = []
 ## ItemData.ItemClass -> ItemInstance (o null).
@@ -330,11 +331,19 @@ func use_item_at(index: int) -> bool:
 		health = player.get("health") as HealthComponent
 	if health == null or health.is_dead():
 		return false
-	if health.current_health >= health.max_health - 0.01:
+	var data := item.base_data
+	var needs_health := data.heal_amount > 0.0 and health.current_health < health.max_health - 0.01
+	var stamina_now: float = player.get("stamina") if player.get("stamina") != null else 0.0
+	var stamina_max: float = player.get("max_stamina") if player.get("max_stamina") != null else 0.0
+	var needs_stamina := data.stamina_amount > 0.0 and stamina_now < stamina_max - 0.01
+	if not needs_health and not needs_stamina:
 		EventBus.notification_requested.emit("Ya estás en plena forma.", 1.2)
 		return false
 	var before := health.current_health
-	health.heal(item.base_data.heal_amount)
+	if data.heal_amount > 0.0:
+		health.heal(data.heal_amount)
+	if data.stamina_amount > 0.0:
+		player.set("stamina", minf(stamina_max, stamina_now + data.stamina_amount))
 	Registro.note("Inventario: %s usada" % item.get_display_name())
 	item.count -= 1
 	if item.count <= 0:
@@ -344,12 +353,22 @@ func use_item_at(index: int) -> bool:
 	Sfx.play(&"drink")
 	if player is Node3D:
 		Vfx.spawn(&"heal", (player as Node3D).global_position + Vector3.UP * 0.9, Vector3.UP)
-	EventBus.notification_requested.emit("+%d de vida" % roundi(health.current_health - before), 1.0)
+	var gained: Array[String] = []
+	if health.current_health - before >= 0.5:
+		gained.append("+%d de vida" % roundi(health.current_health - before))
+	if needs_stamina:
+		gained.append("estamina llena" if data.stamina_amount >= stamina_max else "+%d de estamina" % roundi(minf(data.stamina_amount, stamina_max - stamina_now)))
+	EventBus.notification_requested.emit(" · ".join(gained), 1.0)
 	return true
 
 
 ## Bebe la primera poción de la mochila (tecla R). false si no hay ninguna.
 func use_first_potion() -> bool:
+	# Primero la Poción de Sangre; los elixires, más valiosos, solo si no quedan.
+	for i in backpack.size():
+		var potion := backpack[i]
+		if potion and potion.is_valid() and potion.base_data.id == POTION_ID:
+			return use_item_at(i)
 	for i in backpack.size():
 		var item := backpack[i]
 		if item and item.is_valid() and item.base_data.is_consumable() and item.base_data.heal_amount > 0.0:
@@ -401,6 +420,16 @@ func add_debug_batch() -> int:
 		var stack := ItemInstance.create(potion)
 		stack.count = 5
 		if add_item(stack):
+			added += 1
+	for item_id in ["yelmo_carnero", "coraza_carnero", "guanteletes_carnero", "botas_carnero"]:
+		var set_piece := catalog.find_item(item_id)
+		if set_piece and add_item(ItemInstance.create(set_piece)):
+			added += 1
+	var elixir := catalog.find_item(ELIXIR_ID)
+	if elixir:
+		var elixirs := ItemInstance.create(elixir)
+		elixirs.count = 2
+		if add_item(elixirs):
 			added += 1
 	# Comprobación de la regla de clase: un encantamiento de casco no entra en una espada.
 	var helmet_ench := catalog.find_enchantment("temple_vigia")

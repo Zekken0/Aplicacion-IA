@@ -36,6 +36,8 @@ enum Rarity { COMMON, UNCOMMON, RARE, EPIC, ULTRA_RARE }
 @export_group("Consumible")
 ## Vida que recupera al usarlo (solo consumibles).
 @export var heal_amount: float = 0.0
+## Estamina que recupera al usarlo (solo consumibles).
+@export var stamina_amount: float = 0.0
 ## Cuántas unidades caben en una misma casilla de la mochila.
 @export_range(1, 99, 1) var max_stack: int = 1
 

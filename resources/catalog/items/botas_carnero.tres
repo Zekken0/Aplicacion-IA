@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_car"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/botas_carnero.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_car")
+icon = ExtResource("2_icon")
+id = "botas_carnero"
+display_name = "Botas del Carnero Abisal"
+item_class = 5
+rarity = 3
+base_armor = 7.0
+base_crit_chance = 0.0
+max_enchant_slots = 2
+lore_text = "No dejan huellas en la nieve. Dejan quemaduras."

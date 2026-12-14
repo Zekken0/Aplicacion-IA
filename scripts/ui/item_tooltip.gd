@@ -96,6 +96,8 @@ static func build_text(item: ItemInstance) -> String:
 	if d.is_consumable():
 		if d.heal_amount > 0.0:
 			t += "Recupera [color=#%s]%.0f de vida[/color]\n" % [good, d.heal_amount]
+		if d.stamina_amount > 0.0:
+			t += "Recupera [color=#%s]%.0f de estamina[/color]\n" % [good, d.stamina_amount]
 		t += "[color=#%s]Tienes %d (máx. %d por casilla)[/color]\n" % [dim, item.count, d.max_stack]
 		t += "[color=#%s]%s[/color]\n" % [gold, "Doble toque: beber · Botón de poción en combate"
 				if Ajustes.is_touch() else "Clic derecho: beber · Tecla R en combate"]

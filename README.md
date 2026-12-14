@@ -23,7 +23,42 @@ Probado con **Godot 4.8** (necesita 4.5 o superior). Abrir la carpeta → `F5`.
 | Mapa: mover | Arrastrar con el ratón, WASD o flechas |
 | Mapa: centrar en ti | C |
 
-## Pantalla de carga (`scenes/ui/LoadingScreen.tscn`, escena principal)
+## Pantalla de título (`scenes/ui/TitleScreen.tscn`, escena principal)
+- Fondo con el mapa dibujado, niebla animada y la música del bosque.
+- **Nueva partida** (reinicia el inventario y pasa a la pantalla de carga), **Ajustes**,
+  **Créditos** y **Salir del juego** (pide un segundo toque para confirmar).
+- Botón Atrás de Android / Escape: cierra el panel abierto o pide salir.
+
+## Ajustes (Autoload `Ajustes`, `scripts/systems/settings.gd`)
+- Se guardan en `user://ajustes.cfg`. Están en el título y en la pestaña **Ajustes** del menú,
+  que además tiene **Salir al título** y **Salir del juego**.
+- Calidad (Automática / Baja / Media / Alta): resolución 3D, antialiasing, sombras, distancia
+  de visión y cantidad de hierba. En automático: Baja en el móvil, Alta en el PC.
+- Controles táctiles (Automático / Siempre / Nunca), sensibilidad táctil y de ratón, invertir
+  eje, tamaño y opacidad de los botones, volumen de música y efectos, mostrar FPS.
+
+## Controles táctiles (`scripts/ui/touch_controls.gd`)
+- **Mitad izquierda:** joystick que aparece donde pones el dedo. **Resto de la pantalla:** girar la cámara.
+- Botones a la derecha: atacar, bloquear (mantener), saltar, correr (se queda activo hasta
+  que sueltas el joystick), poción, agacharse e interactuar (solo aparece cuando hay algo).
+- Arriba a la derecha: mapa, inventario y menú.
+- Inventario: doble toque = equipar / quitar / beber; mantén y arrastra = mover.
+- Mapa: pellizca con dos dedos para el zoom, arrastra para moverte.
+- Botón Atrás del móvil: abre o cierra el menú. Si sales de la app, el juego se pausa.
+
+## Android
+- El proyecto usa el renderizador **Compatibilidad (OpenGL ES 3)** en el móvil: no usa Vulkan.
+- Preajuste de exportación **"Android"** (solo arm64-v8a, horizontal, pantalla completa).
+- `android/valdeniebla_pruebas.keystore` es una clave **solo de pruebas**
+  (usuario `valdeniebla`, contraseña `android`). Para publicar en Google Play crea una propia.
+- **Instalar el APK:** pásalo al móvil, ábrelo y acepta "Instalar apps desconocidas" para
+  el explorador de archivos. Si ya tenías otra versión firmada con otra clave, desinstálala antes.
+- **Exportar tú mismo desde Godot:** necesitas el SDK de Android (Android Studio) y un JDK 17+;
+  configúralos en *Editor → Configuración del editor → Exportar → Android*, instala las
+  plantillas de exportación y en *Proyecto → Exportar → Android* pon la clave en
+  *Keystore → Release* con la contraseña `android`.
+
+## Pantalla de carga (`scenes/ui/LoadingScreen.tscn`)
 Al pulsar F5 primero aparece la pantalla de carga, que hace todo lo pesado antes de
 dejarte jugar, para que no haya tirones la primera vez que ves algo:
 1. Carga el nivel en un hilo aparte, con barra de progreso.

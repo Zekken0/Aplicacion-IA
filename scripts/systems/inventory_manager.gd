@@ -54,6 +54,20 @@ func _ready() -> void:
 	recalculate_stats()
 
 
+## Partida nueva (desde la pantalla de título): vacía la mochila y el equipo y
+## vuelve a dar el equipo inicial.
+func new_game() -> void:
+	is_open = false
+	backpack.clear()
+	backpack.resize(BACKPACK_SIZE)
+	for slot in EQUIP_SLOTS:
+		equipped[slot] = null
+	_give_starting_kit()
+	recalculate_stats()
+	inventory_changed.emit()
+	equipment_changed.emit()
+
+
 func _give_starting_kit() -> void:
 	if catalog == null:
 		return

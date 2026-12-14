@@ -128,6 +128,36 @@ func _clamp_view() -> void:
 	_target_center.y = clampf(_target_center.y, minf(lo.y, map_rect.get_center().y), maxf(hi.y, map_rect.get_center().y))
 
 
+## Pellizcar con dos dedos para acercar o alejar (pantallas táctiles).
+var _pinch_fingers := {}
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		_pinch_fingers.clear()
+		return
+	var touch := event as InputEventScreenTouch
+	if touch:
+		if touch.pressed and get_global_rect().has_point(touch.position):
+			_pinch_fingers[touch.index] = touch.position
+		else:
+			_pinch_fingers.erase(touch.index)
+		return
+	var drag := event as InputEventScreenDrag
+	if drag and _pinch_fingers.has(drag.index):
+		if _pinch_fingers.size() == 2:
+			var other_pos: Vector2 = Vector2.ZERO
+			for k: int in _pinch_fingers:
+				if k != drag.index:
+					other_pos = _pinch_fingers[k]
+			var before := other_pos.distance_to(_pinch_fingers[drag.index])
+			var after := other_pos.distance_to(drag.position)
+			if before > 10.0 and after > 10.0:
+				_dragging = false
+				zoom_at((other_pos + drag.position) * 0.5 - get_global_rect().position, after / before)
+		_pinch_fingers[drag.index] = drag.position
+
+
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb:

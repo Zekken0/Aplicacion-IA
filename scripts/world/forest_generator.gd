@@ -389,7 +389,12 @@ func _scatter_all() -> void:
 func _scatter_layer(layer: ScatterLayer, rng: RandomNumberGenerator, heights: PackedFloat32Array,
 		occupied: Array[Vector3], colliders: StaticBody3D) -> void:
 	var area := PI * layer.max_radius * layer.max_radius
-	var target := int(layer.density * area / 100.0)
+	# La vegetación pequeña (sin sombra ni colisión) se reduce según la calidad elegida.
+	var density_scale := 1.0
+	var settings := get_node_or_null(^"/root/Ajustes")
+	if settings and not layer.cast_shadow and not layer.occupies_space:
+		density_scale = settings.vegetation_scale()
+	var target := int(layer.density * area / 100.0 * density_scale)
 	# chunk -> variante -> Array[Transform3D]
 	var chunks := {}
 	var placed := 0

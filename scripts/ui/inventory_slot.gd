@@ -124,6 +124,11 @@ func _gui_input(event: InputEvent) -> void:
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
 		right_clicked.emit(self)
 		accept_event()
+	# En pantalla táctil, doble toque = clic derecho (equipar, quitar o beber).
+	elif mb and mb.pressed and mb.double_click and mb.button_index == MOUSE_BUTTON_LEFT \
+			and Ajustes.is_touch():
+		right_clicked.emit(self)
+		accept_event()
 
 
 # --- Arrastrar y soltar ---------------------------------------------------------

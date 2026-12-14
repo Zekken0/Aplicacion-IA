@@ -10,14 +10,18 @@ config_version=5
 
 [application]
 
+config/icon="res://assets/ui/icon/icono.png"
+
 config/name="RPG Medieval Oscuro - Fase 1"
+config/quit_on_go_back=false
 config/description="Prototipo base: controlador en primera persona, arena de pruebas y HUD de depuración."
-run/main_scene="res://scenes/ui/LoadingScreen.tscn"
+run/main_scene="res://scenes/ui/TitleScreen.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
 
 Registro="*res://scripts/systems/crash_log.gd"
+Ajustes="*res://scripts/systems/settings.gd"
 EventBus="*res://scripts/systems/event_bus.gd"
 InventoryManager="*res://scripts/systems/inventory_manager.gd"
 Vfx="*res://scripts/systems/vfx.gd"
@@ -30,10 +34,16 @@ window/size/viewport_height=900
 window/vsync/vsync_mode=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/energy_saving/keep_screen_on=true
 
 [gui]
 
 theme/custom="res://resources/ui/tema_medieval.tres"
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
 
 [input]
 
@@ -132,6 +142,8 @@ common/max_physics_steps_per_frame=8
 [rendering]
 
 renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 rendering_device/driver.windows="vulkan"
 anti_aliasing/quality/msaa_3d=1
 lights_and_shadows/directional_shadow/size=2048

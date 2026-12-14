@@ -58,6 +58,37 @@ func _ready() -> void:
 	EventBus.boss_disengaged.connect(_boss_panel.hide)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	_build_potion_counter()
+	_apply_touch_layout()
+	Ajustes.changed.connect(_apply_settings)
+	_apply_settings()
+
+
+## En táctil las barras suben arriba a la izquierda (abajo está el joystick), el
+## contador de pociones va en su botón y el texto de interactuar en el botón de la mano.
+func _apply_touch_layout() -> void:
+	if not Ajustes.is_touch():
+		return
+	var bars := get_node_or_null(^"Root/PlayerBars") as Control
+	if bars:
+		bars.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		bars.offset_left = 24.0
+		bars.offset_top = 24.0
+		bars.offset_right = 344.0
+		bars.offset_bottom = 70.0
+		bars.grow_vertical = Control.GROW_DIRECTION_END
+		var stats := get_node_or_null(^"Root/Stats") as Control
+		if stats:
+			stats.offset_top = 84.0
+			stats.offset_bottom = 204.0
+			stats.offset_left = 24.0
+	if _potion_box:
+		_potion_box.hide()
+
+
+func _apply_settings() -> void:
+	var stats := get_node_or_null(^"Root/Stats") as Control
+	if stats:
+		stats.visible = bool(Ajustes.get_value("mostrar_fps"))
 
 
 ## Contador de pociones sobre las barras: icono, cantidad y tecla para beber.
@@ -161,7 +192,7 @@ func _update_stats() -> void:
 
 func _on_interaction_prompt_changed(prompt: String) -> void:
 	_has_interact_target = not prompt.is_empty()
-	_prompt_label.visible = _has_interact_target
+	_prompt_label.visible = _has_interact_target and not Ajustes.is_touch()
 	_crosshair.modulate = crosshair_target_color if _has_interact_target else crosshair_color
 	if _has_interact_target:
 		_prompt_label.text = "[%s] %s" % [_interact_key, prompt]

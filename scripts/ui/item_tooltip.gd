@@ -97,7 +97,8 @@ static func build_text(item: ItemInstance) -> String:
 		if d.heal_amount > 0.0:
 			t += "Recupera [color=#%s]%.0f de vida[/color]\n" % [good, d.heal_amount]
 		t += "[color=#%s]Tienes %d (máx. %d por casilla)[/color]\n" % [dim, item.count, d.max_stack]
-		t += "[color=#%s]Clic derecho: beber · Tecla R en combate[/color]\n" % gold
+		t += "[color=#%s]%s[/color]\n" % [gold, "Doble toque: beber · Botón de poción en combate"
+				if Ajustes.is_touch() else "Clic derecho: beber · Tecla R en combate"]
 		if d.lore_text != "":
 			t += "\n[i][color=#%s]«%s»[/color][/i]" % [dim, d.lore_text]
 		return t.strip_edges()

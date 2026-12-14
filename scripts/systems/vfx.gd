@@ -193,8 +193,13 @@ func _gpu_to_cpu(gpu: GPUParticles3D) -> CPUParticles3D:
 ## intenta dibujar unas partículas que ya no existen ("Parameter particles is null" en
 ## particles_storage.cpp y cierre). Por eso primero se paran y se ocultan (el render deja
 ## de usarlas) y solo se borran unos fotogramas después.
-func retire(node: Node) -> void:
-	if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
+## Recibe Variant: si el nivel se descarga (salir al título) el nodo ya puede
+## estar liberado cuando vence el temporizador.
+func retire(target: Variant) -> void:
+	if not is_instance_valid(target):
+		return
+	var node := target as Node
+	if node == null or node.is_queued_for_deletion():
 		return
 	if node.has_meta(&"_retiring"):
 		return

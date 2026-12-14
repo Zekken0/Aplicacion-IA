@@ -143,8 +143,11 @@ func _build() -> void:
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rv.add_child(OrnamentDivider.new())
-	var help := _label(rv, "Clic derecho: equipar o quitar  ·  Arrastrar: mover  ·  " +
-			"Shift + soltar sobre otro objeto de la misma clase: transferir su encantamiento", &"HintLabel")
+	var help_text := ("Doble toque: equipar, quitar o beber  ·  Mantén y arrastra: mover"
+			if Ajustes.is_touch() else
+			"Clic derecho: equipar o quitar  ·  Arrastrar: mover  ·  " +
+			"Shift + soltar sobre otro objeto de la misma clase: transferir su encantamiento")
+	var help := _label(rv, help_text, &"HintLabel")
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 

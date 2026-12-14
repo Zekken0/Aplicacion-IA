@@ -109,6 +109,9 @@ func _run() -> void:
 	await _warm_up(enemies)
 
 	# 5) Dar paso al juego.
+	if not is_instance_valid(_level):
+		queue_free()
+		return
 	_level.process_mode = Node.PROCESS_MODE_INHERIT
 	Registro.note("Carga: lista en %d ms" % (Time.get_ticks_msec() - start))
 	_set_status("", 1.0)
@@ -176,6 +179,8 @@ func _warm_up(enemies: Array[PackedScene]) -> void:
 			dummies.global_rotation = cam.global_rotation
 			for f in FRAMES_PER_VIEW:
 				await RenderingServer.frame_post_draw
+			if not is_instance_valid(cam):
+				return  # el nivel se descargó durante la carga
 			done += 1
 			_set_status("Preparando sombras, fuego y niebla…", 0.65 + 0.33 * done / total)
 

@@ -249,7 +249,44 @@ func _ready() -> void:
 	if inventory:
 		apply_equipment_stats(inventory.get_total_stats())
 
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Ajustes (sensibilidad, inversión) y controles táctiles en Android.
+	_apply_settings()
+	Ajustes.changed.connect(_apply_settings)
+	Ajustes.apply_to_level.call_deferred(get_tree().root)
+	if Ajustes.is_touch():
+		crouch_toggle = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		var touch := TouchControls.new()
+		touch.player = self
+		add_child(touch)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _apply_settings() -> void:
+	mouse_sensitivity = float(Ajustes.get_value("sensibilidad_raton"))
+	invert_y = bool(Ajustes.get_value("invertir_y"))
+
+
+## ¿Puede el jugador mover la cámara, atacar, etc.? (Ratón capturado o modo táctil.)
+func controls_active() -> bool:
+	return not is_dead and (Ajustes.is_touch() or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+
+
+## Giro de cámara desde la pantalla táctil (píxeles arrastrados).
+func add_touch_look(relative: Vector2) -> void:
+	if not controls_active():
+		return
+	var sens := deg_to_rad(float(Ajustes.get_value("sensibilidad_tactil")))
+	_add_look(relative, sens)
+
+
+func _add_look(relative: Vector2, sens: float) -> void:
+	var y_sign := 1.0 if invert_y else -1.0
+	_target_yaw -= relative.x * sens
+	_target_pitch += relative.y * sens * y_sign
+	var limit := deg_to_rad(pitch_limit_degrees)
+	_target_pitch = clampf(_target_pitch, -limit, limit)
 
 
 # ---------------------------------------------------------------------------
@@ -257,8 +294,13 @@ func _ready() -> void:
 # ---------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# En táctil el ratón "emulado" por los dedos no gira la cámara ni ataca:
+	# de eso se encargan los controles táctiles.
+	var touch := Ajustes.is_touch()
+	if touch and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
 	# Escape: liberar / capturar el ratón.
-	if event.is_action_pressed("toggle_mouse"):
+	if not touch and event.is_action_pressed("toggle_mouse"):
 		_set_mouse_captured(Input.mouse_mode != Input.MOUSE_MODE_CAPTURED)
 		return
 
@@ -269,7 +311,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Con el ratón libre, un clic en la ventana lo vuelve a capturar.
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if not touch and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseButton and event.pressed:
 			_set_mouse_captured(true)
 		return
@@ -278,13 +320,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
-		var motion := event as InputEventMouseMotion
-		var sens := deg_to_rad(mouse_sensitivity)
-		var y_sign := 1.0 if invert_y else -1.0
-		_target_yaw -= motion.relative.x * sens
-		_target_pitch += motion.relative.y * sens * y_sign
-		var limit := deg_to_rad(pitch_limit_degrees)
-		_target_pitch = clampf(_target_pitch, -limit, limit)
+		_add_look((event as InputEventMouseMotion).relative, deg_to_rad(mouse_sensitivity))
 
 	elif event.is_action_pressed("attack"):
 		_try_attack()
@@ -896,7 +932,7 @@ func _is_in_front(source: Node) -> bool:
 ## Mantener el botón de bloqueo levanta el escudo (no durante un ataque ni sin estamina).
 func _update_block() -> void:
 	var wants := (Input.is_action_pressed("block") and not is_attacking and not is_exhausted
-			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+			and controls_active())
 	if wants != is_blocking:
 		_set_blocking(wants)
 

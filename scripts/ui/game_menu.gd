@@ -11,7 +11,7 @@ extends CanvasLayer
 ## Mientras está abierto el juego se pausa (este nodo sigue funcionando), así que el
 ## jugador no puede girar la cámara ni atacar.
 
-enum Page { INVENTORY, MAP }
+enum Page { INVENTORY, MAP, SETTINGS }
 
 @onready var _root: Control = $Root
 @onready var _map: WorldMapView = %WorldMapView
@@ -49,6 +49,81 @@ func _ready() -> void:
 	_map.hovered_marker_changed.connect(_on_hovered_marker_changed)
 	_on_hovered_marker_changed(null)
 	_bake_map.call_deferred()
+	_build_settings_page()
+	_build_close_button()
+	if Ajustes.is_touch():
+		_inventory_footer.hide()
+		_map_footer.hide()
+	Ajustes.back_requested.connect(_on_back_requested)
+	Ajustes.app_paused.connect(_on_app_paused)
+
+
+## Pestaña AJUSTES: el mismo panel que en la pantalla de título, más los botones
+## de salir al título y salir del juego.
+var _settings_page: Control
+var _tab_settings: Button
+
+
+func _build_settings_page() -> void:
+	_tab_settings = get_node_or_null(^"Root/Margin/Layout/Header/Tabs/TabAjustes") as Button
+	var pages := get_node_or_null(^"Root/Margin/Layout/Pages") as Control
+	if _tab_settings == null or pages == null:
+		return
+	_tab_settings.disabled = false
+	_tab_settings.tooltip_text = ""
+	_tab_settings.pressed.connect(_show_page.bind(Page.SETTINGS))
+	var frame := PanelContainer.new()
+	frame.theme_type_variation = &"FramePanel"
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.visible = false
+	pages.add_child(frame)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 28)
+	frame.add_child(margin)
+	var panel := SettingsPanel.new()
+	panel.show_exit_buttons = true
+	panel.exit_to_title_requested.connect(_exit_to_title)
+	margin.add_child(panel)
+	_settings_page = frame
+
+
+## Botón para cerrar el menú (en el móvil no hay tecla Tab ni Escape).
+func _build_close_button() -> void:
+	var tabs := get_node_or_null(^"Root/Margin/Layout/Header/Tabs") as Control
+	if tabs == null:
+		return
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(24, 0)
+	tabs.add_child(spacer)
+	var b := Button.new()
+	b.text = "✕  Volver"
+	b.focus_mode = Control.FOCUS_NONE
+	b.theme_type_variation = &"MenuTab"
+	b.custom_minimum_size = Vector2(0, 48)
+	b.pressed.connect(close)
+	tabs.add_child(b)
+
+
+func _exit_to_title() -> void:
+	Registro.note("Salir al título")
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file("res://scenes/ui/TitleScreen.tscn")
+
+
+## Botón Atrás de Android: abre o cierra el menú.
+func _on_back_requested() -> void:
+	if _open:
+		close()
+	else:
+		open()
+
+
+## La app pasa a segundo plano: se pausa abriendo el menú.
+func _on_app_paused() -> void:
+	if not _open and Ajustes.is_touch():
+		open()
 
 
 ## Pantalla de carga: muestra un momento cada pestaña (tapada por la carga) para
@@ -119,12 +194,17 @@ func _show_page(page: Page) -> void:
 		Registro.note("Menú: pestaña %s" % Page.keys()[page])
 		Sfx.play(&"map_open" if page == Page.MAP else &"menu_tab")
 	_page = page
+	var touch := Ajustes.is_touch()
 	_map_page.visible = page == Page.MAP
-	_map_footer.visible = page == Page.MAP
+	_map_footer.visible = page == Page.MAP and not touch
 	_inventory_page.visible = page == Page.INVENTORY
-	_inventory_footer.visible = page == Page.INVENTORY
+	_inventory_footer.visible = page == Page.INVENTORY and not touch
+	if _settings_page:
+		_settings_page.visible = page == Page.SETTINGS
 	_tab_map.set_pressed_no_signal(page == Page.MAP)
 	_tab_inventory.set_pressed_no_signal(page == Page.INVENTORY)
+	if _tab_settings:
+		_tab_settings.set_pressed_no_signal(page == Page.SETTINGS)
 	_notify_inventory()
 
 

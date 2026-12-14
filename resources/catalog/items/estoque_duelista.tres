@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_sfw7l"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/estoque_duelista.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_sfw7l")
+icon = ExtResource("2_icon")
 id = "estoque_duelista"
 display_name = "Estoque de la Duelista Ciega"
 item_class = 1

@@ -47,6 +47,8 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	custom_minimum_size = Vector2(64, 64)
+	# Los iconos son de 256 px: con mipmaps se reducen limpios a la casilla.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Solo se procesa mientras hay brillos vivos: sin coste con el ratón fuera.
 	set_process(false)

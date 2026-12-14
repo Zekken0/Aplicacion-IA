@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_5kwua"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/espada_guardia_gris.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_5kwua")
+icon = ExtResource("2_icon")
 id = "espada_guardia_gris"
 display_name = "Espada de la Guardia Gris"
 item_class = 1

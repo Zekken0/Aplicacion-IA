@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_7ppoi"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/yelmo_vigia.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_7ppoi")
+icon = ExtResource("2_icon")
 id = "yelmo_vigia"
 display_name = "Yelmo del Vigía"
 item_class = 2

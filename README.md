@@ -411,3 +411,12 @@ El proyecto trae el preajuste **"Windows Desktop"** (`export_presets.cfg`), que 
 - Geometría con `MeshInstance3D` + formas de colisión primitivas (sin CSG),
   materiales sin texturas (shader procedural), sombras de 2 cascadas a 50 m,
   niebla densa que oculta el horizonte y cámara con `far = 150`.
+
+## Iconos de objetos (`assets/ui/items/`)
+- Pintados por código con `tools/pintar_iconos.py` (Python + Pillow), 256 px con fondo transparente.
+- Mismo estilo para todos: contorno de tinta, sombreado por planos y brillo.
+- La rareza se nota en el dibujo: común gastado y con manchas; poco común limpio con un
+  detalle; raro con ribetes dorados, gema azul y contorno de luz; épico con aura púrpura y
+  runas; ultra rara con aura dorada y carmesí, rayos, brasas y venas incandescentes.
+- Para un objeto nuevo: añade su función en el script, ejecútalo y asigna el PNG en el
+  campo `icon` de su `.tres` (si no tiene icono, el juego dibuja una silueta genérica).

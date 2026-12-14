@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_w60lj"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/coraza_vigia.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_w60lj")
+icon = ExtResource("2_icon")
 id = "coraza_vigia"
 display_name = "Coraza del Vigía"
 item_class = 3

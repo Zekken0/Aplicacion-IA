@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1_h1dj6"]
+[ext_resource type="Texture2D" path="res://assets/ui/items/cota_ennegrecida.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_h1dj6")
+icon = ExtResource("2_icon")
 id = "cota_ennegrecida"
 display_name = "Cota de Malla Ennegrecida"
 item_class = 3

@@ -1,0 +1,44 @@
+// Lo que cambia según dónde corra la app: ventana de Windows (con API local) o página web.
+const H = { 'X-Studio': '1', 'Content-Type': 'application/json' };
+export const backend = { app: false, bob: false, saved: null };
+
+export async function connect() {
+  if (window.claude?.use) return backend;
+  try {
+    const r = await fetch('api/status', { headers: H });
+    if (r.ok && r.headers.get('content-type')?.includes('json')) Object.assign(backend, await r.json(), { app: true });
+  } catch { /* página web sin servidor */ }
+  return backend;
+}
+const KEY = 'fhs-proyecto';
+export async function loadProject() {
+  try {
+    if (backend.app) { const r = await fetch('api/project', { headers: H }); return r.status === 200 ? await r.json() : null; }
+    return JSON.parse(localStorage.getItem(KEY));
+  } catch { return null; }
+}
+let timer, pending = null;
+export function autosave(json) { pending = json; clearTimeout(timer); timer = setTimeout(flush, 400); }
+export function flush() {
+  if (pending === null) return; const body = pending; pending = null; clearTimeout(timer);
+  if (backend.app) fetch('api/project', { method: 'PUT', headers: H, body, keepalive: body.length < 60000 }).catch(() => {});
+  else try { localStorage.setItem(KEY, body); } catch { /* sin almacenamiento */ }
+}
+addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => document.hidden && flush());
+
+export async function bob(kind, body, signal) {
+  const r = await fetch(`api/${kind}`, { method: 'POST', headers: H, body: JSON.stringify(body), signal });
+  if (!r.ok) throw new Error((await r.text()).slice(0, 300) || `Error ${r.status}`);
+  const rep = r.headers.get('X-Bob-Report');
+  return { blob: await r.blob(), report: rep ? JSON.parse(rep) : null };
+}
+/** Guarda un archivo; devuelve false si el visor no lo permite o la persona cancela. */
+export async function saveFile(filename, data) {
+  if (window.claude?.use) {
+    const d = await window.claude.use('downloads'); if (!d) return false;
+    try { await d.save({ filename, data }); return true; } catch { return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000); return true;
+}

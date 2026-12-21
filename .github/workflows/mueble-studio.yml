@@ -1,0 +1,52 @@
+# Prueba Furniture & Home Studio, compila el .exe y comprueba en Windows que la ventana se abre.
+name: Furniture & Home Studio
+on:
+  push:
+    paths: ["mueble-studio/**", ".github/workflows/mueble-studio.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: mueble-studio
+jobs:
+  modelos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24", cache-dependency-path: mueble-studio/go.sum }
+      - name: Compilar
+        shell: bash
+        run: |
+          go vet .
+          go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/FurnitureHomeStudio.exe .
+      - name: Abrir la ventana y hacer una captura
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/FurnitureHomeStudio.exe -PassThru
+          # La interfaz guarda el proyecto al cambiar algo; aquí basta con que la ventana viva y dibuje.
+          Start-Sleep 25
+          $p.Refresh()
+          if ($p.HasExited) { throw "La aplicación se cerró sola (código $($p.ExitCode))" }
+          "Ventana: '$($p.MainWindowTitle)'  Memoria: $([int]($p.WorkingSet64/1MB)) MB"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+          $i.Save("$pwd/dist/captura.png")
+          if ($p.MainWindowTitle -ne 'Furniture & Home Studio') { throw 'No apareció la ventana' }
+          $p.CloseMainWindow() | Out-Null
+          if (-not $p.WaitForExit(10000)) { throw 'La aplicación no se cerró' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FurnitureHomeStudio-windows
+          path: mueble-studio/dist/

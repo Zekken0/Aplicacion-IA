@@ -1,0 +1,176 @@
+// Furniture & Home Studio: ventana nativa que muestra la interfaz de web/ servida desde el propio ejecutable.
+package main
+
+import (
+	"embed"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"log"
+	"mime"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sync"
+)
+
+//go:embed web
+var webFS embed.FS
+
+const maxBody = 32 << 20
+
+type server struct {
+	host   string // 127.0.0.1:puerto, el único Host aceptado
+	data   string // carpeta de datos del usuario
+	engine *engine
+	mu     sync.Mutex
+}
+
+func main() {
+	serve := flag.Bool("serve", false, "solo servidor, sin ventana (desarrollo)")
+	port := flag.Int("port", 0, "puerto local (0: el que esté libre)")
+	flag.Parse()
+
+	base, err := os.UserConfigDir()
+	if err != nil {
+		base = os.TempDir()
+	}
+	dir := filepath.Join(base, "FurnitureHomeStudio")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		fatal(err)
+	}
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", *port))
+	if err != nil {
+		fatal(err)
+	}
+	s := &server{host: ln.Addr().String(), data: dir, engine: newEngine(dir)}
+	url := "http://" + s.host + "/"
+	if *serve {
+		fmt.Println(url)
+		log.Fatal(http.Serve(ln, s.routes()))
+	}
+	go http.Serve(ln, s.routes())
+	openWindow(url, filepath.Join(dir, "WebView2"))
+}
+
+func (s *server) routes() http.Handler {
+	// Windows puede tener estos tipos mal en el registro, y un módulo con otro tipo no carga.
+	mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
+	mime.AddExtensionType(".css", "text/css; charset=utf-8")
+	web, _ := fs.Sub(webFS, "web")
+	api := http.NewServeMux()
+	api.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"bob": s.engine.ready()})
+	})
+	api.HandleFunc("GET /api/project", s.getProject)
+	api.HandleFunc("PUT /api/project", s.putProject)
+	api.HandleFunc("POST /api/export", s.export)
+	api.HandleFunc("POST /api/render", s.render)
+
+	mux := http.NewServeMux()
+	// La cabecera propia obliga a una petición previa CORS, que nunca se concede:
+	// ninguna página abierta en el navegador puede usar esta API.
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Studio") == "" {
+			http.Error(w, "prohibido", http.StatusForbidden)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		api.ServeHTTP(w, r)
+	})
+	mux.Handle("/", http.FileServerFS(web))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != s.host {
+			http.Error(w, "prohibido", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func (s *server) projectFile() string { return filepath.Join(s.data, "proyecto.json") }
+
+func (s *server) getProject(w http.ResponseWriter, r *http.Request) {
+	b, err := os.ReadFile(s.projectFile())
+	if errors.Is(err, fs.ErrNotExist) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(b)
+}
+
+// putProject escribe en un archivo aparte y lo renombra, para no dejar el proyecto a medias.
+func (s *server) putProject(w http.ResponseWriter, r *http.Request) {
+	b, err := io.ReadAll(r.Body)
+	if err != nil || !json.Valid(b) {
+		http.Error(w, "proyecto no válido", http.StatusBadRequest)
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tmp := s.projectFile() + ".tmp"
+	if err = os.WriteFile(tmp, b, 0o644); err == nil {
+		err = os.Rename(tmp, s.projectFile())
+	}
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type job struct {
+	Script string `json:"script"`
+	Format string `json:"format"`
+}
+
+func readJob(w http.ResponseWriter, r *http.Request) (j job, ok bool) {
+	if err := json.NewDecoder(r.Body).Decode(&j); err != nil || j.Script == "" {
+		http.Error(w, "petición no válida", http.StatusBadRequest)
+		return j, false
+	}
+	return j, true
+}
+
+func (s *server) export(w http.ResponseWriter, r *http.Request) {
+	j, ok := readJob(w, r)
+	if !ok {
+		return
+	}
+	if j.Format != "stl" && j.Format != "obj" && j.Format != "glb" {
+		http.Error(w, "formato no admitido", http.StatusBadRequest)
+		return
+	}
+	s.reply(w, r, j.Script, "modelo."+j.Format, "--scene", "--out")
+}
+
+func (s *server) render(w http.ResponseWriter, r *http.Request) {
+	if j, ok := readJob(w, r); ok {
+		s.reply(w, r, j.Script, "render.png", "--render")
+	}
+}
+
+func (s *server) reply(w http.ResponseWriter, r *http.Request, script, file string, args ...string) {
+	out, report, err := s.engine.run(r.Context(), script, file, args...)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if len(report) < 16000 {
+		w.Header().Set("X-Bob-Report", report)
+	}
+	w.Write(out)
+}

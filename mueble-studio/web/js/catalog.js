@@ -1,0 +1,347 @@
+import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed } from './solids.js';
+import { MATERIAL } from './materials.js';
+
+const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
+const int = (k, label, def, min, max) => ({ k, label, t: 'num', def, min, max, step: 1, unit: '' });
+const sel = (k, label, opts) => ({ k, label, t: 'sel', opts, def: opts[0] });
+const bool = (k, label, def) => ({ k, label, t: 'bool', def });
+const slot = (k, label, def, color) => ({ k, label, def, color });
+const seq = n => Array.from({ length: n }, (_, i) => i);
+const corners = (x, y) => [[-x, -y], [x, -y], [-x, y], [x, y]];
+
+// ---------------------------------------------------------------- silla
+function silla(p) {
+  const { w, d, h, asiento: sh } = p, E = [], A = [], t = .034;
+  const rake = p.respaldo === 'Sin respaldo' ? 0 : Math.min(.07, d * .14);
+  const x = w / 2 - t / 2, yf = -d / 2 + t / 2, yb = d / 2 - t / 2 - rake;
+  const pad = p.tipo === 'Tapizado' ? .055 : 0, base = sh - (pad || .026);
+  const backY = z => yb + rake * (z - sh) / (h - sh);
+  const ang = -Math.atan2(rake, h - sh) * 180 / Math.PI;
+
+  // Asiento
+  const seatD = d - rake - .004, seatY = -rake / 2;
+  if (pad) {
+    E.push(box(w - .012, seatD - .012, .034, 0, seatY, base - .03, .006));
+    A.push(cushion(w - .004, seatD, pad, 0, seatY, base, .18));
+  } else A.push(loft([[0, seatY, base, w / 2 - .014, seatD / 2 - .014, .22], [0, seatY, base + .01, w / 2, seatD / 2, .22],
+    [0, seatY, sh - .006, w / 2, seatD / 2, .22], [0, seatY, sh, w / 2 - .01, seatD / 2 - .01, .22]], 48));
+
+  // Patas
+  if (p.patas === 'Rectas') {
+    for (const [sx, y] of [[-x, yf], [x, yf], [-x, yb], [x, yb]]) E.push(box(t, t, base + .004, sx, y, 0, .004));
+    E.push(box(w - t, .02, .05, 0, yf, base - .055), box(w - t, .02, .05, 0, yb, base - .055));
+    for (const s of [-1, 1]) E.push(box(.02, yb - yf, .05, s * x, (yf + yb) / 2, base - .055));
+  } else if (p.patas === 'Cónicas') {
+    for (const [sx, y] of [[-1, yf], [1, yf], [-1, yb], [1, yb]])
+      E.push(leg([sx * (x - .05), y + (y < 0 ? .05 : -.04), base + .004], [sx * (x + .002), y, 0], .019, .011));
+    if (!pad) E.push(box(w - .12, seatD - .12, .022, 0, seatY, base - .02, .005));
+  } else {
+    const r = .011, L = yb - yf;
+    for (const s of [-1, 1]) {
+      E.push(box(r * 2, L + r * 2, r * 2, s * x, (yf + yb) / 2, 0, .004), box(r * 2, L + r * 2, r * 2, s * x, (yf + yb) / 2, base - r * 2 + .002, .004));
+      for (const y of [yf, yb]) E.push(box(r * 2, r * 2, base, s * x, y, 0, .004));
+    }
+    for (const y of [yf, yb]) E.push(box(w - t, r * 2, r * 2, 0, y, base - r * 2 + .002, .004));
+  }
+
+  // Respaldo
+  if (p.respaldo !== 'Sin respaldo') {
+    const H = h - sh, mid = f => sh + H * f;
+    for (const s of [-1, 1]) E.push(loft([[s * x, backY(base - .03), base - .03, t / 2, t / 2, .2], [s * x, backY(h), h, t / 2 * .8, t / 2 * .8, .2]], 16));
+    const rail = (f, hh, th = .02) => { const o = box(w - t, th, hh, 0, backY(mid(f)), mid(f) - hh / 2, .005); o.rot = [ang, 0, 0]; return o; };
+    if (p.respaldo === 'Panel') E.push(rail(.68, H * .5, .018));
+    if (p.respaldo === 'Travesaños') for (const f of [.34, .6, .88]) E.push(rail(f, .055));
+    if (p.respaldo === 'Barrotes') {
+      E.push(rail(.93, .05, .024));
+      const n = Math.max(3, Math.round((w - .08) / .07));
+      for (const i of seq(n)) {
+        const xx = -(w - t) / 2 + (w - t) * (i + 1) / (n + 1);
+        E.push(leg([xx, backY(mid(.92)), mid(.92)], [xx, backY(base), base + .004], .008, .008));
+      }
+    }
+    if (p.respaldo === 'Tapizado') A.push(cushion(w - .02, H * .62, .055, 0, backY(mid(.66)) - .012, mid(.66) - .0275, .12, [90 + ang, 0, 0]));
+  }
+  if (p.brazos) for (const s of [-1, 1]) {
+    const z = sh + .21;
+    E.push(box(.045, yb - yf + t, .024, s * x, (yf + yb) / 2, z, .008), box(t * .8, t * .8, z - base + .02, s * x, yf + .01, base - .01, .004));
+  }
+  return { estructura: E, asiento: A };
+}
+
+// ---------------------------------------------------------------- mesa
+function mesa(p) {
+  const { w, d, h, grosor: g } = p, T = [], P = [], under = h - g;
+  const recta = p.forma === 'Rectangular';
+  T.push(recta ? box(w, d, g, 0, 0, under, Math.min(.008, g / 3)) : disc(w, d, g, under, p.forma === 'Redonda' ? 1 : .6));
+  const k = recta ? 1 : p.forma === 'Redonda' ? .66 : .8;
+  const X = w / 2 * k - .05, Y = d / 2 * k - .05, top = under + .004;
+  const faldon = () => {
+    for (const s of [-1, 1]) P.push(box(2 * X, .022, .07, 0, s * Y, under - .068), box(.022, 2 * Y, .07, s * X, 0, under - .068));
+  };
+  if (p.patas === 'Rectas') { faldon(); for (const [x, y] of corners(X, Y)) P.push(box(.06, .06, top, x, y, 0, .006)); }
+  if (p.patas === 'Cónicas') {
+    const a = Math.min(.07, X * .3), b = Math.min(.07, Y * .3);
+    for (const s of [-1, 1]) P.push(box(2 * (X - a), .022, .055, 0, s * (Y - b), under - .053), box(.022, 2 * (Y - b), .055, s * (X - a), 0, under - .053));
+    for (const [x, y] of corners(1, 1)) P.push(leg([x * (X - a), y * (Y - b), top], [x * X, y * Y, 0], .028, .014));
+  }
+  if (p.patas === 'Caballete') {
+    const y1 = Math.min(.1, Y * .4);
+    for (const s of [-1, 1]) {
+      for (const q of [-1, 1]) P.push(leg([s * (X - .05), q * y1, top], [s * (X - .05), q * Y, 0], .026, .022, .2));
+      P.push(box(.05, 2 * y1 + .1, .045, s * (X - .05), 0, under - .043, .005), box(.03, Y * 1.36, .05, s * (X - .05), 0, h * .3, .005));
+    }
+    P.push(box(2 * (X - .05), .03, .07, 0, 0, h * .3 - .01, .005));
+  }
+  if (p.patas === 'Pedestal') {
+    const n = w / d > 1.7 ? 2 : 1, R = Math.min(w / n, d) * .27;
+    for (const i of seq(n)) {
+      const x = n === 1 ? 0 : (i ? 1 : -1) * w * .24;
+      P.push(loft([[x, 0, 0, R, R, 1], [x, 0, .018, R, R, 1], [x, 0, .035, R * .5, R * .5, 1], [x, 0, .1, .05, .05, 1],
+        [x, 0, under - .09, .045, .045, 1], [x, 0, under - .02, R * .55, R * .55, 1], [x, 0, top, R * .6, R * .6, 1]], 48));
+    }
+  }
+  if (p.patas === 'Marco metálico') for (const s of [-1, 1]) {
+    const x = s * (X - .03);
+    for (const q of [-1, 1]) P.push(box(.05, .025, top, x, q * Y, 0, .003));
+    P.push(box(.05, 2 * Y + .025, .025, x, 0, 0, .003), box(.05, 2 * Y + .025, .025, x, 0, under - .021, .003));
+  }
+  return { tablero: T, patas: P };
+}
+
+// ---------------------------------------------------------------- cama
+function cama(p) {
+  const { colchon: cw, largo: cl, h, base: bz } = p, E = [], C = [], M = [], V = [];
+  const w = cw + .08, hb = p.cabecero === 'Sin cabecero' ? 0 : .07, L = cl + .06 + hb;
+  const head = L / 2 - hb, y0 = -L / 2, mid = (y0 + head) / 2, side = Math.min(.2, bz - .06), z0 = bz - side;
+  // Bastidor
+  for (const s of [-1, 1]) E.push(box(.035, head - y0, side, s * (w / 2 - .0175), mid, z0, .006));
+  E.push(box(w, .035, side, 0, y0 + .0175, z0, .006), box(w, .035, side, 0, head - .0175, z0, .006));
+  E.push(box(w - .04, head - y0 - .04, .025, 0, mid, bz - .06));
+  if (p.cajones) {
+    E.push(box(w - .06, head - y0 - .08, z0 + .004, 0, mid, 0));
+    for (const s of [-1, 1]) for (const i of [0, 1]) {
+      const q = (head - y0 - .12) / 2;
+      E.push(box(.02, q - .02, z0 - .035, s * (w / 2 - .03), y0 + .06 + q * (i + .5), .03, .004));
+    }
+  } else for (const [x, y] of corners(w / 2 - .06, (head - y0) / 2 - .06)) E.push(leg([x, mid + y, bz - .05], [x, mid + y, 0], .03, .022));
+  // Cabecero
+  if (p.cabecero === 'Panel') C.push(box(w, .045, h - .06, 0, head + .025, .06, .008));
+  if (p.cabecero === 'Listones') {
+    C.push(box(w, .03, .06, 0, head + .02, h - .06, .006), box(w, .03, .08, 0, head + .02, bz - .02, .006));
+    const n = Math.round(w / .09);
+    for (const i of seq(n)) C.push(box(.045, .022, h - .1, -w / 2 + w * (i + .5) / n, head + .02, .06, .004));
+  }
+  if (p.cabecero === 'Tapizado') {
+    C.push(box(w, .03, h - .073, 0, head + .05, .06, .006));
+    const n = Math.max(3, Math.round(w / .24)), q = w / n, H = h - bz + .02;
+    for (const i of seq(n)) C.push(cushion(q + .004, H, .06, -w / 2 + q * (i + .5), head + .025, bz - .02 + H / 2 - .03, .1, [90, 0, 0]));
+  }
+  // Colchón y ropa de cama
+  const mh = .2, mz = bz - .04, my = head - .02 - cl / 2;
+  M.push(cushion(cw, cl, mh, 0, my, mz, .02));
+  const dl = cl * .68, dy = my - cl / 2 + dl / 2 - .015;
+  V.push(cushion(cw + .05, dl, .15, 0, dy, mz + mh - .1, .1), cushion(cw + .058, .22, .17, 0, dy + dl / 2 - .1, mz + mh - .1, .08));
+  const n = cw > 1.2 ? 2 : 1, pw = Math.min(.68, cw / n - .06);
+  for (const i of seq(n)) M.push(cushion(pw, .42, .13, (i - (n - 1) / 2) * (cw / n), my + cl / 2 - .25, mz + mh - .005, .35, [8, 0, 0]));
+  return { estructura: E, cabecero: C, colchon: M, edredon: V };
+}
+
+// ---------------------------------------------------------------- armario
+function armario(p) {
+  const { w, d, h, puertas: n } = p, C = [], F = [], K = [], G = [], t = .02, zoc = .07;
+  const yB = d / 2, front = -d / 2 + .024, depth = yB - front, cy = (yB + front) / 2;
+  C.push(box(w - .04, depth - .04, zoc + .01, 0, cy + .015, 0));
+  for (const s of [-1, 1]) C.push(box(t, depth, h - zoc, s * (w / 2 - t / 2), cy, zoc));
+  C.push(box(w - t, depth, t, 0, cy, zoc), box(w - t, depth, t, 0, cy, h - t), box(w - t, .012, h - zoc - .01, 0, yB - .006, zoc + .005));
+  const iz = zoc, dh = p.cajones ? Math.min(.22, (h - .4) / 2 / p.cajones) : 0, zD = iz + dh * p.cajones;
+  if (p.cajones) C.push(box(w - t, depth - .01, t, 0, cy + .005, zD - t / 2));
+  const mods = Math.max(1, Math.ceil(n / 2)), mw = w / mods;
+  for (const i of seq(mods - 1)) C.push(box(t, depth - .012, h - zoc - .01, -w / 2 + mw * (i + 1), cy + .006, zoc + .005));
+  const zc = h - t - zD;
+  for (const i of seq(mods)) {
+    const x = -w / 2 + mw * (i + .5);
+    if (i % 2 === 0 && zc > .9) {
+      C.push(box(mw - t, depth - .03, t, x, cy + .012, h - .32));
+      K.push(rodX(mw - t + .004, .012, x, cy, h - .38));
+    } else for (const j of seq(Math.max(1, Math.floor(zc / .36)))) {
+      const q = Math.max(1, Math.floor(zc / .36));
+      C.push(box(mw - t, depth - .03, t, x, cy + .012, zD + zc * (j + 1) / (q + 1)));
+    }
+  }
+  // Cajones
+  const gap = .003, th = .02, yF = front - th / 2 - .002;
+  const cols = Math.max(1, Math.round(w / .9));
+  for (const r of seq(p.cajones)) for (const c of seq(cols)) {
+    const q = w / cols, x = -w / 2 + q * (c + .5), z = iz + dh * r;
+    F.push(box(q - gap, th, dh - gap, x, yF, z + gap / 2, .002));
+    tirador(p.tirador, K, x, yF - th / 2, z + dh / 2, true);
+  }
+  // Puertas: se modelan con la bisagra en el origen y luego se abren
+  if (p.puerta !== 'Sin puertas') for (const i of seq(n)) {
+    const q = w / n, W = q - gap, z = zD + gap / 2, H = h - zD - gap, izq = n === 1 || i % 2 === 0;
+    const s = izq ? 1 : -1, f = [], g = [], k = [], cx = s * W / 2;
+    if (p.puerta === 'Lisa') f.push(box(W, th, H, cx, 0, z, .002));
+    else if (p.puerta === 'Acanalada') {
+      f.push(box(W, th * .6, H, cx, th * .2, z));
+      const m = Math.round(W / .035);
+      for (const j of seq(m)) f.push(box(W / m * .68, th * .7, H - .004, cx - W / 2 + W * (j + .5) / m, -th * .15, z + .002, .004));
+    } else {
+      const b = Math.min(.07, W * .2);
+      for (const e of [-1, 1]) f.push(box(b, th, H, cx + e * (W - b) / 2, 0, z, .002), box(W - b, th, b, cx, 0, e < 0 ? z : z + H - b, .002));
+      (p.puerta === 'Vidrio' ? g : f).push(box(W - b * 1.6, .006, H - b * 1.6, cx, .003, z + b * .8));
+    }
+    tirador(p.tirador, k, s * (W - .035), -th / 2, Math.min(Math.max(1.02, zD + .2), z + H * .6), false);
+    const a = -s * p.abrir, hx = -w / 2 + q * (izq ? i : i + 1) + s * gap / 2;
+    F.push(...placed(f, a, hx, yF)); G.push(...placed(g, a, hx, yF)); K.push(...placed(k, a, hx, yF));
+  }
+  return { cuerpo: C, frentes: F, tiradores: K, vidrio: G };
+}
+function tirador(kind, K, x, y, z, horiz) {
+  if (kind === 'Barra') {
+    const L = .16;
+    K.push(horiz ? rodX(L, .006, x, y - .026, z) : rodZ(L, .006, x, y - .026, z));
+    for (const e of [-1, 1]) K.push(box(.008, .03, .008, x + (horiz ? e * L * .38 : 0), y - .013, z - .004 + (horiz ? 0 : e * L * .38)));
+  }
+  if (kind === 'Pomo') K.push(loft([[0, 0, -.002, .007, .007, 1], [0, 0, .012, .007, .007, 1], [0, 0, .016, .016, .016, 1], [0, 0, .026, .016, .016, 1], [0, 0, .03, .01, .01, 1]], 20, [x, y, z], [90, 0, 0]));
+}
+
+// ---------------------------------------------------------------- complementos
+function sofa(p) {
+  const { w, d, h } = p, T = [], P = [], C = [], arm = p.brazos === 'Finos' ? .1 : p.brazos === 'Anchos' ? .2 : 0, lz = .13, sz = .42, bk = .2;
+  const iw = w - 2 * arm, n = p.plazas, q = iw / n;
+  T.push(box(w - .02, d - .02, sz - .16 - lz, 0, 0, lz, .02));
+  T.push(cushion(iw + .02, h - lz - .1, bk, 0, d / 2 - bk / 2, lz + (h - lz - .1) / 2 - bk / 2, 0, [90, 0, 0]));
+  if (arm) for (const s of [-1, 1]) T.push(cushion(d, .62 - lz, arm, s * (w / 2 - arm / 2), 0, lz + (.62 - lz) / 2 - arm / 2, 0, [90, 0, 90]));
+  for (const i of seq(n)) {
+    const x = -iw / 2 + q * (i + .5);
+    C.push(cushion(q - .006, d - bk + .02, .17, x, -bk / 2 - .01, sz - .17, .1));
+    C.push(cushion(q - .012, h - sz + .02, .15, x, d / 2 - bk - .04, (h + sz) / 2 - .075, .18, [80, 0, 0]));
+  }
+  for (const [x, y] of corners(w / 2 - .09, d / 2 - .09)) P.push(leg([x, y, lz + .03], [x * 1.01, y * 1.01, 0], .022, .014));
+  return { tapizado: T, cojines: C, patas: P };
+}
+function estanteria(p) {
+  const { w, d, h, baldas, columnas } = p, C = [], L1 = [], L2 = [], t = .022;
+  for (const i of seq(columnas + 1)) C.push(box(t, d, h, -w / 2 + t / 2 + (w - t) * i / columnas, 0, 0, .002));
+  const lev = i => .04 + (h - .04 - t) * i / baldas;
+  for (const i of seq(baldas + 1)) C.push(box(w - t, d - .004, t, 0, 0, lev(i)));
+  if (p.trasera) C.push(box(w - t, .008, h - .05, 0, d / 2 - .006, .045));
+  if (p.libros) {
+    const q = (w - t) / columnas; let s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (const i of seq(baldas)) for (const c of seq(columnas)) {
+      const free = lev(i + 1) - lev(i) - t - .03, x0 = -w / 2 + t + q * c + .012, x1 = x0 + (q - t - .024) * (.35 + .5 * rnd());
+      rnd(); for (let x = x0; x < x1;) {
+        const b = .018 + .028 * rnd(), bh = Math.min(free, .17 + .11 * rnd()), bd = Math.min(d - .06, .14 + .06 * rnd());
+        if (bh < .08) break;
+        (rnd() > .45 ? L1 : L2).push(box(b - .001, bd, bh + .001, x + b / 2, d / 2 - .03 - bd / 2, lev(i) + t - .001)); x += b;
+      }
+    }
+  }
+  return { cuerpo: C, libros: L1, libros2: L2 };
+}
+function lampara(p) {
+  const { h, d } = p, E = [], S = [], sh = Math.min(.32, h * .3), z = h - sh;
+  if (p.pie === 'Trípode') for (const a of [90, 210, 330]) {
+    const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), R = d * .5 - .009;
+    E.push(leg([c * .015, s * .015, z + .02], [c * R, s * R, 0], .013, .009));
+  } else E.push(disc(d * .62, d * .62, .02, 0), cyl(.011, .011, z + .03, 0, 0, .01));
+  E.push(cyl(.028, .028, .05, 0, 0, z - .01));
+  const r0 = d / 2, r1 = p.forma === 'Cónica' ? d * .3 : d / 2;
+  S.push(loft(p.forma === 'Globo'
+    ? seq(9).map(i => { const a = (-80 + 20 * i) * Math.PI / 180; return [0, 0, z + sh / 2 + sh / 2 * Math.sin(a) / Math.sin(80 * Math.PI / 180), d / 2 * Math.cos(a), d / 2 * Math.cos(a), 1]; })
+    : [[0, 0, z, r0, r0, 1], [0, 0, h, r1, r1, 1]], 40));
+  return { estructura: E, pantalla: S };
+}
+function alfombra(p) {
+  const { w, d } = p, T = [p.forma === 'Redonda' ? disc(w, d, .012, 0, 1) : box(w, d, .012, 0, 0, 0, .003)], B = [];
+  if (p.cenefa) B.push(p.forma === 'Redonda' ? disc(w * .82, d * .82, .012, .002) : box(w - .24, d - .24, .012, 0, 0, .002, .003));
+  return { textil: T, centro: B };
+}
+function planta(p) {
+  const { h, d } = p, M = [], H = [], T = [], ph = Math.min(.42, h * .32), R = d * .3;
+  M.push(loft([[0, 0, 0, R * .72, R * .72, 1], [0, 0, ph * .96, R, R, 1], [0, 0, ph, R * .98, R * .98, 1]], 40));
+  T.push(cyl(R * .93, R * .93, .01, 0, 0, ph - .004, 32));
+  const n = 13;
+  for (const i of seq(n)) {
+    const f = i / (n - 1), a = i * 137.5, out = d * .5 * (.95 - .55 * f), z1 = ph + (h - ph) * (.35 + .65 * f);
+    const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), L = Math.min(d * .5, (h - ph) * .42), ti = 62 - 48 * f;
+    const cx = c * out * .66, cy = s * out * .66, zz = z1 - L * .62 * Math.cos(ti * Math.PI / 180);
+    T.push(leg([cx, cy, zz - L * .3 * Math.cos(ti * Math.PI / 180)], [0, 0, ph], .004, .006));
+    H.push(loft([[0, 0, -L / 2, .006, .004, 1], [0, 0, -L * .25, L * .2, .005, 1], [0, 0, 0, L * .24, .005, 1], [0, 0, L * .25, L * .16, .005, 1], [0, 0, L / 2, .004, .003, 1]], 12,
+      [cx, cy, zz], [ti, 0, a + 90]));
+  }
+  return { maceta: M, hojas: H, tallos: T };
+}
+
+// ---------------------------------------------------------------- definiciones
+export const CATALOG = [
+  { id: 'silla', name: 'Silla', build: silla, size: p => [p.w, p.d, p.respaldo !== 'Sin respaldo' ? p.h : p.brazos ? p.asiento + .234 : p.asiento],
+    params: [num('w', 'Ancho', .46, .36, .9), num('d', 'Fondo', .52, .4, .9), num('h', 'Alto', .84, .6, 1.4), num('asiento', 'Alto del asiento', .46, .3, .8),
+      sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Patín']), sel('respaldo', 'Respaldo', ['Barrotes', 'Panel', 'Travesaños', 'Tapizado', 'Sin respaldo']),
+      sel('tipo', 'Asiento', ['Tapizado', 'Tabla']), bool('brazos', 'Reposabrazos', false)],
+    fix: p => { p.asiento = Math.min(p.asiento, p.h - .15); },
+    slots: [slot('estructura', 'Estructura', 'roble'), slot('asiento', 'Asiento', 'lana')] },
+  { id: 'mesa', name: 'Mesa', build: mesa, size: p => [p.w, p.d, p.h],
+    params: [num('w', 'Largo', 1.6, .4, 3), num('d', 'Fondo', .9, .4, 1.6), num('h', 'Alto', .75, .3, 1.1), num('grosor', 'Grosor del tablero', .035, .015, .08, .005),
+      sel('forma', 'Tablero', ['Rectangular', 'Ovalada', 'Redonda']), sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Caballete', 'Pedestal', 'Marco metálico'])],
+    slots: [slot('tablero', 'Tablero', 'roble'), slot('patas', 'Patas', 'roble')] },
+  { id: 'cama', name: 'Cama', build: cama, size: p => [p.colchon + .08, p.largo + .06 + (p.cabecero === 'Sin cabecero' ? 0 : .07), p.cabecero === 'Sin cabecero' ? p.base + .3 : p.h],
+    params: [num('colchon', 'Ancho del colchón', 1.5, .8, 2), num('largo', 'Largo del colchón', 2, 1.8, 2.2), num('h', 'Alto del cabecero', 1.1, .6, 1.6), num('base', 'Alto de la base', .32, .2, .5),
+      sel('cabecero', 'Cabecero', ['Tapizado', 'Panel', 'Listones', 'Sin cabecero']), bool('cajones', 'Cajones bajo la cama', false)],
+    fix: p => { p.h = Math.max(p.h, p.base + .3); },
+    slots: [slot('estructura', 'Estructura', 'roble'), slot('cabecero', 'Cabecero', 'lino'), slot('colchon', 'Sábanas', 'lino', '#f3f0ea'), slot('edredon', 'Edredón', 'lino', '#8fa9a6')] },
+  { id: 'armario', name: 'Armario', build: armario, size: p => [p.w, p.d, p.h],
+    params: [num('w', 'Ancho', 1.5, .4, 3.2), num('d', 'Fondo', .58, .3, .75), num('h', 'Alto', 2.1, .7, 2.7), int('puertas', 'Puertas', 3, 1, 6), int('cajones', 'Filas de cajones', 1, 0, 3),
+      sel('puerta', 'Frente', ['Lisa', 'Enmarcada', 'Acanalada', 'Vidrio', 'Sin puertas']), sel('tirador', 'Tirador', ['Barra', 'Pomo', 'Sin tirador']), num('abrir', 'Apertura de puertas', 0, 0, 110, 1, '°')],
+    slots: [slot('cuerpo', 'Cuerpo', 'roble'), slot('frentes', 'Frentes', 'laca'), slot('tiradores', 'Tiradores', 'laton'), slot('vidrio', 'Vidrio', 'vidrio')] },
+  { id: 'sofa', name: 'Sofá', build: sofa, size: p => [p.w, p.d, p.h],
+    params: [num('w', 'Ancho', 2.1, .8, 3.4), num('d', 'Fondo', .92, .75, 1.2), num('h', 'Alto', .82, .65, 1.1), int('plazas', 'Plazas', 3, 1, 4), sel('brazos', 'Brazos', ['Finos', 'Anchos', 'Sin brazos'])],
+    slots: [slot('tapizado', 'Tapizado', 'terciopelo'), slot('cojines', 'Cojines', 'terciopelo'), slot('patas', 'Patas', 'nogal')] },
+  { id: 'estanteria', name: 'Estantería', build: estanteria, size: p => [p.w, p.d, p.h],
+    params: [num('w', 'Ancho', 1.2, .3, 3), num('d', 'Fondo', .32, .2, .6), num('h', 'Alto', 1.9, .4, 2.7), int('baldas', 'Huecos en vertical', 5, 1, 8), int('columnas', 'Columnas', 2, 1, 5), bool('trasera', 'Panel trasero', true), bool('libros', 'Con libros', true)],
+    slots: [slot('cuerpo', 'Cuerpo', 'nogal'), slot('libros', 'Libros 1', 'plastico', '#d8d0c0'), slot('libros2', 'Libros 2', 'plastico', '#a8452f')] },
+  { id: 'lampara', name: 'Lámpara', build: lampara, size: p => [p.d, p.d, p.h],
+    params: [num('h', 'Alto', 1.55, .4, 2.1), num('d', 'Diámetro', .42, .2, .8), sel('pie', 'Pie', ['Trípode', 'Base']), sel('forma', 'Pantalla', ['Cilindro', 'Cónica', 'Globo'])],
+    slots: [slot('estructura', 'Pie', 'negro'), { ...slot('pantalla', 'Pantalla', 'luz'), fixed: true }] },
+  { id: 'alfombra', name: 'Alfombra', build: alfombra, size: p => [p.w, p.d, .014], flat: true,
+    params: [num('w', 'Largo', 2.4, .5, 5), num('d', 'Ancho', 1.7, .5, 4), sel('forma', 'Forma', ['Rectangular', 'Redonda']), bool('cenefa', 'Con cenefa', true)],
+    slots: [slot('textil', 'Borde', 'lana', '#b5533a'), slot('centro', 'Centro', 'lino', '#e3d6c1')] },
+  { id: 'planta', name: 'Planta', build: planta, size: p => [p.d, p.d, p.h],
+    params: [num('h', 'Alto', 1.1, .3, 2.2), num('d', 'Diámetro', .7, .25, 1.2)],
+    slots: [slot('maceta', 'Maceta', 'ceramica'), { ...slot('hojas', 'Hojas', 'hoja'), fixed: true }, { ...slot('tallos', 'Tallos', 'hoja', '#5b4a35'), fixed: true }] },
+];
+export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const finite = (v, def) => Number.isFinite(v) ? v : def;
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/** Devuelve un mueble válido a partir de datos cualesquiera (archivos abiertos, versiones viejas). */
+export function normalizeItem(raw, id) {
+  const def = Object.hasOwn(DEF, raw?.type) ? DEF[raw.type] : null;
+  if (!def) return null;
+  const p = {}, m = {};
+  for (const q of def.params) {
+    const v = raw.p?.[q.k];
+    if (q.t === 'num') { p[q.k] = clamp(finite(v, q.def), q.min, q.max); if (q.step === 1) p[q.k] = Math.round(p[q.k]); }
+    else if (q.t === 'sel') p[q.k] = q.opts.includes(v) ? v : q.def;
+    else p[q.k] = typeof v === 'boolean' ? v : q.def;
+  }
+  def.fix?.(p);
+  for (const s of def.slots) {
+    const v = raw.m?.[s.k], ok = v && Object.hasOwn(MATERIAL, v.id) && !s.fixed;
+    const mid = ok ? v.id : s.def;
+    const color = ok ? (HEX.test(v.color) ? v.color : MATERIAL[mid].color) : s.color || MATERIAL[mid].color;
+    m[s.k] = { id: mid, color: color.toLowerCase() };
+  }
+  return { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, p, m };
+}
+
+/** Sólidos por material, sin los grupos vacíos. */
+export function buildItem(item) {
+  const g = DEF[item.type].build(item.p), out = {};
+  for (const k in g) if (g[k].length) out[k] = g[k];
+  return out;
+}
+export const itemSize = item => DEF[item.type].size(item.p);

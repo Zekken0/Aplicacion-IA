@@ -1,0 +1,27 @@
+//go:build !windows
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os/exec"
+	"runtime"
+)
+
+// Fuera de Windows no hay ventana propia: se usa el navegador (desarrollo y pruebas).
+func openWindow(url, _ string) {
+	fmt.Println("Abre", url)
+	select {}
+}
+
+func fatal(err error) { log.Fatal(err) }
+
+func bobPossible() bool { return runtime.GOOS == "linux" && runtime.GOARCH == "amd64" }
+
+func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
+	c := exec.CommandContext(ctx, "./"+bobName, args...)
+	c.Dir = dir
+	return c
+}

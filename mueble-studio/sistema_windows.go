@@ -13,12 +13,23 @@ import (
 
 const title = "Furniture & Home Studio"
 
+var user32 = syscall.NewLazyDLL("user32.dll")
+
+// fit limita una medida a la pantalla (0: ancho, 1: alto) dejando sitio a la barra de tareas.
+func fit(want uint, metric uintptr) uint {
+	n, _, _ := user32.NewProc("GetSystemMetrics").Call(metric)
+	if n == 0 {
+		return want
+	}
+	return min(want, uint(n)*9/10)
+}
+
 func openWindow(url, data string) {
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		AutoFocus: true,
 		DataPath:  data,
 		WindowOptions: webview2.WindowOptions{
-			Title: title, Width: 1400, Height: 880, IconId: 1, Center: true,
+			Title: title, Width: fit(1400, 0), Height: fit(880, 1), IconId: 1, Center: true,
 		},
 	})
 	if w == nil {
@@ -26,7 +37,9 @@ func openWindow(url, data string) {
 		return
 	}
 	defer w.Destroy()
-	w.SetSize(900, 600, webview2.HintMin)
+	w.SetSize(int(fit(900, 0)), int(fit(600, 1)), webview2.HintMin)
+	const maximize = 3
+	user32.NewProc("ShowWindow").Call(uintptr(w.Window()), maximize)
 	w.Navigate(url)
 	w.Run()
 }
@@ -52,7 +65,7 @@ func openInEdge(url, data string) {
 func message(text string) {
 	t, _ := syscall.UTF16PtrFromString(text)
 	c, _ := syscall.UTF16PtrFromString(title)
-	syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x10)
+	user32.NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x10)
 }
 
 func fatal(err error) {

@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/jugador.gd" id="1_gjfif"]
+[ext_resource type="PackedScene" path="res://personajes/YOONG/YOONG-game.glb" id="2_4mp40"]
+[ext_resource type="PackedScene" path="res://personajes/RIHAN/RIHAN-game.glb" id="3_e85mw"]
+[ext_resource type="AnimationLibrary" path="res://animaciones/Caminar_mujer.fbx" id="4_gheh0"]
+[ext_resource type="Animation" path="res://animaciones/reposo.tres" id="5_di65y"]
+[ext_resource type="Script" path="res://scripts/camara_orbital.gd" id="6_n5bi1"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="7_dfbng"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d4beg"]
+radius = 0.25
+height = 1.7
+
+[node name="Jugador" type="CharacterBody3D" unique_id=807641617]
+floor_max_angle = 0.80285144
+floor_snap_length = 0.35
+script = ExtResource("1_gjfif")
+personajes = Array[PackedScene]([ExtResource("2_4mp40"), ExtResource("3_e85mw")])
+animacion_caminar = ExtResource("4_gheh0")
+animacion_reposo = ExtResource("5_di65y")
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=538384398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_d4beg")
+
+[node name="Modelo" type="Node3D" parent="." unique_id=959080748]
+
+[node name="CamaraOrbital" type="Node3D" parent="." unique_id=1311247642]
+physics_interpolation_mode = 2
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+script = ExtResource("6_n5bi1")
+
+[node name="Camera3D" type="Camera3D" parent="CamaraOrbital" unique_id=837534653]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.2)
+current = true
+fov = 50.0
+near = 0.03
+far = 400.0
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1531781986]
+script = ExtResource("7_dfbng")
+
+[node name="Margen" type="MarginContainer" parent="HUD" unique_id=974558984]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Caja" type="VBoxContainer" parent="HUD/Margen" unique_id=1146972629]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="Nombre" type="Label" parent="HUD/Margen/Caja" unique_id=1814680170]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 6
+
+[node name="Ayuda" type="Label" parent="HUD/Margen/Caja" unique_id=1679021765]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
+theme_override_constants/outline_size = 6
+text = "WASD mover  ·  Shift paso rápido  ·  Ratón girar cámara  ·  Rueda zoom
+Q / E bajar o subir cámara  ·  Tab cambiar personaje  ·  H ocultar  ·  Esc soltar ratón"

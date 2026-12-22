@@ -1,0 +1,6 @@
+.godot/
+# Repositorio público: los modelos y la animación no se suben (sus .import sí).
+*.glb
+*.fbx
+personajes/**/*.png
+personajes/**/*.png.import

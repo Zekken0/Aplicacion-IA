@@ -82,6 +82,9 @@ export const prism = (pts, h, at = [0, 0, 0]) => ({ t: 'poly', pts, depth: h, at
 /** Marca un sólido para que lleve la imagen ajustada a su cara; ejes locales [u, v]. */
 export const fit = (solid, axes = [0, 2]) => ({ ...solid, fit: axes });
 
+/** Piel cerrada entre anillos de puntos explícitos [x, y, z], todos con la misma cantidad. */
+export const skin = rings => ({ t: 'loft', skin: rings, rings: [], at: [0, 0, 0], rot: null });
+
 export function ringPoints([x, y, z, w, d, p], n) {
   const out = [];
   for (let i = 0; i < n; i++) {

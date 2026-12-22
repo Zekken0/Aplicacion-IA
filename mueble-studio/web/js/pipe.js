@@ -1,7 +1,8 @@
 // Traduce muebles y habitaciones al lenguaje de bob (.pipe).
 import { buildItem, DEF } from './catalog.js';
 import { MATERIAL, FLOOR } from './materials.js';
-import { wallSolids, floorSolid, wallOf, THICK } from './room.js';
+import { wallSolids, wallOf, THICK } from './room.js';
+import { buildHouse, buildPlot, floorPlate, viewRoom, base } from './house.js';
 import { IMAGES } from './images.js';
 import { bobTexture, meanColor } from './textures.js';
 
@@ -14,7 +15,7 @@ def R(n, x, y, z, w, d, p) = [(x + w * q(cos(radians(360 * i / n)), p), y + d * 
 `;
 
 function solid(o) {
-  let s = o.t === 'poly' ? `extrude2d([${o.pts.map(vec).join(',')}], 0, ${f(o.depth)})` : o.t === 'box'
+  let s = o.strips ? `join([${o.strips.map(([a, b, c, d]) => `box(${f(c - a + .002)},${f(d - b + .002)},${f(o.depth)},at=${vec([(a + c) / 2, (b + d) / 2, o.depth / 2])})`).join(',')}])` : o.skin ? `loft([${o.skin.map(r => `[${r.map(vec).join(',')}]`).join(', ')}])` : o.t === 'poly' ? `extrude2d([${o.pts.map(vec).join(',')}], 0, ${f(o.depth)})` : o.t === 'box'
     ? `box(${o.s.map(f).join(',')})` + (o.r > 0 ? ` | bevel(all, ${f(o.r)}, segs=2)` : '')
     : `loft([${o.rings.map(r => `R(${o.n},${r.map(f).join(',')})`).join(', ')}])`;
   return s + pose(o);
@@ -83,14 +84,25 @@ function itemParts(it, prefix, { place = false, unit = 1, union = false } = {}) 
 /** Un mueble suelto. unit=1000 para STL/OBJ en milímetros. */
 export const itemPipe = (it, { unit = 1 } = {}) => HEAD + itemParts(it, DEF[it.type].id, { unit, union: true }) + '\n';
 
+const floorMat = r => { const fl = FLOOR[r.floor]; return r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`; };
+const wallMat = r => r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`;
+/** Casa entera con su terreno, muebles y exterior. */
+export function houseParts(p, level = null) {
+  const out = [...buildPlot(p), ...buildHouse(p, level)].map(({ k, mat, solids }) => `${k} = ${joined(solids)}\n  | ${mat.floor ? floorMat(mat.floor) : mat.wall ? wallMat(mat.wall) : mat.m ? finish(mat.m, 0) : mat.glass ? finish({ id: 'vidrio', color: MATERIAL.vidrio.color }) : `mat("yeso", color="${mat.flat}", roughness=${mat.rough})`}`);
+  p.rooms.forEach(r => { if (level === null || r.level <= level) r.items.forEach(it => out.push(itemParts({ ...it, x: it.x + r.x, y: it.y + r.y, z: it.z + base(p, r.level) }, `h${r.id}_${it.id}_${it.type}`, { place: true }))); });
+  p.yard.forEach(it => out.push(itemParts(it, `j${it.id}_${it.type}`, { place: true }))); return out.join('\n');
+}
+export const housePipe = p => HEAD + houseParts(p) + '\n';
+
 /** Habitación completa. `hide`: paredes que tapan la cámara. */
 export function roomParts(project, { hide = [], ceiling = false } = {}) {
-  const r = project.room, out = [], fl = FLOOR[r.floor];
-  out.push(`suelo = ${solid(floorSolid(r))}\n  | ${r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`}`);
-  const wall = [], frame = [];
-  for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); }
-  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`}`);
+  const r = viewRoom(project), out = [];
+  out.push(`suelo = ${joined(floorPlate(r))}\n  | ${floorMat(r)}`); if (r.rails.length) out.push(`barandilla_hueco = ${joined(r.rails)}\n  | ${finish({ id: 'negro', color: MATERIAL.negro.color })}`);
+  const wall = [], frame = [], metal = [];
+  for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); metal.push(...s.metal); s.leaf.forEach((q, i) => out.push(`hoja_${w}${i} = ${joined(q.solids)}\n  | ${finish({ id: 'laca', color: q.color })}`)); }
+  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${wallMat(r)}`);
   if (frame.length) out.push(`carpinteria = ${joined(frame)}\n  | mat("lacado", color="#f4f3ef", roughness=0.4)`);
+  if (metal.length) out.push(`herrajes = ${joined(metal)}\n  | ${finish({ id: 'acero', color: MATERIAL.acero.color })}`);
   if (ceiling) out.push(`techo = box(${f(r.w + 2 * THICK)},${f(r.d + 2 * THICK)},0.1,z0=${f(r.h)}) | mat("yeso", color="#f7f6f2", roughness=0.95)`);
   project.items.forEach((it, i) => (DEF[it.type].mount === 'pared' && hide.includes(wallOf(it))) || out.push(itemParts(it, `m${i + 1}_${it.type}`, { place: true })));
   return out.join('\n');
@@ -114,6 +126,10 @@ world(top="#dfe8ee", horizon="#f2f2ee", bottom="#cfcfc8", strength=0.55)
 ${S}, ground=true)
 `;
   }
+  if (cam.house) return HEAD + houseParts(project, cam.level) + `
+world(top="#6f9fd0", horizon="#dfe9ee", bottom="#8f9a80", strength=0.6, sun=(-0.55,-0.62,0.75), sun_strength=3.6, sun_color="#fff0d8", sun_size=1.2)
+${S}, ground=false, transparent=true)
+`;
   const r = project.room, L = lamps(project.items);
   const area = r.w * r.d;
   return HEAD + roomParts(project, { hide: cam.hide, ceiling: cam.inside }) + `

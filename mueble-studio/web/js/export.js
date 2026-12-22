@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { buildItem, DEF } from './catalog.js';
-import { itemMeshes } from './meshes.js';
-import { itemPipe, roomPipe } from './pipe.js';
+import { itemMeshes, houseMesh } from './meshes.js';
+import { buildHouse, buildPlot, base } from './house.js';
+import { itemPipe, roomPipe, housePipe } from './pipe.js';
 import { backend, bob } from './backend.js';
 
 const load = { glb: () => import('../vendor/jsm/exporters/GLTFExporter.js'), stl: () => import('../vendor/jsm/exporters/STLExporter.js'), obj: () => import('../vendor/jsm/exporters/OBJExporter.js') };
@@ -20,7 +21,10 @@ export async function exportItem(it, format) {
   if (format === 'pipe') return { blob: new Blob([itemPipe(it)], { type: 'text/plain' }) };
   if (format === 'glb') return { blob: await glb(group(it)) };
   if (backend.bob) return bob('export', { script: itemPipe(it, { unit: 1000 }), format });
-  const g = group(it); g.rotation.x = Math.PI / 2; g.scale.setScalar(1000); g.updateMatrixWorld(true);
+  return plain(group(it), format);
+}
+async function plain(g, format) {
+  g.rotation.x = Math.PI / 2; g.scale.setScalar(1000); g.updateMatrixWorld(true);
   if (format === 'stl') { const { STLExporter } = await load.stl(); return { blob: new Blob([new STLExporter().parse(g, { binary: true })], { type: 'model/stl' }) }; }
   const { OBJExporter } = await load.obj(); return { blob: new Blob([new OBJExporter().parse(g)], { type: 'text/plain' }) };
 }
@@ -30,4 +34,12 @@ export async function exportRoom(studio, project, format) {
   const r = studio.room.clone(); r.visible = true; r.children.forEach(c => c.visible = true); r.children.find(c => c.geometry?.type === 'PlaneGeometry')?.removeFromParent(); root.add(r);
   for (const it of project.items) { const g = group(it); g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; root.add(g); }
   return { blob: await glb(root) };
+}
+/** La casa entera, con terreno, muebles y exterior. STL y OBJ en milímetros. */
+export async function exportHouse(p, format) {
+  if (format === 'pipe') return { blob: new Blob([housePipe(p)], { type: 'text/plain' }) };
+  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildPlot(p), ...buildHouse(p)].map(houseMesh));
+  const put = (it, x, y, z) => { const g = group(it); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * Math.PI / 180; root.add(g); };
+  for (const r of p.rooms) for (const i of r.items) put(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) put(i, 0, 0, 0);
+  return format === 'glb' ? { blob: await glb(root) } : plain(root, format);
 }

@@ -1,11 +1,12 @@
 # Furniture & Home Studio
 
-Aplicación de escritorio para Windows que crea muebles e interiores en 3D. Es un único `.exe` de unos 10 MB:
+Aplicación de escritorio para Windows que construye casas y crea muebles e interiores en 3D. Es un único `.exe` de unos 10 MB:
 no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Windows 10 y 11.
 
 ## Qué hace
 
-- **124 objetos de toda la casa:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
+- **Casas completas:** habitaciones en hasta cuatro plantas con muros compartidos, escaleras que abren solas el hueco de arriba, seis formas de tejado, chimeneas, fachada, puertas y ventanas de diez tipos, terreno y nueve clases de cerca con puertas y portones. Se ve entera o cortada por plantas, y se exporta en GLB, STL, OBJ o `.pipe`.
+- **168 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
 - **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
 - **Materiales:** maderas, lacas, metales, telas, cuero, piedra y vidrio, con el color que quieras en cada parte.
 - **Texturas propias:** una foto o el ZIP de una web de texturas sobre cualquier parte de un objeto, el suelo o las paredes, con tamaño, giro, tinte, brillo y relieve ajustables. Hay enlaces a cuatro páginas de texturas gratuitas.
@@ -54,8 +55,9 @@ node tools/miniaturas.cjs
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/FurnitureHomeStudio.exe .
 ```
 
-- `web/js/catalog.js` y `casa.js`: los muebles y el resto de objetos. `images.js`, `imagetools.js`, `textures.js`: imágenes y texturas importadas.
+- `web/js/catalog.js` y `casa.js`: los muebles y el resto de objetos. `images.js`, `imagetools.js`, `textures.js`: imágenes y texturas importadas. `exterior.js`: jardín, vallas, tejado y escaleras.
    Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
+- `web/js/project.js`: formato del proyecto. `house.js`: muros, tejados, forjados y cercado; se apoya en `rects.js`. `panelcasa.js`: sus controles.
 - `web/js/studio.js`: escena, cámara y arrastre. `web/js/app.js`: interfaz.
 - `main.go`, `engine.go`, `sistema_windows.go`: servidor local, bob y ventana.
 - `winres/`: icono y manifiesto. Si cambian: `go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64`.

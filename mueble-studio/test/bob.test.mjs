@@ -11,12 +11,13 @@ import { fileURLToPath } from 'node:url';
 import { CATALOG, normalizeItem, itemSize } from '../web/js/catalog.js';
 import { itemPipe, roomPipe, renderPipe } from '../web/js/pipe.js';
 import { PRESETS } from '../web/js/presets.js';
-import { normalizeProject, collisions } from '../web/js/room.js';
+import { normalizeProject } from '../web/js/project.js';
+import { collisions } from '../web/js/room.js';
 
 const BOB = fileURLToPath(new URL('../motor/bob-linux-x86_64', import.meta.url));
 chmodSync(BOB, 0o755);
 // Formas radiales o inclinadas: ocupan algo menos que la caja que anuncian, nunca más.
-const SUELTOS = new Set(['planta', 'plantamesa', 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie']);
+const SUELTOS = new Set(['planta', 'plantamesa', 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie', 'arbol', 'palmera', 'pinoarbol', 'arbusto', 'estanque']);
 // PARTE=0/4 comprueba solo una cuarta parte del catálogo, para repartir el trabajo entre procesos.
 const [PARTE, PARTES] = (process.env.PARTE || '0/1').split('/').map(Number);
 const run = promisify(execFile);
@@ -45,7 +46,7 @@ function variants(def) {
   for (const e of ['min', 'max']) list.push(Object.fromEntries(def.params.filter(q => q.t === 'num').map(q => [q.k, q[e]])));
   return list.map(p => ({ ...base, ...p }));
 }
-test('muebles con bob', { concurrency: availableParallelism() }, async t => { await Promise.all(CATALOG.filter((_, i) => i % PARTES === PARTE).map(def => t.test(`bob: ${def.name}`, async () => {
+test('muebles con bob', { concurrency: availableParallelism() }, async t => { await Promise.all(CATALOG.filter((d, i) => i % PARTES === PARTE && (!process.env.SOLO || process.env.SOLO.includes(d.cat))).map(def => t.test(`bob: ${def.name}`, async () => {
   const bad = [], list = variants(def), its = list.map(p => normalizeItem({ type: def.id, p }, 1)), res = await batch(its.map(it => itemPipe(it)));
   assert.equal(res.length, list.length);
   for (const [i, p] of list.entries()) {

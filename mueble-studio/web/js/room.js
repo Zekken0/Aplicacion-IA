@@ -1,74 +1,96 @@
-import { box } from './solids.js';
+import { box, placed } from './solids.js';
 import { clamp, itemSize, DEF, normalizeItem } from './catalog.js';
-import { addImage } from './images.js';
 import { normalizeTex } from './textures.js';
 import { FLOOR } from './materials.js';
 
 export const WALLS = { n: 'Fondo', s: 'Frente', o: 'Izquierda', e: 'Derecha' };
 export const THICK = .12;
+/** Grosor del forjado entre plantas. */
+export const SLAB = .25;
 const HEX = /^#[0-9a-f]{6}$/i;
 const n = (v, d) => Number.isFinite(v) ? v : d;
 export const wallLength = (r, w) => w === 'n' || w === 's' ? r.w : r.d;
 
+/** Tipos de hueco: [ancho inicial, ancho máximo, desde, hasta]. */
+export const STYLES = {
+  puerta: { Interior: [.85, 1.2, 0, 2.05], Principal: [1, 1.4, 0, 2.15], Doble: [1.5, 2.4, 0, 2.15], Cristalera: [2.2, 5, 0, 2.2], Garaje: [2.6, 6, 0, 2.2], 'Hueco sin puerta': [1.2, 5, 0, 2.2] },
+  ventana: { Normal: [1.4, 5, .9, 2.15], Ventanal: [2, 6, .3, 2.3], Alta: [.8, 4, 1.5, 2.1], Cuarterones: [1.2, 4, .85, 2.15] },
+};
+const LEAF = { Principal: '#5f3c26', Garaje: '#d9dcdb' };
 /** Hueco: ventana o puerta en una pared, centrada en `pos` (metros desde el centro). */
 export function normalizeOpening(o, room, id) {
   if (!o || !Object.hasOwn(WALLS, o.wall)) return null;
-  const L = wallLength(room, o.wall), door = o.kind === 'puerta';
-  const w = clamp(n(o.w, door ? .85 : 1.4), .5, Math.max(.5, L - .4));
-  const lim = Math.max(0, L / 2 - w / 2 - .15);
-  return { id, wall: o.wall, kind: door ? 'puerta' : 'ventana', w, pos: clamp(n(o.pos, 0), -lim, lim) };
+  const L = wallLength(room, o.wall), kind = o.kind === 'puerta' ? 'puerta' : 'ventana', S = STYLES[kind], style = Object.hasOwn(S, o.style) ? o.style : Object.keys(S)[0];
+  const w = clamp(n(o.w, S[style][0]), .5, Math.max(.5, Math.min(S[style][1], L - .3)));
+  const lim = Math.max(0, L / 2 - w / 2 - .12), out = { id, wall: o.wall, kind, style, w, pos: clamp(n(o.pos, 0), -lim, lim), color: HEX.test(o.color) ? o.color : LEAF[style] || '#f4f3ef' };
+  if (o.postigos && kind === 'ventana') out.postigos = true;
+  return out;
 }
-export const openingZ = (o, room) => o.kind === 'puerta' ? [0, Math.min(2.05, room.h - .15)] : [.9, Math.min(2.15, room.h - .2)];
+export const openingZ = (o, room) => { const [, , a, b] = STYLES[o.kind][o.style] || Object.values(STYLES[o.kind])[0]; return [Math.min(a, room.h - .7), Math.min(b, room.h - .12)]; };
 
-export function normalizeProject(raw) {
-  const r = raw?.room || {};
+/** Carpintería de un hueco en su sistema propio: centrada en x=0, la cara interior en y=0 y el exterior hacia -Y. */
+export function openingSolids(o, room, D = THICK, out = true) {
+  const [z0, z1] = openingZ(o, room), H = z1 - z0, W = o.w, f = .05, c = -D / 2, frame = [], glass = [], leaf = [], metal = [], at = (du, dv, dz, u, v, z, r = 0) => box(du, dv, dz, u, v, z, r), T = D + .03;
+  for (const s of [-1, 1]) frame.push(at(f, T, H, s * (W / 2 - f / 2), c, z0)); frame.push(at(W, T, f, 0, c, z1 - f));
+  const w = W - 2 * f;
+  if (o.kind === 'ventana') {
+    frame.push(at(W, T, f, 0, c, z0), at(W + .08, .1, .025, 0, .03, z0 - .02, .004)); if (out) frame.push(at(W + .1, .12, .035, 0, -D - .03, z0 - .03, .004));
+    const bars = Math.max(1, Math.round(W / (o.style === 'Ventanal' ? 1.1 : .75))); for (let i = 1; i < bars; i++) frame.push(at(.035, .045, H, -W / 2 + W * i / bars, c, z0)); if (bars === 1 && o.style !== 'Alta') frame.push(at(.03, .04, H, 0, c, z0));
+    if (o.style === 'Cuarterones') { for (const k of [1 / 3, 2 / 3]) frame.push(at(w, .03, .022, 0, c, z0 + H * k)); for (let i = 0; i < bars * 2; i++) if (i % 2 === 0) frame.push(at(.022, .03, H, -W / 2 + W * (i + 1) / bars / 2, c, z0)); }
+    glass.push(at(W - f, .008, H - f, 0, c, z0 + f / 2));
+    if (o.postigos && out) for (const s of [-1, 1]) { const q = Math.min(.55, W / 2), x = s * (W / 2 + q / 2 + .02); leaf.push(at(q, .035, H, x, -D - .02, z0)); for (let i = 0; i < 7; i++) leaf.push(at(q - .1, .02, .05, x, -D - .042, z0 + H * (i + .6) / 7.4)); }
+  } else if (o.style === 'Cristalera') {
+    const k = Math.max(2, Math.round(W / 1.1)); for (let i = 0; i < k; i++) { const x = -w / 2 + w * (i + .5) / k, y = c + (i % 2 ? .02 : -.02), q = w / k; for (const s of [-1, 1]) frame.push(at(.05, .035, H - f, x + s * (q / 2 - .025), y, z0)); frame.push(at(q, .035, .07, x, y, z0)); glass.push(at(q - .08, .008, H - f - .1, x, y, z0 + .06)); }
+  } else if (o.style === 'Garaje') {
+    const k = 5, h = (H - f) / k; for (let i = 0; i < k; i++) leaf.push(at(w, .045, h - .012, 0, c - D * .2, z0 + i * h, .006)); leaf.push(at(w - .02, .02, H - f - .02, 0, c - D * .2 + .02, z0)); metal.push(at(.22, .03, .03, 0, c - D * .2 - .035, z0 + .75));
+  } else if (o.style !== 'Hueco sin puerta') {
+    const two = o.style === 'Doble', L = two ? [-1, 1].map(s => [s * w / 4, w / 2 - .006, -s]) : [[0, w, 1]];
+    for (const [x, q, s] of L) {
+      leaf.push(at(q, .045, H - f, x, c, z0, .002)); for (const y of [-1, 1]) { metal.push(at(.1, .03, .018, x + s * (q / 2 - .12), c + y * .045, z0 + 1.02, .004)); if (o.style !== 'Interior') for (const [a, b] of [[.1, .75], [.95, H - f - .14]]) if (q > .3) leaf.push(at(q - .24, .012, b - a, x, c + y * .026, z0 + a, .004)); }
+    }
+  }
+  return { frame, glass, leaf, metal };
+}
+
+/** Datos propios de una habitación. `ids` traduce los identificadores de imágenes importadas. */
+export function normalizeRoom(r, ids = {}) {
+  r ||= {};
   const room = {
-    w: clamp(n(r.w, 4.6), 2, 12), d: clamp(n(r.d, 3.8), 2, 12), h: clamp(n(r.h, 2.6), 2.2, 4),
+    w: clamp(n(r.w, 4.6), 1, 14), d: clamp(n(r.d, 3.8), 1, 14), h: clamp(n(r.h, 2.6), 2.2, 4),
     wall: HEX.test(r.wall) ? r.wall : '#e9e2d6',
     floor: Object.hasOwn(FLOOR, r.floor) ? r.floor : 'roble',
   };
   room.floorColor = HEX.test(r.floorColor) ? r.floorColor : FLOOR[room.floor].color;
-  room.openings = (Array.isArray(r.openings) ? r.openings : []).slice(0, 12).map((o, i) => normalizeOpening(o, room, i + 1)).filter(Boolean);
-  const ids = {};
-  if (raw?.images && typeof raw.images === 'object') for (const [k, v] of Object.entries(raw.images).slice(0, 60)) { const id = addImage(v); if (id) ids[k] = id; }
+  room.openings = (Array.isArray(r.openings) ? r.openings : []).slice(0, 16).map((o, i) => normalizeOpening(o, room, i + 1)).filter(Boolean);
   for (const k of ['floorT', 'wallT']) { const t = normalizeTex(r[k], ids); if (t) room[k] = t; }
-  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 300).map((it, i) => normalizeItem(it, i + 1, ids)).filter(Boolean);
-  const p = { v: 2, name: String(raw?.name ?? 'Mi habitación').slice(0, 60), room, items };
-  settle(p); return p;
+  return room;
 }
 
-/** Sólidos de cada pared: { wall, frame, glass }, más los contornos `holes` [a, b, z0, z1]. Los huecos se dejan entre tiras de muro. */
+const DEG = { s: 0, e: 90, n: 180, o: 270 };
+/** Sólidos de cada pared: { wall, frame, glass, leaf, metal }, más los contornos `holes` [a, b, z0, z1]. Los huecos se dejan entre tiras de muro. */
 export function wallSolids(room, w) {
   const L = wallLength(room, w), H = room.h, T = THICK;
   const horiz = w === 'n' || w === 's', sign = w === 'n' || w === 'e' ? 1 : -1;
   const off = sign * ((horiz ? room.d : room.w) / 2 + T / 2);
   // u: a lo largo del muro, v: a través (v>0 hacia fuera)
   const at = (du, dv, dz, u, v, z0, r = 0) => horiz ? box(du, dv, dz, u, off + sign * v, z0, r) : box(dv, du, dz, off + sign * v, u, z0, r);
-  const ops = room.openings.filter(o => o.wall === w).map(o => ({ o, a: o.pos - o.w / 2, b: o.pos + o.w / 2 })).sort((p, q) => p.a - q.a);
-  const wall = [], frame = [], glass = [], holes = [], ext = horiz ? T : 0;
+  const ops = room.openings.filter(o => o.wall === w).map(o => ({ o, a: Math.max(-L / 2, o.pos - o.w / 2), b: Math.min(L / 2, o.pos + o.w / 2) })).filter(q => q.b - q.a > .05).sort((p, q) => p.a - q.a);
+  const wall = [], frame = [], glass = [], leaf = [], metal = [], holes = [], ext = horiz ? T : 0;
   let u = -L / 2 - ext, end = L / 2 + ext, last = -L / 2;
   for (const { o, a, b } of ops) {
-    if (a < last + .05) continue; // huecos solapados: se respeta el primero
+    if (a < last - .001) continue; // huecos solapados: se respeta el primero
     const [z0, z1] = openingZ(o, room); // las tiras se solapan 2 mm para no dejar rendijas
     holes.push([a, b, z0, z1]);
-    if (a > u) wall.push(at(a - u, T, H, (a + u) / 2, 0, 0));
+    if (a > u + .001) wall.push(at(a - u, T, H, (a + u) / 2, 0, 0));
     if (z0 > 0) wall.push(at(b - a + .004, T, z0, (a + b) / 2, 0, 0));
     wall.push(at(b - a + .004, T, H - z1, (a + b) / 2, 0, z1));
-    const f = .05, c = (a + b) / 2, W = b - a, D = T + .03;
-    for (const s of [-1, 1]) frame.push(at(f, D, z1 - z0, c + s * (W / 2 - f / 2), 0, z0));
-    frame.push(at(W, D, f, c, 0, z1 - f));
-    if (o.kind === 'ventana') {
-      frame.push(at(W, D, f, c, 0, z0), at(.035, .04, z1 - z0, c, 0, z0), at(W + .08, .1, .025, c, -T / 2 - .03, z0 - .02, .004));
-      glass.push(at(W - f, .006, z1 - z0 - f, c, 0, z0 + f / 2));
-    } else {
-      frame.push(at(W - 2 * f, .04, z1 - f, c, 0, 0, .002));
-      frame.push(at(.1, .03, .018, c + W / 2 - .15, -.035, 1.02, .004));
-    }
+    const S = openingSolids(o, room, T, !o.other), [x, y] = horiz ? [o.pos, off - sign * T / 2] : [off - sign * T / 2, o.pos], g = L => placed(L, DEG[w], x, y);
+    frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); if (S.leaf.length) leaf.push({ color: o.color, solids: g(S.leaf) });
     baseboard(last, a); u = b; last = b;
   }
   function baseboard(a, b) { if (b - a > .03) frame.push(at(b - a, .014, .08, (a + b) / 2, -T / 2 - .007, 0)); }
-  wall.push(at(end - u, T, H, (end + u) / 2, 0, 0)); baseboard(last, L / 2);
-  return { wall, frame, glass, holes };
+  if (end > u + .001) wall.push(at(end - u, T, H, (end + u) / 2, 0, 0)); baseboard(last, L / 2);
+  return { wall, frame, glass, leaf, metal, holes };
 }
 export const floorSolid = room => box(room.w + 2 * THICK, room.d + 2 * THICK, .1, 0, 0, -.1);
 
@@ -98,6 +120,7 @@ function holds(host, it) {
 }
 /** Coloca en altura cada objeto: suelo, techo, colgado o sobre el mueble que tenga debajo. */
 export function settle({ room, items }) {
+  for (const it of items) if (DEF[it.type].stair) it.p.h = room.h + SLAB; // llega justo al suelo de la planta de arriba
   for (const it of items) {
     const m = DEF[it.type].mount;
     if (m === 'pared') { hang(it, room, wallOf(it), alongWall(it)); continue; }

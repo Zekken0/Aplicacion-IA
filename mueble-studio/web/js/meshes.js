@@ -6,7 +6,7 @@ import { MATERIAL, FLOOR } from './materials.js';
 import { IMAGES } from './images.js';
 
 // ------------------------------------------------------------ geometría
-const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2] };
+const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2], brick: [.96, .96], rubble: [1.8, 1.8], siding: [2, .96], rooftile: [1.2, 1.2], slate: [1.2, 1.2], leaves: [1, 1] };
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
 const COS = Math.cos(38 * D);
 
@@ -17,7 +17,7 @@ function boxGeo(o) {
 }
 /** Piel entre secciones con normales suaves salvo en aristas vivas. */
 function loftGeo(o) {
-  const n = o.n, P = o.rings.map(r => ringPoints(r, n)), faces = [];
+  const P = o.skin || o.rings.map(r => ringPoints(r, o.n)), n = P[0].length, faces = [];
   for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < n; j++) {
     const k = (j + 1) % n;
     faces.push([i * n + j, i * n + k, (i + 1) * n + k], [i * n + j, (i + 1) * n + k, (i + 1) * n + j]);
@@ -45,7 +45,8 @@ function loftGeo(o) {
   return { pos, nor };
 }
 function polyGeo(o) {
-  const s = new THREE.Shape(o.pts.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: false });
+  const V = P => P.map(([x, y]) => new THREE.Vector2(x, y)), s = new THREE.Shape(V(o.pts)); for (const h of o.holes || []) s.holes.push(new THREE.Path(V(h)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: false });
   const pos = g.attributes.position.array, nor = g.attributes.normal.array, at = new Map(), out = new Float32Array(nor.length);
   const key = i => `${Math.round(pos[i] * 1e5)},${Math.round(pos[i + 1] * 1e5)},${Math.round(pos[i + 2] * 1e5)}`; // suaviza el canto en las curvas
   for (let i = 0; i < pos.length; i += 3) { const k = key(i), L = at.get(k); L ? L.push(i) : at.set(k, [i]); }
@@ -61,6 +62,7 @@ function fitUV(pos, [a, b]) {
 function dims(o) {
   if (o.t === 'poly') return [1, 1, o.depth];
   if (o.t === 'box') return o.s;
+  if (o.skin) return [1, 1, 0];
   let x = 0, y = 0, a = Infinity, b = -Infinity;
   for (const r of o.rings) { x = Math.max(x, r[3] * 2); y = Math.max(y, r[4] * 2); a = Math.min(a, r[2]); b = Math.max(b, r[2]); }
   return [x, y, b - a];
@@ -75,10 +77,12 @@ export function mergeSolids(solids, tex) {
     const o = solids[i], s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
+    let gu = 0, gv = 1;
     for (let q = 0; q < pos.length; q += 3, w += 3) {
-      const t = q - q % 9, fn = [0, 1, 2].map(k => Math.abs(nor[t + k] + nor[t + 3 + k] + nor[t + 6 + k]));
-      const ax = fn.indexOf(Math.max(...fn)), rest = [0, 1, 2].filter(k => k !== ax);
-      const gu = rest.includes(long) ? long : rest[0], gv = rest[0] === gu ? rest[1] : rest[0];
+      if (!uv && q % 9 === 0) { // por triángulo: se proyecta sobre el eje al que mira, con la veta a lo largo
+        const a = Math.abs(nor[q] + nor[q + 3] + nor[q + 6]), b = Math.abs(nor[q + 1] + nor[q + 4] + nor[q + 7]), c = Math.abs(nor[q + 2] + nor[q + 5] + nor[q + 8]), ax = a >= b && a >= c ? 0 : b >= c ? 1 : 2, r0 = ax === 0 ? 1 : 0, r1 = ax === 2 ? 1 : 2;
+        gu = long === r1 ? r1 : r0; gv = gu === r0 ? r1 : r0;
+      }
       if (uv) UV.set(uv(q), w / 3 * 2);
       else { UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7; }
       v.set(pos[q], pos[q + 1], pos[q + 2]).applyMatrix4(mtx); nv.set(nor[q], nor[q + 1], nor[q + 2]).applyMatrix3(nmt);
@@ -123,6 +127,14 @@ const PAINT = {
   },
   tiles(c, S, r) { c.fillStyle = '#b9b9b9'; c.fillRect(0, 0, S, S); const q = S / 2; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const l = 236 + r() * 16 | 0; c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(i * q + 2, j * q + 2, q - 4, q - 4); } },
 };
+Object.assign(PAINT, {
+  brick(c, S, r) { c.fillStyle = '#e3ddd6'; c.fillRect(0, 0, S, S); const w = S / 4, h = S / 12; for (let j = 0; j < 12; j++) for (let i = -1; i < 4; i++) { const l = 205 + r() * 50 | 0; c.fillStyle = `rgb(${l},${l - 8},${l - 12})`; for (const k of i < 0 && j % 2 ? [i, i + 4] : i < 0 ? [] : [i]) c.fillRect(k * w + (j % 2) * w / 2 + 2, j * h + 2, w - 4, h - 4); } },
+  rubble(c, S, r) { c.fillStyle = '#8f8b84'; c.fillRect(0, 0, S, S); const n = 8, q = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const l = 190 + r() * 60 | 0, a = r() * 10, b = r() * 9; c.fillStyle = `rgb(${l},${l - 4},${l - 10})`; c.beginPath(); c.roundRect((i * q + (j % 2) * q / 2) % S + 3 + a / 2, j * q + 3 + b / 2, q - 6 - a, q - 6 - b, 14); c.fill(); if (i === n - 1 && j % 2) { c.beginPath(); c.roundRect(-q / 2 + 3, j * q + 3 + b / 2, q - 6 - a, q - 6 - b, 14); c.fill(); } } },
+  siding(c, S) { const h = S / 6; for (let j = 0; j < 6; j++) { const g = c.createLinearGradient(0, j * h, 0, (j + 1) * h); g.addColorStop(0, '#9a9a9a'); g.addColorStop(.1, '#fff'); g.addColorStop(.9, '#efefef'); g.addColorStop(1, '#c4c4c4'); c.fillStyle = g; c.fillRect(0, j * h, S, h + 1); } },
+  rooftile(c, S, r) { c.fillStyle = '#8a8a8a'; c.fillRect(0, 0, S, S); const w = S / 6, h = S / 4; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const l = 205 + r() * 50 | 0, g = c.createLinearGradient(i * w, 0, (i + 1) * w, 0); g.addColorStop(0, `rgb(${l * .55 | 0},${l * .55 | 0},${l * .55 | 0})`); g.addColorStop(.45, `rgb(${l},${l},${l})`); g.addColorStop(1, `rgb(${l * .6 | 0},${l * .6 | 0},${l * .6 | 0})`); c.fillStyle = g; c.beginPath(); c.roundRect(i * w + 1, j * h - 14, w - 2, h + 11, [0, 0, w / 2, w / 2]); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(i * w, j * h, w, 5); } },
+  slate(c, S, r) { c.fillStyle = '#777'; c.fillRect(0, 0, S, S); const w = S / 5, h = S / 8; for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const l = 200 + (i < 0 ? 20 : r() * 55) | 0; c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(i * w + (j % 2) * w / 2 + 1, j * h + 1, w - 2, h - 4); } },
+  leaves(c, S, r) { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const l = r() > .5 ? 255 : 60; c.fillStyle = `rgba(${l},${l},${l},${.05 + r() * .2})`; c.beginPath(); c.ellipse(r() * S, r() * S, 2 + r() * 7, 1 + r() * 3, r() * 6.3, 0, 7); c.fill(); } },
+});
 const texCache = {};
 function texture(kind) {
   if (!kind) return null;
@@ -177,6 +189,15 @@ export function skin(t, color, d = {}) {
 export const wallMaterial = room => room.wallT ? skin(room.wallT, room.wall) : new THREE.MeshStandardMaterial({ color: room.wall, roughness: .95 });
 export const floorMaterial = room => room.floorT ? skin(room.floorT, room.floorColor) : new THREE.MeshStandardMaterial({ color: room.floorColor, roughness: FLOOR[room.floor].rough, map: texture(FLOOR[room.floor].tex) });
 export const floorTex = room => room.floorT ? null : FLOOR[room.floor].tex;
+
+const plainCache = new Map();
+/** Malla de una pieza de la casa (house.js). */
+export function houseMesh({ k, mat, solids }) {
+  let m, tex = null;
+  if (mat.floor) { m = floorMaterial(mat.floor); tex = floorTex(mat.floor); } else if (mat.wall) m = wallMaterial(mat.wall); else if (mat.m) { m = material(mat.m); tex = mat.m.t ? null : MATERIAL[mat.m.id].tex; }
+  else { const key = mat.glass ? 'vidrio' : mat.flat + mat.rough; m = plainCache.get(key); if (!m) plainCache.set(key, m = mat.glass ? new THREE.MeshStandardMaterial({ color: '#9cc6d6', roughness: .05, transparent: true, opacity: .38, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: mat.flat, roughness: mat.rough })); }
+  const mesh = new THREE.Mesh(mergeSolids(solids, tex), m); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh;
+}
 
 export function itemMeshes(groups, item) {
   return Object.entries(groups).map(([k, solids]) => {

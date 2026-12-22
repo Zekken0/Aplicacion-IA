@@ -4,15 +4,15 @@
 //   partes:  [clave, etiqueta, material, color?]; una etiqueta vacía no se puede editar
 import { box as B, loft, cyl, leg, rodX, rodY, rodZ, cushion, disc, lathe, basin, fit, poly, prism } from './solids.js';
 
-const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
-const int = (k, label, def, min, max) => ({ k, label, t: 'num', def, min, max, step: 1, unit: '' });
-const sel = (k, label, ...opts) => ({ k, label, t: 'sel', opts, def: opts[0] });
-const bool = (k, label, def) => ({ k, label, t: 'bool', def });
-const seq = n => Array.from({ length: n }, (_, i) => i);
-const four = (x, y) => [[-x, -y], [x, -y], [-x, y], [x, y]];
+export const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
+export const int = (k, label, def, min, max) => ({ k, label, t: 'num', def, min, max, step: 1, unit: '' });
+export const sel = (k, label, ...opts) => ({ k, label, t: 'sel', opts, def: opts[0] });
+export const bool = (k, label, def) => ({ k, label, t: 'bool', def });
+export const seq = n => Array.from({ length: n }, (_, i) => i);
+export const four = (x, y) => [[-x, -y], [x, -y], [-x, y], [x, y]];
 const cm = v => Math.round(v * 100) / 100;
 export const CASA = [];
-function D(id, name, cat, mount, [w, d, h], slots, build, o = {}) {
+export function D(id, name, cat, mount, [w, d, h], slots, build, o = {}) {
   const lo = o.lo || .6, hi = o.hi || 1.7, R = v => [v, Math.max(.01, cm(v * lo)), cm(v * hi)];
   const redondo = o.size && !/p\.d/.test(String(o.size)) && !(o.more?.fix && /p\.d/.test(String(o.more.fix))); // el fondo es igual al ancho
   CASA.push({

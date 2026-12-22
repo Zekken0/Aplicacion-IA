@@ -1,0 +1,92 @@
+// Paneles del modo Casa: construir habitaciones y plantas, tejado, fachada, terreno y cercado.
+import { normalizeItem, itemSize } from './catalog.js';
+import { MATERIAL } from './materials.js';
+import { normalizeRoom, findSpot, settle, overlaps } from './room.js';
+import { normalizeHouse, ROOFS, LOWS, GROUNDS, SIDES, MAX_LEVELS, levels, placeRoom, connect, fitPlot, resizeRoom, hitsHouse, yardSpot } from './house.js';
+import { FENCES } from './exterior.js';
+import { ROOMS } from './presets.js';
+
+export const levelName = l => l ? `Planta ${l}` : 'Planta baja';
+/** ui: utilidades y acciones de app.js. */
+export function housePanels(ui) {
+  const { $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit } = ui, P = () => ui.project(), m = (min, max, step = .05) => ({ min, max, step, unit: 'cm' });
+  const upd = (f, again) => { const p = P(); f(p.house); p.house = normalizeHouse(p.house); fitPlot(p); studio.refresh(); if (again) draw(); };
+  const button = (t, onclick, more = {}) => el('button', { onclick, ...more }, t);
+
+  // ------------------------------------------------------------ construir
+  function addRoom(k) {
+    const p = P(), src = ROOMS[k]; if (p.rooms.length >= 40) return note('La casa ya tiene 40 habitaciones', false, 3000);
+    const level = studio.level ?? 0, same = p.rooms.filter(r => r.level === level), n = p.rooms.filter(r => r.name.startsWith(k === 'Vacía' ? 'Habitación' : k)).length;
+    const r = { id: p.rooms.length + 1, name: (k === 'Vacía' ? 'Habitación' : k) + (n ? ` ${n + 1}` : ''), level, x: 0, y: 0, room: normalizeRoom(structuredClone(src.room)), items: [] };
+    if (same.length) r.room.h = same[0].room.h; r.items = src.items.map(i => normalizeItem(i, ui.newId())).filter(Boolean);
+    if (r.room.openings.length > 1 || k !== 'Recibidor' && k !== 'Garaje') r.room.openings = r.room.openings.filter(o => o.kind === 'ventana'); // las puertas se abren hacia las vecinas
+    p.rooms.push(r); placeRoom(p, r); connect(p, r); settle(r); fitPlot(p); clearYard(p); studio.level = level; studio.setProject(p); ui.pickRoom(r.id); studio.frameView(true); commit();
+  }
+  /** Aparta lo del jardín que haya quedado bajo una habitación nueva. */
+  function clearYard(p) { for (const i of p.yard) if (hitsHouse(p, i)) yardSpot(p, i, q => p.yard.some(o => o !== q && overlaps(q, o))); }
+  /** Planta nueva con las mismas habitaciones que la de abajo, vacías, y una escalera para subir. */
+  function addLevel() {
+    const p = P(), l = levels(p); if (l >= MAX_LEVELS) return note(`Máximo ${MAX_LEVELS} plantas`, false, 3000); const below = p.rooms.filter(r => r.level === l - 1); let k = 0, up = true;
+    if (p.rooms.length + below.length > 40) return note('La casa ya tiene demasiadas habitaciones', false, 3000);
+    if (!below.some(r => !/garaje/i.test(r.name) && r.items.some(i => i.type === 'escaleracasa'))) up = stairs([...below].filter(r => !/garaje/i.test(r.name) || below.length === 1).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d));
+    const fresh = below.filter(r => !/garaje/i.test(r.name)); if (!fresh.length) fresh.push(below[0]);
+    for (const b of fresh) { const r = { id: p.rooms.length + 1, name: `Habitación ${l}.${++k}`, level: l, x: b.x, y: b.y, room: normalizeRoom({ w: b.room.w, d: b.room.d, h: b.room.h, wall: '#e9e2d6', floor: 'roble', openings: b.room.openings.map(o => o.kind === 'ventana' ? { wall: o.wall, kind: o.kind, pos: o.pos, w: Math.min(o.w, 1.6) } : o.style === 'Interior' || o.style === 'Hueco sin puerta' ? { wall: o.wall, kind: o.kind, pos: o.pos, w: o.w, style: 'Interior' } : null).filter(Boolean) }), items: [] }; p.rooms.push(r); }
+    studio.level = l; studio.setProject(p); ui.drawAll(); studio.frameView(true); commit(); note(up ? 'Planta añadida, con escalera para subir' : 'Planta añadida. No cabía una escalera: haz sitio en una habitación de abajo', up, 4500);
+  }
+  /** Pone una escalera en la primera habitación donde quepa. */
+  function stairs(rooms) {
+    for (const forma of ['Recta', 'Dos tramos', 'Caracol']) for (const r of rooms) for (const rot of [0, 90]) {
+      const it = normalizeItem({ type: 'escaleracasa', rot, p: { forma, ...(forma === 'Dos tramos' ? { w: .85, d: 2.6 } : { d: 3.3 }) } }, ui.newId()), [w, d] = itemSize(it), [a, b] = rot ? [d, w] : [w, d]; if (a > r.room.w - .1 || b > r.room.d - .1) continue;
+      it.p.h = r.room.h; if (findSpot(it, r.items, r.room)) { // mejor pegada a la pared
+        const at = { x: it.x, y: it.y }, L = [[r.room.w, r.room.d], [-r.room.w, r.room.d], [r.room.w, -r.room.d], [-r.room.w, -r.room.d]]; let ok = false;
+        for (const [x, y] of L) { Object.assign(it, { x, y }); if (ui.freeIn(it, r)) { ok = true; break; } } if (!ok) Object.assign(it, at); r.items.push(it); settle(r); return r;
+      }
+    }
+    return null;
+  }
+  function addStairs() {
+    const p = P(), l = studio.level ?? 0, sel = studio.picked(), r = stairs(sel ? [sel] : p.rooms.filter(q => q.level === l).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d));
+    if (!r) return note('No hay hueco para la escalera: haz sitio en la habitación', false, 4000); const id = r.items.at(-1).id; ui.openRoom(r.id, id); commit();
+    note(r.level < levels(p) - 1 ? 'Escalera puesta: el hueco de arriba se abre solo' : 'Escalera puesta. Añade otra planta en el modo Casa para que lleve a algún sitio', true, 5000);
+  }
+  function removeRoom(r = studio.picked()) {
+    const p = P(); if (!r) return; if (p.rooms.length < 2) return note('La casa necesita al menos una habitación', false, 3000);
+    const raw = JSON.parse(JSON.stringify(p)); raw.rooms.splice(p.rooms.indexOf(r), 1); raw.active = 1; ui.replace(raw); commit();
+  }
+  const build = el('div', { id: 'construir' }, el('h2', {}, 'Añadir habitación'), el('div', { className: 'chips' }, ...Object.keys(ROOMS).map(k => button(k, () => addRoom(k)))),
+    el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })), el('h2', {}, 'Exterior y jardín'));
+
+  // ------------------------------------------------------------ ajustes
+  const mat = (k, label, kind) => { const v = P().house.m[k]; return colorSelect('c-' + k, label, matGroups, v.id, v.color, id => { upd(h => { h.m[k] = h.m[k].t ? { ...h.m[k], id } : { id, color: MATERIAL[id].color }; }); return P().house.m[k].color; }, c => upd(h => { h.m[k] = { ...h.m[k], color: c }; }), { get: () => P().house.m[k].t, redraw: draw, kind, size: 1, set: t => upd(h => { const q = h.m[k]; h.m[k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }) }); };
+  function roomBox(r) {
+    const p = P(), name = el('input', { type: 'text', id: 'c-nombre', value: r.name, maxLength: 40, ariaLabel: 'Nombre de la habitación' }); name.oninput = () => { r.name = name.value; }; name.onchange = () => { r.name = name.value.trim() || 'Habitación'; ui.drawList(); commit(); };
+    const size = (k, side) => v => { resizeRoom(r, side, v - r.room[k]); r.room = normalizeRoom(r.room); fitPlot(p); studio.refresh(); };
+    return [el('div', { className: 'tit' }, name), el('button', { className: 'pri', style: 'width:100%;margin-top:12px;min-height:40px', onclick: () => ui.openRoom(r.id) }, 'Abrir y amueblar'),
+      numField('c-w', 'Ancho', m(1, 14), r.room.w, size('w', 'e')), numField('c-d', 'Fondo', m(1, 14), r.room.d, size('d', 'n')),
+      selField('c-planta', 'Planta', Array.from({ length: Math.min(MAX_LEVELS, levels(p) + 1) }, (_, l) => [l, l === levels(p) ? 'Planta nueva' : levelName(l)]), r.level, v => { const raw = JSON.parse(JSON.stringify(p)); raw.rooms[r.id - 1].level = +v; studio.level = +v; ui.replace(raw, r.id); }),
+      el('div', { className: 'fila' }, button('Abrir puertas a las vecinas', () => { connect(p, r); studio.refresh(); commit(); }), button('Duplicar', () => { const q = JSON.parse(JSON.stringify(r)); q.id = p.rooms.length + 1; q.name = `${r.name} (copia)`.slice(0, 40); q.items = q.items.map(i => normalizeItem(i, ui.newId())); p.rooms.push(q); placeRoom(p, q); fitPlot(p); clearYard(p); studio.setProject(p); ui.pickRoom(q.id); commit(); }), button('Eliminar', () => removeRoom(r)))];
+  }
+  function draw() {
+    const p = P(), h = p.house, f = h.fence, r = studio.picked(), many = levels(p) > 1, L = p.rooms.reduce((s, q) => s + q.room.w * q.room.d, 0);
+    const gates = f.gates.map((g, i) => { const len = g.side === 's' || g.side === 'n' ? h.plot.w : h.plot.d, big = g.tipo === 'Portón', u = (fn, again) => upd(x => fn(x.fence.gates[i]), again); return el('div', { className: 'hueco' }, selField(`g${i}-t`, 'Tipo', [['Puerta', 'Puerta de paso'], ['Portón', 'Portón para el coche']], g.tipo, v => u(q => { q.tipo = v; delete q.w; }, true)), selField(`g${i}-s`, 'Lado', Object.entries(SIDES), g.side, v => u(q => { q.side = v; }, true)),
+      numField(`g${i}-p`, 'Posición', m(-len / 2 + 1, len / 2 - 1), g.pos, v => u(q => { q.pos = v; })), numField(`g${i}-w`, 'Ancho', m(.8, big ? 6 : 1.8), g.w, v => u(q => { q.w = v; })), button('Quitar', () => { upd(x => x.fence.gates.splice(i, 1), true); commit(); }, { className: 'quitar' })); });
+    $('sala').replaceChildren(...(r ? roomBox(r) : [el('div', { className: 'tit' }, el('b', {}, 'Casa'), el('span', {}, `${L.toFixed(0)} m² · ${p.rooms.length} hab.`)), el('p', { className: 'vacio' }, 'Pulsa una habitación para cambiarla. Elige una planta para moverlas arrastrando; con doble clic se abre.')]),
+      el('h2', {}, 'Tejado'), selField('c-tejado', 'Forma', ROOFS, h.roof.tipo, v => upd(x => { x.roof.tipo = v; }, true)),
+      ...(['Plano', 'Sin tejado'].includes(h.roof.tipo) ? [] : [numField('c-incl', 'Inclinación', { min: 5, max: 55, step: 1, unit: '°' }, h.roof.pitch, v => upd(x => { x.roof.pitch = v; })), numField('c-alero', 'Alero', m(0, 1.2), h.roof.alero, v => upd(x => { x.roof.alero = v; })), boolField('c-giro', 'Girar la cumbrera', h.roof.giro, v => upd(x => { x.roof.giro = v; }))]),
+      ...(many ? [selField('c-bajo', 'Sobre plantas bajas', LOWS, h.roof.bajo, v => upd(x => { x.roof.bajo = v; }))] : []), mat('tejado', 'Material del tejado', 'pared'),
+      el('h2', {}, 'Fachada'), mat('fachada', 'Paredes de fuera', 'pared'), mat('zocalo', 'Zócalo', 'piedra'),
+      el('h2', { id: 'c-cerca' }, 'Cerca'), selField('c-valla', 'Tipo', ['Ninguna', ...Object.keys(FENCES)], f.tipo, v => upd(x => { x.fence.tipo = v; delete x.m.valla; delete x.m.postes; }, true)),
+      ...(f.tipo === 'Ninguna' ? [] : [numField('c-vh', 'Altura', m(.4, 2.6), f.h, v => upd(x => { x.fence.h = v; })), mat('valla', 'Material de la cerca', 'madera'), mat('postes', 'Postes y pilares', 'madera'), el('div', { className: 'fila' }, ...[['Puerta', 'Añadir puerta'], ['Portón', 'Añadir portón']].map(([t, l]) => button(l, () => { if (f.gates.length >= 6) return note('Máximo 6 puertas', false, 2500); const side = ['s', 'e', 'o', 'n'].find(s => !f.gates.some(g => g.side === s)) || 's', at = f.gates.filter(g => g.side === side).length ? 5 : 0; upd(x => x.fence.gates.push({ side, pos: at, tipo: t }), true); commit(); }))), ...gates]),
+      el('h2', {}, 'Terreno'), numField('c-tw', 'Ancho', m(6, 60, .5), h.plot.w, v => upd(x => { x.plot.w = v; })), numField('c-td', 'Fondo', m(6, 60, .5), h.plot.d, v => upd(x => { x.plot.d = v; })), selField('c-suelo', 'Suelo', Object.keys(GROUNDS), h.ground, v => upd(x => { x.ground = v; delete x.m.terreno; }, true)), mat('terreno', 'Material del terreno', 'suelo'));
+  }
+  function drawLevels() {
+    const p = P(), n = levels(p), box = $('plantas'); box.hidden = studio.mode !== 'house'; const set = l => { studio.setLevel(l); if (l !== null && studio.picked() && studio.picked().level !== l) studio.selectRoom(null); ui.drawAll(); };
+    box.replaceChildren(...[null, ...Array.from({ length: n }, (_, i) => n - 1 - i)].map(l => el('button', { onclick: () => set(l), 'aria-pressed': studio.level === l, title: l === null ? 'La casa completa, con su tejado' : 'Corta la casa por esta planta' }, l === null ? 'Casa entera' : levelName(l))), ...(n < MAX_LEVELS ? [button('Añadir planta', addLevel)] : []));
+  }
+  /** Lista de habitaciones, por plantas. */
+  function rows() {
+    const p = P(), out = []; for (let l = 0; l < levels(p); l++) { if (levels(p) > 1) out.push(el('li', { className: 'planta' }, levelName(l))); for (const r of p.rooms.filter(q => q.level === l)) { const bad = studio.lost?.has(r.id); out.push(el('li', { className: bad ? 'mal' : '' }, el('button', { onclick: () => ui.pickRoom(r.id), ondblclick: () => ui.openRoom(r.id), 'aria-current': r.id === studio.roomSel }, r.name, el('small', {}, bad ? 'se pisa' : `${(r.room.w * r.room.d).toFixed(1).replace('.', ',')} m²`)))); } }
+    return out;
+  }
+  return { build, draw, drawLevels, rows, removeRoom };
+}

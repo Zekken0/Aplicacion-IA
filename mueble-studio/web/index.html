@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Furniture &amp; Home Studio</title>
-<meta name="claude:search" content="Estudio 3D para crear muebles e interiores: más de cien objetos de toda la casa, de sofás y camas a televisores, cocina, baño y lámparas, o creados a partir de una imagen, con medidas y materiales ajustables. Se colocan arrastrando en una habitación con ventanas y puertas y se exportan en GLB, STL u OBJ. Diseñador de muebles, planificador de habitaciones, interiorismo.">
+<meta name="claude:search" content="Estudio 3D para construir casas y crear muebles e interiores: habitaciones, plantas, escaleras, tejados, chimeneas, cercas y jardín, y más de cien objetos de toda la casa, de sofás y camas a televisores, cocina, baño y lámparas, o creados a partir de una imagen, con medidas y materiales ajustables. Se colocan arrastrando en una habitación con ventanas y puertas y se exportan en GLB, STL u OBJ. Diseñador de muebles, planificador de habitaciones, interiorismo.">
 <link rel="stylesheet" href="css/app.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="modulepreload" href="vendor/three.module.min.js">
@@ -9,7 +9,7 @@
 <header>
   <h1>Furniture &amp; Home Studio</h1>
   <input id="nombre" class="nombre" aria-label="Nombre del proyecto" maxlength="60" spellcheck="false">
-  <div class="seg" role="group" aria-label="Modo"><button id="modo-room" aria-pressed="true">Habitación</button><button id="modo-item" aria-pressed="false">Taller</button></div>
+  <div class="seg" role="group" aria-label="Modo"><button id="modo-casa" aria-pressed="false">Casa</button><button id="modo-room" aria-pressed="true">Habitación</button><button id="modo-item" aria-pressed="false">Taller</button></div>
   <div class="acc">
     <button id="deshacer" class="ico" aria-label="Deshacer" title="Deshacer (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h10a5 5 0 0 1 0 10h-2"/></svg></button>
     <button id="rehacer" class="ico" aria-label="Rehacer" title="Rehacer (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="m15 7 5 5-5 5M20 12H10a5 5 0 0 0 0 10h2"/></svg></button>
@@ -21,12 +21,14 @@
     <button id="desde-imagen" class="pri">Crear desde una imagen</button>
     <div class="busca"><input type="search" id="buscar" placeholder="Buscar: televisor, nevera…" aria-label="Buscar en el catálogo"><select id="categoria" aria-label="Categoría"></select></div>
     <div id="tarjetas"></div>
-    <h2>En la habitación <span id="cuenta"></span></h2><ul id="lista"></ul>
+    <h2><span id="donde">En la habitación</span> <span id="cuenta"></span></h2><ul id="lista"></ul>
   </aside>
   <section id="escena" aria-label="Vista 3D">
     <canvas id="lienzo" tabindex="0" aria-label="Escena 3D. Arrastra un mueble para moverlo; arrastra el fondo para girar la vista."></canvas>
     <div id="cotas" aria-hidden="true"></div>
-    <div class="vistas seg" id="vistas" role="group" aria-label="Vista"><button data-v="3d" aria-pressed="true">Perspectiva</button><button data-v="top" aria-pressed="false">Planta</button><button data-v="in" aria-pressed="false">Interior</button></div>
+    <div class="vistas seg" id="vistas" role="group" aria-label="Vista"><button data-v="3d" aria-pressed="true">Perspectiva</button><button data-v="top" aria-pressed="false">Planta</button><button data-v="in" id="v-in" aria-pressed="false">Interior</button></div>
+    <div class="plantas" id="plantas" role="group" aria-label="Plantas de la casa" hidden></div>
+    <button id="volver" hidden>Ver la casa</button>
     <div class="barra" id="barra" hidden>
       <button data-a="izq" title="Girar 15° (Mayús+R)" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10A8 8 0 1 1 5 15"/></svg></button>
       <button data-a="der" title="Girar 15° (R)" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M20 5v5h-5M19.500 10A8 8 0 1 0 19 15"/></svg></button>
@@ -36,11 +38,11 @@
     <p id="cargando">Cargando el estudio…</p>
   </section>
   <aside id="ajustes" class="panel" aria-label="Ajustes">
-    <div class="seg ancho" role="group" aria-label="Qué ajustar"><button data-t="mueble">Mueble</button><button data-t="sala">Habitación</button></div>
+    <div class="seg ancho" role="group" aria-label="Qué ajustar"><button data-t="mueble">Objeto</button><button data-t="sala">Habitación</button></div>
     <div id="mueble"></div><div id="sala"></div>
   </aside>
 </main>
-<nav aria-label="Paneles"><button data-t="catalogo">Catálogo</button><button data-t="mueble">Mueble</button><button data-t="sala">Habitación</button></nav>
+<nav aria-label="Paneles"><button data-t="catalogo">Catálogo</button><button data-t="mueble">Objeto</button><button data-t="sala">Habitación</button></nav>
 <dialog id="dialogo"><form method="dialog"><h2 id="d-titulo"></h2><button class="ico" value="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><div id="d-cuerpo"></div></dialog>
 <input type="file" id="abrir" accept=".json" hidden>
 <input type="file" id="elegir-imagen" accept="image/*" hidden>

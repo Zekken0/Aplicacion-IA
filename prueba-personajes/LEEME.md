@@ -5,7 +5,7 @@ Abre `project.godot` con Godot 4.8 y pulsa F5. La primera vez tarda un poco mien
 | Control | Acción |
 |---|---|
 | WASD / flechas | Mover (el personaje gira hacia donde camina) |
-| Shift | Paso rápido |
+| Shift | Correr |
 | Ratón | Girar la cámara |
 | Rueda, `+` / `-` | Zoom |
 | Q / E | Bajar / subir la cámara |
@@ -19,7 +19,10 @@ También hay controles asignados para mando.
 Los modelos no se suben al repositorio. Colócalos con estos nombres exactos:
 - `personajes/YOONG/YOONG-game.glb`
 - `personajes/RIHAN/RIHAN-game.glb`
+- `personajes/YOONG-2/YOONG-2-game.glb`
+- `personajes/YOONG-2-rubia/YOONG-2-game rubia.glb`
 - `animaciones/Caminar_mujer.fbx`
+- `animaciones/Correr_lento.fbx`
 
 ## Añadir otro personaje
 1. Copia el `.glb` dentro de `personajes/`.

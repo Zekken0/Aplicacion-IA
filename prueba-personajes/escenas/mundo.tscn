@@ -2,11 +2,6 @@
 
 [ext_resource type="Shader" path="res://escenas/rejilla.gdshader" id="1_4vydk"]
 [ext_resource type="PackedScene" path="res://escenas/jugador.tscn" id="2_txhqv"]
-[ext_resource type="Script" path="res://scripts/jugador.gd" id="3_mb57o"]
-[ext_resource type="PackedScene" path="res://personajes/YOONG/YOONG-game.glb" id="4_jh10v"]
-[ext_resource type="PackedScene" path="res://personajes/RIHAN/RIHAN-game.glb" id="5_jcqeh"]
-[ext_resource type="AnimationLibrary" path="res://animaciones/Caminar_mujer.fbx" id="6_kckb2"]
-[ext_resource type="Animation" path="res://animaciones/reposo.tres" id="7_ijldy"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_2q7jt"]
 sky_top_color = Color(0.24, 0.42, 0.66, 1)
@@ -2134,9 +2129,3 @@ shape = SubResource("BoxShape3D_jlk7o")
 
 [node name="Jugador" type="CharacterBody3D" parent="." unique_id=807641617 instance=ExtResource("2_txhqv")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
-floor_max_angle = 0.80285144
-floor_snap_length = 0.35
-script = ExtResource("3_mb57o")
-personajes = Array[PackedScene]([ExtResource("4_jh10v"), ExtResource("5_jcqeh")])
-animacion_caminar = ExtResource("6_kckb2")
-animacion_reposo = ExtResource("7_ijldy")

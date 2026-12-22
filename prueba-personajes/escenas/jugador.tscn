@@ -3,9 +3,12 @@
 [ext_resource type="Script" path="res://scripts/jugador.gd" id="1_gjfif"]
 [ext_resource type="PackedScene" path="res://personajes/YOONG/YOONG-game.glb" id="2_4mp40"]
 [ext_resource type="PackedScene" path="res://personajes/RIHAN/RIHAN-game.glb" id="3_e85mw"]
+[ext_resource type="PackedScene" path="res://personajes/YOONG-2/YOONG-2-game.glb" id="4_di65y"]
 [ext_resource type="AnimationLibrary" path="res://animaciones/Caminar_mujer.fbx" id="4_gheh0"]
 [ext_resource type="Animation" path="res://animaciones/reposo.tres" id="5_di65y"]
+[ext_resource type="PackedScene" path="res://personajes/YOONG-2-rubia/YOONG-2-game rubia.glb" id="5_n5bi1"]
 [ext_resource type="Script" path="res://scripts/camara_orbital.gd" id="6_n5bi1"]
+[ext_resource type="AnimationLibrary" path="res://animaciones/Correr_lento.fbx" id="7_d4beg"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="7_dfbng"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_d4beg"]
@@ -16,8 +19,9 @@ height = 1.7
 floor_max_angle = 0.80285144
 floor_snap_length = 0.35
 script = ExtResource("1_gjfif")
-personajes = Array[PackedScene]([ExtResource("2_4mp40"), ExtResource("3_e85mw")])
+personajes = Array[PackedScene]([ExtResource("2_4mp40"), ExtResource("3_e85mw"), ExtResource("4_di65y"), ExtResource("5_n5bi1")])
 animacion_caminar = ExtResource("4_gheh0")
+animacion_correr = ExtResource("7_d4beg")
 animacion_reposo = ExtResource("5_di65y")
 
 [node name="Colision" type="CollisionShape3D" parent="." unique_id=538384398]
@@ -67,5 +71,5 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
 theme_override_constants/outline_size = 6
-text = "WASD mover  ·  Shift paso rápido  ·  Ratón girar cámara  ·  Rueda zoom
+text = "WASD mover  ·  Shift correr  ·  Ratón girar cámara  ·  Rueda zoom
 Q / E bajar o subir cámara  ·  Tab cambiar personaje  ·  H ocultar  ·  Esc soltar ratón"

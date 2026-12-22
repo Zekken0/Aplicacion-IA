@@ -2,6 +2,7 @@ import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit } from './s
 import { MATERIAL } from './materials.js';
 import { CASA } from './casa.js';
 import './exterior.js';
+import './epocas.js';
 import { IMAGES } from './images.js';
 import { normalizeTex } from './textures.js';
 
@@ -351,7 +352,7 @@ const MORE = [
 ];
 /** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
 export const CATALOG = [...BASE, ...MORE, ...CASA];
-export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior'];
+export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista'];
 export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 

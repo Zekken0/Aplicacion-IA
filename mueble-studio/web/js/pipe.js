@@ -101,7 +101,7 @@ export function roomParts(project, { hide = [], ceiling = false } = {}) {
   const wall = [], frame = [], metal = [];
   for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); metal.push(...s.metal); s.leaf.forEach((q, i) => out.push(`hoja_${w}${i} = ${joined(q.solids)}\n  | ${finish({ id: 'laca', color: q.color })}`)); }
   if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${wallMat(r)}`);
-  if (frame.length) out.push(`carpinteria = ${joined(frame)}\n  | mat("lacado", color="#f4f3ef", roughness=0.4)`);
+  if (frame.length) out.push(`carpinteria = ${joined(frame)}\n  | ${finish(project.house.m.marcos, 0)}`);
   if (metal.length) out.push(`herrajes = ${joined(metal)}\n  | ${finish({ id: 'acero', color: MATERIAL.acero.color })}`);
   if (ceiling) out.push(`techo = box(${f(r.w + 2 * THICK)},${f(r.d + 2 * THICK)},0.1,z0=${f(r.h)}) | mat("yeso", color="#f7f6f2", roughness=0.95)`);
   project.items.forEach((it, i) => (DEF[it.type].mount === 'pared' && hide.includes(wallOf(it))) || out.push(itemParts(it, `m${i + 1}_${it.type}`, { place: true })));

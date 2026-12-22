@@ -11,6 +11,7 @@ import { PRESETS, CASAS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom, exportHouse } from './export.js';
+import { exportGame, exportGameItem, MOTORES } from './juego.js';
 import { backend, connect, loadProject, autosave, flush, saveFile, bob, openPage } from './backend.js';
 
 const $ = id => document.getElementById(id), dlg = $('dialogo');
@@ -65,7 +66,7 @@ function select(id) { if (id === null && studio.mode === 'item') return; studio.
 function setMode(m, draw = true) {
   if (m === 'item' && !studio.selected()) { const L = studio.list(); if (!L.length) return note('Añade primero un objeto del catálogo', true, 2500); studio.sel = L.at(-1).id; }
   const was = studio.mode; if (m !== 'item' && (m === 'house' ? 'yard' : 'room') !== studio.scope && was !== m && !(m === 'room' && studio.selectedIn(project.items))) studio.sel = null; if (m === 'house' && was === 'room') { studio.sel = null; tab = tab === 'mueble' ? 'sala' : tab; }
-  studio.setMode(m); document.body.dataset.modo = m; $('modo-casa').setAttribute('aria-pressed', m === 'house'); if (was !== m && (m === 'house') !== ($('categoria').value === 'Exterior')) $('categoria').value = m === 'house' ? 'Exterior' : ''; drawCards(); $('modo-room').setAttribute('aria-pressed', m === 'room'); $('modo-item').setAttribute('aria-pressed', m === 'item');
+  studio.setMode(m); document.body.dataset.modo = m; $('modo-casa').setAttribute('aria-pressed', m === 'house'); if (was !== m && (m === 'house') !== ['Exterior', 'Medieval', 'Futurista'].includes($('categoria').value)) $('categoria').value = m === 'house' ? 'Exterior' : ''; drawCards(); $('modo-room').setAttribute('aria-pressed', m === 'room'); $('modo-item').setAttribute('aria-pressed', m === 'item');
   $('vistas').hidden = m === 'item'; press($('vistas').querySelectorAll('button'), b => b.dataset.v === studio.view); if (draw) drawAll();
 }
 function add(raw) {
@@ -291,7 +292,7 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].f
 // ---------------------------------------------------------------- diálogos
 let onClose = null;
 dlg.addEventListener('close', () => { onClose?.(); onClose = null; });
-const panels = housePanels({ $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit, drawList, drawAll, pickRoom, openRoom, add, project: () => project, newId: () => nextId++, show: t => { tab = t; drawTabs(); },
+const panels = housePanels({ $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit, drawList, drawAll, pickRoom, openRoom, add, project: () => project, newId: () => nextId++, show: t => { tab = t; drawTabs(); }, fresh: raw => replaceProject(raw, 'house'),
   freeIn: (it, r) => { clampToRoom(it, r.room); return !r.items.some(o => overlaps(it, o)); }, replace: (raw, sel = null) => { const l = studio.level; setProject(raw, { keep: true }); studio.level = l === null ? null : Math.min(l, Math.max(...project.rooms.map(r => r.level))); studio.roomSel = sel; studio.sel = null; studio.setProject(project); drawAll(); } });
 $('desde-imagen').after(panels.build);
 function openDialog(title, big, ...kids) { $('d-titulo').textContent = title; dlg.classList.toggle('grande', big); $('d-cuerpo').replaceChildren(...kids); if (!dlg.open) dlg.showModal(); }
@@ -306,6 +307,7 @@ async function deliver(name, job, msg) {
     msg.textContent = `Guardado ${name} (${Math.max(1, Math.round(blob.size / 1024))} KB).` + (parts ? parts.every(p => p.watertight) ? ' Malla cerrada, comprobada con bob.' : ' Atención: alguna malla no quedó cerrada.' : '');
   } catch (e) { msg.textContent = `No se pudo exportar: ${e.message}`; }
 }
+const game = { motor: 'Unity', muebles: true, jardin: false, sueltos: false };
 $('exportar').onclick = () => {
   const it = studio.selected(), msg = el('p', { role: 'status' }), box = el('div', { className: 'op' });
   if (it) {
@@ -313,6 +315,10 @@ $('exportar').onclick = () => {
     box.append(el('h3', {}, `Solo lo seleccionado: ${DEF[it.type].name.toLowerCase()}`), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', go('glb')), option('STL', 'Milímetros, para impresión 3D', go('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', go('obj')), option('PIPE', 'Script editable del motor bob', go('pipe')));
   } else box.append(el('p', {}, 'Selecciona un mueble para exportarlo por separado.'));
   const n = slug(project.name), one = project.rooms.length > 1 ? `${n}-${slug(project.entry.name)}` : n, all = f => () => deliver(`${one}.${f}`, () => exportRoom(studio, project, f), msg), whole = f => () => deliver(`${n}-casa.${f}`, () => exportHouse(project, f), msg);
+  const check = (k, label) => { const c = el('input', { type: 'checkbox', id: 'j-' + k, checked: game[k] }); c.onchange = () => { game[k] = c.checked; }; return el('div', { className: 'campo' }, el('label', { htmlFor: 'j-' + k }, label), c); }, eng = el('select', { id: 'j-motor' }, ...MOTORES.map(m => el('option', { value: m }, m))); eng.value = game.motor; eng.onchange = () => { game.motor = eng.value; };
+  const pack = (name, job) => async () => { let rows = null; await deliver(name, async () => { const r = await job(); rows = r.rows; return { blob: r.blob }; }, msg); if (rows && /^Guardado/.test(msg.textContent)) msg.textContent += ` Triángulos por nivel: ${rows.slice(0, 3).map(r => r[1].toLocaleString('es')).join(', ')}.`; };
+  box.append(el('h3', {}, 'Para un juego'), el('div', { className: 'juego' }, el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-motor' }, 'Motor'), eng), check('muebles', 'Con los muebles de dentro'), check('jardin', 'Con terreno y jardín'), check('sueltos', 'Además, cada objeto por separado')),
+    option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } }))), ...(it ? [option('ZIP', `Solo ${DEF[it.type].name.toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(DEF[it.type].name)}-juego.zip`, () => exportGameItem(it, game.motor)))] : []));
   box.append(el('h3', {}, 'Casa completa, con terreno y muebles'), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', whole('glb')), option('STL', 'Milímetros a tamaño real', whole('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', whole('obj')), option('PIPE', 'Script de bob de toda la casa', whole('pipe')));
   if (studio.scope === 'room') box.append(el('h3', {}, `Solo la habitación: ${project.entry.name}`), option('GLB', 'Paredes, suelo y todos los muebles', all('glb')), option('PIPE', 'Script de bob de toda la escena', all('pipe')));
   openDialog('Exportar', false, box, msg);

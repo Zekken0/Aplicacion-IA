@@ -5,10 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { normalizeProject, allItems } from '../web/js/project.js';
 import { CASAS, PRESETS, ROOMS } from '../web/js/presets.js';
-import { buildHouse, buildPlot, clashes, hitsHouse, viewRoom, neighbours, placeRoom, connect, snapRoom, resizeRoom, rect, roofParts, roofHeight, levels, ROOFS, LOWS } from '../web/js/house.js';
+import { buildHouse, buildPlot, clashes, hitsHouse, viewRoom, neighbours, placeRoom, connect, snapRoom, resizeRoom, rect, roofParts, roofHeight, levels, ROOFS, LOWS, DECOS } from '../web/js/house.js';
 import { FENCES } from '../web/js/exterior.js';
 import { STYLES, collisions } from '../web/js/room.js';
 import { housePipe, roomPipe } from '../web/js/pipe.js';
+import { generate, restyle, EPOCAS, TAMANOS } from '../web/js/generador.js';
+import { zip } from '../web/js/zip.js';
 import { region, area } from '../web/js/rects.js';
 
 const BOB = fileURLToPath(new URL('../motor/bob-linux-x86_64', import.meta.url)), copy = v => JSON.parse(JSON.stringify(v));
@@ -33,6 +35,7 @@ test('todas las cercas, con puertas', () => { for (const tipo of ['Ninguna', ...
 test('todos los tipos de puerta y ventana, también compartidos', () => {
   for (const kind in STYLES) for (const style in STYLES[kind]) for (const w of [.5, 6]) { const q = L(); q.rooms[0].room.openings = [{ wall: 's', kind, style, w, pos: 2, postigos: true }, { wall: 'n', kind, style, w, pos: 0, postigos: true }]; const p = normalizeProject(q); closed(housePipe(p), `${style} ${w}`); assert.equal(viewRoom(p, p.rooms[1]).openings.length, 1, 'la vecina ve el hueco'); p.active = 2; closed(roomPipe(p), `${style} ${w} habitación`); }
 });
+test('adornos de fachada sobre plantas en L, con y sin huecos', () => { for (const tipo of DECOS) for (const zona of ['Toda la casa', 'Plantas altas']) { const q = L({ house: { deco: { tipo, zona }, m: { bajo: { id: 'piedra' } } } }); q.rooms.push(box('c', -4, 0, 0, 4, 1, [{ wall: 'n', kind: 'ventana', style: 'Emplomada' }])); q.rooms[0].room.openings = [{ wall: 'o', kind: 'puerta', style: 'Tablones' }, { wall: 'n', kind: 'ventana', pos: 2 }]; const p = normalizeProject(q); closed(housePipe(p), tipo); buildHouse(p, 0); buildHouse(p, 1); } });
 test('escaleras: abren hueco arriba y llegan a su altura', () => {
   for (const forma of ['Recta', 'Dos tramos', 'Caracol']) for (const h of [2.2, 4]) for (const rot of [0, 90, 180, 270]) { const p = normalizeProject({ rooms: [{ ...box('a', 0, 0, 6, 6), room: { w: 6, d: 6, h }, items: [{ type: 'escaleracasa', rot, x: 1, y: 1, p: { forma } }] }, box('b', 0, 0, 6, 6, 1)] }); assert.ok(Math.abs(p.rooms[0].items[0].p.h - h - .25) < 1e-6); assert.equal(viewRoom(p, p.rooms[1]).voids.length, 1); if (rot < 180) closed(housePipe(p), `${forma} ${h} ${rot}`); }
 });
@@ -53,3 +56,11 @@ test('regiones: huecos y descomposición', () => {
   const R = region([[0, 0, 4, 4]], [[1, 1, 2, 2]]), A = R.loops().map(area); assert.equal(A.reduce((a, b) => a + b), 15); assert.equal(R.strips().reduce((s, r) => s + (r[2] - r[0]) * (r[3] - r[1]), 0), 15);
   const X = region([[0, 0, 1, 1], [1, 1, 2, 2]]).loops(); assert.equal(X.length, 2);
 });
+test('generador: 144 casas sin choques, repetibles y cerradas', () => {
+  for (const estilo in EPOCAS) for (const tam of TAMANOS) for (const plantas of [1, 2, 3]) for (let semilla = 1; semilla <= 4; semilla++) {
+    const o = { estilo, tam, plantas, semilla }, raw = generate(o), p = normalizeProject(raw), what = JSON.stringify(o); assert.equal(clashes(p).size, 0, what); assert.equal(collisions(p.yard).size, 0, what); assert.ok(!p.yard.some(i => hitsHouse(p, i)), what); for (const r of p.rooms) { assert.equal(collisions(r.items).size, 0, what); assert.ok(r.items.length, what); }
+    assert.equal(levels(p), plantas); if (semilla === 1) { assert.deepEqual(generate(o), raw, 'misma semilla, misma casa'); if (tam !== 'Mediana') closed(housePipe(p), what); }
+  }
+});
+test('cambiar de estilo conserva plano y muebles', () => { for (const k in CASAS) for (const e in EPOCAS) { const a = normalizeProject(CASAS[k]), b = normalizeProject(restyle(CASAS[k], e)); assert.deepEqual(b.rooms.map(r => [r.x, r.y, r.room.w, r.items.map(i => i.type)]), a.rooms.map(r => [r.x, r.y, r.room.w, r.items.map(i => i.type)])); closed(housePipe(b), `${k} ${e}`); } });
+test('zip', async () => { const b = Buffer.from(await (await zip([['a/ñ.txt', new Blob(['hola'])], ['b', new Blob(['x'.repeat(5000)])]])).arrayBuffer()), out = execFileSync('python3', ['-I', '-c', 'import sys,io,zipfile;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));assert z.testzip() is None;print(z.namelist(),z.read("a/ñ.txt"),len(z.read("b")))'], { input: b, env: { ...process.env, PYTHONIOENCODING: 'utf8', PYTHONUTF8: '1' } }).toString(); assert.match(out, /ñ.*hola.*5000/); });

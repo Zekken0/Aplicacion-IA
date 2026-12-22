@@ -2,9 +2,10 @@
 import { normalizeItem, itemSize } from './catalog.js';
 import { MATERIAL } from './materials.js';
 import { normalizeRoom, findSpot, settle, overlaps } from './room.js';
-import { normalizeHouse, ROOFS, LOWS, GROUNDS, SIDES, MAX_LEVELS, levels, placeRoom, connect, fitPlot, resizeRoom, hitsHouse, yardSpot } from './house.js';
+import { normalizeHouse, ROOFS, LOWS, GROUNDS, SIDES, DECOS, ZONES, MAX_LEVELS, levels, placeRoom, connect, fitPlot, resizeRoom, hitsHouse, yardSpot } from './house.js';
 import { FENCES } from './exterior.js';
 import { ROOMS } from './presets.js';
+import { EPOCAS, TAMANOS, nombre, generate, restyle } from './generador.js';
 
 export const levelName = l => l ? `Planta ${l}` : 'Planta baja';
 /** ui: utilidades y acciones de app.js. */
@@ -53,7 +54,14 @@ export function housePanels(ui) {
     const p = P(); if (!r) return; if (p.rooms.length < 2) return note('La casa necesita al menos una habitación', false, 3000);
     const raw = JSON.parse(JSON.stringify(p)); raw.rooms.splice(p.rooms.indexOf(r), 1); raw.active = 1; ui.replace(raw); commit();
   }
-  const build = el('div', { id: 'construir' }, el('h2', {}, 'Añadir habitación'), el('div', { className: 'chips' }, ...Object.keys(ROOMS).map(k => button(k, () => addRoom(k)))),
+  // ------------------------------------------------------------ generador y estilos
+  const G = { estilo: 'Medieval', tam: 'Mediana', plantas: 2, semilla: 1 + Math.floor(Math.random() * 9999) }, seed = el('input', { type: 'number', id: 'g-semilla', min: 1, max: 999999, value: G.semilla });
+  const choose = (id, label, opts, k) => { const s = el('select', { id }, ...opts.map(([v, t]) => el('option', { value: v }, t))); s.value = G[k]; s.onchange = () => { G[k] = k === 'plantas' ? +s.value : s.value; }; return el('div', { className: 'campo lin' }, el('label', { htmlFor: id }, label), s); };
+  const make = next => { G.semilla = next ? 1 + Math.floor(Math.random() * 9999) : Math.min(999999, Math.max(1, Math.round(+seed.value) || 1)); seed.value = G.semilla; ui.fresh(generate(G)); note(`Casa ${nombre(G.estilo)} con semilla ${G.semilla}. La anterior vuelve con Deshacer`, true, 4000); };
+  const gen = el('details', { id: 'generador', className: 'tex', open: true }, el('summary', {}, 'Generar una casa'), choose('g-estilo', 'Estilo', Object.keys(EPOCAS).map(k => [k, k]), 'estilo'), choose('g-tam', 'Tamaño', TAMANOS.map(k => [k, k]), 'tam'), choose('g-plantas', 'Plantas', [[1, '1'], [2, '2'], [3, '3']], 'plantas'),
+    el('div', { className: 'campo' }, el('label', { htmlFor: 'g-semilla' }, 'Semilla'), el('span', { className: 'n' }, seed)), el('div', { className: 'fila' }, button('Generar otra', () => make(true), { className: 'pri' }), button('Usar semilla', () => make(false), { title: 'La misma semilla da siempre la misma casa' })),
+    el('div', { className: 'fila' }, button('Aplicar el estilo a mi casa', () => { ui.fresh(restyle(P(), G.estilo)); note(`Estilo ${G.estilo.toLowerCase()} aplicado`, true, 3000); }, { title: 'Conserva el plano y los muebles' })));
+  const build = el('div', { id: 'construir' }, gen, el('h2', {}, 'Añadir habitación'), el('div', { className: 'chips' }, ...Object.keys(ROOMS).map(k => button(k, () => addRoom(k)))),
     el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })), el('h2', {}, 'Exterior y jardín'));
 
   // ------------------------------------------------------------ ajustes
@@ -74,7 +82,8 @@ export function housePanels(ui) {
       el('h2', {}, 'Tejado'), selField('c-tejado', 'Forma', ROOFS, h.roof.tipo, v => upd(x => { x.roof.tipo = v; }, true)),
       ...(['Plano', 'Sin tejado'].includes(h.roof.tipo) ? [] : [numField('c-incl', 'Inclinación', { min: 5, max: 55, step: 1, unit: '°' }, h.roof.pitch, v => upd(x => { x.roof.pitch = v; })), numField('c-alero', 'Alero', m(0, 1.2), h.roof.alero, v => upd(x => { x.roof.alero = v; })), boolField('c-giro', 'Girar la cumbrera', h.roof.giro, v => upd(x => { x.roof.giro = v; }))]),
       ...(many ? [selField('c-bajo', 'Sobre plantas bajas', LOWS, h.roof.bajo, v => upd(x => { x.roof.bajo = v; }))] : []), mat('tejado', 'Material del tejado', 'pared'),
-      el('h2', {}, 'Fachada'), mat('fachada', 'Paredes de fuera', 'pared'), mat('zocalo', 'Zócalo', 'piedra'),
+      el('h2', {}, 'Fachada'), mat('fachada', 'Paredes de fuera', 'pared'), boolField('c-dosfach', 'Planta baja distinta', !!h.m.bajo, v => upd(x => { if (v) x.m.bajo = { id: 'piedra', color: MATERIAL.piedra.color }; else delete x.m.bajo; }, true)), ...(h.m.bajo ? [mat('bajo', 'Paredes de la planta baja', 'piedra')] : []), mat('zocalo', 'Zócalo', 'piedra'), mat('marcos', 'Marcos de puertas y ventanas', 'madera'),
+      selField('c-deco', 'Adorno', DECOS, h.deco.tipo, v => upd(x => { x.deco.tipo = v; delete x.m.adorno; }, true)), ...(h.deco.tipo === 'Ninguno' ? [] : [...(many ? [selField('c-zona', 'Adorno en', ZONES, h.deco.zona, v => upd(x => { x.deco.zona = v; }))] : []), mat('adorno', 'Material del adorno', 'madera')]),
       el('h2', { id: 'c-cerca' }, 'Cerca'), selField('c-valla', 'Tipo', ['Ninguna', ...Object.keys(FENCES)], f.tipo, v => upd(x => { x.fence.tipo = v; delete x.m.valla; delete x.m.postes; }, true)),
       ...(f.tipo === 'Ninguna' ? [] : [numField('c-vh', 'Altura', m(.4, 2.6), f.h, v => upd(x => { x.fence.h = v; })), mat('valla', 'Material de la cerca', 'madera'), mat('postes', 'Postes y pilares', 'madera'), el('div', { className: 'fila' }, ...[['Puerta', 'Añadir puerta'], ['Portón', 'Añadir portón']].map(([t, l]) => button(l, () => { if (f.gates.length >= 6) return note('Máximo 6 puertas', false, 2500); const side = ['s', 'e', 'o', 'n'].find(s => !f.gates.some(g => g.side === s)) || 's', at = f.gates.filter(g => g.side === side).length ? 5 : 0; upd(x => x.fence.gates.push({ side, pos: at, tipo: t }), true); commit(); }))), ...gates]),
       el('h2', {}, 'Terreno'), numField('c-tw', 'Ancho', m(6, 60, .5), h.plot.w, v => upd(x => { x.plot.w = v; })), numField('c-td', 'Fondo', m(6, 60, .5), h.plot.d, v => upd(x => { x.plot.d = v; })), selField('c-suelo', 'Suelo', Object.keys(GROUNDS), h.ground, v => upd(x => { x.ground = v; delete x.m.terreno; }, true)), mat('terreno', 'Material del terreno', 'suelo'));

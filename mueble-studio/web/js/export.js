@@ -7,14 +7,14 @@ import { backend, bob } from './backend.js';
 
 const load = { glb: () => import('../vendor/jsm/exporters/GLTFExporter.js'), stl: () => import('../vendor/jsm/exporters/STLExporter.js'), obj: () => import('../vendor/jsm/exporters/OBJExporter.js') };
 function group(it) { const g = new THREE.Group(); g.name = DEF[it.type].name; g.add(...itemMeshes(buildItem(it), it)); return g; }
-async function glb(root) {
+export async function glb(root, max = 1024) {
   const { GLTFExporter } = await load.glb();
   root.traverse(o => { // otros programas no entienden nuestra matriz de textura: va aplicada en las UV
     const t = o.material?.map; if (!t || t.matrixAutoUpdate) return;
     o.geometry = o.geometry.clone(); const uv = o.geometry.attributes.uv; o.geometry.setAttribute('uv', uv.clone().applyMatrix3(t.matrix));
     o.material = o.material.clone(); const m = o.material.map = t.clone(); m.matrixAutoUpdate = true; m.repeat.set(1, 1); m.rotation = 0; o.material.bumpMap = null; if (o.material.emissiveMap) o.material.emissiveMap = m;
   });
-  return new Blob([await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: 1024 })], { type: 'model/gltf-binary' });
+  return new Blob([await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max })], { type: 'model/gltf-binary' });
 }
 /** Exporta un mueble. GLB: metros con texturas. STL/OBJ: milímetros, Z hacia arriba. */
 export async function exportItem(it, format) {

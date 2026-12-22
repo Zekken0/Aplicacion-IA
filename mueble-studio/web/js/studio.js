@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
-import { itemMeshes, houseMesh, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
+import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom } from './house.js';
 import { grow, inside } from './rects.js';
@@ -97,11 +97,11 @@ export class Studio {
   }
   pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
   syncRoom() {
-    const r = viewRoom(this.project), key = JSON.stringify(r); if (key === this.roomKey) return; this.roomKey = key;
+    const r = viewRoom(this.project), key = JSON.stringify([r, this.project.house.m.marcos]); if (key === this.roomKey) return; this.roomKey = key;
     for (const c of [...this.room.children]) this.drop(c);
     const add = (parent, solids, mat, tex) => { if (!solids.length) return; const m = new THREE.Mesh(mergeSolids(solids, tex), mat); m.receiveShadow = true; parent.add(m); return m; };
     add(this.room, floorPlate(r), floorMaterial(r), floorTex(r)); add(this.room, r.rails, new THREE.MeshStandardMaterial({ color: '#26282a', roughness: .5 }));
-    const paint = wallMaterial(r), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = new THREE.MeshStandardMaterial({ color: '#f4f3ef', roughness: .45 });
+    const paint = wallMaterial(r), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = material(this.project.house.m.marcos);
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
     this.walls = {};

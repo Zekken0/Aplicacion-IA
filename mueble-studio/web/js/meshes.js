@@ -6,7 +6,7 @@ import { MATERIAL, FLOOR } from './materials.js';
 import { IMAGES } from './images.js';
 
 // ------------------------------------------------------------ geometría
-const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2], brick: [.96, .96], rubble: [1.8, 1.8], siding: [2, .96], rooftile: [1.2, 1.2], slate: [1.2, 1.2], leaves: [1, 1] };
+const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2], brick: [.96, .96], rubble: [1.8, 1.8], siding: [2, .96], rooftile: [1.2, 1.2], slate: [1.2, 1.2], leaves: [1, 1], thatch: [1, 1], panel: [1.6, 1.6] };
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
 const COS = Math.cos(38 * D);
 
@@ -133,6 +133,8 @@ Object.assign(PAINT, {
   siding(c, S) { const h = S / 6; for (let j = 0; j < 6; j++) { const g = c.createLinearGradient(0, j * h, 0, (j + 1) * h); g.addColorStop(0, '#9a9a9a'); g.addColorStop(.1, '#fff'); g.addColorStop(.9, '#efefef'); g.addColorStop(1, '#c4c4c4'); c.fillStyle = g; c.fillRect(0, j * h, S, h + 1); } },
   rooftile(c, S, r) { c.fillStyle = '#8a8a8a'; c.fillRect(0, 0, S, S); const w = S / 6, h = S / 4; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const l = 205 + r() * 50 | 0, g = c.createLinearGradient(i * w, 0, (i + 1) * w, 0); g.addColorStop(0, `rgb(${l * .55 | 0},${l * .55 | 0},${l * .55 | 0})`); g.addColorStop(.45, `rgb(${l},${l},${l})`); g.addColorStop(1, `rgb(${l * .6 | 0},${l * .6 | 0},${l * .6 | 0})`); c.fillStyle = g; c.beginPath(); c.roundRect(i * w + 1, j * h - 14, w - 2, h + 11, [0, 0, w / 2, w / 2]); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(i * w, j * h, w, 5); } },
   slate(c, S, r) { c.fillStyle = '#777'; c.fillRect(0, 0, S, S); const w = S / 5, h = S / 8; for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const l = 200 + (i < 0 ? 20 : r() * 55) | 0; c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(i * w + (j % 2) * w / 2 + 1, j * h + 1, w - 2, h - 4); } },
+  thatch(c, S, r) { c.fillStyle = '#c9c9c9'; c.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const l = r() > .45 ? 255 : 50, x = r() * S, y = r() * S; c.strokeStyle = `rgba(${l},${l},${l},${.1 + r() * .25})`; c.lineWidth = 1 + r() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 10 - 5, y + 14 + r() * 40); c.stroke(); } c.fillStyle = 'rgba(0,0,0,.16)'; for (const y of [0, S / 2]) c.fillRect(0, y, S, 7); },
+  panel(c, S) { c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, S, S); const h = S / 2; c.strokeStyle = '#8b8f92'; c.lineWidth = 4; for (const [x, y, w, k] of [[0, 0, S * .625, h], [S * .625, 0, S * .375, h], [0, h, S * .375, h], [S * .375, h, S * .625, h]]) { c.strokeRect(x + 2, y + 2, w - 4, k - 4); c.fillStyle = '#9da2a5'; for (const [a, b] of [[14, 14], [w - 20, 14], [14, k - 20], [w - 20, k - 20]]) c.fillRect(x + a, y + b, 6, 6); } },
   leaves(c, S, r) { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const l = r() > .5 ? 255 : 60; c.fillStyle = `rgba(${l},${l},${l},${.05 + r() * .2})`; c.beginPath(); c.ellipse(r() * S, r() * S, 2 + r() * 7, 1 + r() * 3, r() * 6.3, 0, 7); c.fill(); } },
 });
 const texCache = {};

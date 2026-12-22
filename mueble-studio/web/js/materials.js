@@ -32,6 +32,9 @@ export const MATERIALS = [
   m('follaje', 'Follaje', 'Exterior', '#4f8048', .9, 0, 'leaves', '"hoja", roughness=0.9'),
   m('cesped', 'Césped', 'Exterior', '#7fa552', 1, 0, 'leaves', '"cesped", roughness=1'),
   m('agua', 'Agua', 'Exterior', '#3f9fb5', .06, 0, null, '"agua", roughness=0.03, clearcoat=1'),
+  m('paja', 'Paja', 'Exterior', '#c2a25c', 1, 0, 'thatch', '"paja", roughness=1'),
+  m('panel', 'Panel técnico', 'Exterior', '#e6ebee', .4, .15, 'panel', '"lacado", roughness=0.35, clearcoat=0.3'),
+  m('neon', 'Neón', 'Otros', '#35e0ff', .5, 0, null, '"pantalla", roughness=0.9, emission=3', { glow: true }),
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('luz', 'Pantalla', '', '#fff1d6', .9, 0, null, '"pantalla", roughness=0.9, emission=3', { glow: true }),

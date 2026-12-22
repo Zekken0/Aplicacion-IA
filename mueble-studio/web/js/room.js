@@ -13,10 +13,10 @@ export const wallLength = (r, w) => w === 'n' || w === 's' ? r.w : r.d;
 
 /** Tipos de hueco: [ancho inicial, ancho máximo, desde, hasta]. */
 export const STYLES = {
-  puerta: { Interior: [.85, 1.2, 0, 2.05], Principal: [1, 1.4, 0, 2.15], Doble: [1.5, 2.4, 0, 2.15], Cristalera: [2.2, 5, 0, 2.2], Garaje: [2.6, 6, 0, 2.2], 'Hueco sin puerta': [1.2, 5, 0, 2.2] },
-  ventana: { Normal: [1.4, 5, .9, 2.15], Ventanal: [2, 6, .3, 2.3], Alta: [.8, 4, 1.5, 2.1], Cuarterones: [1.2, 4, .85, 2.15] },
+  puerta: { Interior: [.85, 1.2, 0, 2.05], Principal: [1, 1.4, 0, 2.15], Doble: [1.5, 2.4, 0, 2.15], Cristalera: [2.2, 5, 0, 2.2], Garaje: [2.6, 6, 0, 2.2], Tablones: [1.05, 2.4, 0, 2.1], Compuerta: [1.3, 3, 0, 2.2], 'Hueco sin puerta': [1.2, 5, 0, 2.2] },
+  ventana: { Normal: [1.4, 5, .9, 2.15], Ventanal: [2, 6, .3, 2.3], Alta: [.8, 4, 1.5, 2.1], Cuarterones: [1.2, 4, .85, 2.15], Emplomada: [.9, 3, .95, 2.05], Franja: [2.4, 6, 1.1, 1.9] },
 };
-const LEAF = { Principal: '#5f3c26', Garaje: '#d9dcdb' };
+const LEAF = { Principal: '#5f3c26', Garaje: '#d9dcdb', Tablones: '#6b4a32', Compuerta: '#aeb9c0' };
 /** Hueco: ventana o puerta en una pared, centrada en `pos` (metros desde el centro). */
 export function normalizeOpening(o, room, id) {
   if (!o || !Object.hasOwn(WALLS, o.wall)) return null;
@@ -37,12 +37,17 @@ export function openingSolids(o, room, D = THICK, out = true) {
     frame.push(at(W, T, f, 0, c, z0), at(W + .08, .1, .025, 0, .03, z0 - .02, .004)); if (out) frame.push(at(W + .1, .12, .035, 0, -D - .03, z0 - .03, .004));
     const bars = Math.max(1, Math.round(W / (o.style === 'Ventanal' ? 1.1 : .75))); for (let i = 1; i < bars; i++) frame.push(at(.035, .045, H, -W / 2 + W * i / bars, c, z0)); if (bars === 1 && o.style !== 'Alta') frame.push(at(.03, .04, H, 0, c, z0));
     if (o.style === 'Cuarterones') { for (const k of [1 / 3, 2 / 3]) frame.push(at(w, .03, .022, 0, c, z0 + H * k)); for (let i = 0; i < bars * 2; i++) if (i % 2 === 0) frame.push(at(.022, .03, H, -W / 2 + W * (i + 1) / bars / 2, c, z0)); }
+    if (o.style === 'Emplomada') for (const s of [-1, 1]) { const k = Math.ceil(W / .16), g = .16; for (let i = 0; i < k; i++) { const x = (i - (k - 1) / 2) * g, l = Math.min(H * .98, 2 * (W / 2 - Math.abs(x)) + .12); frame.push({ ...at(.012, .014, l, x, c, z0 + (H - l) / 2), rot: [0, s * 28, 0] }); } }
     glass.push(at(W - f, .008, H - f, 0, c, z0 + f / 2));
     if (o.postigos && out) for (const s of [-1, 1]) { const q = Math.min(.55, W / 2), x = s * (W / 2 + q / 2 + .02); leaf.push(at(q, .035, H, x, -D - .02, z0)); for (let i = 0; i < 7; i++) leaf.push(at(q - .1, .02, .05, x, -D - .042, z0 + H * (i + .6) / 7.4)); }
   } else if (o.style === 'Cristalera') {
     const k = Math.max(2, Math.round(W / 1.1)); for (let i = 0; i < k; i++) { const x = -w / 2 + w * (i + .5) / k, y = c + (i % 2 ? .02 : -.02), q = w / k; for (const s of [-1, 1]) frame.push(at(.05, .035, H - f, x + s * (q / 2 - .025), y, z0)); frame.push(at(q, .035, .07, x, y, z0)); glass.push(at(q - .08, .008, H - f - .1, x, y, z0 + .06)); }
   } else if (o.style === 'Garaje') {
     const k = 5, h = (H - f) / k; for (let i = 0; i < k; i++) leaf.push(at(w, .045, h - .012, 0, c - D * .2, z0 + i * h, .006)); leaf.push(at(w - .02, .02, H - f - .02, 0, c - D * .2 + .02, z0)); metal.push(at(.22, .03, .03, 0, c - D * .2 - .035, z0 + .75));
+  } else if (o.style === 'Tablones') { // tablones verticales con herrajes de forja
+    const two = W > 1.5 ? 2 : 1, q = w / two; for (let j = 0; j < two; j++) { const x = -w / 2 + q * (j + .5), k = Math.max(3, Math.round(q / .17)); for (let i = 0; i < k; i++) leaf.push(at(q / k - .008, .05, H - f, x - q / 2 + q * (i + .5) / k, c, z0)); leaf.push(at(q - .01, .03, H - f - .01, x, c, z0)); for (const y of [-1, 1]) { for (const h of [.35, H - .5]) metal.push(at(q * .86, .012, .07, x, c + y * .03, z0 + h)); metal.push(at(.03, .05, .18, x + (j ? -1 : 1) * (q / 2 - .11), c + y * .045, z0 + .95, .004)); } }
+  } else if (o.style === 'Compuerta') { // dos hojas correderas con marco grueso
+    for (const s of [-1, 1]) { leaf.push(at(w / 2 - .008, .06, H - f, s * w / 4, c, z0, .004)); frame.push(at(.16, T + .05, H + .02, s * (W / 2 - .03), c, z0)); for (const y of [-1, 1]) { if (w > .7) leaf.push(at(w / 2 - .2, .012, .55, s * w / 4, c + y * .034, z0 + .25), at(w / 2 - .2, .012, .3, s * w / 4, c + y * .034, z0 + 1.5)); metal.push(at(.03, .02, .5, s * .07, c + y * .038, z0 + .9)); } } frame.push(at(W + .1, T + .05, .16, 0, c, z1 - .06));
   } else if (o.style !== 'Hueco sin puerta') {
     const two = o.style === 'Doble', L = two ? [-1, 1].map(s => [s * w / 4, w / 2 - .006, -s]) : [[0, w, 1]];
     for (const [x, q, s] of L) {

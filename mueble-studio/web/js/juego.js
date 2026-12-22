@@ -1,0 +1,101 @@
+// Paquete para motores de juego: mallas unidas por material, tres niveles de detalle, colisiones sencillas y pivote en el suelo.
+import * as THREE from 'three';
+import { buildItem, DEF, itemSize } from './catalog.js';
+import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
+import { buildHouse, buildPlot, base, rect } from './house.js';
+import { box, placed } from './solids.js';
+import { glb } from './export.js';
+import { zip } from './zip.js';
+
+export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
+const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Modelo';
+/** Misma forma con menos caras: sin cantos redondeados y con curvas de menos lados. */
+const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s);
+const DETAIL = [1, .5, .28];
+
+/** Une vértices iguales: el archivo pesa mucho menos y el motor lo dibuja antes. */
+export function indexed(P, N, UV) {
+  const seen = new Map(), idx = [], pos = [], nor = [], uv = [], q = v => Math.round(v * 1e4);
+  for (let i = 0; i < P.length / 3; i++) {
+    const a = i * 3, b = i * 2, k = `${q(P[a])},${q(P[a + 1])},${q(P[a + 2])},${Math.round(N[a] * 100)},${Math.round(N[a + 1] * 100)},${Math.round(N[a + 2] * 100)},${q(UV[b])},${q(UV[b + 1])}`; let j = seen.get(k);
+    if (j === undefined) { j = pos.length / 3; seen.set(k, j); pos.push(P[a], P[a + 1], P[a + 2]); nor.push(N[a], N[a + 1], N[a + 2]); uv.push(UV[b], UV[b + 1]); } idx.push(j);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+}
+/** Dos materiales que se ven igual comparten malla: menos llamadas de dibujo. */
+const look = m => m.map && !m.map.source.data ? m.uuid : [m.color.getHex(), m.roughness, m.metalness, m.opacity, m.emissive.getHex(), m.emissiveIntensity, m.map?.source.uuid, m.map?.matrix.elements.map(v => v.toFixed(4)), m.bumpMap?.source.uuid].join();
+/** Una malla por material. */
+function merged(root, name) {
+  root.updateMatrixWorld(true); const by = new Map(), out = new THREE.Group(); out.name = name;
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; g.applyMatrix4(o.matrixWorld); const k = look(o.material); by.has(k) || by.set(k, [o.material, []]); by.get(k)[1].push(g); });
+  let i = 0; for (const [m, L] of by.values()) {
+    const join = (k, n) => { const A = new Float32Array(L.reduce((s, g) => s + g.attributes.position.count * n, 0)); let w = 0; for (const g of L) { A.set(g.attributes[k].array, w); w += g.attributes[k].array.length; } return A; };
+    const mesh = new THREE.Mesh(indexed(join('position', 3), join('normal', 3), join('uv', 2)), m); mesh.name = `${name}_${String(++i).padStart(2, '0')}`; mesh.material.name ||= `Material_${i}`; out.add(mesh);
+  }
+  return out;
+}
+const tris = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
+function itemGroup(it, k) { const parts = buildItem(it), g = new THREE.Group(); g.add(...itemMeshes(Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(L, k)])), it)); return g; }
+const put = (root, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
+
+const FAR = /^(suelo|forjado|muro|herrajes|barandillas)/;
+function houseLod(p, lod, o) {
+  const root = new THREE.Group(), k = DETAIL[lod], big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
+  const parts = [...(o.jardin ? buildPlot(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
+  for (const q of parts) root.add(houseMesh({ ...q, solids: coarse(q.solids, k), mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat })); // de lejos, cristal opaco
+  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, i, k, r.x, r.y, base(p, r.level));
+  for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, i, k);
+  return root;
+}
+
+// ------------------------------------------------------------ colisiones
+/** Las tiras de una placa como cajas. */
+function boxes(s) {
+  if (!s.strips) return [s]; const deg = s.rot?.[2] || 0, c = Math.cos(deg * RAD), n = Math.sin(deg * RAD);
+  return s.strips.map(([a, b, x, y]) => { const u = (a + x) / 2, v = (b + y) / 2; return s.rot ? box(x - a, s.depth, y - b, s.at[0] + u * c + s.depth / 2 * n, s.at[1] + u * n - s.depth / 2 * c, s.at[2] + b, 0, [0, 0, deg]) : box(x - a, y - b, s.depth, s.at[0] + u, s.at[1] + v, s.at[2]); });
+}
+/** Volúmenes con los que choca el jugador. Lo colgado, lo plano y lo blando no estorba. */
+export function itemColliders(it) {
+  const d = DEF[it.type], [w, y, h] = itemSize(it); if (d.stair) return buildItem(it).peldanos.map(s => ({ s })); if (d.flat || d.soft || d.mount === 'pared' || d.mount === 'techo') return [];
+  const t = it.type === 'arbol' ? w * .1 : it.type === 'pinoarbol' || it.type === 'palmera' ? w * .1 : 0; return [{ s: t ? box(t * 2, t * 2, h * .6, 0, 0, 0) : box(w, y, h, 0, 0, 0) }];
+}
+export function houseColliders(p, o) {
+  const out = [], add = (L, k) => out.push(...L.map(s => ({ s, k }))), move = (it, x, y, z) => { for (const { s } of itemColliders(it)) add(placed([s], it.rot, it.x + x, it.y + y).map(q => ({ ...q, at: [q.at[0], q.at[1], q.at[2] + it.z + z] })), 'objeto'); };
+  for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
+  if (o.jardin) { const F = []; buildPlot(p, F); add(F, 'cerca'); add([box(p.house.plot.w, p.house.plot.d, .1, 0, 0, -.1)], 'terreno'); }
+  for (const r of p.rooms) for (const i of r.items) if (o.muebles || DEF[i.type].stair) move(i, r.x, r.y, base(p, r.level)); if (o.jardin) for (const i of p.yard) if (DEF[i.type].mount !== 'tejado') move(i, 0, 0, 0);
+  return out;
+}
+const invisible = new THREE.MeshStandardMaterial({ color: '#ff3bd4', name: 'Colision' });
+function colliderGroup(L, name, motor) {
+  const g = new THREE.Group(); g.name = `${name}_colision`;
+  L.forEach(({ s, k }, i) => { const m = new THREE.Mesh(mergeSolids([s]), invisible), n = String(i + 1).padStart(3, '0'); m.name = motor === 'Godot' ? `${name}_${n}${k === 'tejado' ? '-colonly' : '-convcolonly'}` : `UCX_${name}_LOD0_${n}`; g.add(m); }); return g;
+}
+
+// ------------------------------------------------------------ paquetes
+const HOW = {
+  Unity: 'Unity: instala el paquete glTFast (com.unity.cloud.gltfast) para importar GLB. Crea un objeto con LOD Group y arrastra _LOD0, _LOD1 y _LOD2 a sus niveles. A las mallas de _colision ponles Mesh Collider y desactiva su Mesh Renderer.',
+  'Unreal Engine': 'Unreal Engine 5: arrastra los GLB al Content Browser; al importar, activa la opción de unir mallas si quieres un solo Static Mesh. Añade _LOD1 y _LOD2 en la sección LOD del editor de Static Mesh. Usa _colision como malla de colisión y ocúltala en el juego.',
+  Godot: 'Godot 4: copia los GLB al proyecto. Las colisiones ya van dentro de _LOD0 (nombres acabados en -colonly y -convcolonly) y Godot crea los cuerpos estáticos al importar. Para _LOD1 y _LOD2 usa Visibility Range.',
+  Otro: 'Cualquier motor que lea glTF 2.0 (.glb).',
+};
+const readme = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} materiales` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n`;
+async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, max = 1024) {
+  for (let l = 0; l < levels; l++) {
+    const g = merged(lod(l), `${name}_LOD${l}`), f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), g.children.length]); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
+    files.push([f, await glb(g, max)]);
+  }
+  if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); }
+}
+/** ZIP con la casa. o: { motor, muebles, jardin, sueltos } */
+export async function exportGame(p, o) {
+  const name = plainName(p.name), files = [], rows = [], shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
+  const col = houseColliders(p, o).map(({ s, k }) => ({ k, s: { ...s, at: [s.at[0] - shift[0], s.at[1] - shift[1], s.at[2]] } }));
+  await pack(name, o.motor, l => { const g = houseLod(p, l, o); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows);
+  if (o.sueltos) { const seen = new Set(), used = new Map(); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = JSON.stringify([i.type, i.p, i.m, i.img]); if (seen.has(k)) continue; seen.add(k); const b = plainName(DEF[i.type].name), c = (used.get(b) || 0) + 1; used.set(b, c); await pack(c > 1 ? `${b}_${c}` : b, o.motor, l => itemGroup(i, DETAIL[l]), itemColliders(i), files, rows, 'objetos/', 2, 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); } }
+  files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows };
+}
+export async function exportGameItem(it, motor) {
+  const name = plainName(DEF[it.type].name), files = [], rows = []; await pack(name, motor, l => itemGroup(it, DETAIL[l]), itemColliders(it), files, rows);
+  files.push(['LEEME.txt', new Blob([readme(DEF[it.type].name, motor, rows)])]); return { blob: await zip(files), rows };
+}

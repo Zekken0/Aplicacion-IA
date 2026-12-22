@@ -5,16 +5,18 @@ no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Win
 
 ## Qué hace
 
-- **Muebles a medida:** sillas, mesas, camas, armarios, sofás, estanterías, lámparas, alfombras y plantas, con sus medidas, estilos de patas, respaldos, frentes, cajones…
+- **124 objetos de toda la casa:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
+- **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
 - **Materiales:** maderas, lacas, metales, telas, cuero, piedra y vidrio, con el color que quieras en cada parte.
 - **Habitaciones:** medidas, suelo, color de paredes, puertas y ventanas.
-- **Colocación visual:** se arrastran los muebles; se pegan a la pared, no salen de la habitación y avisa si se solapan.
+- **Colocación visual:** se arrastran los muebles; se pegan o cuelgan de la pared, se apoyan sobre otros muebles y los acompañan, no salen de la habitación y avisa si se solapan.
 - **Exportación:** cada mueble en GLB, STL, OBJ o script `.pipe`, y la habitación entera en GLB.
 
 | Atajo | Acción |
 |---|---|
 | Arrastrar mueble / aro naranja | Mover / girar (con Mayús, sin ajuste) |
 | R, Mayús+R | Girar 15° |
+| Pegar o soltar una imagen | Crear un objeto con ella |
 | Flechas | Mover 5 cm (con Mayús, 1 cm) |
 | Ctrl+Z, Ctrl+Y | Deshacer, rehacer |
 | Ctrl+D, Supr | Duplicar, eliminar |
@@ -41,11 +43,18 @@ go run . -serve -port 8123
 node --test
 ```
 
+Si cambia el catálogo, con la app servida en el puerto 8123 hay que rehacer las miniaturas:
+
+```bash
+node tools/miniaturas.cjs
+```
+
 ```bash
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/FurnitureHomeStudio.exe .
 ```
 
-- `web/js/catalog.js`: los muebles. Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
+- `web/js/catalog.js` y `casa.js`: los muebles y el resto de objetos. `images.js`, `imagetools.js`: imágenes importadas.
+   Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
 - `web/js/studio.js`: escena, cámara y arrastre. `web/js/app.js`: interfaz.
 - `main.go`, `engine.go`, `sistema_windows.go`: servidor local, bob y ventana.
 - `winres/`: icono y manifiesto. Si cambian: `go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64`.

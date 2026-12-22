@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Furniture &amp; Home Studio</title>
-<meta name="claude:search" content="Estudio 3D para crear muebles e interiores: sillas, mesas, camas, armarios, sofás y más, con medidas y materiales ajustables. Se colocan arrastrando en una habitación con ventanas y puertas y se exportan en GLB, STL u OBJ. Diseñador de muebles, planificador de habitaciones, interiorismo.">
+<meta name="claude:search" content="Estudio 3D para crear muebles e interiores: más de cien objetos de toda la casa, de sofás y camas a televisores, cocina, baño y lámparas, o creados a partir de una imagen, con medidas y materiales ajustables. Se colocan arrastrando en una habitación con ventanas y puertas y se exportan en GLB, STL u OBJ. Diseñador de muebles, planificador de habitaciones, interiorismo.">
 <link rel="stylesheet" href="css/app.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="modulepreload" href="vendor/three.module.min.js">
@@ -18,7 +18,9 @@
 </header>
 <main>
   <aside id="catalogo" class="panel" aria-label="Catálogo">
-    <h2>Añadir mueble</h2><div id="tarjetas"></div>
+    <button id="desde-imagen" class="pri">Crear desde una imagen</button>
+    <div class="busca"><input type="search" id="buscar" placeholder="Buscar: televisor, nevera…" aria-label="Buscar en el catálogo"><select id="categoria" aria-label="Categoría"></select></div>
+    <div id="tarjetas"></div>
     <h2>En la habitación <span id="cuenta"></span></h2><ul id="lista"></ul>
   </aside>
   <section id="escena" aria-label="Vista 3D">
@@ -41,5 +43,6 @@
 <nav aria-label="Paneles"><button data-t="catalogo">Catálogo</button><button data-t="mueble">Mueble</button><button data-t="sala">Habitación</button></nav>
 <dialog id="dialogo"><form method="dialog"><h2 id="d-titulo"></h2><button class="ico" value="x" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><div id="d-cuerpo"></div></dialog>
 <input type="file" id="abrir" accept=".json" hidden>
+<input type="file" id="elegir-imagen" accept="image/*" hidden>
 <script type="module" src="js/app.js"></script>
 </body></html>

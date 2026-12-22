@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
-import { buildItem, itemSize } from './catalog.js';
-import { itemMeshes, mergeSolids, floorMaterial, floorTex } from './meshes.js';
-import { wallSolids, wallLength, floorSolid, collisions, clampToRoom, THICK } from './room.js';
+import { buildItem, itemSize, DEF } from './catalog.js';
+import { itemMeshes, mergeSolids, floorMaterial, floorTex, onTexture } from './meshes.js';
+import { wallSolids, wallLength, floorSolid, collisions, clampToRoom, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 
 const V3 = THREE.Vector3;
 const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
@@ -30,7 +30,9 @@ export class Studio {
     this.pad.receiveShadow = true; this.scene.add(this.pad);
     this.handle = new THREE.Mesh(new THREE.TorusGeometry(.075, .022, 10, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0562f' }));
     this.handleHit = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); this.handle.add(this.handleHit);
-    this.ray = new THREE.Raycaster();
+    this.ray = new THREE.Raycaster(); onTexture(() => this.invalidate());
+    // Número fijo de luces: encender una lámpara nunca obliga a recompilar materiales.
+    this.lamps = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#ffd6a0', 0, 5, 2); this.scene.add(l); return l; });
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     r.setAnimationLoop(null); this.resize();
@@ -63,16 +65,15 @@ export class Studio {
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
   syncItem(it) {
-    const key = JSON.stringify([it.type, it.p, it.m]); let g = this.items.get(it.id);
+    const key = JSON.stringify([it.type, it.p, it.m, it.img]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it));
-      if (it.type === 'lampara') { const l = new THREE.PointLight('#ffd6a0', 2.2, 4.5, 2); l.position.y = it.p.h * .82; l.name = 'luz'; g.add(l); }
       this.items.set(it.id, g); this.stuff.add(g);
     }
     this.pose(it);
   }
-  pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, 0, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
+  pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
   syncRoom() {
     const r = this.project.room, key = JSON.stringify(r); if (key === this.roomKey) return; this.roomKey = key;
     for (const c of [...this.room.children]) this.drop(c);
@@ -98,7 +99,7 @@ export class Studio {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
   }
   refresh() {
-    const room = this.mode === 'room', it = this.selected();
+    const room = this.mode === 'room', it = this.selected(); settle(this.project);
     this.room.visible = room; this.pad.visible = !room;
     for (const [id, g] of this.items) g.visible = room || id === this.sel;
     if (!room && it) { // en el taller la pieza va al centro y de frente
@@ -108,6 +109,8 @@ export class Studio {
     this.sun.position.set(-k * .9, k * 2, k * 1.15); const sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -k * 1.15, right: k * 1.15, top: k * 1.15, bottom: -k * 1.15, near: .1, far: k * 5 }); sc.updateProjectionMatrix();
     this.bad = room ? collisions(this.project.items) : new Set();
+    const lit = room ? this.project.items.filter(i => DEF[i.type].light) : it && DEF[it.type].light ? [{ ...it, x: 0, y: 0, z: 0 }] : [];
+    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.9 : 0; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   selected() { return this.project?.items.find(i => i.id === this.sel); }
@@ -119,11 +122,12 @@ export class Studio {
     for (const c of [...this.helpers.children]) this.drop(c);
     this.tags = []; const it = this.selected();
     const line = (pts, color) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(p => new V3(...p))), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true })); l.renderOrder = 9; return l; };
-    const foot = (i, color) => { const [w, d] = itemSize(i), a = w / 2 + .03, b = d / 2 + .03, y = .02, P = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]]; const l = line([P[0], P[1], P[1], P[2], P[2], P[3], P[3], P[0]], color); l.position.set(i.x, 0, -i.y); l.rotation.y = i.rot * Math.PI / 180; return l; };
+    const foot = (i, color) => { const [w, d] = itemSize(i), a = w / 2 + .03, b = d / 2 + .03, y = .02, P = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]]; const l = line([P[0], P[1], P[1], P[2], P[2], P[3], P[3], P[0]], color); l.position.set(i.x, i.z, -i.y); l.rotation.y = i.rot * Math.PI / 180; return l; };
     if (this.mode === 'room') {
       for (const i of this.project.items) if (this.bad.has(i.id)) this.helpers.add(foot(i, '#d3222a'));
       if (it) {
         const l = foot(it, this.bad.has(it.id) ? '#d3222a' : '#f0562f'); this.helpers.add(l);
+        if (DEF[it.type].mount === 'pared') return this.labels.replaceChildren();
         this.handle.position.set(0, .03, itemSize(it)[1] / 2 + .26); this.handle.rotation.set(0, 0, 0); l.add(this.handle);
       }
     } else if (it) {
@@ -144,7 +148,7 @@ export class Studio {
     const r = this.project.room, p = this.camera.position;
     return ['n', 's', 'o', 'e'].filter(w => { const [x, , z] = OUT[w]; return x * p.x + z * p.z > (x ? r.w : r.d) / 2; });
   }
-  cullWalls() { if (this.mode !== 'room' || !this.walls) return; const h = this.hiddenWalls(), top = this.view === 'top'; this.ceiling.visible = !h.length && this.camera.position.y < this.project.room.h; for (const w in this.walls) this.walls[w].visible = top || !h.includes(w); }
+  cullWalls() { if (this.mode !== 'room' || !this.walls) return; const h = this.hiddenWalls(), top = this.view === 'top'; this.ceiling.visible = !h.length && this.camera.position.y < this.project.room.h; for (const w in this.walls) this.walls[w].visible = top || !h.includes(w); for (const i of this.project.items) if (DEF[i.type].mount === 'pared') { const g = this.items.get(i.id); if (g) g.visible = top || !h.includes(wallOf(i)); } }
 
   // -------------------------------------------------------------- cámara
   frameView(anim = true, view = this.view) {
@@ -195,16 +199,17 @@ export class Studio {
       if (!h || this.mode !== 'room') return;
       this.controls.enabled = false; if (h.id !== this.sel) this.on.select(h.id);
       const it = this.selected(); plane.set(new V3(0, 1, 0), -h.point.y);
-      drag = { it, rotate: h.rotate, dx: h.point.x - it.x, dy: -h.point.z - it.y, moved: false }; host.setPointerCapture(e.pointerId);
+      const wall = DEF[it.type].mount === 'pared' && wallOf(it);
+      drag = { it, wall, gu: wall && alongWall({ x: h.point.x, y: -h.point.z }, wall) - alongWall(it), gz: h.point.y - it.z, riders: riders(it, this.project.items), rotate: h.rotate, dx: h.point.x - it.x, dy: -h.point.z - it.y, moved: false }; host.setPointerCapture(e.pointerId);
     }, true);
     host.addEventListener('pointermove', e => {
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { const h = this.pick(e); host.style.cursor = this.mode === 'room' && h ? 'grab' : ''; } return; }
       if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
-      this.aim(e); if (!this.ray.ray.intersectPlane(plane, hit)) return;
+      this.aim(e); if (drag.wall) return this.slide(drag, e, hit); if (!this.ray.ray.intersectPlane(plane, hit)) return;
       drag.moved = true; host.style.cursor = 'grabbing'; const it = drag.it, free = e.shiftKey || !this.snap;
       if (drag.rotate) { const a = Math.atan2(-hit.z - it.y, hit.x - it.x) * 180 / Math.PI + 90, s = free ? 1 : 15; it.rot = ((Math.round(a / s) * s) % 360 + 360) % 360; clampToRoom(it, this.project.room); }
       else { const g = free ? .001 : .05; it.x = Math.round((hit.x - drag.dx) / g) * g; it.y = Math.round((-hit.z - drag.dy) / g) * g; clampToRoom(it, this.project.room, free ? 0 : .12); }
-      this.refresh(); this.on.moving(it);
+      carry(it, drag.riders); this.refresh(); this.on.moving(it);
     });
     const end = e => {
       if (!down) return; const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
@@ -212,6 +217,19 @@ export class Studio {
     };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
     host.addEventListener('dblclick', e => { if (this.mode === 'room' && this.pick(e)?.id) this.on.open(); });
+  }
+
+  /** Arrastra un objeto colgado por las paredes visibles. */
+  slide(drag, e, hit) {
+    const r = this.project.room, hidden = this.view === 'top' ? [] : this.hiddenWalls(), it = drag.it; let best = null;
+    for (const w of ['n', 's', 'o', 'e']) {
+      if (hidden.includes(w)) continue; const [x, , z] = OUT[w], half = (x ? r.w : r.d) / 2;
+      if (!this.ray.ray.intersectPlane(new THREE.Plane(new V3(-x, 0, -z), half), hit)) continue;
+      const u = x ? -hit.z : hit.x, L = (x ? r.d : r.w) / 2, out = Math.max(0, Math.abs(u) - L) + Math.max(0, -hit.y, hit.y - r.h), t = hit.distanceTo(this.camera.position) + out * 100;
+      if (!best || t < best.t) best = { t, w, u, y: hit.y };
+    }
+    if (!best) return; const g = e.shiftKey || !this.snap ? .001 : .05, q = v => Math.round(v / g) * g;
+    drag.moved = true; if (best.w !== wallOf(it)) drag.gu = 0; it.z = q(best.y - drag.gz); hang(it, r, best.w, q(best.u - drag.gu)); this.refresh(); this.on.moving(it);
   }
 
   // -------------------------------------------------------------- imágenes

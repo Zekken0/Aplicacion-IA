@@ -1,5 +1,7 @@
-import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed } from './solids.js';
+import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit } from './solids.js';
 import { MATERIAL } from './materials.js';
+import { CASA } from './casa.js';
+import { IMAGES } from './images.js';
 
 const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
 const int = (k, label, def, min, max) => ({ k, label, t: 'num', def, min, max, step: 1, unit: '' });
@@ -253,8 +255,9 @@ function lampara(p) {
     : [[0, 0, z, r0, r0, 1], [0, 0, h, r1, r1, 1]], 40));
   return { estructura: E, pantalla: S };
 }
-function alfombra(p) {
-  const { w, d } = p, T = [p.forma === 'Redonda' ? disc(w, d, .012, 0, 1) : box(w, d, .012, 0, 0, 0, .003)], B = [];
+function alfombra(p, img) {
+  const { w, d } = p; if (img) return { textil: [box(w, d, .01, 0, 0, 0, .003)], imagen: [fit(box(w - .01, d - .01, .004, 0, 0, .0095), [0, 1])] };
+  const T = [p.forma === 'Redonda' ? disc(w, d, .012, 0, 1) : box(w, d, .012, 0, 0, 0, .003)], B = [];
   if (p.cenefa) B.push(p.forma === 'Redonda' ? disc(w * .82, d * .82, .012, .002) : box(w - .24, d - .24, .012, 0, 0, .002, .003));
   return { textil: T, centro: B };
 }
@@ -275,8 +278,8 @@ function planta(p) {
 }
 
 // ---------------------------------------------------------------- definiciones
-export const CATALOG = [
-  { id: 'silla', name: 'Silla', build: silla, size: p => [p.w, p.d, p.respaldo !== 'Sin respaldo' ? p.h : p.brazos ? p.asiento + .234 : p.asiento],
+const BASE = [
+  { id: 'silla', name: 'Silla', build: silla, size: p => [p.w, p.d, p.respaldo !== 'Sin respaldo' ? Math.max(p.h, p.brazos ? p.asiento + .234 : 0) : p.brazos ? p.asiento + .234 : p.asiento],
     params: [num('w', 'Ancho', .46, .36, .9), num('d', 'Fondo', .52, .4, .9), num('h', 'Alto', .84, .6, 1.4), num('asiento', 'Alto del asiento', .46, .3, .8),
       sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Patín']), sel('respaldo', 'Respaldo', ['Barrotes', 'Panel', 'Travesaños', 'Tapizado', 'Sin respaldo']),
       sel('tipo', 'Asiento', ['Tapizado', 'Tabla']), bool('brazos', 'Reposabrazos', false)],
@@ -293,7 +296,7 @@ export const CATALOG = [
     slots: [slot('estructura', 'Estructura', 'roble'), slot('cabecero', 'Cabecero', 'lino'), slot('colchon', 'Sábanas', 'lino', '#f3f0ea'), slot('edredon', 'Edredón', 'lino', '#8fa9a6')] },
   { id: 'armario', name: 'Armario', build: armario, size: p => [p.w, p.d, p.h],
     params: [num('w', 'Ancho', 1.5, .4, 3.2), num('d', 'Fondo', .58, .3, .75), num('h', 'Alto', 2.1, .7, 2.7), int('puertas', 'Puertas', 3, 1, 6), int('cajones', 'Filas de cajones', 1, 0, 3),
-      sel('puerta', 'Frente', ['Lisa', 'Enmarcada', 'Acanalada', 'Vidrio', 'Sin puertas']), sel('tirador', 'Tirador', ['Barra', 'Pomo', 'Sin tirador']), num('abrir', 'Apertura de puertas', 0, 0, 110, 1, '°')],
+      sel('puerta', 'Frente', ['Lisa', 'Enmarcada', 'Acanalada', 'Vidrio', 'Sin puertas']), sel('tirador', 'Tirador', ['Barra', 'Pomo', 'Sin tirador']), num('abrir', 'Apertura de puertas', 0, 0, 90, 1, '°')],
     slots: [slot('cuerpo', 'Cuerpo', 'roble'), slot('frentes', 'Frentes', 'laca'), slot('tiradores', 'Tiradores', 'laton'), slot('vidrio', 'Vidrio', 'vidrio')] },
   { id: 'sofa', name: 'Sofá', build: sofa, size: p => [p.w, p.d, p.h],
     params: [num('w', 'Ancho', 2.1, .8, 3.4), num('d', 'Fondo', .92, .75, 1.2), num('h', 'Alto', .82, .65, 1.1), int('plazas', 'Plazas', 3, 1, 4), sel('brazos', 'Brazos', ['Finos', 'Anchos', 'Sin brazos'])],
@@ -311,6 +314,43 @@ export const CATALOG = [
     params: [num('h', 'Alto', 1.1, .3, 2.2), num('d', 'Diámetro', .7, .25, 1.2)],
     slots: [slot('maceta', 'Maceta', 'ceramica'), { ...slot('hojas', 'Hojas', 'hoja'), fixed: true }, { ...slot('tallos', 'Tallos', 'hoja', '#5b4a35'), fixed: true }] },
 ];
+const META = {
+  silla: { cat: 'Comedor' }, mesa: { cat: 'Comedor', top: p => p.h }, cama: { cat: 'Dormitorio' }, armario: { cat: 'Dormitorio', top: p => p.h }, sofa: { cat: 'Salón' },
+  estanteria: { cat: 'Salón', top: p => p.h }, lampara: { cat: 'Iluminación', light: p => p.h * .82 }, alfombra: { cat: 'Decoración', img: true }, planta: { cat: 'Decoración' },
+};
+for (const d of BASE) Object.assign(d, { mount: 'suelo' }, META[d.id]);
+const by = id => BASE.find(d => d.id === id);
+/** Mueble que reutiliza la construcción de otro con medidas y acabados propios. */
+function variant(base, id, name, cat, p = {}, m = {}, extra = {}) {
+  const b = by(base);
+  return { ...b, id, name, cat, params: b.params.map(q => q.k in p ? { ...q, def: p[q.k] } : q), slots: b.slots.map(s => s.k in m ? { ...s, def: m[s.k][0], color: m[s.k][1] } : s), ...extra };
+}
+function comedor(p) {
+  const t = mesa({ ...p, grosor: .035 }), n = p.sillas / 2, q = { w: .46, d: .52, h: .84, asiento: .46, patas: p.patas === 'Marco metálico' ? 'Patín' : 'Cónicas', respaldo: p.respaldo, tipo: 'Tapizado', brazos: false };
+  const s = silla(q), S = [], A = [], span = p.w * (p.forma === 'Rectangular' ? 1 : .8);
+  for (const i of seq(n)) for (const k of [-1, 1]) { const a = k < 0 ? 180 : 0, x = -span / 2 + span * (i + .5) / n, y = k * (p.d / 2 + .12); S.push(...placed(s.estructura, a, x, y)); A.push(...placed(s.asiento, a, x, y)); }
+  return { tablero: t.tablero, patas: t.patas, sillas: S, asientos: A };
+}
+const mq = by('mesa').params;
+const MORE = [
+  { id: 'comedor', name: 'Comedor completo', cat: 'Comedor', mount: 'suelo', build: comedor, top: p => p.h, size: p => [p.w, p.d + .76, .84],
+    params: [mq[0], mq[1], num('h', 'Alto', .75, .7, .8), { k: 'sillas', label: 'Sillas', t: 'num', def: 6, min: 2, max: 12, step: 2, unit: '' }, mq[4], mq[5], sel('respaldo', 'Respaldo', ['Barrotes', 'Panel', 'Travesaños', 'Tapizado'])],
+    fix: p => { p.sillas = 2 * Math.round(p.sillas / 2); p.w = Math.max(p.w, p.sillas / 2 * (p.forma === 'Rectangular' ? .52 : .65)); if (p.w > 3) { p.sillas = 2 * Math.floor(3 / (p.forma === 'Rectangular' ? .52 : .65)); p.w = Math.min(3, p.w); } },
+    slots: [slot('tablero', 'Tablero', 'nogal'), slot('patas', 'Patas', 'nogal'), slot('sillas', 'Sillas', 'nogal'), slot('asientos', 'Asientos', 'lino')] },
+  variant('mesa', 'mesacentro', 'Mesa de centro', 'Salón', { w: 1.05, d: .6, h: .38, forma: 'Ovalada' }, { tablero: ['nogal'], patas: ['nogal'] }),
+  variant('mesa', 'mesaauxiliar', 'Mesa auxiliar', 'Salón', { w: .45, d: .45, h: .5, grosor: .025, forma: 'Redonda', patas: 'Pedestal' }, { tablero: ['marmol'], patas: ['negro'] }),
+  variant('mesa', 'mesilla', 'Mesilla de noche', 'Dormitorio', { w: .45, d: .4, h: .5, grosor: .025, patas: 'Rectas' }, { tablero: ['nogal'], patas: ['nogal'] }),
+  variant('silla', 'butaca', 'Butaca', 'Salón', { w: .72, d: .74, h: .8, asiento: .4, respaldo: 'Tapizado', brazos: true }, { estructura: ['nogal'], asiento: ['terciopelo', '#c0563b'] }),
+  variant('sofa', 'sillon', 'Sillón', 'Salón', { w: .98, plazas: 1 }, { tapizado: ['lana', '#b8a68c'], cojines: ['lana', '#b8a68c'] }),
+  variant('armario', 'vitrina', 'Vitrina', 'Comedor', { w: .95, d: .42, h: 1.95, puertas: 2, puerta: 'Vidrio', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['nogal'] }),
+  variant('armario', 'aparador', 'Aparador', 'Comedor', { w: 1.7, d: .44, h: .85, puertas: 4, cajones: 0, puerta: 'Enmarcada', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['lacacolor'] }),
+  variant('armario', 'despensa', 'Despensa', 'Cocina', { w: .8, d: .58, h: 2.2, puertas: 2, cajones: 0 }, { cuerpo: ['laca'], frentes: ['lacacolor', '#5d7f78'] }),
+  variant('planta', 'plantamesa', 'Planta pequeña', 'Decoración', { h: .36, d: .28 }, { maceta: ['ceramica', '#f0ece2'] }, { mount: 'encima' }),
+];
+/** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
+export const CATALOG = [...BASE, ...MORE, ...CASA];
+export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio'];
+export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -335,12 +375,14 @@ export function normalizeItem(raw, id) {
     const color = ok ? (HEX.test(v.color) ? v.color : MATERIAL[mid].color) : s.color || MATERIAL[mid].color;
     m[s.k] = { id: mid, color: color.toLowerCase() };
   }
-  return { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, p, m };
+  const out = { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, z: def.mount === 'pared' ? finite(raw.z, def.z || 0) : finite(raw.z, 0), p, m };
+  if (def.img && IMAGES.has(raw.img)) out.img = raw.img;
+  return out;
 }
 
 /** Sólidos por material, sin los grupos vacíos. */
 export function buildItem(item) {
-  const g = DEF[item.type].build(item.p), out = {};
+  const g = DEF[item.type].build(item.p, item.img ? IMAGES.get(item.img) : null), out = {};
   for (const k in g) if (g[k].length) out[k] = g[k];
   return out;
 }

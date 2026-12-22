@@ -1,13 +1,15 @@
-import { CATALOG, DEF, normalizeItem, itemSize, clamp } from './catalog.js';
+import { CARDS, CATEGORIES, DEF, normalizeItem, itemSize, clamp } from './catalog.js';
+import { addImage, usedImages } from './images.js';
+import { openImage, cutout, record } from './imagetools.js';
 import { MATERIALS, MATERIAL, FLOORS, FLOOR } from './materials.js';
-import { WALLS, normalizeProject, normalizeOpening, wallLength, clampToRoom, findSpot } from './room.js';
+import { WALLS, normalizeProject, normalizeOpening, wallLength, clampToRoom, findSpot, hang, wallOf, alongWall, riders, carry, settle } from './room.js';
 import { PRESETS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom } from './export.js';
 import { backend, connect, loadProject, autosave, flush, saveFile, bob } from './backend.js';
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), dlg = $('dialogo');
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
 const press = (nodes, f) => nodes.forEach(b => b.setAttribute('aria-pressed', f(b)));
 const cm = v => Math.round(v * 100);
@@ -15,7 +17,7 @@ const cm = v => Math.round(v * 100);
 let project, past = [], future = [], last = '', tab = 'mueble', nextId = 1;
 const studio = new Studio($('lienzo'), $('cotas'), {
   select: id => select(id), commit: () => commit(), open: () => setMode('item'),
-  moving: it => { const r = $('i-rot'); if (r) for (const e of [r, $('i-rot-n')]) e.value = it.rot; },
+  moving: it => { const z = $('i-z'); if (z) for (const e of [z, $('i-z-n')]) e.value = Math.round(it.z * 100); const r = $('i-rot'); if (r) for (const e of [r, $('i-rot-n')]) e.value = it.rot; },
   status: bad => { note(bad.size ? 'Hay muebles que se solapan' : ''); drawList(); },
 });
 let noteTimer;
@@ -32,17 +34,20 @@ function setProject(raw, { reframe = false, keep = false } = {}) {
   if (studio.mode === 'item' && !studio.sel) setMode('room', false);
   $('nombre').value = project.name; studio.setProject(project, reframe); drawAll();
 }
+/** Proyecto con sus imágenes dentro, para guardarlo en disco. */
+const fullText = () => JSON.stringify({ ...project, images: usedImages(project.items) });
+backend.full = () => note('No cabe en el navegador: guarda el proyecto en un archivo', false, 6000);
 /** Punto de deshacer: se guarda el estado anterior solo si algo cambió. */
 function commit() {
   const now = JSON.stringify(project); if (now === last) return;
   if (last) { past.push(last); if (past.length > 100) past.shift(); }
-  future = []; last = now; autosave(now); history();
+  future = []; last = now; autosave(fullText); history();
 }
 function history() { $('deshacer').disabled = !past.length; $('rehacer').disabled = !future.length; }
 function step(from, to) {
   if (!from.length) return; to.push(last); last = from.pop();
   setProject(JSON.parse(last), { keep: true });
-  autosave(last); history();
+  autosave(fullText); history();
 }
 const replaceProject = raw => { setProject(raw, { reframe: true }); commit(); };
 
@@ -61,11 +66,17 @@ function remove() {
   const it = studio.selected(); if (!it) return; project.items.splice(project.items.indexOf(it), 1); studio.sel = null;
   if (studio.mode === 'item') setMode('room', false); studio.setProject(project); drawAll(); commit();
 }
-function rotate(a) { const it = studio.selected(); if (!it) return; it.rot = (it.rot + a + 360) % 360; clampToRoom(it, project.room); studio.refresh(); drawItem(); commit(); }
+/** Cambia la posición de un mueble y se lleva lo que tenga encima. */
+function moveItem(it, change) { const list = riders(it, project.items); change(it); if (DEF[it.type].mount !== 'pared') clampToRoom(it, project.room); carry(it, list); studio.refresh(); }
+function rotate(a) {
+  const it = studio.selected(); if (!it) return;
+  if (DEF[it.type].mount === 'pared') hang(it, project.room, 'neso'['neso'.indexOf(wallOf(it)) + (a < 0 ? 1 : 3) & 3], 0); else moveItem(it, i => i.rot = (i.rot + a + 360) % 360);
+  studio.refresh(); drawItem(); commit();
+}
 /** Cambio en vivo de un mueble; se registra al soltar el control. */
 function editItem(change) {
   const it = studio.selected(); if (!it) return; change(it);
-  Object.assign(it, normalizeItem(it, it.id)); clampToRoom(it, project.room); studio.syncItem(it); studio.refresh(); heading(it);
+  const z = it.z; Object.assign(it, normalizeItem(it, it.id)); it.z = z; settle(project); studio.syncItem(it); studio.refresh(); heading(it);
 }
 
 // ---------------------------------------------------------------- controles
@@ -99,19 +110,21 @@ const matGroups = [...new Set(MATERIALS.map(m => m.group).filter(Boolean))].map(
 function heading(it) { const s = $('i-med'); if (s) s.textContent = itemSize(it).map(cm).join(' × ') + ' cm'; }
 function drawItem() {
   const box = $('mueble'), it = studio.selected();
-  if (!it) return box.replaceChildren(el('p', { className: 'vacio', style: 'margin-top:18px' }, 'Selecciona un mueble en la escena o añade uno del catálogo para cambiar sus medidas y materiales.'));
+  if (!it) return box.replaceChildren(el('p', { className: 'vacio', style: 'margin-top:18px' }, 'Selecciona un objeto en la escena o añade uno del catálogo para cambiar sus medidas y materiales.'));
   const d = DEF[it.type];
   box.replaceChildren(el('div', { className: 'tit' }, el('b', {}, d.name), el('span', { id: 'i-med' })),
-    ...d.params.map(q => q.t === 'num' ? numField('p-' + q.k, q.label, q, it.p[q.k], v => editItem(i => i.p[q.k] = v))
+    ...(d.img ? [el('div', { className: 'fila' }, el('button', { onclick: () => askImage(d.id) }, it.img ? 'Cambiar imagen' : 'Poner una imagen'), ...(it.img && !d.hidden ? [el('button', { onclick: () => { editItem(i => delete i.img); drawItem(); commit(); } }, 'Quitar')] : []))] : []),
+    ...d.params.map(q => q.t === 'num' ? numField('p-' + q.k, q.label, q, it.p[q.k], v => editItem(i => { if (d.aspect && i.img) { const k = v / i.p[q.k]; if (q.k === 'w') i.p.h *= k; if (q.k === 'h') i.p.w *= k; } i.p[q.k] = v; }))
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => i.p[q.k] = v); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
     el('h2', {}, 'Materiales'),
-    ...d.slots.filter(s => !s.fixed && !(s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, matGroups, it.m[s.k].id, it.m[s.k].color,
+    ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, matGroups, it.m[s.k].id, it.m[s.k].color,
       v => { editItem(i => i.m[s.k] = { id: v, color: MATERIAL[v].color }); return MATERIAL[v].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }))),
     el('h2', {}, 'Posición'),
-    numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => { const i = studio.selected(); i.rot = v % 360; clampToRoom(i, project.room); studio.refresh(); }));
+    d.mount === 'pared' ? numField('i-z', 'Altura desde el suelo', { min: 0, max: Math.max(.05, project.room.h - itemSize(it)[2]), step: .01, unit: 'cm' }, it.z, v => { studio.selected().z = v; studio.refresh(); })
+      : numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => moveItem(studio.selected(), i => i.rot = v % 360)));
   heading(it);
 }
-function editRoom(change) { change(project.room); const p = normalizeProject(project); project.room = p.room; project.items.forEach(i => clampToRoom(i, project.room)); studio.syncRoom(); studio.refresh(); }
+function editRoom(change) { change(project.room); const p = normalizeProject(project); project.room = p.room; settle(project); studio.syncRoom(); studio.refresh(); }
 function drawRoom() {
   const r = project.room, m = (min, max) => ({ min, max, step: .05, unit: 'cm' });
   $('sala').replaceChildren(
@@ -149,8 +162,67 @@ function drawTabs() {
 }
 function drawAll() { drawItem(); drawRoom(); drawList(); drawTabs(); $('barra').hidden = !studio.selected(); $('barra').querySelector('[data-a=editar]').hidden = studio.mode === 'item'; }
 
+// ---------------------------------------------------------------- catálogo
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const COLS = 12; // miniaturas por fila en img/catalogo.webp (ver tools/miniaturas.cjs)
+$('categoria').append(el('option', { value: '' }, 'Toda la casa'), ...CATEGORIES.map(c => el('option', { value: c }, c)));
+const cards = CARDS.map((d, i) => {
+  const m = el('span', { className: 'mini' }); m.style.backgroundPosition = `${-(i % COLS) * 88}px ${-Math.floor(i / COLS) * 88}px`;
+  return { d, key: plain(`${d.name} ${d.cat}`), node: el('button', { onclick: () => add({ type: d.id }), 'aria-label': `Añadir ${d.name.toLowerCase()}` }, m, d.name) };
+});
+function drawCards() {
+  const q = plain($('buscar').value.trim()).split(/\s+/), c = $('categoria').value, L = cards.filter(k => (!c || k.d.cat === c) && q.every(w => k.key.includes(w)));
+  $('tarjetas').replaceChildren(...(L.length ? L.map(k => k.node) : [el('p', { className: 'vacio' }, 'Nada con ese nombre. Prueba otra palabra o créalo desde una imagen.')]));
+}
+$('buscar').oninput = drawCards; $('categoria').onchange = drawCards;
+
+// ---------------------------------------------------------------- crear desde una imagen
+const USES = [ // [tipo, etiqueta, ¿recorta el fondo?, alto inicial]
+  ['recorte', 'Silueta 3D recortada', true, .5], ['torneado', 'Objeto redondo (jarrón, lámpara, botella)', true, .35], ['cuadro', 'Cuadro', false, .7],
+  ['cartel', 'Póster', false, .85], ['televisorpared', 'Pantalla de televisor', false, 0], ['alfombra', 'Alfombra', false, 1.6]];
+let target = null;
+function askImage(type = null) { target = type; $('elegir-imagen').click(); }
+$('desde-imagen').onclick = () => askImage();
+$('elegir-imagen').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) importImage(f, target); };
+/** Medidas del objeto con las proporciones de la imagen. */
+function sized(type, ar, h) {
+  const q = k => DEF[type].params.find(x => x.k === k), fitTo = (k, v) => clamp(v, q(k).min, q(k).max);
+  if (type === 'alfombra') { const s = Math.min(1, q('w').max / (h * ar), q('d').max / h); return { w: fitTo('w', h * ar * s), d: fitTo('d', h * s), forma: 'Rectangular' }; }
+  const s = Math.min(1, q('w').max / (h * ar), q('h').max / h), p = { w: fitTo('w', h * ar * s), h: fitTo('h', h * s) }; if (type === 'recorte') p.d = clamp(h * s * .08, .01, .2); return p;
+}
+async function importImage(file, into = null) {
+  let src; try { src = await openImage(file); } catch (e) { return note(e.message, false, 4500); }
+  const it = studio.selected();
+  if (into && it?.type === into && !DEF[into].hidden) { const id = addImage(record(src)); editItem(i => i.img = id); drawItem(); return commit(); }
+  let use = USES.find(u => u[0] === into) || USES[0], tol = 22, cut = null, height = use[3];
+  const box = el('div', { className: 'previa' }), msg = el('p', { role: 'status' }), extra = el('div'), ok = el('button', { className: 'pri', style: 'margin-top:14px;min-height:42px;width:100%' }, 'Crear y colocar');
+  const btns = USES.map(u => el('button', { onclick: () => { use = u; height = u[3]; redraw(true); } }, u[1]));
+  function redraw(fields) {
+    btns.forEach((b, i) => b.setAttribute('aria-pressed', USES[i] === use)); cut = use[2] ? cutout(src, tol) : null; let view = src;
+    if (cut) {
+      const s = cut.canvas, c = el('canvas', { width: s.width, height: s.height }), g = c.getContext('2d'); g.beginPath();
+      if (use[0] === 'torneado') { const n = cut.profile.length, y = i => s.height * (1 - i / (n - 1)); cut.profile.forEach((r, i) => g.lineTo(s.width * (.5 - r), y(i))); [...cut.profile].reverse().forEach((r, i) => g.lineTo(s.width * (.5 + r), y(n - 1 - i))); }
+      else cut.outline.forEach(([x, y]) => g.lineTo((x + .5) * s.width, (1 - y) * s.height));
+      g.closePath(); g.clip(); g.drawImage(s, 0, 0); view = c;
+    }
+    box.replaceChildren(view); ok.disabled = use[2] && !cut;
+    msg.textContent = !use[2] ? '' : cut ? use[0] === 'torneado' ? 'Se gira el contorno alrededor de su eje, así que sirve para objetos redondos vistos de frente.' : 'Se recorta el objeto y se le da grosor, con la foto por delante y por detrás.' : 'No se distingue el objeto del fondo. Ajusta el recorte o usa una foto con fondo liso.';
+    if (fields) extra.replaceChildren(...(use[2] ? [numField('im-tol', 'Recorte del fondo', { min: 4, max: 120, step: 1, unit: '' }, tol, v => { tol = v; redraw(); })] : []), ...(use[3] ? [numField('im-alto', use[0] === 'alfombra' ? 'Fondo' : 'Alto', { min: .05, max: 2.4, step: .01, unit: 'cm' }, height, v => { height = v; })] : []));
+  }
+  ok.onclick = () => {
+    const id = addImage(record(cut ? cut.canvas : src, cut)), type = use[0]; if (!id) return void (msg.textContent = 'La imagen pesa demasiado.');
+    dlg.close(); add({ type, img: id, p: use[3] ? sized(type, cut ? cut.ar : src.width / src.height, height) : {} });
+  };
+  redraw(true); openDialog('Crear desde una imagen', false, box, el('div', { className: 'usos' }, ...btns), extra, msg, ok);
+}
+const stage = $('escena'), hasFile = e => [...(e.dataTransfer?.types || [])].includes('Files');
+addEventListener('dragover', e => { if (hasFile(e)) { e.preventDefault(); stage.classList.add('suelta'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) stage.classList.remove('suelta'); });
+addEventListener('drop', e => { if (!hasFile(e)) return; e.preventDefault(); stage.classList.remove('suelta'); const f = e.dataTransfer.files[0]; if (f && !dlg.open) importImage(f); });
+addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f && !dlg.open) { e.preventDefault(); importImage(f); } });
+
 // ---------------------------------------------------------------- diálogos
-const dlg = $('dialogo'); let onClose = null;
+let onClose = null;
 dlg.addEventListener('close', () => { onClose?.(); onClose = null; });
 function openDialog(title, big, ...kids) { $('d-titulo').textContent = title; dlg.classList.toggle('grande', big); $('d-cuerpo').replaceChildren(...kids); if (!dlg.open) dlg.showModal(); }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
@@ -168,7 +240,7 @@ $('exportar').onclick = () => {
   const it = studio.selected(), msg = el('p', { role: 'status' }), box = el('div', { className: 'op' });
   if (it) {
     const n = `${slug(DEF[it.type].name)}-${itemSize(it).map(cm).join('x')}`, go = f => () => deliver(`${n}.${f}`, () => exportItem(it, f), msg);
-    box.append(el('h3', {}, `${DEF[it.type].name} seleccionada`.replace(/(Sofá|Armario) seleccionada/, '$1 seleccionado')), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', go('glb')), option('STL', 'Milímetros, para impresión 3D', go('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', go('obj')), option('PIPE', 'Script editable del motor bob', go('pipe')));
+    box.append(el('h3', {}, `Solo lo seleccionado: ${DEF[it.type].name.toLowerCase()}`), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', go('glb')), option('STL', 'Milímetros, para impresión 3D', go('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', go('obj')), option('PIPE', 'Script editable del motor bob', go('pipe')));
   } else box.append(el('p', {}, 'Selecciona un mueble para exportarlo por separado.'));
   const n = slug(project.name), all = f => () => deliver(`${n}.${f}`, () => exportRoom(studio, project, f), msg);
   box.append(el('h3', {}, 'Habitación completa'), option('GLB', 'Paredes, suelo y todos los muebles', all('glb')), option('PIPE', 'Script de bob de toda la escena', all('pipe')));
@@ -177,7 +249,7 @@ $('exportar').onclick = () => {
 $('archivo').onclick = () => {
   const msg = el('p', { role: 'status' });
   openDialog('Proyecto', false, el('div', { className: 'op' },
-    option('Guardar', 'Un archivo para conservar o compartir', () => deliver(`${slug(project.name)}.json`, async () => ({ blob: new Blob([JSON.stringify(project, null, 1)], { type: 'application/json' }) }), msg)),
+    option('Guardar', 'Un archivo para conservar o compartir', () => deliver(`${slug(project.name)}.json`, async () => ({ blob: new Blob([fullText()], { type: 'application/json' }) }), msg)),
     option('Abrir', 'Carga un proyecto guardado', () => $('abrir').click()),
     el('h3', {}, 'Empezar desde una habitación'), el('div', { className: 'fila', style: 'margin:0' }, ...Object.keys(PRESETS).map(k => el('button', { style: 'display:block;min-height:40px', onclick: () => { replaceProject(PRESETS[k]); dlg.close(); } }, k)))),
     msg, el('p', {}, 'Los cambios se guardan solos. Si empiezas otra habitación puedes volver con Deshacer.'));
@@ -217,7 +289,11 @@ addEventListener('keydown', e => {
   if (ctrl) { if (k === 'z') go(() => e.shiftKey ? step(future, past) : step(past, future)); if (k === 'y') go(() => step(future, past)); if (k === 'd') go(acts.dup); if (k === 's') go(() => { flush(); $('archivo').click(); }); return; }
   if (k === 'delete' || k === 'backspace') go(remove); if (k === 'r') go(() => rotate(e.shiftKey ? 15 : -15)); if (k === 'escape') go(() => studio.mode === 'item' ? setMode('room') : select(null));
   const m = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k], it = studio.selected();
-  if (m && it && studio.mode === 'room' && e.target.type !== 'range') go(() => { const s = e.shiftKey ? .01 : .05; it.x += m[0] * s; it.y += m[1] * s; clampToRoom(it, project.room); studio.refresh(); });
+  if (m && it && studio.mode === 'room' && e.target.type !== 'range') go(() => {
+    const s = e.shiftKey ? .01 : .05;
+    if (DEF[it.type].mount === 'pared') { const w = wallOf(it); it.z += m[1] * s; hang(it, project.room, w, alongWall(it) + m[0] * s * (w === 's' || w === 'e' ? -1 : 1)); studio.refresh(); }
+    else moveItem(it, i => { i.x += m[0] * s; i.y += m[1] * s; });
+  });
 });
 addEventListener('keyup', e => e.key.startsWith('Arrow') && commit());
 
@@ -226,9 +302,6 @@ await connect();
 const saved = await loadProject();
 setProject(saved?.room ? saved : PRESETS.Dormitorio); last = JSON.stringify(project); history();
 studio.frameView(false); $('cargando').remove(); setMode('room');
-requestAnimationFrame(() => {
-  const th = studio.thumbnails(CATALOG.map(d => normalizeItem({ type: d.id }, 0)));
-  $('tarjetas').replaceChildren(...CATALOG.map((d, i) => el('button', { onclick: () => add({ type: d.id }), 'aria-label': `Añadir ${d.name.toLowerCase()}` }, th[i], d.name))); studio.invalidate(true);
-});
+drawCards(); studio.invalidate(true);
 if (matchMedia('(max-width:820px)').matches) { tab = 'catalogo'; drawTabs(); }
 window.__studio = studio;

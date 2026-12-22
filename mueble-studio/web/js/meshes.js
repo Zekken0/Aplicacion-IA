@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
 import { MATERIAL, FLOOR } from './materials.js';
+import { IMAGES } from './images.js';
 
 // ------------------------------------------------------------ geometría
 const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2] };
@@ -43,7 +44,22 @@ function loftGeo(o) {
   });
   return { pos, nor };
 }
+function polyGeo(o) {
+  const s = new THREE.Shape(o.pts.map(([x, y]) => new THREE.Vector2(x, y))), g = new THREE.ExtrudeGeometry(s, { depth: o.depth, bevelEnabled: false });
+  const pos = g.attributes.position.array, nor = g.attributes.normal.array, at = new Map(), out = new Float32Array(nor.length);
+  const key = i => `${Math.round(pos[i] * 1e5)},${Math.round(pos[i + 1] * 1e5)},${Math.round(pos[i + 2] * 1e5)}`; // suaviza el canto en las curvas
+  for (let i = 0; i < pos.length; i += 3) { const k = key(i), L = at.get(k); L ? L.push(i) : at.set(k, [i]); }
+  for (const L of at.values()) for (const i of L) { let x = 0, y = 0, z = 0; for (const j of L) if (nor[i] * nor[j] + nor[i + 1] * nor[j + 1] + nor[i + 2] * nor[j + 2] > COS) { x += nor[j]; y += nor[j + 1]; z += nor[j + 2]; } const l = Math.hypot(x, y, z) || 1; out[i] = x / l; out[i + 1] = y / l; out[i + 2] = z / l; }
+  return { pos, nor: out };
+}
+/** UV de 0 a 1 sobre la caja del sólido, para que la imagen lo cubra justo una vez. */
+function fitUV(pos, [a, b]) {
+  let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+  for (let q = 0; q < pos.length; q += 3) { a0 = Math.min(a0, pos[q + a]); a1 = Math.max(a1, pos[q + a]); b0 = Math.min(b0, pos[q + b]); b1 = Math.max(b1, pos[q + b]); }
+  return q => [(pos[q + a] - a0) / (a1 - a0), (pos[q + b] - b0) / (b1 - b0)];
+}
 function dims(o) {
+  if (o.t === 'poly') return [1, 1, o.depth];
   if (o.t === 'box') return o.s;
   let x = 0, y = 0, a = Infinity, b = -Infinity;
   for (const r of o.rings) { x = Math.max(x, r[3] * 2); y = Math.max(y, r[4] * 2); a = Math.min(a, r[2]); b = Math.max(b, r[2]); }
@@ -51,19 +67,20 @@ function dims(o) {
 }
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
 export function mergeSolids(solids, tex) {
-  const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : loftGeo(o));
+  const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
   const total = parts.reduce((s, p) => s + p.pos.length, 0);
   const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2), [tu, tv] = TILE[tex] || [1, 1];
   let w = 0;
   parts.forEach(({ pos, nor }, i) => {
     const o = solids[i], s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
-    const r = o.rot || [0, 0, 0];
+    const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
     for (let q = 0; q < pos.length; q += 3, w += 3) {
       const t = q - q % 9, fn = [0, 1, 2].map(k => Math.abs(nor[t + k] + nor[t + 3 + k] + nor[t + 6 + k]));
       const ax = fn.indexOf(Math.max(...fn)), rest = [0, 1, 2].filter(k => k !== ax);
       const gu = rest.includes(long) ? long : rest[0], gv = rest[0] === gu ? rest[1] : rest[0];
-      UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7;
+      if (uv) UV.set(uv(q), w / 3 * 2);
+      else { UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7; }
       v.set(pos[q], pos[q + 1], pos[q + 2]).applyMatrix4(mtx); nv.set(nor[q], nor[q + 1], nor[q + 2]).applyMatrix3(nmt);
       P[w] = v.x; P[w + 1] = v.z; P[w + 2] = -v.y; N[w] = nv.x; N[w + 1] = nv.z; N[w + 2] = -nv.y;
     }
@@ -126,11 +143,21 @@ export function material({ id, color }) {
   if (matCache.size > 300) matCache.clear();
   matCache.set(key, m); return m;
 }
+const photoCache = new Map();
+let redraw = () => {};
+export const onTexture = f => { redraw = f; };
+/** Material con una imagen importada; se redibuja la escena cuando termina de cargar. */
+function photo(id) {
+  if (photoCache.has(id)) return photoCache.get(id);
+  const t = new THREE.TextureLoader().load(IMAGES.get(id).src, () => redraw()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: .6, name: 'Imagen' }); photoCache.set(id, m); return m;
+}
 export const floorMaterial = room => new THREE.MeshStandardMaterial({ color: room.floorColor, roughness: FLOOR[room.floor].rough, map: texture(FLOOR[room.floor].tex) });
 export const floorTex = room => FLOOR[room.floor].tex;
 
 export function itemMeshes(groups, item) {
   return Object.entries(groups).map(([k, solids]) => {
+    if (k === 'imagen') { const mesh = new THREE.Mesh(mergeSolids(solids), photo(item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
     const sel = item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.tex), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
   });

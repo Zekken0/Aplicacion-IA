@@ -1,5 +1,6 @@
 import { box } from './solids.js';
 import { clamp, itemSize, DEF, normalizeItem } from './catalog.js';
+import { addImage } from './images.js';
 import { FLOOR } from './materials.js';
 
 export const WALLS = { n: 'Fondo', s: 'Frente', o: 'Izquierda', e: 'Derecha' };
@@ -27,9 +28,11 @@ export function normalizeProject(raw) {
   };
   room.floorColor = HEX.test(r.floorColor) ? r.floorColor : FLOOR[room.floor].color;
   room.openings = (Array.isArray(r.openings) ? r.openings : []).slice(0, 12).map((o, i) => normalizeOpening(o, room, i + 1)).filter(Boolean);
-  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 200).map((it, i) => normalizeItem(it, i + 1)).filter(Boolean);
-  for (const it of items) clampToRoom(it, room);
-  return { v: 1, name: String(raw?.name ?? 'Mi habitación').slice(0, 60), room, items };
+  const ids = {};
+  if (raw?.images && typeof raw.images === 'object') for (const [k, v] of Object.entries(raw.images).slice(0, 60)) { const id = addImage(v); if (id) ids[k] = id; }
+  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 300).map((it, i) => normalizeItem(it && ids[it.img] ? { ...it, img: ids[it.img] } : it, i + 1)).filter(Boolean);
+  const p = { v: 2, name: String(raw?.name ?? 'Mi habitación').slice(0, 60), room, items };
+  settle(p); return p;
 }
 
 /** Sólidos de cada pared: { wall, frame, glass }, más los contornos `holes` [a, b, z0, z1]. Los huecos se dejan entre tiras de muro. */
@@ -76,6 +79,36 @@ export function halfExtent(it) {
   const [w, d] = itemSize(it), a = it.rot * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
   return [(w * c + d * s) / 2, (w * s + d * c) / 2];
 }
+const WALL_ROT = { n: 0, o: 90, s: 180, e: 270 };
+export const wallOf = it => ({ 0: 'n', 90: 'o', 180: 's', 270: 'e' })[(Math.round(it.rot / 90) * 90) % 360];
+/** Cuelga un objeto de una pared, a `u` metros de su centro. */
+export function hang(it, room, wall, u) {
+  const [w, d, h] = itemSize(it), L = wallLength(room, wall) / 2 - w / 2 - .01, off = ((wall === 'n' || wall === 's' ? room.d : room.w) - d) / 2 - .002;
+  u = L > 0 ? clamp(u, -L, L) : 0; it.rot = WALL_ROT[wall]; it.z = clamp(it.z, 0, Math.max(0, room.h - h));
+  if (wall === 'n' || wall === 's') { it.x = u; it.y = wall === 'n' ? off : -off; } else { it.y = u; it.x = wall === 'e' ? off : -off; }
+}
+export const alongWall = (it, wall = wallOf(it)) => wall === 'n' || wall === 's' ? it.x : it.y;
+const local = (host, x, y) => { const a = host.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), dx = x - host.x, dy = y - host.y; return [dx * c + dy * s, dy * c - dx * s]; };
+function holds(host, it) {
+  if (host === it || !DEF[host.type].top || DEF[host.type].mount !== 'suelo') return false;
+  const [x, y] = local(host, it.x, it.y), [w, d] = itemSize(host), dd = host.type === 'comedor' ? host.p.d : d;
+  return Math.abs(x) <= w / 2 && Math.abs(y) <= dd / 2;
+}
+/** Coloca en altura cada objeto: suelo, techo, colgado o sobre el mueble que tenga debajo. */
+export function settle({ room, items }) {
+  for (const it of items) {
+    const m = DEF[it.type].mount;
+    if (m === 'pared') { hang(it, room, wallOf(it), alongWall(it)); continue; }
+    clampToRoom(it, room);
+    it.z = m === 'techo' ? Math.max(0, room.h - itemSize(it)[2]) : m === 'encima' ? items.reduce((z, h) => holds(h, it) ? Math.max(z, DEF[h.type].top(h.p)) : z, 0) : 0;
+  }
+}
+/** Objetos apoyados en un mueble, para que lo acompañen al moverlo o girarlo. */
+export const riders = (host, items) => items.filter(i => DEF[i.type].mount === 'encima' && holds(host, i)).map(it => ({ it, at: local(host, it.x, it.y), rot: it.rot - host.rot }));
+export function carry(host, list) {
+  const a = host.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  for (const { it, at: [x, y], rot } of list) { it.x = host.x + x * c - y * s; it.y = host.y + x * s + y * c; it.rot = (host.rot + rot + 360) % 360; }
+}
 /** Mantiene el mueble dentro de la habitación; con `snap`, lo pega a la pared cercana. */
 export function clampToRoom(it, room, snap = 0) {
   const [ex, ey] = halfExtent(it);
@@ -88,7 +121,8 @@ export function clampToRoom(it, room, snap = 0) {
 }
 /** Separación de ejes entre dos huellas giradas. */
 export function overlaps(a, b) {
-  if (DEF[a.type].flat || DEF[b.type].flat) return false;
+  for (const i of [a, b]) if (DEF[i.type].flat || DEF[i.type].soft) return false;
+  if (a.z + itemSize(a)[2] <= b.z + .01 || b.z + itemSize(b)[2] <= a.z + .01) return false; // uno encima del otro
   const A = corners(a), B = corners(b);
   for (const it of [a, b]) for (const t of [it.rot, it.rot + 90]) {
     const c = Math.cos(t * Math.PI / 180), s = Math.sin(t * Math.PI / 180), pr = P => P.map(([x, y]) => x * c + y * s);
@@ -104,6 +138,30 @@ export function collisions(items) {
 }
 /** Primer hueco libre buscando en círculos desde el centro. */
 export function findSpot(it, items, room) {
+  const def = DEF[it.type], others = items.filter(o => o.id !== it.id), free = () => !others.some(o => overlaps(it, o));
+  if (def.mount === 'pared') {
+    if (def.window) { // cortinas y persianas buscan una ventana sin cubrir
+      const o = room.openings.find(o => o.kind === 'ventana' && !others.some(q => DEF[q.type].window && wallOf(q) === o.wall && Math.abs(alongWall(q) - o.pos) < .3));
+      if (o) { const q = def.params.find(q => q.k === 'w'); it.p.w = clamp(Math.round((o.w + (it.type === 'cortinas' ? .5 : .02)) * 100) / 100, q.min, q.max); hang(it, room, o.wall, o.pos); return true; }
+    }
+    const [w, , h] = itemSize(it), z = it.z;
+    for (const wall of 'noes') for (let k = 0; k < 40; k++) {
+      const u = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .15; if (Math.abs(u) > wallLength(room, wall) / 2 - w / 2) continue;
+      it.z = z; hang(it, room, wall, u);
+      if (free() && !room.openings.some(o => { const [a, b] = openingZ(o, room); return o.wall === wall && Math.abs(o.pos - u) < (o.w + w) / 2 && it.z < b && it.z + h > a; })) return true;
+    }
+    hang(it, room, 'n', 0); return false;
+  }
+  if (def.mount === 'encima') {
+    const [w, d] = itemSize(it), hosts = others.filter(o => DEF[o.type].top && DEF[o.type].mount === 'suelo' && DEF[o.type].top(o.p) < 1.45);
+    for (const host of hosts) {
+      const [W, D0] = itemSize(host), D = host.type === 'comedor' ? host.p.d : D0; if (w > W + .02 || d > D + .06) continue;
+      it.rot = host.rot; it.z = DEF[host.type].top(host.p);
+      for (let k = 0; k < 24; k++) { const x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .08; if (Math.abs(x) > (W - w) / 2 + .01) continue; carry(host, [{ it, at: [x, 0], rot: 0 }]); if (free()) return true; }
+    }
+    it.z = 0;
+  }
+  if (def.mount === 'techo') it.z = room.h - itemSize(it)[2];
   const start = { x: it.x, y: it.y };
   for (let r = 0; r < Math.max(room.w, room.d) / 2; r += .2) for (let k = 0; k < (r ? 16 : 1); k++) {
     it.x = r * Math.cos(k * Math.PI / 8); it.y = r * Math.sin(k * Math.PI / 8); clampToRoom(it, room);

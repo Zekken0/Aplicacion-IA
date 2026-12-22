@@ -18,11 +18,12 @@ export async function loadProject() {
   } catch { return null; }
 }
 let timer, pending = null;
-export function autosave(json) { pending = json; clearTimeout(timer); timer = setTimeout(flush, 400); }
+/** `make` crea el texto del proyecto solo cuando toca escribirlo. */
+export function autosave(make) { pending = make; clearTimeout(timer); timer = setTimeout(flush, 400); }
 export function flush() {
-  if (pending === null) return; const body = pending; pending = null; clearTimeout(timer);
+  if (pending === null) return; const body = pending(); pending = null; clearTimeout(timer);
   if (backend.app) fetch('api/project', { method: 'PUT', headers: H, body, keepalive: body.length < 60000 }).catch(() => {});
-  else try { localStorage.setItem(KEY, body); } catch { /* sin almacenamiento */ }
+  else try { localStorage.setItem(KEY, body); } catch { backend.full?.(); }
 }
 addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => document.hidden && flush());

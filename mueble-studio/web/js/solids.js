@@ -61,6 +61,27 @@ export function placed(solids, deg, x, y) {
   });
 }
 
+/** Barra a lo largo de Y (hacia el frente). */
+export const rodY = (len, r, x, y, z) =>
+  loft([[0, 0, -len / 2, r, r, 1], [0, 0, len / 2, r, r, 1]], 28, [x, y, z], [90, 0, 0]);
+
+/** Pieza torneada a partir de pares [radio, altura]; `s` la aplasta en Y. Si el perfil vuelve a bajar, queda hueca. */
+export const lathe = (pts, x = 0, y = 0, s = 1, n = 36) => loft(pts.map(([r, z]) => [x, y, z, r, r * s, 1]), n);
+
+/** Cuenco de planta superelíptica con pared de grosor t. */
+export const basin = (w, d, h, t, floor, x = 0, y = 0, z = 0, p = .5, foot = .8) => loft([
+  [x, y, z, w / 2 * foot, d / 2 * foot, p], [x, y, z + h * .5, w / 2 * (foot + 1) / 2 * 1.04, d / 2 * (foot + 1) / 2 * 1.04, p], [x, y, z + h, w / 2, d / 2, p],
+  [x, y, z + h, w / 2 - t, d / 2 - t, p], [x, y, z + floor + (h - floor) * .4, (w / 2 - t) * .93, (d / 2 - t) * .93, p], [x, y, z + floor, (w / 2 - t) * .78, (d / 2 - t) * .78, p]], 48);
+
+/** Contorno [x, z] extruido en Y con el frente en y0. */
+export const poly = (pts, depth, y0) => ({ t: 'poly', pts, depth, at: [0, y0 + depth, 0], rot: [90, 0, 0] });
+
+/** Contorno [x, y] levantado en vertical. */
+export const prism = (pts, h, at = [0, 0, 0]) => ({ t: 'poly', pts, depth: h, at, rot: null });
+
+/** Marca un sólido para que lleve la imagen ajustada a su cara; ejes locales [u, v]. */
+export const fit = (solid, axes = [0, 2]) => ({ ...solid, fit: axes });
+
 export function ringPoints([x, y, z, w, d, p], n) {
   const out = [];
   for (let i = 0; i < n; i++) {

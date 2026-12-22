@@ -23,6 +23,6 @@ export async function exportRoom(studio, project, format) {
   if (format === 'pipe') return { blob: new Blob([roomPipe(project)], { type: 'text/plain' }) };
   const root = new THREE.Group(); root.name = project.name;
   const r = studio.room.clone(); r.visible = true; r.children.forEach(c => c.visible = true); r.children.find(c => c.geometry?.type === 'PlaneGeometry')?.removeFromParent(); root.add(r);
-  for (const it of project.items) { const g = group(it); g.position.set(it.x, 0, -it.y); g.rotation.y = it.rot * Math.PI / 180; root.add(g); }
+  for (const it of project.items) { const g = group(it); g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; root.add(g); }
   return { blob: await glb(root) };
 }

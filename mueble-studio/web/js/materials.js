@@ -21,6 +21,7 @@ export const MATERIALS = [
   m('hormigon', 'Hormigón', 'Piedra', '#a9a8a4', .85, 0, 'stone', '"concrete", roughness=0.85'),
   m('ceramica', 'Cerámica', 'Piedra', '#d98f6a', .4, 0, null, '"ceramic", roughness=0.4'),
   m('vidrio', 'Vidrio', 'Otros', '#d8ebe8', .05, 0, null, '"glass", roughness=0.02', { glass: true }),
+  m('espejo', 'Espejo', 'Otros', '#e6ecee', .03, 1, null, '"chrome", roughness=0.02'),
   m('plastico', 'Plástico', 'Otros', '#e8b93c', .45, 0, null, '"plastic", roughness=0.4'),
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),

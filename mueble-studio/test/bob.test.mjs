@@ -106,3 +106,18 @@ test('objetos con imagen: bob los cierra con el mosaico de color', () => {
   for (const it of p.items) { const r = bob(itemPipe(it)); assert.ok(!r.error, `${it.type}: ${r.error}`); assert.ok(Object.values(r.parts).length, it.type); }
   const r = bob(roomPipe(p)); assert.ok(r.ok, r.error);
 });
+
+test('texturas: se validan, se guardan con el proyecto y bob las acepta', async () => {
+  const { usedImages, pickColor } = await import('../web/js/textures.js');
+  const src = 'data:image/png;base64,iVBORw0KGgo=', t = { img: 'a', size: 99, rot: 90, relief: .5, rough: 'x', otra: 1 }, mosaic = { w: 1, h: 1, palette: ['#804020'], cells: [0] };
+  const p = normalizeProject({ room: { w: 5, d: 4, h: 2.6, floorT: t, wallT: { img: 'zz' } }, images: { a: { src, ar: 1, mosaic } }, items: [{ type: 'mesa', m: { tablero: { id: 'roble', color: '#ffffff', t } } }] });
+  const q = p.items[0].m.tablero.t; assert.deepEqual([q.size, q.rough, q.otra, q.soft], [5, .6, undefined, true]);
+  assert.ok(p.room.floorT && !p.room.wallT); assert.deepEqual(Object.keys(usedImages(p)), [q.img]);
+  const again = normalizeProject({ ...JSON.parse(JSON.stringify(p)), images: usedImages(p) }); assert.deepEqual(again, p);
+  const out = itemPipe(p.items[0]); assert.match(out, /#804020/); assert.ok(!out.includes('.hdr')); assert.ok(bob(out).ok);
+  const textures = new Map(), s = renderPipe(p, { at: [3, -6, 4], look: [0, 0, 0], fov: 35, inside: false, hide: [] }, { textures });
+  assert.ok(textures.size >= 1); for (const n of textures.keys()) { assert.match(n, /^t[a-z0-9]{1,40}\.hdr$/); assert.ok(s.includes(n)); }
+  assert.equal(pickColor(['Wood051_1K-JPG_AmbientOcclusion.jpg', 'Wood051_1K-JPG_Color.jpg', 'Wood051_1K-JPG_NormalGL.jpg']), 'Wood051_1K-JPG_Color.jpg');
+  assert.equal(pickColor(['x/oak_nor_gl_1k.jpg', 'x/oak_diff_1k.jpg', 'x/oak_rough_1k.jpg']), 'x/oak_diff_1k.jpg');
+  assert.equal(pickColor(['a.blend', 'b.exr']), null);
+});

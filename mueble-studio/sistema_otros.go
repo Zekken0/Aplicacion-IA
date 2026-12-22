@@ -25,3 +25,6 @@ func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	c.Dir = dir
 	return c
 }
+
+// openBrowser abre una dirección ya comprobada con el navegador predeterminado.
+func openBrowser(url string) error { return exec.Command("xdg-open", url).Start() }

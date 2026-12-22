@@ -3,6 +3,7 @@ import { buildItem, DEF } from './catalog.js';
 import { MATERIAL, FLOOR } from './materials.js';
 import { wallSolids, floorSolid, wallOf, THICK } from './room.js';
 import { IMAGES } from './images.js';
+import { bobTexture, meanColor } from './textures.js';
 
 const f = v => { const s = (Math.round(v * 1e5) / 1e5).toString(); return s === '-0' ? '0' : s; };
 const vec = a => `(${a.map(f).join(',')})`;
@@ -27,7 +28,16 @@ function pose(o) {
 const joined = L => L.length === 1 ? solid(L[0]) : `join([\n    ${L.map(o => `(${solid(o)})`).join(',\n    ')}])`;
 // Veta más suave que la de bob por defecto, que marca mucho las piezas verticales.
 const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .84).toString(16).padStart(2, '0')).join('');
-const matCall = (mat, color) => `mat(${mat.bob}, color="${color}"${mat.tex === 'wood' ? `, color2="${darker(color)}"` : ''}${mat.glow ? `, emissive="${color}"` : ''})`;
+// Archivos de textura que necesita el script en curso; null al exportar, donde se usa el color medio.
+let files = null;
+/** Acabado de una parte. bob proyecta las texturas por caras: `turn` las gira para seguir la pieza. */
+const finish = ({ id, color, t }, turn) => !t ? plainMat(MATERIAL[id], color) : files ? bobTexture(t, color, MATERIAL[id].metal ? .6 : 0, files, turn) : `mat("foto", color="${meanColor(t, color)}", roughness=${f(t.rough)})`;
+/** 90° si la pieza que más ocupa va a lo alto o a lo hondo, como en la vista 3D. */
+function grain(solids, rot) {
+  let best = -1, ax = 0; for (const o of solids) if (o.t === 'box') { const v = o.s[0] * o.s[1] * o.s[2]; if (v > best) { best = v; ax = o.s.indexOf(Math.max(...o.s)); } }
+  return ax === 2 || (ax === 1) !== (Math.round(rot / 90) % 2 === 1 && ax < 2) ? 90 : 0;
+}
+const plainMat = (mat, color) => `mat(${mat.bob}, color="${color}"${mat.tex === 'wood' ? `, color2="${darker(color)}"` : ''}${mat.glow ? `, emissive="${color}"` : ''})`;
 
 /** bob no admite UV: la imagen se dibuja como un mosaico de teselas, una pieza por color. */
 function mosaic(o, img, name, tail) {
@@ -65,7 +75,7 @@ function itemParts(it, prefix, { place = false, unit = 1, union = false } = {}) 
     let body = union && g[k].length > 1 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k} = ${body}\n  | ${k === 'imagen' ? 'mat("imagen", color="#c8c4ba")' : matCall(MATERIAL[it.m[k].id], it.m[k].color)}`);
+    out.push(`${prefix}_${k} = ${body}\n  | ${k === 'imagen' ? 'mat("imagen", color="#c8c4ba")' : finish(it.m[k], grain(g[k], place ? it.rot : 0))}`);
   }
   return out.join('\n');
 }
@@ -76,10 +86,10 @@ export const itemPipe = (it, { unit = 1 } = {}) => HEAD + itemParts(it, DEF[it.t
 /** Habitación completa. `hide`: paredes que tapan la cámara. */
 export function roomParts(project, { hide = [], ceiling = false } = {}) {
   const r = project.room, out = [], fl = FLOOR[r.floor];
-  out.push(`suelo = ${solid(floorSolid(r))}\n  | mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`);
+  out.push(`suelo = ${solid(floorSolid(r))}\n  | ${r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`}`);
   const wall = [], frame = [];
   for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); }
-  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | mat("yeso", color="${r.wall}", roughness=0.92)`);
+  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`}`);
   if (frame.length) out.push(`carpinteria = ${joined(frame)}\n  | mat("lacado", color="#f4f3ef", roughness=0.4)`);
   if (ceiling) out.push(`techo = box(${f(r.w + 2 * THICK)},${f(r.d + 2 * THICK)},0.1,z0=${f(r.h)}) | mat("yeso", color="#f7f6f2", roughness=0.95)`);
   project.items.forEach((it, i) => (DEF[it.type].mount === 'pared' && hide.includes(wallOf(it))) || out.push(itemParts(it, `m${i + 1}_${it.type}`, { place: true })));
@@ -90,7 +100,9 @@ export const roomPipe = project => HEAD + roomParts(project) + '\n';
 const lamps = items => items.filter(i => DEF[i.type].light).map(i => vec([i.x, i.y, i.z + DEF[i.type].light(i.p)]));
 
 /** Escena lista para renderizar con la cámara de la vista. cam = { at, look, fov, inside, hide } */
-export function renderPipe(project, cam, { size = [1280, 720], spp = 64, only = null } = {}) {
+/** `textures`: Map que recibe los archivos de textura que el script necesita. */
+export function renderPipe(project, cam, o = {}) { files = o.textures || null; try { return scene(project, cam, o); } finally { files = null; } }
+function scene(project, cam, { size = [1280, 720], spp = 64, only = null }) {
   const S = `camera(${vec(cam.at)}, ${vec(cam.look)}, fov=${f(cam.fov)})\nrender(size=(${size[0]},${size[1]}), spp=${spp}, bounces=7, tonemap=filmic, exposure=-0.35`;
   if (only) {
     const [w, , h] = DEF[only.type].size(only.p), R = Math.max(w, h, 1);

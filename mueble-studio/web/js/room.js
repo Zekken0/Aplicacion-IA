@@ -1,6 +1,7 @@
 import { box } from './solids.js';
 import { clamp, itemSize, DEF, normalizeItem } from './catalog.js';
 import { addImage } from './images.js';
+import { normalizeTex } from './textures.js';
 import { FLOOR } from './materials.js';
 
 export const WALLS = { n: 'Fondo', s: 'Frente', o: 'Izquierda', e: 'Derecha' };
@@ -30,7 +31,8 @@ export function normalizeProject(raw) {
   room.openings = (Array.isArray(r.openings) ? r.openings : []).slice(0, 12).map((o, i) => normalizeOpening(o, room, i + 1)).filter(Boolean);
   const ids = {};
   if (raw?.images && typeof raw.images === 'object') for (const [k, v] of Object.entries(raw.images).slice(0, 60)) { const id = addImage(v); if (id) ids[k] = id; }
-  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 300).map((it, i) => normalizeItem(it && ids[it.img] ? { ...it, img: ids[it.img] } : it, i + 1)).filter(Boolean);
+  for (const k of ['floorT', 'wallT']) { const t = normalizeTex(r[k], ids); if (t) room[k] = t; }
+  const items = (Array.isArray(raw?.items) ? raw.items : []).slice(0, 300).map((it, i) => normalizeItem(it, i + 1, ids)).filter(Boolean);
   const p = { v: 2, name: String(raw?.name ?? 'Mi habitación').slice(0, 60), room, items };
   settle(p); return p;
 }

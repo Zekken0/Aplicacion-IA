@@ -1,5 +1,6 @@
 import { CARDS, CATEGORIES, DEF, normalizeItem, itemSize, clamp } from './catalog.js';
-import { addImage, usedImages } from './images.js';
+import { addImage, IMAGES } from './images.js';
+import { usedImages, bakeTextures, fromZip, SITES, KINDS } from './textures.js';
 import { openImage, cutout, record } from './imagetools.js';
 import { MATERIALS, MATERIAL, FLOORS, FLOOR } from './materials.js';
 import { WALLS, normalizeProject, normalizeOpening, wallLength, clampToRoom, findSpot, hang, wallOf, alongWall, riders, carry, settle } from './room.js';
@@ -7,7 +8,7 @@ import { PRESETS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom } from './export.js';
-import { backend, connect, loadProject, autosave, flush, saveFile, bob } from './backend.js';
+import { backend, connect, loadProject, autosave, flush, saveFile, bob, openPage } from './backend.js';
 
 const $ = id => document.getElementById(id), dlg = $('dialogo');
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
@@ -35,7 +36,7 @@ function setProject(raw, { reframe = false, keep = false } = {}) {
   $('nombre').value = project.name; studio.setProject(project, reframe); drawAll();
 }
 /** Proyecto con sus imágenes dentro, para guardarlo en disco. */
-const fullText = () => JSON.stringify({ ...project, images: usedImages(project.items) });
+const fullText = () => JSON.stringify({ ...project, images: usedImages(project) });
 backend.full = () => note('No cabe en el navegador: guarda el proyecto en un archivo', false, 6000);
 /** Punto de deshacer: se guarda el estado anterior solo si algo cambió. */
 function commit() {
@@ -98,12 +99,25 @@ function boolField(id, label, value, fn) {
   const c = el('input', { type: 'checkbox', id, checked: value }); c.onchange = () => { fn(c.checked); commit(); };
   return el('div', { className: 'campo' }, el('label', { htmlFor: id }, label), c);
 }
-function colorSelect(id, label, groups, value, color, onSel, onColor) {
+function colorSelect(id, label, groups, value, color, onSel, onColor, tex) {
   const c = el('input', { type: 'color', id: id + '-c', value: color, ariaLabel: `Color de ${label.toLowerCase()}` }); c.oninput = () => onColor(c.value); c.onchange = () => commit();
   const s = el('select', { id }, ...groups.map(([g, L]) => g ? el('optgroup', { label: g }, ...L.map(m => el('option', { value: m.id }, m.name))) : el('option', { value: L[0].id }, L[0].name))); s.value = value;
   s.onchange = () => { c.value = onSel(s.value); commit(); };
-  return el('div', { className: 'mat' }, el('label', { htmlFor: id }, label), c, s);
+  return el('div', { className: 'mat' }, el('label', { htmlFor: id }, label), c, s, ...(tex ? [texField(id, label, tex)] : []));
 }
+/** Controles de la textura de una parte. tex = { get, set(t), redraw, size, kind, all? } */
+function texField(id, label, tex) {
+  const t = tex.get(), pick = () => askTexture(label, tex);
+  if (!t) return el('button', { className: 'poner', id: id + '-t', onclick: pick }, 'Poner una textura');
+  const upd = (k, v) => tex.set({ ...tex.get(), [k]: v }), im = el('img', { src: IMAGES.get(t.img).src, alt: '' });
+  return el('details', { className: 'tex', open: texOpen === id, ontoggle: e => { if (e.target.open) texOpen = id; else if (texOpen === id) texOpen = ''; } }, el('summary', {}, im, 'Ajustar textura'),
+    numField(id + '-ts', 'Tamaño', { min: .02, max: 4, step: .01, unit: 'cm' }, t.size, v => upd('size', v)), numField(id + '-tr', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, t.rot, v => upd('rot', v)),
+    numField(id + '-tb', 'Brillo', { min: 0, max: 100, step: 5, unit: '%' }, 100 - t.rough * 100, v => upd('rough', 1 - v / 100)), numField(id + '-tl', 'Relieve', { min: 0, max: 100, step: 5, unit: '%' }, t.relief * 100, v => upd('relief', v / 100)),
+    boolField(id + '-tj', 'Disimular uniones', t.soft, v => upd('soft', v)),
+    el('div', { className: 'fila' }, el('button', { onclick: pick }, 'Cambiar'), ...(tex.all ? [el('button', { onclick: () => { tex.all(tex.get()); tex.redraw(); commit(); } }, 'En todo el objeto')] : []), el('button', { onclick: () => { tex.set(null); tex.redraw(); commit(); } }, 'Quitar')));
+}
+let texOpen = '';
+const KIND = { Madera: 'madera', Laca: 'madera', Metal: 'metal', Tela: 'tela', Piedra: 'piedra', Otros: 'pared' };
 const matGroups = [...new Set(MATERIALS.map(m => m.group).filter(Boolean))].map(g => [g, MATERIALS.filter(m => m.group === g)]);
 
 // ---------------------------------------------------------------- paneles
@@ -118,13 +132,17 @@ function drawItem() {
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => i.p[q.k] = v); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
     el('h2', {}, 'Materiales'),
     ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, matGroups, it.m[s.k].id, it.m[s.k].color,
-      v => { editItem(i => i.m[s.k] = { id: v, color: MATERIAL[v].color }); return MATERIAL[v].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }))),
+      v => { editItem(i => { const q = i.m[s.k]; i.m[s.k] = q.t ? { ...q, id: v } : { id: v, color: MATERIAL[v].color }; }); return studio.selected().m[s.k].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }), {
+        get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
+        set: t => editItem(i => { const q = i.m[s.k]; i.m[s.k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }),
+        all: t => editItem(i => { for (const o of d.slots) if (!o.fixed && i.m[o.k] && MATERIAL[i.m[o.k].id].id !== 'vidrio') i.m[o.k] = { ...i.m[o.k], color: i.m[s.k].color, t: { ...t } }; }) })),
     el('h2', {}, 'Posición'),
     d.mount === 'pared' ? numField('i-z', 'Altura desde el suelo', { min: 0, max: Math.max(.05, project.room.h - itemSize(it)[2]), step: .01, unit: 'cm' }, it.z, v => { studio.selected().z = v; studio.refresh(); })
       : numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => moveItem(studio.selected(), i => i.rot = v % 360)));
   heading(it);
 }
 function editRoom(change) { change(project.room); const p = normalizeProject(project); project.room = p.room; settle(project); studio.syncRoom(); studio.refresh(); }
+const roomTex = (k, color, back, kind) => ({ get: () => project.room[k], redraw: drawRoom, kind, size: 1, set: t => editRoom(x => { x[color] = !t ? back(x) : x[k] ? x[color] : '#ffffff'; if (t) x[k] = t; else delete x[k]; }) });
 function drawRoom() {
   const r = project.room, m = (min, max) => ({ min, max, step: .05, unit: 'cm' });
   $('sala').replaceChildren(
@@ -132,7 +150,8 @@ function drawRoom() {
     ...[['w', 'Ancho', m(2, 12)], ['d', 'Fondo', m(2, 12)], ['h', 'Altura', m(2.2, 4)]].map(([k, l, q]) => numField('r-' + k, l, q, r[k], v => { editRoom(x => x[k] = v); $('r-area').textContent = area(); })),
     el('h2', {}, 'Acabados'),
     (() => { const c = el('input', { type: 'color', id: 'r-pared', value: r.wall }); c.oninput = () => editRoom(x => x.wall = c.value); c.onchange = () => commit(); return el('div', { className: 'campo' }, el('label', { htmlFor: 'r-pared' }, 'Color de las paredes'), c); })(),
-    colorSelect('r-suelo', 'Suelo', FLOORS.map(f => ['', [f]]), r.floor, r.floorColor, v => { editRoom(x => { x.floor = v; x.floorColor = FLOOR[v].color; }); return FLOOR[v].color; }, v => editRoom(x => x.floorColor = v)),
+    el('div', { className: 'mat' }, texField('r-pared', 'Paredes', roomTex('wallT', 'wall', () => '#e9e2d6', 'pared'))),
+    colorSelect('r-suelo', 'Suelo', FLOORS.map(f => ['', [f]]), r.floor, r.floorColor, v => { editRoom(x => { x.floor = v; if (!x.floorT) x.floorColor = FLOOR[v].color; }); return project.room.floorColor; }, v => editRoom(x => x.floorColor = v), roomTex('floorT', 'floorColor', x => FLOOR[x.floor].color, 'suelo')),
     el('h2', {}, 'Puertas y ventanas'),
     el('div', { className: 'fila' }, ...['ventana', 'puerta'].map(k => el('button', { onclick: () => addOpening(k) }, `Añadir ${k}`))),
     ...r.openings.map((o, i) => { const L = wallLength(r, o.wall), upd = f => editRoom(x => f(x.openings[i]));
@@ -191,6 +210,7 @@ function sized(type, ar, h) {
   const s = Math.min(1, q('w').max / (h * ar), q('h').max / h), p = { w: fitTo('w', h * ar * s), h: fitTo('h', h * s) }; if (type === 'recorte') p.d = clamp(h * s * .08, .01, .2); return p;
 }
 async function importImage(file, into = null) {
+  if (typeof into === 'function') return into(file);
   let src; try { src = await openImage(file); } catch (e) { return note(e.message, false, 4500); }
   const it = studio.selected();
   if (into && it?.type === into && !DEF[into].hidden) { const id = addImage(record(src)); editItem(i => i.img = id); drawItem(); return commit(); }
@@ -215,11 +235,33 @@ async function importImage(file, into = null) {
   };
   redraw(true); openDialog('Crear desde una imagen', false, box, el('div', { className: 'usos' }, ...btns), extra, msg, ok);
 }
+// ---------------------------------------------------------------- texturas
+let onDrop = null; // con el diálogo de texturas abierto, lo que se suelta o pega va a él
+function askTexture(label, tex) {
+  const msg = el('p', { role: 'status' }), t = tex.get();
+  const put = img => { dlg.close(); tex.set(t ? { ...t, img } : { img, size: tex.size, rot: 0, rough: .6, relief: 0, soft: true }); tex.redraw(); commit(); };
+  const load = async file => {
+    msg.textContent = 'Preparando la textura…';
+    try { const f = /\.zip$/i.test(file.name) || /zip/.test(file.type) ? await fromZip(file) : file, id = addImage(record(await openImage(f, 1024))); if (!id) throw new Error('No se pudo usar esa imagen: es demasiado alargada o pesada.'); mine.add(id); put(id); }
+    catch (e) { msg.textContent = e.message; }
+  };
+  const have = [...new Set([...mine, ...Object.keys(usedImages(project))])].filter(k => IMAGES.has(k));
+  const links = el('div', { className: 'webs' }), kind = el('select', { id: 'web-tipo', ariaLabel: 'Tipo de textura' }, ...Object.entries(KINDS).map(([k, v]) => el('option', { value: k }, v))); kind.value = tex.kind || 'madera';
+  const draw = () => links.replaceChildren(...SITES.map(s => { const u = s.at(s.url[kind.value]); return el('a', { href: u, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openPage(u); } }, el('b', {}, s.name), s.note); })); kind.onchange = draw; draw();
+  openDialog(`Textura: ${label.toLowerCase()}`, false,
+    el('button', { className: 'pri', id: 'tex-importar', style: 'min-height:42px;width:100%', onclick: () => { target = load; $('elegir-textura').click(); } }, 'Importar textura de mi equipo'),
+    ...(have.length ? [el('h3', {}, 'Tus texturas'), el('div', { className: 'mias' }, ...have.map((k, i) => { const b = el('button', { onclick: () => put(k), ariaLabel: `Usar la textura ${i + 1}` }); b.style.backgroundImage = `url(${IMAGES.get(k).src})`; return b; }))] : []),
+    el('section', { className: 'web' }, el('h3', {}, 'Buscar texturas gratis'), kind, links, el('p', {}, 'Se abren en tu navegador. Descarga la de 1K o 2K en JPG e impórtala aquí: también vale el ZIP completo, sin descomprimir.')), msg);
+  onDrop = load; const prev = onClose; onClose = () => { onDrop = null; prev?.(); };
+}
+const mine = new Set(); // importadas en esta sesión
+$('elegir-textura').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && typeof target === 'function') target(f); };
+
 const stage = $('escena'), hasFile = e => [...(e.dataTransfer?.types || [])].includes('Files');
 addEventListener('dragover', e => { if (hasFile(e)) { e.preventDefault(); stage.classList.add('suelta'); } });
 addEventListener('dragleave', e => { if (!e.relatedTarget) stage.classList.remove('suelta'); });
-addEventListener('drop', e => { if (!hasFile(e)) return; e.preventDefault(); stage.classList.remove('suelta'); const f = e.dataTransfer.files[0]; if (f && !dlg.open) importImage(f); });
-addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f && !dlg.open) { e.preventDefault(); importImage(f); } });
+addEventListener('drop', e => { if (!hasFile(e)) return; e.preventDefault(); stage.classList.remove('suelta'); const f = e.dataTransfer.files[0]; if (f && onDrop) onDrop(f); else if (f && !dlg.open) importImage(f); });
+addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f && (onDrop || !dlg.open)) { e.preventDefault(); (onDrop || importImage)(f); } });
 
 // ---------------------------------------------------------------- diálogos
 let onClose = null;
@@ -266,7 +308,7 @@ $('imagen').onclick = async () => {
     const run = async (size, spp) => {
       ctl?.abort(); const me = ctl = new AbortController(), t0 = performance.now(), tick = setInterval(() => msg.textContent = `bob está calculando la luz… ${((performance.now() - t0) / 1000).toFixed(0)} s`, 250);
       try { const only = studio.mode === 'item' ? studio.selected() : null, a = studio.camera.aspect, w = a >= 1 ? size : Math.round(size * a), h = Math.round(w / a);
-        const r = await bob('render', { script: renderPipe(project, studio.bobCamera(), { size: [w, h], spp, only }) }, me.signal); show(await studio.onStage(r.blob)); msg.textContent = `Render de ${w} × ${h} en ${((performance.now() - t0) / 1000).toFixed(1)} s.`; }
+        const textures = new Map(), script = renderPipe(project, studio.bobCamera(), { size: [w, h], spp, only, textures }), r = await bob('render', { script, files: await bakeTextures(textures) }, me.signal); show(await studio.onStage(r.blob)); msg.textContent = `Render de ${w} × ${h} en ${((performance.now() - t0) / 1000).toFixed(1)} s.`; }
       catch (e) { if (e.name !== 'AbortError') msg.textContent = `No se pudo renderizar: ${e.message}`; } finally { clearInterval(tick); }
     };
     row.append(el('button', { onclick: () => run(840, 32) }, 'Render rápido'), el('button', { onclick: () => run(1600, 200) }, 'Render de calidad'));

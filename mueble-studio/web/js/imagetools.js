@@ -3,10 +3,10 @@ const MAX = 768;
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
-export async function openImage(file) {
+export async function openImage(file, max = MAX) {
   if (!file?.type.startsWith('image/')) throw new Error('Ese archivo no es una imagen.');
   let bmp; try { bmp = await createImageBitmap(file); } catch { throw new Error('No se pudo leer la imagen. Prueba con JPG, PNG o WebP.'); }
-  const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height)), c = canvas(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = canvas(Math.max(1, Math.round(bmp.width * k)), Math.max(1, Math.round(bmp.height * k)));
   c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); return c;
 }
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
-import { itemMeshes, mergeSolids, floorMaterial, floorTex, onTexture } from './meshes.js';
+import { itemMeshes, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, floorSolid, collisions, clampToRoom, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 
 const V3 = THREE.Vector3;
@@ -79,7 +79,7 @@ export class Studio {
     for (const c of [...this.room.children]) this.drop(c);
     const add = (parent, solids, mat, tex) => { if (!solids.length) return; const m = new THREE.Mesh(mergeSolids(solids, tex), mat); m.receiveShadow = true; parent.add(m); return m; };
     add(this.room, [floorSolid(r)], floorMaterial(r), floorTex(r));
-    const paint = new THREE.MeshStandardMaterial({ color: r.wall, roughness: .95 }), wood = new THREE.MeshStandardMaterial({ color: '#f4f3ef', roughness: .45 });
+    const paint = wallMaterial(r), wood = new THREE.MeshStandardMaterial({ color: '#f4f3ef', roughness: .45 });
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
     this.walls = {};

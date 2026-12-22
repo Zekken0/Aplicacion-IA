@@ -133,7 +133,8 @@ function texture(kind) {
 }
 const matCache = new Map();
 /** Los materiales se comparten entre muebles: menos cambios de estado y menos memoria. */
-export function material({ id, color }) {
+export function material({ id, color, t }) {
+  if (t) return skin(t, color, MATERIAL[id]);
   const key = id + color;
   if (matCache.has(key)) return matCache.get(key);
   const d = MATERIAL[id];
@@ -152,13 +153,35 @@ function photo(id) {
   const t = new THREE.TextureLoader().load(IMAGES.get(id).src, () => redraw()); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.MeshStandardMaterial({ map: t, roughness: .6, name: 'Imagen' }); photoCache.set(id, m); return m;
 }
-export const floorMaterial = room => new THREE.MeshStandardMaterial({ color: room.floorColor, roughness: FLOOR[room.floor].rough, map: texture(FLOOR[room.floor].tex) });
-export const floorTex = room => FLOOR[room.floor].tex;
+const skins = new Map(), bases = new Map();
+/** Imagen compartida por todas las variantes de tamaño y giro: se sube una sola vez a la gráfica. */
+function base(id) {
+  let b = bases.get(id);
+  if (!b) { b = { uses: new Set(), ready: false }; bases.set(id, b); b.tex = new THREE.TextureLoader().load(IMAGES.get(id).src, () => { b.ready = true; for (const t of b.uses) t.needsUpdate = true; redraw(); }); b.tex.colorSpace = THREE.SRGBColorSpace; b.tex.anisotropy = 8; }
+  return b;
+}
+/** Material con una textura importada. Las UV van en metros, así que el tamaño es el real. */
+export function skin(t, color, d = {}) {
+  const key = JSON.stringify([t, color, d.id]); if (skins.has(key)) return skins.get(key);
+  if (skins.size > 240) { for (const m of skins.values()) { bases.get(m.userData.img)?.uses.delete(m.map); m.map.dispose(); m.dispose(); } skins.clear(); }
+  const b = base(t.img), map = b.tex.clone(); map.wrapS = map.wrapT = t.soft ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
+  map.repeat.set(1 / t.size, IMAGES.get(t.img).ar / t.size); map.rotation = t.rot * Math.PI / 180; b.uses.add(map); if (!b.ready) map.version = 0; // se activa al cargar la imagen
+  // repeat se aplica después de girar: se compensa para no deformar la imagen
+  map.matrixAutoUpdate = false; const c = Math.cos(map.rotation), s = Math.sin(map.rotation), [x, y] = [map.repeat.x, map.repeat.y]; map.matrix.set(x * c, x * s, 0, -y * s, y * c, 0, 0, 0, 1);
+  const m = new THREE.MeshStandardMaterial({ map, color, roughness: t.rough, metalness: d.metal ? .6 : 0, name: 'Textura' }); m.userData.img = t.img;
+  if (t.relief) { m.bumpMap = map; m.bumpScale = t.relief * 4; }
+  if (d.glass) Object.assign(m, { transparent: true, opacity: .6, depthWrite: false });
+  if (d.glow) { m.emissive.set(color); m.emissiveMap = map; m.emissiveIntensity = .55; }
+  skins.set(key, m); return m;
+}
+export const wallMaterial = room => room.wallT ? skin(room.wallT, room.wall) : new THREE.MeshStandardMaterial({ color: room.wall, roughness: .95 });
+export const floorMaterial = room => room.floorT ? skin(room.floorT, room.floorColor) : new THREE.MeshStandardMaterial({ color: room.floorColor, roughness: FLOOR[room.floor].rough, map: texture(FLOOR[room.floor].tex) });
+export const floorTex = room => room.floorT ? null : FLOOR[room.floor].tex;
 
 export function itemMeshes(groups, item) {
   return Object.entries(groups).map(([k, solids]) => {
     if (k === 'imagen') { const mesh = new THREE.Mesh(mergeSolids(solids), photo(item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
-    const sel = item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.tex), material(sel));
+    const sel = item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, sel.t ? null : d.tex), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
   });
 }

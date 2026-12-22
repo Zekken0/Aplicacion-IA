@@ -19,4 +19,3 @@ export function addImage(raw) {
   IMAGES.set(id, { src: raw.src, ar: raw.ar, outline: pts ? raw.outline.map(p => [p[0], p[1]]) : null, profile: prof ? raw.profile.slice() : null, mosaic: mos ? { w: q.w, h: q.h, palette: q.palette, cells: q.cells } : null });
   return id;
 }
-export const usedImages = items => Object.fromEntries([...new Set(items.map(i => i.img).filter(Boolean))].filter(k => IMAGES.has(k)).map(k => [k, IMAGES.get(k)]));

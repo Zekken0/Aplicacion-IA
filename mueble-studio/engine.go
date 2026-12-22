@@ -51,7 +51,7 @@ func (e *engine) ready() bool {
 	return e.works
 }
 
-func (e *engine) run(ctx context.Context, script, file string, args ...string) ([]byte, string, error) {
+func (e *engine) run(ctx context.Context, j job, file string, args ...string) ([]byte, string, error) {
 	if !e.ready() {
 		return nil, "", errors.New("el motor bob no está disponible en este equipo")
 	}
@@ -66,10 +66,17 @@ func (e *engine) run(ctx context.Context, script, file string, args ...string) (
 	out := filepath.Join(e.dir, file)
 	os.Remove(out)
 	defer os.Remove(out)
+	for name, data := range j.Files { // nombres ya validados en readJob
+		p := filepath.Join(e.dir, name)
+		defer os.Remove(p)
+		if err := os.WriteFile(p, data, 0o644); err != nil {
+			return nil, "", err
+		}
+	}
 
 	// Rutas relativas a e.dir: valen igual en Linux y dentro de WSL.
 	cmd := bobCommand(ctx, e.dir, append(append([]string{"eval", "--json"}, args...), file, "-")...)
-	cmd.Stdin = strings.NewReader(script)
+	cmd.Stdin = strings.NewReader(j.Script)
 	cmd.WaitDelay = 3 * time.Second
 	var stdout bytes.Buffer
 	cmd.Stdout = &stdout

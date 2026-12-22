@@ -83,3 +83,8 @@ func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // sin consola
 	return c
 }
+
+// openBrowser abre una dirección ya comprobada con el navegador predeterminado.
+func openBrowser(url string) error {
+	return exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", url).Start()
+}

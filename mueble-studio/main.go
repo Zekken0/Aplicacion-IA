@@ -13,15 +13,17 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 )
 
 //go:embed web
 var webFS embed.FS
 
-const maxBody = 32 << 20
+const maxBody = 96 << 20 // los renders llevan sus texturas
 
 type server struct {
 	host   string // 127.0.0.1:puerto, el único Host aceptado
@@ -71,6 +73,7 @@ func (s *server) routes() http.Handler {
 	api.HandleFunc("PUT /api/project", s.putProject)
 	api.HandleFunc("POST /api/export", s.export)
 	api.HandleFunc("POST /api/render", s.render)
+	api.HandleFunc("POST /api/open", s.open)
 
 	mux := http.NewServeMux()
 	// La cabecera propia obliga a una petición previa CORS, que nunca se concede:
@@ -132,8 +135,9 @@ func (s *server) putProject(w http.ResponseWriter, r *http.Request) {
 }
 
 type job struct {
-	Script string `json:"script"`
-	Format string `json:"format"`
+	Script string            `json:"script"`
+	Format string            `json:"format"`
+	Files  map[string][]byte `json:"files"` // texturas, en base64
 }
 
 func readJob(w http.ResponseWriter, r *http.Request) (j job, ok bool) {
@@ -141,7 +145,35 @@ func readJob(w http.ResponseWriter, r *http.Request) (j job, ok bool) {
 		http.Error(w, "petición no válida", http.StatusBadRequest)
 		return j, false
 	}
+	for name := range j.Files {
+		if len(j.Files) > 60 || !textureName.MatchString(name) {
+			http.Error(w, "textura no válida", http.StatusBadRequest)
+			return j, false
+		}
+	}
 	return j, true
+}
+
+var textureName = regexp.MustCompile(`^t[a-z0-9]{1,40}\.hdr$`)
+
+// Páginas que la aplicación puede abrir en el navegador del equipo.
+var pages = map[string]bool{"polyhaven.com": true, "ambientcg.com": true, "3dtextures.me": true, "www.sharetextures.com": true}
+
+func (s *server) open(w http.ResponseWriter, r *http.Request) {
+	var q struct {
+		URL string `json:"url"`
+	}
+	err := json.NewDecoder(r.Body).Decode(&q)
+	u, perr := url.Parse(q.URL)
+	if err != nil || perr != nil || u.Scheme != "https" || !pages[u.Host] || u.User != nil {
+		http.Error(w, "página no admitida", http.StatusBadRequest)
+		return
+	}
+	if err := openBrowser(u.String()); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) export(w http.ResponseWriter, r *http.Request) {
@@ -153,17 +185,17 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "formato no admitido", http.StatusBadRequest)
 		return
 	}
-	s.reply(w, r, j.Script, "modelo."+j.Format, "--scene", "--out")
+	s.reply(w, r, j, "modelo."+j.Format, "--scene", "--out")
 }
 
 func (s *server) render(w http.ResponseWriter, r *http.Request) {
 	if j, ok := readJob(w, r); ok {
-		s.reply(w, r, j.Script, "render.png", "--render")
+		s.reply(w, r, j, "render.png", "--render")
 	}
 }
 
-func (s *server) reply(w http.ResponseWriter, r *http.Request, script, file string, args ...string) {
-	out, report, err := s.engine.run(r.Context(), script, file, args...)
+func (s *server) reply(w http.ResponseWriter, r *http.Request, j job, file string, args ...string) {
+	out, report, err := s.engine.run(r.Context(), j, file, args...)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 		return

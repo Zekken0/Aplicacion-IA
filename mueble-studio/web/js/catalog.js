@@ -2,6 +2,7 @@ import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit } from './s
 import { MATERIAL } from './materials.js';
 import { CASA } from './casa.js';
 import { IMAGES } from './images.js';
+import { normalizeTex } from './textures.js';
 
 const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
 const int = (k, label, def, min, max) => ({ k, label, t: 'num', def, min, max, step: 1, unit: '' });
@@ -358,7 +359,7 @@ const finite = (v, def) => Number.isFinite(v) ? v : def;
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Devuelve un mueble válido a partir de datos cualesquiera (archivos abiertos, versiones viejas). */
-export function normalizeItem(raw, id) {
+export function normalizeItem(raw, id, ids) {
   const def = Object.hasOwn(DEF, raw?.type) ? DEF[raw.type] : null;
   if (!def) return null;
   const p = {}, m = {};
@@ -374,9 +375,10 @@ export function normalizeItem(raw, id) {
     const mid = ok ? v.id : s.def;
     const color = ok ? (HEX.test(v.color) ? v.color : MATERIAL[mid].color) : s.color || MATERIAL[mid].color;
     m[s.k] = { id: mid, color: color.toLowerCase() };
+    const t = ok && normalizeTex(v.t, ids); if (t) m[s.k].t = t;
   }
   const out = { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, z: def.mount === 'pared' ? finite(raw.z, def.z || 0) : finite(raw.z, 0), p, m };
-  if (def.img && IMAGES.has(raw.img)) out.img = raw.img;
+  const img = ids && Object.hasOwn(ids, raw.img) ? ids[raw.img] : raw.img; if (def.img && IMAGES.has(img)) out.img = img;
   return out;
 }
 

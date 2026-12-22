@@ -34,6 +34,11 @@ export async function bob(kind, body, signal) {
   const rep = r.headers.get('X-Bob-Report');
   return { blob: await r.blob(), report: rep ? JSON.parse(rep) : null };
 }
+/** Abre una página en el navegador del equipo; si no se puede, en una ventana nueva. */
+export async function openPage(url) {
+  if (backend.app) try { if ((await fetch('api/open', { method: 'POST', headers: H, body: JSON.stringify({ url }) })).ok) return; } catch { /* sin servidor */ }
+  window.open(url, '_blank', 'noopener');
+}
 /** Guarda un archivo; devuelve false si el visor no lo permite o la persona cancela. */
 export async function saveFile(filename, data) {
   if (window.claude?.use) {

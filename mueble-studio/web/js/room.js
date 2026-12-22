@@ -31,13 +31,17 @@ export const openingZ = (o, room) => { const [, , a, b] = STYLES[o.kind][o.style
 /** Carpintería de un hueco en su sistema propio: centrada en x=0, la cara interior en y=0 y el exterior hacia -Y. */
 export function openingSolids(o, room, D = THICK, out = true) {
   const [z0, z1] = openingZ(o, room), H = z1 - z0, W = o.w, f = .05, c = -D / 2, frame = [], glass = [], leaf = [], metal = [], at = (du, dv, dz, u, v, z, r = 0) => box(du, dv, dz, u, v, z, r), T = D + .03;
-  for (const s of [-1, 1]) frame.push(at(f, T, H, s * (W / 2 - f / 2), c, z0)); frame.push(at(W, T, f, 0, c, z1 - f));
+  const low = o.kind === 'ventana' ? f : 0; // los montantes van entre los travesaños, sin pisarse
+  for (const s of [-1, 1]) frame.push(at(f, T, H - f - low, s * (W / 2 - f / 2), c, z0 + low)); frame.push(at(W, T, f, 0, c, z1 - f));
   const w = W - 2 * f;
   if (o.kind === 'ventana') {
     frame.push(at(W, T, f, 0, c, z0), at(W + .08, .1, .025, 0, .03, z0 - .02, .004)); if (out) frame.push(at(W + .1, .12, .035, 0, -D - .03, z0 - .03, .004));
     const bars = Math.max(1, Math.round(W / (o.style === 'Ventanal' ? 1.1 : .75))); for (let i = 1; i < bars; i++) frame.push(at(.035, .045, H, -W / 2 + W * i / bars, c, z0)); if (bars === 1 && o.style !== 'Alta') frame.push(at(.03, .04, H, 0, c, z0));
     if (o.style === 'Cuarterones') { for (const k of [1 / 3, 2 / 3]) frame.push(at(w, .03, .022, 0, c, z0 + H * k)); for (let i = 0; i < bars * 2; i++) if (i % 2 === 0) frame.push(at(.022, .03, H, -W / 2 + W * (i + 1) / bars / 2, c, z0)); }
-    if (o.style === 'Emplomada') for (const s of [-1, 1]) { const k = Math.ceil(W / .16), g = .16; for (let i = 0; i < k; i++) { const x = (i - (k - 1) / 2) * g, l = Math.min(H * .98, 2 * (W / 2 - Math.abs(x)) + .12); frame.push({ ...at(.012, .014, l, x, c, z0 + (H - l) / 2), rot: [0, s * 28, 0] }); } }
+    if (o.style === 'Emplomada') { // rombos recortados al cristal
+      const g = .16, t = Math.tan(28 * Math.PI / 180), hx = W / 2 - f, hz = H / 2 - f, k = Math.ceil((hx + hz * t) / g);
+      for (const s of [-1, 1]) for (let i = -k; i <= k; i++) { const x = (i + .5) * g, a = Math.max(-hz, Math.min((-hx - x) / (s * t), (hx - x) / (s * t))), b = Math.min(hz, Math.max((-hx - x) / (s * t), (hx - x) / (s * t))), l = (b - a) / Math.cos(28 * Math.PI / 180); if (b - a > .05) { const m = (a + b) / 2; frame.push({ ...at(.012, s > 0 ? .014 : .01, l, x + m * s * t, c, (z0 + z1) / 2 + m - l / 2), rot: [0, s * 28, 0] }); } }
+    }
     glass.push(at(W - f, .008, H - f, 0, c, z0 + f / 2));
     if (o.postigos && out) for (const s of [-1, 1]) { const q = Math.min(.55, W / 2), x = s * (W / 2 + q / 2 + .02); leaf.push(at(q, .035, H, x, -D - .02, z0)); for (let i = 0; i < 7; i++) leaf.push(at(q - .1, .02, .05, x, -D - .042, z0 + H * (i + .6) / 7.4)); }
   } else if (o.style === 'Cristalera') {

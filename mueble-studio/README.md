@@ -8,6 +8,7 @@ no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Win
 - **Casas completas:** habitaciones en hasta cuatro plantas con muros compartidos, escaleras que abren solas el hueco de arriba, seis formas de tejado, chimeneas, fachada, puertas y ventanas de diez tipos, terreno y nueve clases de cerca con puertas y portones. Se ve entera o cortada por plantas, y se exporta en GLB, STL, OBJ o `.pipe`.
 - **Estilos y generador:** casas medievales, rústicas, modernas y futuristas a partir de una semilla (la misma semilla da siempre la misma casa), o el estilo aplicado a una casa ya hecha sin tocar plano ni muebles.
 - **Paquete para juegos:** ZIP con tres niveles de detalle en GLB, colisiones, una malla por material, pivote en el suelo y guía para Unity, Unreal Engine o Godot; la casa entera, un objeto o cada objeto por separado.
+- **Acabado en Blender** (4.2 o posterior, si está instalado): FBX con niveles de detalle y colisiones, cantos suavizados, canal UV para mapas de luz, una sola textura por modelo con oclusión, rugosidad y metal, y escena editable que se abre en Blender.
 - **197 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
 - **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
 - **Materiales:** maderas, lacas, metales, telas, cuero, piedra y vidrio, con el color que quieras en cada parte.
@@ -69,7 +70,7 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 ## Próximas fases
 
 1. Hecho: estilos, generador por semilla y paquete para juegos.
-2. Blender en segundo plano, si está instalado: FBX, biselados, UV sin solapes y texturas horneadas.
+2. Hecho: Blender en segundo plano (`blender.go`, `motor/blender.py`). Se prueba con `tools/prueba_blender.cjs` y `tools/comprueba_blender.py`.
 3. Texturas PBR con mapas de normales y rugosidad, atlas y desgaste (musgo, grietas, óxido).
 4. Kit modular en cuadrícula y biblioteca de piezas propias.
 5. Formas libres: muros curvos y en diagonal, arcos y terreno con desniveles; luz de día y de noche.

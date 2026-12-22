@@ -26,10 +26,11 @@ var webFS embed.FS
 const maxBody = 96 << 20 // los renders llevan sus texturas
 
 type server struct {
-	host   string // 127.0.0.1:puerto, el único Host aceptado
-	data   string // carpeta de datos del usuario
-	engine *engine
-	mu     sync.Mutex
+	host    string // 127.0.0.1:puerto, el único Host aceptado
+	data    string // carpeta de datos del usuario
+	engine  *engine
+	blender *blender
+	mu      sync.Mutex
 }
 
 func main() {
@@ -49,7 +50,7 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-	s := &server{host: ln.Addr().String(), data: dir, engine: newEngine(dir)}
+	s := &server{host: ln.Addr().String(), data: dir, engine: newEngine(dir), blender: newBlender(dir)}
 	url := "http://" + s.host + "/"
 	if *serve {
 		fmt.Println(url)
@@ -74,6 +75,7 @@ func (s *server) routes() http.Handler {
 	api.HandleFunc("POST /api/export", s.export)
 	api.HandleFunc("POST /api/render", s.render)
 	api.HandleFunc("POST /api/open", s.open)
+	s.blenderRoutes(api)
 
 	mux := http.NewServeMux()
 	// La cabecera propia obliga a una petición previa CORS, que nunca se concede:
@@ -157,7 +159,7 @@ func readJob(w http.ResponseWriter, r *http.Request) (j job, ok bool) {
 var textureName = regexp.MustCompile(`^t[a-z0-9]{1,40}\.hdr$`)
 
 // Páginas que la aplicación puede abrir en el navegador del equipo.
-var pages = map[string]bool{"polyhaven.com": true, "ambientcg.com": true, "3dtextures.me": true, "www.sharetextures.com": true}
+var pages = map[string]bool{"polyhaven.com": true, "ambientcg.com": true, "3dtextures.me": true, "www.sharetextures.com": true, "www.blender.org": true}
 
 func (s *server) open(w http.ResponseWriter, r *http.Request) {
 	var q struct {

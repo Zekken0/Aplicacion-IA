@@ -28,3 +28,11 @@ func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
 
 // openBrowser abre una dirección ya comprobada con el navegador predeterminado.
 func openBrowser(url string) error { return exec.Command("xdg-open", url).Start() }
+
+const blenderExe = "blender"
+
+func hidden(c *exec.Cmd) *exec.Cmd { return c }
+
+func blenderPlaces() []string { return newest("/opt/blender*/blender") }
+
+func documents(data string) string { return data }

@@ -34,6 +34,15 @@ export async function bob(kind, body, signal) {
   const rep = r.headers.get('X-Bob-Report');
   return { blob: await r.blob(), report: rep ? JSON.parse(rep) : null };
 }
+/** Blender del equipo. `find` devuelve { version, aviso }; `use` guarda la ruta que escribe la persona. */
+export const blender = {
+  async find() { try { const r = await fetch('api/blender', { headers: H }); return r.ok ? await r.json() : {}; } catch { return {}; } },
+  async use(ruta) { const r = await fetch('api/blender', { method: 'PUT', headers: H, body: JSON.stringify({ ruta }) }); if (!r.ok) throw new Error((await r.text()).trim()); return r.json(); },
+  async run(path, body, signal, tell) {
+    const ask = setInterval(async () => { try { const t = (await (await fetch('api/blender/progreso', { headers: H, signal })).json()).texto; if (t) tell(t); } catch { /* ya terminó */ } }, 700);
+    try { const r = await fetch('api/blender' + path, { method: 'POST', headers: { ...H, 'Content-Type': 'application/zip' }, body, signal }); if (!r.ok) throw new Error((await r.text()).trim().slice(0, 300)); return r; } finally { clearInterval(ask); }
+  },
+};
 /** Abre una página en el navegador del equipo; si no se puede, en una ventana nueva. */
 export async function openPage(url) {
   if (backend.app) try { if ((await fetch('api/open', { method: 'POST', headers: H, body: JSON.stringify({ url }) })).ok) return; } catch { /* sin servidor */ }

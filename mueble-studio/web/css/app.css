@@ -103,3 +103,7 @@ dialog form{display:flex;justify-content:space-between;align-items:center;margin
   input,select{font-size:16px!important}button{min-height:40px}
 }
 @media(max-width:400px){.barra [data-a=editar]{display:none}}
+
+.campo.ruta{display:grid;gap:6px}.campo.ruta input{width:100%}
+.estado{position:sticky;bottom:-18px;display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:12px;padding:12px 0;background:#fff;border-top:1px solid var(--line)}.estado:has(p:empty){display:none}.estado p{margin:0}
+.campo.ruta input{font:inherit;min-height:36px;padding:6px 10px;border:1px solid var(--line);border-radius:7px}

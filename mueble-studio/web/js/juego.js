@@ -8,7 +8,7 @@ import { glb } from './export.js';
 import { zip } from './zip.js';
 
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
-const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Modelo';
+const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
 /** Misma forma con menos caras: sin cantos redondeados y con curvas de menos lados. */
 const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s);
 const DETAIL = [1, .5, .28];
@@ -81,21 +81,49 @@ const HOW = {
 };
 const readme = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} materiales` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n`;
 async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, max = 1024) {
+  const model = { name, folder, lods: [], colision: null }; (rows.models ||= []).push(model);
   for (let l = 0; l < levels; l++) {
     const g = merged(lod(l), `${name}_LOD${l}`), f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), g.children.length]); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
-    files.push([f, await glb(g, max)]);
+    files.push([f, await glb(g, max)]); model.lods.push(f);
   }
-  if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); }
+  if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); model.colision = f; }
 }
-/** ZIP con la casa. o: { motor, muebles, jardin, sueltos } */
-export async function exportGame(p, o) {
+async function houseFiles(p, o) {
   const name = plainName(p.name), files = [], rows = [], shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
   const col = houseColliders(p, o).map(({ s, k }) => ({ k, s: { ...s, at: [s.at[0] - shift[0], s.at[1] - shift[1], s.at[2]] } }));
   await pack(name, o.motor, l => { const g = houseLod(p, l, o); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows);
-  if (o.sueltos) { const seen = new Set(), used = new Map(); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = JSON.stringify([i.type, i.p, i.m, i.img]); if (seen.has(k)) continue; seen.add(k); const b = plainName(DEF[i.type].name), c = (used.get(b) || 0) + 1; used.set(b, c); await pack(c > 1 ? `${b}_${c}` : b, o.motor, l => itemGroup(i, DETAIL[l]), itemColliders(i), files, rows, 'objetos/', 2, 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); } }
-  files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows };
+  if (o.sueltos) { const seen = new Set(), used = new Map(); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = JSON.stringify([i.type, i.p, i.m, i.img]); if (seen.has(k)) continue; seen.add(k); const b = plainName(DEF[i.type].name), c = (used.get(b) || 0) + 1; used.set(b, c); await pack(c > 1 ? `${b}_${c}` : b, o.motor, l => itemGroup(i, DETAIL[l]), itemColliders(i), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); } }
+  rows.models[0].casa = true; return { files, rows };
 }
+async function itemFiles(it, motor) { const files = [], rows = []; await pack(plainName(DEF[it.type].name), motor, l => itemGroup(it, DETAIL[l]), itemColliders(it), files, rows); return { files, rows }; }
+/** ZIP con la casa. o: { motor, muebles, jardin, sueltos } */
+export async function exportGame(p, o) { const { files, rows } = await houseFiles(p, o); files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows }; }
 export async function exportGameItem(it, motor) {
-  const name = plainName(DEF[it.type].name), files = [], rows = []; await pack(name, motor, l => itemGroup(it, DETAIL[l]), itemColliders(it), files, rows);
+  const { files, rows } = await itemFiles(it, motor);
   files.push(['LEEME.txt', new Blob([readme(DEF[it.type].name, motor, rows)])]); return { blob: await zip(files), rows };
+}
+
+// ------------------------------------------------------------ encargos para Blender
+const FBX = {
+  Unity: 'Unity: descomprime y arrastra la carpeta entera a Assets. Cada FBX trae sus niveles _LOD0, _LOD1 y _LOD2 y Unity crea solo el LOD Group. En _colision.fbx activa Generate Colliders y quita el Mesh Renderer.',
+  'Unreal Engine': 'Unreal Engine 5: importa el FBX con «Import Mesh LODs» activado y «Auto Generate Collision» desactivado. Los niveles y las colisiones (nombres UCX_) van dentro del mismo archivo.',
+  Godot: 'Godot 4: copia la carpeta al proyecto. Las colisiones van dentro de _LOD0 (nombres acabados en -convcolonly) y Godot crea los cuerpos estáticos al importar. Para _LOD1 y _LOD2 usa Visibility Range.',
+  Otro: 'Cualquier programa que lea FBX. Los niveles van en el mismo archivo, con nombres _LOD0, _LOD1 y _LOD2; las colisiones, en _colision.fbx.',
+}, UVS = { false: 'Texturas repetidas en el canal UV 0. El nivel 0 lleva además un canal UV 1 sin solapes, para mapas de luz.', true: 'Cada nivel usa una sola textura: _color para el color base' };
+const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura (alfa); en _mascara desactiva sRGB', Godot: ' y _ORM (oclusión, rugosidad y metal), ya conectadas en el material' };
+/** Paquete de entrada para Blender: de la casa, o de un objeto suelto si se pasa `it`. */
+export async function blenderJob(p, it, o) {
+  const { files, rows } = it ? await itemFiles(it, 'Otro') : await houseFiles(p, { ...o, motor: 'Otro', max: 1024 }), title = it ? DEF[it.type].name : p.name;
+  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, guia: `${FBX[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
+}
+/** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */
+export async function blenderScene(p, it, o) {
+  const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1), DEF[i.type].name); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
+  if (it) add(it, 0, 0, 0, true); else {
+    const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza)/], ['Fachada', /^(fachada|zocalo|adorno)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
+    part('Terreno y cerca', buildPlot(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
+    for (const r of p.rooms) for (const i of r.items) add(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) add(i, 0, 0, 0);
+  }
+  return zip([['escena.glb', await glb(root)], ['trabajo.json', new Blob([JSON.stringify({ motor: 'Otro', escena: 'escena.glb', biselar: o.biselar })])]]);
 }

@@ -11,8 +11,8 @@ import { PRESETS, CASAS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom, exportHouse } from './export.js';
-import { exportGame, exportGameItem, MOTORES } from './juego.js';
-import { backend, connect, loadProject, autosave, flush, saveFile, bob, openPage } from './backend.js';
+import { exportGame, exportGameItem, blenderJob, blenderScene, MOTORES } from './juego.js';
+import { backend, connect, loadProject, autosave, flush, saveFile, bob, blender, openPage } from './backend.js';
 
 const $ = id => document.getElementById(id), dlg = $('dialogo');
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
@@ -307,7 +307,30 @@ async function deliver(name, job, msg) {
     msg.textContent = `Guardado ${name} (${Math.max(1, Math.round(blob.size / 1024))} KB).` + (parts ? parts.every(p => p.watertight) ? ' Malla cerrada, comprobada con bob.' : ' Atención: alguna malla no quedó cerrada.' : '');
   } catch (e) { msg.textContent = `No se pudo exportar: ${e.message}`; }
 }
-const game = { motor: 'Unity', muebles: true, jardin: false, sueltos: false };
+const button = (t, onclick) => el('button', { onclick }, t);
+/** Controles de Blender dentro de Exportar, o cómo conseguirlo si no está. */
+function blenderPanel(zone, { version, aviso }, { it, n, msg, check }) {
+  if (!version) {
+    const ruta = el('input', { type: 'text', id: 'b-ruta', placeholder: 'C:\\Blender\\blender.exe', autocomplete: 'off', spellcheck: false }), use = button('Usar este', async () => { msg.textContent = 'Comprobando Blender…'; try { const r = await blender.use(ruta.value); msg.textContent = `Blender ${r.version} conectado.`; blenderPanel(zone, r, { it, n, msg, check }); } catch (e) { msg.textContent = `No se pudo usar: ${e.message}`; } });
+    return zone.replaceChildren(el('p', {}, aviso ? `No puedo usar tu Blender: ${aviso}.` : 'Blender es gratis y no lo encuentro en este equipo. Con él puedes sacar FBX, suavizar cantos y unir texturas.'), option('Web', 'Descargar Blender de su página oficial', () => openPage('https://www.blender.org/download/')),
+      el('div', { className: 'juego' }, el('div', { className: 'campo ruta' }, el('label', { htmlFor: 'b-ruta' }, 'Si ya lo tienes, ruta de blender.exe'), ruta), el('div', { className: 'fila' }, use, button('Buscar otra vez', async () => { msg.textContent = 'Buscando Blender…'; const r = await blender.find(); msg.textContent = r.version ? `Blender ${r.version} conectado.` : 'Sigue sin aparecer.'; blenderPanel(zone, r, { it, n, msg, check }); }))));
+  }
+  const work = async job => {
+    const stop = new AbortController(), cancel = button('Cancelar', () => stop.abort()), t0 = performance.now(), say = t => { msg.textContent = `${t}… ${Math.round((performance.now() - t0) / 1000)} s`; }; $('dialogo').addEventListener('close', () => stop.abort(), { once: true, signal: stop.signal });
+    for (const b of zone.querySelectorAll('button')) b.disabled = true; msg.after(cancel); say('Preparando el modelo');
+    try { await job(stop.signal, t => say(`Blender: ${t}`)); } catch (e) { msg.textContent = stop.signal.aborted ? 'Cancelado.' : `No se pudo: ${e.message}`; }
+    cancel.remove(); for (const b of zone.querySelectorAll('button')) b.disabled = false;
+  };
+  const pack = solo => () => work(async (signal, say) => {
+    const r = await blender.run('', await blenderJob(project, solo, game), signal, say), blob = await r.blob(), rep = JSON.parse(r.headers.get('X-Bob-Report') || 'null'), name = `${solo ? slug(DEF[solo.type].name) : n}-blender.zip`, ok = await saveFile(name, blob);
+    msg.textContent = ok ? `Guardado ${name} (${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB).` + (rep ? ` Triángulos por nivel: ${rep.modelos[0].lods.map(l => l[0].toLocaleString('es')).join(', ')}.` : '') : 'No se guardó.';
+  });
+  const show = solo => () => work(async (signal, say) => { const r = await (await blender.run(`/abrir?nombre=${solo ? slug(DEF[solo.type].name) : n}`, await blenderScene(project, solo, game), signal, say)).json(); msg.textContent = `Abriendo Blender. El archivo está en ${r.archivo}`; });
+  const kind = game.motor === 'Godot' ? 'GLB' : 'FBX', one = it && DEF[it.type].name.toLowerCase();
+  zone.replaceChildren(el('p', {}, `Blender ${version} conectado. Usa el motor y las opciones de «Para un juego».`), el('div', { className: 'juego' }, check('biselar', 'Suavizar cantos'), check('hornear', 'Una sola textura por modelo, con sombras de contacto (tarda más)'), check('blend', 'Incluir archivo de Blender editable')),
+    option(kind, 'La casa con niveles de detalle, colisiones y texturas', pack(null)), ...(it ? [option(kind, `Solo ${one}, igual de completo`, pack(it))] : []), option('Abrir', 'La casa en Blender, para seguir editándola', show(null)), ...(it ? [option('Abrir', `Solo ${one} en Blender`, show(it))] : []));
+}
+const game = { motor: 'Unity', muebles: true, jardin: false, sueltos: false, biselar: true, hornear: false, blend: true };
 $('exportar').onclick = () => {
   const it = studio.selected(), msg = el('p', { role: 'status' }), box = el('div', { className: 'op' });
   if (it) {
@@ -315,13 +338,14 @@ $('exportar').onclick = () => {
     box.append(el('h3', {}, `Solo lo seleccionado: ${DEF[it.type].name.toLowerCase()}`), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', go('glb')), option('STL', 'Milímetros, para impresión 3D', go('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', go('obj')), option('PIPE', 'Script editable del motor bob', go('pipe')));
   } else box.append(el('p', {}, 'Selecciona un mueble para exportarlo por separado.'));
   const n = slug(project.name), one = project.rooms.length > 1 ? `${n}-${slug(project.entry.name)}` : n, all = f => () => deliver(`${one}.${f}`, () => exportRoom(studio, project, f), msg), whole = f => () => deliver(`${n}-casa.${f}`, () => exportHouse(project, f), msg);
-  const check = (k, label) => { const c = el('input', { type: 'checkbox', id: 'j-' + k, checked: game[k] }); c.onchange = () => { game[k] = c.checked; }; return el('div', { className: 'campo' }, el('label', { htmlFor: 'j-' + k }, label), c); }, eng = el('select', { id: 'j-motor' }, ...MOTORES.map(m => el('option', { value: m }, m))); eng.value = game.motor; eng.onchange = () => { game.motor = eng.value; };
+  const check = (k, label) => { const c = el('input', { type: 'checkbox', id: 'j-' + k, checked: game[k] }); c.onchange = () => { game[k] = c.checked; }; return el('div', { className: 'campo' }, el('label', { htmlFor: 'j-' + k }, label), c); }, eng = el('select', { id: 'j-motor' }, ...MOTORES.map(m => el('option', { value: m }, m))); eng.value = game.motor; eng.onchange = () => { game.motor = eng.value; for (const b of box.querySelectorAll('#con-blender button b')) if (/^(FBX|GLB)$/.test(b.textContent)) b.textContent = game.motor === 'Godot' ? 'GLB' : 'FBX'; };
   const pack = (name, job) => async () => { let rows = null; await deliver(name, async () => { const r = await job(); rows = r.rows; return { blob: r.blob }; }, msg); if (rows && /^Guardado/.test(msg.textContent)) msg.textContent += ` Triángulos por nivel: ${rows.slice(0, 3).map(r => r[1].toLocaleString('es')).join(', ')}.`; };
   box.append(el('h3', {}, 'Para un juego'), el('div', { className: 'juego' }, el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-motor' }, 'Motor'), eng), check('muebles', 'Con los muebles de dentro'), check('jardin', 'Con terreno y jardín'), check('sueltos', 'Además, cada objeto por separado')),
     option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } }))), ...(it ? [option('ZIP', `Solo ${DEF[it.type].name.toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(DEF[it.type].name)}-juego.zip`, () => exportGameItem(it, game.motor)))] : []));
+  if (backend.app) { box.append(el('h3', {}, 'Acabado en Blender')); const zone = el('div', { className: 'op', id: 'con-blender' }, el('p', {}, 'Buscando Blender en este equipo…')); box.append(zone); blender.find().then(r => blenderPanel(zone, r, { it, n, msg, check })); }
   box.append(el('h3', {}, 'Casa completa, con terreno y muebles'), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', whole('glb')), option('STL', 'Milímetros a tamaño real', whole('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', whole('obj')), option('PIPE', 'Script de bob de toda la casa', whole('pipe')));
   if (studio.scope === 'room') box.append(el('h3', {}, `Solo la habitación: ${project.entry.name}`), option('GLB', 'Paredes, suelo y todos los muebles', all('glb')), option('PIPE', 'Script de bob de toda la escena', all('pipe')));
-  openDialog('Exportar', false, box, msg);
+  openDialog('Exportar', false, box, el('div', { className: 'estado' }, msg));
 };
 $('archivo').onclick = () => {
   const msg = el('p', { role: 'status' });

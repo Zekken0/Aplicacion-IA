@@ -214,7 +214,10 @@ export function buildHouse(p, level = null) {
     for (const P of a.loops) P.forEach((q, i) => {
       const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - q[0], b[1] - q[1]), dx = (b[0] - q[0]) / L, dy = (b[1] - q[1]) / L, mx = (q[0] + b[0]) / 2, my = (q[1] + b[1]) / 2; if (a.up.some(u => inside(u, mx + dy * .05, my - dx * .05))) return;
       const deg = Math.atan2(dy, dx) * 180 / Math.PI, x = mx - dy * .09, y = my + dx * .09;
-      if (terr) guard.push(...placed(railing(L - .02), deg, x, y).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + a.z + .05] }))); else muro.push(...placed([box(L, .18, .4, 0, 0, a.z)], deg, x, y));
+      if (terr) guard.push(...placed(railing(L - .02), deg, x, y).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + a.z + .05] }))); else { // en cada esquina, un solo peto: el anterior llega hasta el borde y este empieza donde acaba
+        const o = P[(i + P.length - 1) % P.length], l = Math.hypot(q[0] - o[0], q[1] - o[1]), ox = (q[0] - o[0]) / l, oy = (q[1] - o[1]) / l, up = a.up.some(u => inside(u, (o[0] + q[0]) / 2 + oy * .05, (o[1] + q[1]) / 2 - ox * .05)), t = up ? 0 : ox * dy - oy * dx > 0 ? .18 : -.18;
+        muro.push(...placed([box(L - t, .18, .4, t / 2, 0, a.z)], deg, x, y));
+      }
     });
   }
   add('adorno', { m: H.m.adorno }, deco, 0); add('tejado', { m: H.m.tejado }, teja, N); add('hastiales', { m: H.m.fachada }, muro, N); add('cubierta', { flat: '#b9b4aa', rough: .95 }, flat, N); add('terraza', { m: M('ladrillo', '#c98f6f') }, deck, N); add('petos', { m: M('negro') }, guard, N);

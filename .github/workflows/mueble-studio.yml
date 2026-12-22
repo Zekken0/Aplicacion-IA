@@ -45,6 +45,30 @@ jobs:
           if ($p.MainWindowTitle -ne 'Furniture & Home Studio') { throw 'No apareció la ventana' }
           $p.CloseMainWindow() | Out-Null
           if (-not $p.WaitForExit(10000)) { throw 'La aplicación no se cerró' }
+      - name: Instalar Blender
+        shell: bash
+        run: |
+          v=5.3.1; f=blender-$v-windows-x64.zip; cd "$RUNNER_TEMP"
+          curl -sSfLO https://download.blender.org/release/Blender5.3/$f
+          curl -sSfL https://download.blender.org/release/Blender5.3/blender-$v.sha256 | grep $f | sha256sum -c -
+          mkdir -p "/c/Program Files/Blender Foundation"
+          7z x -y -bso0 $f && mv blender-$v-windows-x64 "/c/Program Files/Blender Foundation/Blender 5.3"
+      - name: Exportar con Blender desde la aplicación
+        shell: pwsh
+        env: { FHS_SIN_VENTANAS: "1" }
+        run: |
+          npm install --no-save --no-package-lock --prefix $env:RUNNER_TEMP/pw playwright-core@1 | Out-Null
+          Copy-Item tools/prueba_blender.cjs $env:RUNNER_TEMP/pw/prueba.cjs
+          (Get-Content $env:RUNNER_TEMP/pw/prueba.cjs -Raw).Replace("require('playwright')", "require('playwright-core')") | Set-Content $env:RUNNER_TEMP/pw/prueba.cjs
+          $p = Start-Process dist/FurnitureHomeStudio.exe -ArgumentList '-serve', '-port', '8131' -PassThru
+          Start-Sleep 3
+          node $env:RUNNER_TEMP/pw/prueba.cjs 8131 dist/blender msedge
+          $bien = $LASTEXITCODE
+          Stop-Process -Id $p.Id
+          if ($bien -ne 0) { throw 'Falló la prueba con Blender' }
+          foreach ($z in 'unity', 'objeto') { Expand-Archive "dist/blender/$z.zip" "$env:RUNNER_TEMP/fbx/$z" }
+          & 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python-exit-code 3 --python tools/comprueba_blender.py -- "$env:RUNNER_TEMP/fbx" | Select-String BIEN, Error
+          if ($LASTEXITCODE -ne 0) { throw 'Algún FBX no cuadra' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

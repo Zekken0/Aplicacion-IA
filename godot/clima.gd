@@ -1,0 +1,221 @@
+@tool
+extends Node3D
+## Clima creado con ClimaForge. Requiere Godot 4.2 o posterior.
+##
+## Desde tu juego:
+##   $Tormenta.aparecer(4.0)       # entra poco a poco, en 4 segundos
+##   $Tormenta.desaparecer(4.0)
+##   $Tormenta.intensidad = 0.5
+##   $Tormenta.rayo.connect(func(azimut): $Trueno.play())
+
+## Se emite con cada rayo. azimut: dirección en radianes (0 = +Z, PI/2 = +X).
+signal rayo(azimut: float)
+
+const SOMBREADOR_CIELO := preload("cielo.gdshader")
+
+## Intensidad global: partículas, niebla y rayos.
+@export_range(0.0, 1.0, 0.01) var intensidad := 1.0
+@export_group("Cielo")
+@export_color_no_alpha var cielo_arriba := Color(0.16, 0.36, 0.68)
+@export_color_no_alpha var cielo_horizonte := Color(0.66, 0.79, 0.9)
+@export_color_no_alpha var cielo_suelo := Color(0.25, 0.24, 0.22)
+@export_range(0.0, 2.0, 0.01) var estrellas := 0.0
+@export_range(0.0, 1.0, 0.01) var nubes_cobertura := 0.35
+@export_range(0.0, 1.0, 0.01) var nubes_opacidad := 0.9
+@export_range(0.02, 1.0, 0.01) var nubes_suavidad := 0.25
+@export_range(0.2, 6.0, 0.01) var nubes_escala := 1.2
+@export_range(0.2, 0.75, 0.01) var nubes_detalle := 0.5
+@export_range(0.0, 10.0, 0.01) var nubes_velocidad := 1.0
+@export_color_no_alpha var nubes_color_luz := Color.WHITE
+@export_color_no_alpha var nubes_color_sombra := Color(0.62, 0.67, 0.74)
+@export_group("Luz")
+@export_color_no_alpha var sol_color := Color(1.0, 0.95, 0.85)
+@export_range(0.0, 6.0, 0.01) var sol_energia := 1.0
+@export_range(-10.0, 90.0, 0.1) var sol_elevacion := 45.0
+@export_range(0.0, 360.0, 0.1) var sol_azimut := 215.0
+@export_range(0.0, 8.0, 0.01) var sol_tamano := 1.0
+@export_range(0.0, 2.0, 0.01) var sol_halo := 0.4
+@export var sol_sombras := true
+@export_color_no_alpha var ambiente_color := Color(0.72, 0.8, 0.92)
+@export_range(0.0, 4.0, 0.01) var ambiente_energia := 0.5
+@export_group("Niebla")
+@export var niebla_activa := true
+@export_color_no_alpha var niebla_color := Color(0.7, 0.78, 0.86)
+@export_range(0.0, 0.3, 0.0001) var niebla_densidad := 0.003
+@export_range(-20.0, 50.0, 0.1) var niebla_altura := 0.0
+@export_range(0.0, 2.0, 0.001) var niebla_densidad_altura := 0.0
+@export_range(0.0, 1.0, 0.01) var niebla_cielo := 0.3
+@export_group("Viento")
+## Hacia dónde sopla, en grados.
+@export_range(0.0, 360.0, 0.1) var viento_direccion := 90.0
+@export_range(0.0, 40.0, 0.01) var viento_fuerza := 2.0
+@export_range(0.0, 1.5, 0.01) var rafagas := 0.3
+@export_range(0.0, 4.0, 0.01) var rafagas_frecuencia := 0.5
+@export_group("Rayos")
+@export var rayos_activos := false
+@export_range(0.5, 40.0, 0.1) var rayos_por_minuto := 8.0
+@export_range(0.0, 12.0, 0.01) var rayos_energia := 3.0
+@export_range(0.1, 2.0, 0.01) var rayos_duracion := 0.35
+@export_color_no_alpha var rayos_color := Color(0.78, 0.84, 1.0)
+@export var rayos_visibles := true
+@export_group("Imagen")
+@export_range(0.1, 4.0, 0.01) var exposicion := 1.0
+@export_range(0.2, 2.0, 0.01) var brillo_imagen := 1.0
+@export_range(0.5, 2.0, 0.01) var contraste := 1.0
+@export_range(0.0, 2.0, 0.01) var saturacion := 1.0
+
+## Viento actual en m/s, con ráfagas. Úsalo para mover árboles, banderas...
+var viento := Vector3.ZERO
+
+var _entorno: Environment
+var _cielo: ShaderMaterial
+var _sol: DirectionalLight3D
+var _luz_rayo: DirectionalLight3D
+var _nubes := Vector2.ZERO
+var _fase_rafagas := 0.0
+var _tiempo_rayo := 1e9
+var _proximo_rayo := 2.0
+var _azimut_rayo := 0.0
+var _semilla_rayo := 0.0
+var _transicion: Tween
+
+
+func _ready() -> void:
+	# Estos nodos pueden no existir: ClimaForge permite exportar sin cielo ni luces.
+	_sol = get_node_or_null("Sol") as DirectionalLight3D
+	_luz_rayo = get_node_or_null("LuzRayo") as DirectionalLight3D
+	var mundo := get_node_or_null("Entorno") as WorldEnvironment
+	if mundo:
+		_cielo = ShaderMaterial.new()
+		_cielo.shader = SOMBREADOR_CIELO
+		# Sin RenderingDevice, Godot está usando el renderizador Compatibilidad.
+		_cielo.set_shader_parameter("salida_srgb", RenderingServer.get_rendering_device() == null)
+		var cielo := Sky.new()
+		cielo.sky_material = _cielo
+		cielo.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+		cielo.radiance_size = Sky.RADIANCE_SIZE_128
+		_entorno = Environment.new()
+		_entorno.background_mode = Environment.BG_SKY
+		_entorno.sky = cielo
+		_entorno.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_entorno.fog_sky_affect = 0.0 # la niebla del cielo la pone el propio shader
+		_entorno.adjustment_enabled = true
+		mundo.environment = _entorno
+
+
+## Hace entrar el clima poco a poco.
+func aparecer(segundos := 3.0) -> void:
+	intensidad = 0.0
+	cambiar_intensidad(1.0, segundos)
+
+
+## Hace desaparecer partículas, niebla y rayos poco a poco.
+func desaparecer(segundos := 3.0) -> void:
+	cambiar_intensidad(0.0, segundos)
+
+
+func cambiar_intensidad(destino: float, segundos := 3.0) -> void:
+	if _transicion:
+		_transicion.kill()
+	_transicion = create_tween()
+	_transicion.tween_property(self, "intensidad", destino, segundos)
+
+
+## Lanza un rayo ahora mismo, aunque los rayos automáticos estén desactivados.
+func lanzar_rayo() -> void:
+	_tiempo_rayo = 0.0
+	_azimut_rayo = randf() * TAU
+	_semilla_rayo = floorf(randf() * 200.0)
+	rayo.emit(_azimut_rayo)
+
+
+func _process(delta: float) -> void:
+	_fase_rafagas = fposmod(_fase_rafagas + rafagas_frecuencia * delta, TAU * 10.0)
+	var racha := 0.6 * sin(_fase_rafagas) + 0.4 * sin(_fase_rafagas * 2.7 + 1.3)
+	var rumbo := deg_to_rad(viento_direccion)
+	viento = Vector3(sin(rumbo), 0.0, cos(rumbo)) * viento_fuerza * maxf(0.0, 1.0 + rafagas * racha)
+	_nubes -= Vector2(viento.x, viento.z) * nubes_velocidad * 0.008 * delta
+	_nubes = _nubes.posmod(256.0)
+
+	var destello := _avanzar_rayos(delta)
+	var sol := _direccion(sol_azimut, sol_elevacion)
+	var energia_sol := sol_energia * smoothstep(-0.05, 0.1, sol.y)
+
+	if _sol:
+		_orientar(_sol, sol)
+		_sol.light_color = sol_color
+		_sol.light_energy = energia_sol
+		_sol.visible = energia_sol > 0.0
+		_sol.shadow_enabled = sol_sombras
+	if _luz_rayo:
+		_orientar(_luz_rayo, _direccion(rad_to_deg(_azimut_rayo), 50.0))
+		_luz_rayo.light_color = rayos_color
+		_luz_rayo.light_energy = destello
+		_luz_rayo.visible = destello > 0.0
+	if _entorno:
+		_actualizar_entorno(sol, destello)
+
+	var luz := _lineal(ambiente_color) * ambiente_energia + _lineal(sol_color) * energia_sol * 0.5 \
+			+ _lineal(rayos_color) * destello * 0.3
+	for hijo in get_children():
+		if hijo.has_method("actualizar"):
+			hijo.actualizar(delta, viento, intensidad, luz)
+
+
+func _avanzar_rayos(delta: float) -> float:
+	_tiempo_rayo += delta
+	if rayos_activos and intensidad > 0.0:
+		_proximo_rayo -= delta * intensidad
+		if _proximo_rayo <= 0.0:
+			lanzar_rayo()
+			_proximo_rayo = 60.0 / rayos_por_minuto * randf_range(0.4, 1.6)
+	if _tiempo_rayo > rayos_duracion * 2.0:
+		return 0.0
+	# Dos pulsos: el rayo y su réplica.
+	var t := _tiempo_rayo / rayos_duracion
+	var pulso := exp(-t * 5.0)
+	if t > 0.45:
+		pulso = maxf(pulso, 0.7 * exp(-(t - 0.45) * 5.0))
+	return pulso * rayos_energia
+
+
+func _actualizar_entorno(sol: Vector3, destello: float) -> void:
+	_entorno.ambient_light_color = ambiente_color
+	_entorno.ambient_light_energy = ambiente_energia
+	_entorno.fog_enabled = niebla_activa
+	_entorno.fog_light_color = niebla_color
+	_entorno.fog_density = niebla_densidad * intensidad
+	_entorno.fog_height = niebla_altura
+	_entorno.fog_height_density = niebla_densidad_altura * intensidad
+	_entorno.tonemap_exposure = exposicion
+	_entorno.adjustment_brightness = brillo_imagen
+	_entorno.adjustment_contrast = contraste
+	_entorno.adjustment_saturation = saturacion
+	_cielo.set_shader_parameter("nubes_desplazamiento", _nubes)
+	_cielo.set_shader_parameter("sol_direccion", sol)
+	_cielo.set_shader_parameter("niebla_cielo", niebla_cielo * intensidad if niebla_activa else 0.0)
+	_cielo.set_shader_parameter("destello", destello)
+	_cielo.set_shader_parameter("rayo_azimut", _azimut_rayo)
+	_cielo.set_shader_parameter("rayo_semilla", _semilla_rayo)
+	_cielo.set_shader_parameter("rayo_visible", 1.0 if rayos_visibles else 0.0)
+	for p in ["cielo_arriba", "cielo_horizonte", "cielo_suelo", "estrellas", "nubes_cobertura", "nubes_opacidad",
+			"nubes_suavidad", "nubes_escala", "nubes_detalle", "nubes_color_luz", "nubes_color_sombra",
+			"sol_color", "sol_tamano", "sol_halo", "niebla_color", "rayos_color"]:
+		var valor = get(p)
+		_cielo.set_shader_parameter(p, _lineal(valor) if valor is Color else valor)
+
+
+static func _direccion(azimut: float, elevacion: float) -> Vector3:
+	var a := deg_to_rad(azimut)
+	var e := deg_to_rad(elevacion)
+	return Vector3(cos(e) * sin(a), sin(e), cos(e) * cos(a))
+
+
+static func _orientar(luz: DirectionalLight3D, hacia: Vector3) -> void:
+	var arriba := Vector3.UP if absf(hacia.y) < 0.99 else Vector3.BACK
+	luz.global_basis = Basis.looking_at(-hacia, arriba)
+
+
+static func _lineal(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	return Vector3(l.r, l.g, l.b)

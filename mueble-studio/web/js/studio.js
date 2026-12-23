@@ -10,6 +10,9 @@ import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, ri
 import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn } from './house.js';
 import { grow, inside } from './rects.js';
 import { settleAll } from './project.js';
+import { fit as encaja, choques, settleKit, hilada, sitio, PLANTAS } from './kit.js';
+import { MODULO } from './modular.js';
+import { caja } from './conjunto.js';
 
 const V3 = THREE.Vector3;
 const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
@@ -63,18 +66,18 @@ export class Studio {
 
   // -------------------------------------------------------------- contenido
   setProject(p, reframe) {
-    this.project = p; if (this.level !== null) this.level = Math.min(this.level, levels(p) - 1); this.lost = null;
-    if (this.scope === 'yard') this.syncHouse(); else this.syncRoom();
+    this.project = p; if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : levels(p) - 1); this.lost = null;
+    if (this.scope === 'yard') this.syncHouse(); else if (this.scope === 'room') this.syncRoom();
     const all = this.shown(), ids = new Set(all.map(i => i.id));
     for (const [id, g] of this.items) if (!ids.has(id)) { this.drop(g); this.items.delete(id); }
     for (const it of all) this.syncItem(it);
     this.refresh(); if (reframe) this.frameView(false);
   }
   /** Objetos que hay que tener construidos: los de la habitación abierta o los de toda la casa. */
-  shown() { const p = this.project; return this.scope === 'yard' ? [...p.rooms.flatMap(r => r.items), ...p.yard] : p.items; }
+  shown() { const p = this.project; return this.scope === 'kit' ? p.kit.items : this.scope === 'yard' ? [...p.rooms.flatMap(r => r.items), ...p.yard] : p.items; }
   /** Lista en la que se seleccionan y mueven objetos ahora, y los límites en que se mueven. */
-  list() { return this.scope === 'yard' ? this.project.yard : this.project.items; }
-  bounds() { return this.scope === 'yard' ? this.project.house.plot : this.project.room; }
+  list() { return this.scope === 'kit' ? this.project.kit.items : this.scope === 'yard' ? this.project.yard : this.project.items; }
+  bounds() { return this.scope === 'kit' ? { w: 200, d: 200 } : this.scope === 'yard' ? this.project.house.plot : this.project.room; }
   syncHouse() {
     const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, h.wear, h.deco, p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes]);
     if (key !== this.houseKey) { this.houseKey = key; const old = new Map(this.house.children.map(c => [c.userData.key, c]));
@@ -90,7 +93,7 @@ export class Studio {
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
   syncItem(it) {
-    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, w]); let g = this.items.get(it.id);
+    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w));
@@ -125,8 +128,8 @@ export class Studio {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
   }
   refresh() {
-    if (this.mode === 'house') return this.refreshHouse();
-    const room = this.mode === 'room', it = this.selected(); if (this.scope === 'room') settle(this.project);
+    if (this.mode === 'house') return this.refreshHouse(); if (this.mode === 'kit') return this.refreshKit();
+    const room = this.mode === 'room', it = this.selected(); if (this.scope === 'room') settle(this.project); if (this.scope === 'kit') settleKit(this.project.kit);
     this.room.visible = room; this.house.visible = this.plot.visible = false; this.pad.visible = !room;
     for (const [id, g] of this.items) g.visible = room || id === this.sel;
     if (!room && it) { // en el taller la pieza va al centro y de frente
@@ -141,6 +144,17 @@ export class Studio {
     this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.9 : 0; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
+  /** ¿Se ve una pieza con la planta elegida? El tejado de esa planta no, para poder trabajar dentro. */
+  visibleKit(i) { return this.level === null || i.n <= this.level && !(i.n === this.level && this.level && MODULO[i.type].modulo.tejado); }
+  refreshKit() {
+    const K = this.project.kit, L = K.items; settleKit(K); this.room.visible = this.house.visible = this.plot.visible = false; this.pad.visible = true; for (const i of L) { this.pose(i); const g = this.items.get(i.id); if (g) g.visible = this.visibleKit(i); }
+    const B = L.length ? caja(L) : [-4, -4, 4, 4, 3], k = Math.max(6, Math.abs(B[0]), Math.abs(B[1]), B[2], B[3], B[4]) * 1.15; this.pad.scale.setScalar(k * 1.5); this.pad.position.y = -.012;
+    this.sun.position.set(-k * .9, k * 1.8, k * 1.15); const sc = this.sun.shadow.camera; Object.assign(sc, { left: -k * 1.4, right: k * 1.4, top: k * 1.4, bottom: -k * 1.4, near: .5, far: k * 5 }); sc.updateProjectionMatrix();
+    this.bad = choques(K); this.lost = null; this.lamps.forEach(l => { l.intensity = 0; }); this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
+  }
+  /** Punto del plano de la planta en la que se está colocando. */
+  floorPoint(e, n) { this.aim(e); const q = this.ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), -n * this.project.kit.h), new V3()); return q && { x: q.x, y: -q.z }; }
+  setBrush(b) { this.brush = b; this.ghost = null; this.controls.mouseButtons.RIGHT = b ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; if (this.mode === 'kit') this.refresh(); }
   refreshHouse() {
     const p = this.project; settleAll(p); this.syncHouse(); this.room.visible = this.pad.visible = false; this.house.visible = this.plot.visible = true; this.poseHouse();
     const k = Math.max(p.house.plot.w, p.house.plot.d) * .62; this.sun.position.set(-k * .75, k * 1.7, k * 1.05); const sc = this.sun.shadow.camera;
@@ -157,8 +171,8 @@ export class Studio {
   selectRoom(id) { this.roomSel = id; this.sel = null; this.refresh(); }
   setLevel(l) { this.level = l; this.refresh(); this.frameView(true); }
   setMode(m) {
-    const was = this.scope; this.mode = m; if (m === 'item' || (m === 'house' && this.view === 'in')) this.view = '3d'; if (m !== 'item') this.scope = m === 'house' ? 'yard' : 'room';
-    this.camera.near = m === 'house' ? .3 : .05; this.camera.far = m === 'house' ? 400 : 80; this.controls.maxDistance = m === 'house' ? 110 : 26; this.camera.updateProjectionMatrix();
+    const was = this.scope; this.mode = m; if (m === 'item' || (m === 'house' && this.view === 'in')) this.view = '3d'; if (m !== 'item') this.scope = m === 'house' ? 'yard' : m === 'kit' ? 'kit' : 'room'; if (m !== 'kit') { this.brush = this.ghost = null; this.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN; } this.pad.position.y = 0; if (was !== this.scope) this.level = null;
+    const wide = m === 'house' || m === 'kit'; this.camera.near = wide ? .3 : .05; this.camera.far = wide ? 400 : 80; this.controls.maxDistance = wide ? 110 : 26; this.camera.updateProjectionMatrix();
     if (was !== this.scope) this.setProject(this.project); else this.refresh(); this.frameView(true);
   }
 
@@ -168,6 +182,11 @@ export class Studio {
     this.tags = []; const it = this.selected();
     const line = (pts, color) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(p => new V3(...p))), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true })); l.renderOrder = 9; return l; };
     const foot = (i, color) => { const [w, d] = itemSize(i), a = w / 2 + .03, b = d / 2 + .03, y = .02, P = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]]; const l = line([P[0], P[1], P[1], P[2], P[2], P[3], P[3], P[0]], color); l.position.set(i.x, i.z, -i.y); l.rotation.y = i.rot * Math.PI / 180; return l; };
+    if (this.mode === 'kit') { // cuadrícula de la planta, un cuadro más allá de lo construido
+      const { u, h, items } = this.project.kit, B = items.length ? caja(items) : [0, 0, 0, 0], n = Math.min(14, Math.max(4, Math.ceil(Math.max(...B.slice(0, 4).map(Math.abs)) / u) + 1)), R = n * u, y = (this.level || 0) * h + .004, P = [], Q = [];
+      for (let i = -n; i <= n; i++) (i ? P : Q).push([i * u, y, -R], [i * u, y, R], [-R, y, i * u], [R, y, i * u]); for (const [pts, c, o] of [[P, '#2c5c63', .32], [Q, '#0d2f36', .7]]) { const l = line(pts, c); l.material.opacity = o; l.material.depthTest = true; l.renderOrder = 0; this.helpers.add(l); }
+      if (this.ghost) this.helpers.add(foot(this.ghost, '#0f8f6a'));
+    }
     if (this.mode === 'house') for (const r of this.project.rooms) { // contorno de la habitación marcada y de las que se pisan
       const bad = this.lost?.has(r.id), on = r.id === this.roomSel; if (!bad && !on || this.level !== null && r.level !== this.level) continue;
       const [a, b, c, d] = grow(rect(r), .08), P = [[a, b], [c, b], [c, d], [a, d]], z0 = base(this.project, r.level) + .02, z1 = z0 + (this.level === null ? r.room.h : 1.2), v = (p, z) => [p[0], z, -p[1]];
@@ -203,11 +222,15 @@ export class Studio {
 
   // -------------------------------------------------------------- cámara
   frameView(anim = true, view = this.view) {
-    this.view = view; if (this.mode === 'house') return this.frameHouse(anim, view === 'top'); this.controls.maxPolarAngle = view === 'in' ? 2.2 : 1.52; const r = this.project.room;
+    this.view = view; if (this.mode === 'kit') return this.frameKit(anim, view === 'top'); if (this.mode === 'house') return this.frameHouse(anim, view === 'top'); this.controls.maxPolarAngle = view === 'in' ? 2.2 : 1.52; const r = this.project.room;
     if (this.mode === 'room' && view === 'in') return this.go(new V3(r.w / 2 - .25, 1.5, r.d / 2 - .25), new V3(-r.w * .12, 1, -r.d * .22), 62, anim);
     const it = this.mode === 'item' && this.selected(), top = !it && view === 'top';
     const [w, d, h] = it ? itemSize(it).map((v, i) => i < 2 ? v + .3 : v) : [r.w + .3, r.d + .3, r.h];
     this.fit([-w / 2, -d / 2, w / 2, d / 2], h, new V3(0, top ? 0 : h * (it ? .47 : .3), 0), it ? new V3(-.62, .5, 1) : top ? new V3(0, 1, .0001) : new V3(.62, .78, 1), anim);
+  }
+  frameKit(anim, top) {
+    const { items, u, h } = this.project.kit, B = items.length ? caja(items) : [-2 * u, -2 * u, 2 * u, 2 * u, h]; this.controls.maxPolarAngle = 1.53;
+    this.fit(B.slice(0, 4), B[4], new V3((B[0] + B[2]) / 2, top ? 0 : B[4] * .42, -(B[1] + B[3]) / 2), top ? new V3(0, 1, .0001) : new V3(-.62, .5, 1), anim);
   }
   frameHouse(anim, top) {
     const p = this.project, X = p.rooms.map(rect), m = this.level === null ? 2.2 : 1, { w, d } = p.house.plot, L = levels(p) - 1, z = this.level === null ? 0 : base(p, this.level), h = this.level === null ? base(p, L) + levelH(p, L) + (p.house.roof.tipo === 'Plano' ? .4 : 2) : 1.2;
@@ -238,6 +261,7 @@ export class Studio {
   bobCamera() {
     const p = this.camera.position, t = this.controls.target, r = this.project.room;
     if (this.mode === 'house') return { at: [p.x, -p.z, p.y], look: [t.x, -t.z, t.y], fov: this.camera.fov, house: true, level: this.level };
+    if (this.mode === 'kit') { const B = caja(this.project.kit.items), x = (B[0] + B[2]) / 2, y = (B[1] + B[3]) / 2; return { at: [p.x - x, -p.z - y, p.y], look: [t.x - x, -t.z - y, t.y], fov: this.camera.fov, kit: true }; }
     const inside = Math.abs(p.x) < r.w / 2 && Math.abs(p.z) < r.d / 2 && p.y < r.h;
     return { at: [p.x, -p.z, p.y], look: [t.x, -t.z, t.y], fov: this.camera.fov, inside, hide: this.view === 'top' ? [] : this.hiddenWalls() };
   }
@@ -247,7 +271,7 @@ export class Studio {
   pick(e) {
     this.aim(e);
     if (this.handle.parent && this.mode !== 'item' && this.ray.intersectObject(this.handleHit)[0]) return { rotate: true, id: this.sel, point: this.handle.getWorldPosition(new V3()) };
-    const house = this.mode === 'house', src = house ? this.project.yard.map(i => this.items.get(i.id)).filter(Boolean) : [...this.items.values()];
+    const house = this.mode === 'house', src = this.mode === 'kit' ? this.project.kit.items.map(i => this.items.get(i.id)).filter(Boolean) : house ? this.project.yard.map(i => this.items.get(i.id)).filter(Boolean) : [...this.items.values()];
     const objs = src.filter(g => g.visible).flatMap(g => g.children.filter(c => c.isMesh)); if (house) objs.push(...this.house.children);
     const h = this.ray.intersectObjects(objs, false)[0]; if (h && h.object.parent === this.house) { const r = this.roomAt(h.point); return r && { room: r.id, point: h.point }; }
     return h && { id: h.object.parent.userData.id, point: h.point };
@@ -261,6 +285,7 @@ export class Studio {
     host.parentElement.addEventListener('pointerdown', e => {
       if (e.target !== host || e.button) return; this.tween = null;
       if (down) { drag = null; this.controls.enabled = true; return; } // segundo dedo: cámara
+      if (this.brush) { down = { x: e.clientX, y: e.clientY, id: this.sel }; drag = { paint: null }; this.controls.enabled = false; host.setPointerCapture(e.pointerId); const it = this.on.ghost(e); if (it) { drag.paint = sitio(it); drag.first = it; this.on.paint(it); } return; }
       const h = this.pick(e); down = { x: e.clientX, y: e.clientY, id: h?.id ?? null, room: h?.room ?? null };
       if (h?.room && this.level !== null) { // en el corte de planta las habitaciones se arrastran
         const r = this.project.rooms.find(q => q.id === h.room); this.controls.enabled = false; if (r.id !== this.roomSel) this.on.selectRoom(r.id); plane.set(new V3(0, 1, 0), -h.point.y); drag = { r, dx: h.point.x - r.x, dy: -h.point.z - r.y, moved: false }; host.setPointerCapture(e.pointerId); return;
@@ -269,20 +294,28 @@ export class Studio {
       this.controls.enabled = false; if (h.id !== this.sel) this.on.select(h.id);
       const it = this.selected(); plane.set(new V3(0, 1, 0), -h.point.y);
       const wall = DEF[it.type].mount === 'pared' && wallOf(it);
-      drag = { it, wall, gu: wall && alongWall({ x: h.point.x, y: -h.point.z }, wall) - alongWall(it), gz: h.point.y - it.z, riders: riders(it, this.list()), rotate: h.rotate, dx: h.point.x - it.x, dy: -h.point.z - it.y, moved: false }; host.setPointerCapture(e.pointerId);
+      drag = { it, wall, gu: wall && alongWall({ x: h.point.x, y: -h.point.z }, wall) - alongWall(it), gz: h.point.y - it.z, riders: this.mode === 'kit' ? [] : riders(it, this.list()), rotate: h.rotate, dx: h.point.x - it.x, dy: -h.point.z - it.y, moved: false }; host.setPointerCapture(e.pointerId);
     }, true);
     host.addEventListener('pointermove', e => {
+      if (this.brush) { // vista previa y pintado de piezas
+        if (e.buttons && !drag) return; const it = this.on.ghost(e, drag?.first), k = it && sitio(it); if (drag) { if (it && k !== drag.paint) { drag.paint = k; this.on.paint(it); } return; }
+        host.style.cursor = 'crosshair'; if (k !== (this.ghost && sitio(this.ghost)) || it?.rot !== this.ghost?.rot) { this.ghost = it; this.drawHelpers(); this.invalidate(); } return;
+      }
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { const h = this.pick(e); host.style.cursor = this.mode !== 'item' && h ? h.room && this.level === null ? 'pointer' : 'grab' : ''; } return; }
       if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
       this.aim(e); if (drag.wall) return this.slide(drag, e, hit); if (!this.ray.ray.intersectPlane(plane, hit)) return;
       if (drag.r) { const r = drag.r, g = e.shiftKey ? .01 : .05; drag.moved = true; r.x = Math.round((hit.x - drag.dx) / g) * g; r.y = Math.round((-hit.z - drag.dy) / g) * g; if (!e.shiftKey) snapRoom(this.project, r); return this.refresh(); }
       drag.moved = true; host.style.cursor = 'grabbing'; const it = drag.it, free = e.shiftKey || !this.snap;
+      if (this.mode === 'kit') { // la pieza salta de sitio en sitio
+        const K = this.project.kit, was = sitio(it) + it.rot; if (drag.rotate) it.rot = Math.round((Math.atan2(-hit.z - it.y, hit.x - it.x) * 180 / Math.PI + 90) / 90) * 90 + 360; else { it.x = hit.x - drag.dx; it.y = -hit.z - drag.dy; } encaja(K, it, !drag.rotate);
+        if (MODULO[it.type].modulo.tejado && !drag.rotate) { it.s = hilada(K, it); encaja(K, it); } if (sitio(it) + it.rot !== was) { this.refresh(); this.on.moving(it); } return;
+      }
       if (drag.rotate) { const a = Math.atan2(-hit.z - it.y, hit.x - it.x) * 180 / Math.PI + 90, s = free ? 1 : 15; it.rot = ((Math.round(a / s) * s) % 360 + 360) % 360; clampToRoom(it, this.bounds()); }
       else { const g = free ? .001 : .05; it.x = Math.round((hit.x - drag.dx) / g) * g; it.y = Math.round((-hit.z - drag.dy) / g) * g; clampToRoom(it, this.bounds(), free ? 0 : .12); }
       carry(it, drag.riders); this.refresh(); this.on.moving(it);
     });
     const end = e => {
-      if (!down) return; const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id, room = down.room, r = drag?.r; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
+      if (!down) return; if (drag && 'paint' in drag) { const done = drag.paint; drag = down = null; this.controls.enabled = true; if (done) this.on.commit(); return; } const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id, room = down.room, r = drag?.r; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
       if (moved) { if (r) this.on.roomMoved(r); this.on.commit(); } else if (click && this.mode !== 'item' && id === null && e.type === 'pointerup') { if (room) this.on.selectRoom(room); else this.on.select(null); }
     };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
@@ -306,7 +339,7 @@ export class Studio {
   /** Pone sobre el fondo del estudio un render con transparencia. */
   async onStage(blob) {
     const img = await createImageBitmap(blob), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = img.width; c.height = img.height;
-    const sky = this.mode === 'house', q = sky ? g.createLinearGradient(0, 0, 0, c.height) : g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.max(c.width, c.height) * .6);
+    const sky = this.mode === 'house' || this.mode === 'kit', q = sky ? g.createLinearGradient(0, 0, 0, c.height) : g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.max(c.width, c.height) * .6);
     for (const [k, v] of sky ? [[0, '#8fbfdd'], [.62, '#dcebec'], [1, '#b7c9b4']] : [[0, '#7fa9aa'], [1, '#4f7f84']]) q.addColorStop(k, v);
     g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); return new Promise(r => c.toBlob(r, 'image/png'));
   }
@@ -321,7 +354,7 @@ export class Studio {
     this.renderer.setPixelRatio(1); this.renderer.setSize(size, size, false);
     for (const it of items) {
       const g = new THREE.Group(); g.add(...itemMeshes(buildItem(it), it)); this.scene.add(g);
-      const [w, d, h] = itemSize(it), R = Math.hypot(w, d, h) / 2, dist = R / Math.sin(13 * Math.PI / 180) * .93; cam.position.set(-.6, .5, 1).normalize().multiplyScalar(dist).add(new V3(0, h / 2, 0)); cam.lookAt(0, h / 2, 0);
+      const [w, d, h] = itemSize(it), R = Math.hypot(w, d, h) / 2, dist = R / Math.sin(13 * Math.PI / 180) * .93; cam.far = Math.max(40, dist * 3); cam.updateProjectionMatrix(); cam.position.set(-.6, .5, 1).normalize().multiplyScalar(dist).add(new V3(0, h / 2, 0)); cam.lookAt(0, h / 2, 0);
       this.renderer.shadowMap.needsUpdate = true; this.renderer.render(this.scene, cam); const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(this.canvas, 0, 0); out.push(c); this.drop(g);
     }
     vis.forEach(([o, v]) => o.visible = v); this.renderer.setPixelRatio(old); this.renderer.setSize(dim.x, dim.y, false); return out;

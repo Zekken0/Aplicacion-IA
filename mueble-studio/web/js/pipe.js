@@ -1,5 +1,6 @@
 // Traduce muebles y habitaciones al lenguaje de bob (.pipe).
-import { buildItem, DEF } from './catalog.js';
+import { juntar } from './conjunto.js';
+import { buildItem, itemSize, DEF } from './catalog.js';
 import { MATERIAL, FLOOR, surfaceOf, floorSurface, wallSurface } from './materials.js';
 import { wallSolids, wallOf, THICK } from './room.js';
 import { buildHouse, buildPlot, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
@@ -72,12 +73,12 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
   const g = buildItem(it), out = [];
   for (const k in g) {
     const tail = place ? ` | rot(0,0,${f(it.rot)}) | move(${f(it.x)},${f(it.y)},${f(it.z)})` : '';
-    if (k === 'imagen' && !union) { g[k].forEach(o => out.push(...mosaic(o, IMAGES.get(it.img), `${prefix}_imagen`, tail))); continue; }
+    if (k.startsWith('imagen') && !union) { g[k].forEach((o, i) => out.push(...mosaic(o, IMAGES.get(k.slice(7) || it.img), `${prefix}_imagen${k.slice(7)}${it.parts ? `_${i}` : ''}`, tail))); continue; }
     // Unión booleana para archivos (un sólido limpio); mallas unidas sin más para el render.
     let body = union && g[k].length > 1 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k} = ${body}\n  | ${k === 'imagen' ? 'mat("imagen", color="#c8c4ba")' : finish(w ? { ...it.m[k], w } : it.m[k], grain(g[k], place ? it.rot : 0))}`);
+    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : finish(w ? { ...it.m[k], w } : it.m[k], grain(g[k], place ? it.rot : 0))}`);
   }
   return out.join('\n');
 }
@@ -119,7 +120,7 @@ export function renderPipe(project, cam, o = {}) { files = o.textures || null; t
 function scene(project, cam, { size = [1280, 720], spp = 64, only = null }) {
   const S = `camera(${vec(cam.at)}, ${vec(cam.look)}, fov=${f(cam.fov)})\nrender(size=(${size[0]},${size[1]}), spp=${spp}, bounces=7, tonemap=filmic, exposure=-0.35`;
   if (only) {
-    const [w, , h] = DEF[only.type].size(only.p), R = Math.max(w, h, 1);
+    const [w, , h] = itemSize(only), R = Math.max(w, h, 1);
     return HEAD + itemParts({ ...only, x: 0, y: 0, z: 0, rot: 0 }, only.type, { w: itemWear(project, only) }) + `
 ground(color="#d9dedc", roughness=0.9)
 light("area", at=(${f(-1.6 * R)},${f(-1.8 * R)},${f(2.6 * R)}), look=(0,0,${f(h / 2)}), power=${f(130 * R * R)}, size=${f(1.4 * R)}, color="#fff4e6")
@@ -128,6 +129,11 @@ world(top="#dfe8ee", horizon="#f2f2ee", bottom="#cfcfc8", strength=0.55)
 ${S}, ground=true)
 `;
   }
+  if (cam.kit) return HEAD + itemParts(juntar(project.kit.items, 'edificio'), 'pieza', { w: itemWear(project, project.kit.items[0]) }) + `
+ground(color="#a9b89a", roughness=0.95)
+world(top="#6f9fd0", horizon="#dfe9ee", bottom="#8f9a80", strength=0.6, sun=(-0.55,-0.62,0.75), sun_strength=3.6, sun_color="#fff0d8", sun_size=1.2)
+${S}, ground=true)
+`;
   if (cam.house) return HEAD + houseParts(project, cam.level) + `
 world(top="#6f9fd0", horizon="#dfe9ee", bottom="#8f9a80", strength=0.6, sun=(-0.55,-0.62,0.75), sun_strength=3.6, sun_color="#fff0d8", sun_size=1.2)
 ${S}, ground=false, transparent=true)

@@ -70,8 +70,11 @@ func (s *server) routes() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{"bob": s.engine.ready()})
 	})
-	api.HandleFunc("GET /api/project", s.getProject)
-	api.HandleFunc("PUT /api/project", s.putProject)
+	for path, name := range map[string]string{"/api/project": "proyecto.json", "/api/library": "biblioteca.json"} {
+		file := filepath.Join(s.data, name)
+		api.HandleFunc("GET "+path, s.getFile(file))
+		api.HandleFunc("PUT "+path, s.putFile(file))
+	}
 	api.HandleFunc("POST /api/export", s.export)
 	api.HandleFunc("POST /api/render", s.render)
 	api.HandleFunc("POST /api/open", s.open)
@@ -100,40 +103,43 @@ func (s *server) routes() http.Handler {
 	})
 }
 
-func (s *server) projectFile() string { return filepath.Join(s.data, "proyecto.json") }
-
-func (s *server) getProject(w http.ResponseWriter, r *http.Request) {
-	b, err := os.ReadFile(s.projectFile())
-	if errors.Is(err, fs.ErrNotExist) {
-		w.WriteHeader(http.StatusNoContent)
-		return
+// getFile devuelve un documento guardado, o 204 si todavía no existe.
+func (s *server) getFile(file string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		b, err := os.ReadFile(file)
+		if errors.Is(err, fs.ErrNotExist) {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(b)
 	}
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Write(b)
 }
 
-// putProject escribe en un archivo aparte y lo renombra, para no dejar el proyecto a medias.
-func (s *server) putProject(w http.ResponseWriter, r *http.Request) {
-	b, err := io.ReadAll(r.Body)
-	if err != nil || !json.Valid(b) {
-		http.Error(w, "proyecto no válido", http.StatusBadRequest)
-		return
+// putFile escribe en un archivo aparte y lo renombra, para no dejar el documento a medias.
+func (s *server) putFile(file string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil || !json.Valid(b) {
+			http.Error(w, "documento no válido", http.StatusBadRequest)
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		tmp := file + ".tmp"
+		if err = os.WriteFile(tmp, b, 0o644); err == nil {
+			err = os.Rename(tmp, file)
+		}
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	tmp := s.projectFile() + ".tmp"
-	if err = os.WriteFile(tmp, b, 0o644); err == nil {
-		err = os.Rename(tmp, s.projectFile())
-	}
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 type job struct {

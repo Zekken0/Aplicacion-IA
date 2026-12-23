@@ -9,10 +9,12 @@ export function normalizeTex(t, ids = {}) {
   const img = Object.hasOwn(ids, t.img) ? ids[t.img] : t.img; if (!IMAGES.has(img)) return null;
   return { img, size: n(t.size, .6, .02, 5), rot: Math.round(n(t.rot, 0, 0, 345)), rough: n(t.rough, .6, 0, 1), relief: n(t.relief, 0, 0, 1), soft: t.soft !== false };
 }
+/** Imágenes de una lista de objetos, también las de dentro de los conjuntos. */
+export function itemImages(items, ids = new Set()) { for (const i of items) { ids.add(i.img); for (const k in i.m) ids.add(i.m[k].t?.img); if (i.parts) itemImages(i.parts, ids); } return ids; }
 /** Todas las imágenes que usa un proyecto, como foto o como textura. */
 export function usedImages(p) {
-  const ids = new Set([...p.rooms.flatMap(r => [r.room.floorT?.img, r.room.wallT?.img]), ...Object.values(p.house.m).map(m => m.t?.img)]);
-  for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { ids.add(i.img); for (const k in i.m) ids.add(i.m[k].t?.img); }
+  const ids = new Set([...p.rooms.flatMap(r => [r.room.floorT?.img, r.room.wallT?.img]), ...Object.values(p.house.m).map(m => m.t?.img), ...Object.values(p.kit?.m || {}).map(m => m.t?.img)]);
+  itemImages([...p.rooms.flatMap(r => r.items), ...p.yard, ...(p.kit?.items || [])], ids);
   return Object.fromEntries([...ids].filter(k => IMAGES.has(k)).map(k => [k, IMAGES.get(k)]));
 }
 /** Color medio de la imagen, multiplicado por el tinte. */

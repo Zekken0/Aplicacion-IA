@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildItem, DEF } from './catalog.js';
+import { buildItem, DEF, itemName } from './catalog.js';
 import { itemMeshes, houseMesh } from './meshes.js';
 import { surfacesReady, holding } from './acabados.js';
 import { buildHouse, buildPlot, base, itemWear } from './house.js';
@@ -7,7 +7,7 @@ import { itemPipe, roomPipe, housePipe } from './pipe.js';
 import { backend, bob } from './backend.js';
 
 const load = { glb: () => import('../vendor/jsm/exporters/GLTFExporter.js'), stl: () => import('../vendor/jsm/exporters/STLExporter.js'), obj: () => import('../vendor/jsm/exporters/OBJExporter.js') };
-function group(it, p) { const g = new THREE.Group(); g.name = DEF[it.type].name; g.add(...itemMeshes(buildItem(it), it, itemWear(p, it))); return g; }
+function group(it, p) { const g = new THREE.Group(); g.name = itemName(it); g.add(...itemMeshes(buildItem(it), it, itemWear(p, it))); return g; }
 /** Imagen al derecho para glTF, que cuenta las filas desde arriba. */
 function upright(t, max) {
   const { data, width: S } = t.image, c = t.clone(); if (!data) { c.flipY = false; return c; }
@@ -41,7 +41,7 @@ export async function glb(root, max = 1024, seen = null) {
 async function exportItem_(it, format, p) {
   if (format === 'pipe') return { blob: new Blob([itemPipe(it)], { type: 'text/plain' }) };
   if (format === 'glb') return { blob: await glb(group(it, p)) };
-  if (backend.bob) return bob('export', { script: itemPipe(it, { unit: 1000 }), format });
+  if (backend.bob && !it.parts) return bob('export', { script: itemPipe(it, { unit: 1000 }), format });
   return plain(group(it, p), format);
 }
 async function plain(g, format) {

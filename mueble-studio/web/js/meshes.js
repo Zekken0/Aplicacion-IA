@@ -5,6 +5,7 @@ import { ringPoints } from './solids.js';
 import { MATERIAL, FLOOR, surfaceOf, wallSurface, floorSurface } from './materials.js';
 import { finishMaterial, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
+import { DEF } from './catalog.js';
 
 // ------------------------------------------------------------ geometría
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
@@ -68,10 +69,11 @@ function dims(o) {
   return [x, y, b - a];
 }
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
-export function mergeSolids(solids, tex) {
+export function mergeSolids(solids, tex, tile = null) {
   const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
   const total = parts.reduce((s, p) => s + p.pos.length, 0);
-  const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2), [tu, tv] = TILE[tex] || [1, 1];
+  const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2); let [tu, tv] = TILE[tex] || [1, 1];
+  if (tile && tex) { const a = tile[0] / Math.max(1, Math.round(tile[0] / tu)), b = tv * a / tu; tu = a; tv = tile[1] / Math.max(1, Math.round(tile[1] / b)); } // entre piezas modulares el dibujo sigue sin corte
   let w = 0;
   parts.forEach(({ pos, nor }, i) => {
     const o = solids[i], s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
@@ -151,9 +153,10 @@ export function houseMesh({ k, mat, solids }) {
 
 /** w: desgaste { e, m } que le toca al objeto. */
 export function itemMeshes(groups, item, w = null) {
+  const tile = item.tile || DEF[item.type].fitTile?.(item.p);
   return Object.entries(groups).map(([k, solids]) => {
-    if (k === 'imagen') { const mesh = new THREE.Mesh(mergeSolids(solids), photo(item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
-    const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, surfaceOf(sel)?.kind), material(sel));
+    if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
+    const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, surfaceOf(sel)?.kind, tile), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
   });
 }

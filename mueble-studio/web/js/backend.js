@@ -17,6 +17,9 @@ export async function loadProject() {
     return JSON.parse(localStorage.getItem(KEY));
   } catch { return null; }
 }
+/** Biblioteca propia: se guarda aparte del proyecto, así que vale para todos. */
+export async function loadLibrary() { try { if (backend.app) { const r = await fetch('api/library', { headers: H }); return r.status === 200 ? await r.json() : null; } return JSON.parse(localStorage.getItem('fhs-biblioteca')); } catch { return null; } }
+export async function saveLibrary(text) { if (backend.app) { const r = await fetch('api/library', { method: 'PUT', headers: H, body: text }); if (!r.ok) throw new Error((await r.text()).trim()); } else localStorage.setItem('fhs-biblioteca', text); }
 let timer, pending = null;
 /** `make` crea el texto del proyecto solo cuando toca escribirlo. */
 export function autosave(make) { pending = make; clearTimeout(timer); timer = setTimeout(flush, 400); }

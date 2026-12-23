@@ -46,7 +46,7 @@ function variants(def) {
   for (const e of ['min', 'max']) list.push(Object.fromEntries(def.params.filter(q => q.t === 'num').map(q => [q.k, q[e]])));
   return list.map(p => ({ ...base, ...p }));
 }
-test('muebles con bob', { concurrency: availableParallelism() }, async t => { await Promise.all(CATALOG.filter((d, i) => i % PARTES === PARTE && (!process.env.SOLO || process.env.SOLO.includes(d.cat))).map(def => t.test(`bob: ${def.name}`, async () => {
+test('muebles con bob', { concurrency: availableParallelism() }, async t => { await Promise.all(CATALOG.filter((d, i) => d.id !== 'conjunto' && i % PARTES === PARTE && (!process.env.SOLO || process.env.SOLO.includes(d.cat))).map(def => t.test(`bob: ${def.name}`, async () => {
   const bad = [], list = variants(def), its = list.map(p => normalizeItem({ type: def.id, p }, 1)), res = await batch(its.map(it => itemPipe(it)));
   assert.equal(res.length, list.length);
   for (const [i, p] of list.entries()) {
@@ -59,9 +59,9 @@ test('muebles con bob', { concurrency: availableParallelism() }, async t => { aw
     }
     if (p.abrir || p.recogida) continue;
     const size = itemSize(it);
-    size.forEach((s, i) => { const e = hi[i] - lo[i] - s; if (e > .05 || (e < -.05 && !SUELTOS.has(def.id))) 
+    size.forEach((s, i) => { const e = hi[i] - lo[i] - s; if (e > .05 || (e < -.05 && !SUELTOS.has(def.id) && !def.modulo)) 
       bad.push(`${tag} eje ${'xyz'[i]}: anuncia ${s.toFixed(3)}, mide ${(hi[i] - lo[i]).toFixed(3)}`); });
-    if (Math.abs(lo[2]) > .004) bad.push(`${tag} base en z=${lo[2]}`);
+    if (!def.modulo && Math.abs(lo[2]) > .004) bad.push(`${tag} base en z=${lo[2]}`);
   }
   assert.deepEqual(bad, []);
 }))); });

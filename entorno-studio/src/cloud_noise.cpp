@@ -4,7 +4,7 @@
 #include <thread>
 
 namespace {
-constexpr int R = 64;
+constexpr int R = 128;
 uint32_t hash(int x, int y, int z, int s) {
 	uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)z * 2147483647u + (uint32_t)s * 1274126177u;
 	h = (h ^ (h >> 13)) * 1274126177u; h = (h ^ (h >> 15)) * 2246822519u; return h ^ (h >> 16);
@@ -31,21 +31,21 @@ float smooth(Vec3 p, int n, int seed) {
 
 const std::vector<unsigned char>& cloudNoiseAtlas() {
 	static std::vector<unsigned char> atlas = [] {
-		std::vector<unsigned char> vox(R * R * R * 4), out(kCloudAtlas * kCloudAtlas * 4, 255);
+		std::vector<unsigned char> vox(R * R * R * 4), out(kCloudAtlasW * kCloudAtlasH * 4, 255);
 		auto work = [&](int from, int to) {
 			for (int z = from; z < to; z++) for (int y = 0; y < R; y++) for (int x = 0; x < R; x++) {
 				Vec3 p{(x + 0.5f) / R, (y + 0.5f) / R, (z + 0.5f) / R};
-				float s = smooth(p, 4, 1) * 0.55f + smooth(p, 8, 2) * 0.3f + smooth(p, 16, 3) * 0.15f;
-				float b = bubbles(p, 4, 10) * 0.6f + bubbles(p, 8, 11) * 0.27f + bubbles(p, 16, 12) * 0.13f;
-				float d = bubbles(p, 5, 20) * 0.58f + bubbles(p, 10, 21) * 0.28f + bubbles(p, 20, 22) * 0.14f;
+				float s = smooth(p, 4, 1) * 0.55f + smooth(p, 8, 2) * 0.3f + smooth(p, 16, 3) * 0.1f + smooth(p, 32, 4) * 0.05f;
+				float b = bubbles(p, 4, 10) * 0.6f + bubbles(p, 8, 11) * 0.26f + bubbles(p, 16, 12) * 0.1f + bubbles(p, 32, 13) * 0.04f;
+				float d = bubbles(p, 5, 20) * 0.58f + bubbles(p, 10, 21) * 0.25f + bubbles(p, 20, 22) * 0.11f + bubbles(p, 40, 23) * 0.06f;
 				float v[3] = {clampf((b * 0.72f + s * 0.45f - 0.2f) / 0.72f, 0, 1), clampf((d - 0.12f) / 0.62f, 0, 1), s};
 				unsigned char* o = &vox[((z * R + y) * R + x) * 4]; for (int k = 0; k < 3; k++) o[k] = (unsigned char)std::lround(v[k] * 255); o[3] = 255;
 			}
 		};
-		std::vector<std::thread> t; for (int i = 0; i < 4; i++) t.emplace_back(work, i * R / 4, (i + 1) * R / 4); for (auto& h : t) h.join();
+		std::vector<std::thread> t; const int n = (int)std::max(2u, std::min(16u, std::thread::hardware_concurrency())); for (int i = 0; i < n; i++) t.emplace_back(work, i * R / n, (i + 1) * R / n); for (auto& h : t) h.join();
 		for (int z = 0; z < R; z++) for (int y = -1; y <= R; y++) for (int x = -1; x <= R; x++) {
-			const unsigned char* s = &vox[((z * R + wrap(y, R)) * R + wrap(x, R)) * 4]; int px = (z % 8) * (R + 2) + x + 1, py = (z / 8) * (R + 2) + y + 1;
-			for (int k = 0; k < 4; k++) out[(py * kCloudAtlas + px) * 4 + k] = s[k];
+			const unsigned char* s = &vox[((z * R + wrap(y, R)) * R + wrap(x, R)) * 4]; int px = (z % 16) * (R + 2) + x + 1, py = (z / 16) * (R + 2) + y + 1;
+			for (int k = 0; k < 4; k++) out[(py * kCloudAtlasW + px) * 4 + k] = s[k];
 		}
 		return out;
 	}();

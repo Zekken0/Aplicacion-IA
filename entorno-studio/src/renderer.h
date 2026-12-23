@@ -12,7 +12,6 @@ struct View {
 	Camera cam; int w = 0, h = 0; float time = 0;
 	bool scene = false, object = false;         // escenario con agua / objeto de prueba
 	const WaterSurface* surface = nullptr; const std::vector<Floater>* floaters = nullptr;
-	bool half = true;   // nubes a media resolucion
 };
 struct SunInfo { Vec3 dir, light; };   // direccion hacia el sol (o la luna de noche) y luz en lineal
 SunInfo computeSun(const ParamSet& sky);

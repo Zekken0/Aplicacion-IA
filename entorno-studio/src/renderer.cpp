@@ -53,7 +53,7 @@ void Renderer::init(const ParamSet& sky, const ParamSet& surf, const ParamSet& w
 	depth_ = loadProgram("depth.vert", "depth.frag", all);
 	glGenTextures(1, &noiseTex_); glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, noiseTex_); glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, noiseTex_);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kCloudAtlas, kCloudAtlas, 0, GL_RGBA, GL_UNSIGNED_BYTE, cloudNoiseAtlas().data());
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kCloudAtlasW, kCloudAtlasH, 0, GL_RGBA, GL_UNSIGNED_BYTE, cloudNoiseAtlas().data());
 	for (GLenum f : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, f, GL_LINEAR);
 	glGenVertexArrays(1, &empty_);
 	glGenFramebuffers(1, &shadowFbo_); glGenTextures(1, &shadowTex_);
@@ -179,7 +179,7 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 	Vec3 skySun = dirFrom(sky.f("sun_elevation"), sky.f("sun_azimuth"));
 	int steps = (int)sky.f("cloud_steps");
 	hdr_.resize(v.w, v.h, GL_RGBA16F, true); ldr_.resize(v.w, v.h, GL_RGBA8, false); if (v.scene) copy_.resize(v.w, v.h, GL_RGBA16F, true);
-	int div = v.half ? 2 : 1;
+	const bool sharp = sky.f("cloud_hd") > 0.5f; int div = sharp ? 1 : 2;
 	half_.resize(v.w / div, v.h / div, GL_RGBA16F, false);
 	env_.resize(256, 128, GL_RGBA16F, false, true);
 	glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST);
@@ -213,7 +213,7 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 
 	hdr_.bind(); glClear(GL_DEPTH_BUFFER_BIT);
 	glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, half_.tex);
-	sky_.use(); sky_.set(sky); sky_.set("cloud_noise", 4); camera(sky_); sky_.set("u_clouds", 0); drawFull(empty_);
+	sky_.use(); sky_.set(sky); sky_.set("cloud_noise", 4); camera(sky_); sky_.set("u_clouds", 0); sky_.set("u_soften", sharp ? 0.f : 0.75f); drawFull(empty_);
 
 	glEnable(GL_DEPTH_TEST);
 	glBindTexture(GL_TEXTURE_2D, env_.tex);

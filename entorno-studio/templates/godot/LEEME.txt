@@ -27,7 +27,7 @@ FÍSICA
   Si duplicas el agua con otro estilo, haz únicos sus tres materiales (Superficie, Gotas y BajoElAgua).
 
 RENDIMIENTO
-  Cielo: baja "cloud_steps" (16 va bien) o usa cielo_panorama.hdr con un PanoramaSkyMaterial.
+  Cielo: en cielo.gdshader pon NUBES_RAPIDAS a 1 (nubes a media resolución), baja "cloud_steps" (16 va bien) o usa cielo_panorama.hdr con un PanoramaSkyMaterial.
   Sombra de las nubes: oculta el nodo SombraNubes si no la necesitas.
   Agua: sube "Detalle" (malla más gruesa) y pon caustic_dispersion a 0.
 

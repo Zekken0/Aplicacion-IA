@@ -1,6 +1,10 @@
 shader_type sky;
-#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-render_mode use_half_res_pass;   // nubes a media resolución: mucho más rápido (no disponible en Compatibility)
+// 0 = nubes nítidas, a resolución completa. 1 = a media resolución: más borrosas y mucho más rápidas
+// (en el modo Compatibility siempre van completas).
+#define NUBES_RAPIDAS @FAST@
+#if NUBES_RAPIDAS == 1 && CURRENT_RENDERER != RENDERER_COMPATIBILITY
+#define MEDIA_RESOLUCION
+render_mode use_half_res_pass;
 #endif
 // Generado por Entorno Studio. Va en un ShaderMaterial dentro de un recurso Sky.
 
@@ -19,7 +23,7 @@ void sky() {
 		sun = LIGHT0_DIRECTION;
 	}
 	vec3 dir = sky_pixel_dir(EYEDIR);
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#ifndef MEDIA_RESOLUCION
 	vec4 nubes = sky_clouds(dir, sun, TIME, sky_pixel > 0.5 ? 0.5 : dither_at(FRAGCOORD.xy), AT_CUBEMAP_PASS ? 10 : cloud_steps);
 	vec3 c = sky_back(dir, sun, TIME);
 	if (!AT_CUBEMAP_PASS) {

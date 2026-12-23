@@ -132,21 +132,22 @@ vec3 sky_discs(vec3 dir, vec3 sun) {
 		float ph = radians(moon_phase * 180.0);
 		float lit = smoothstep(-0.05, 0.15, q.x * sin(ph) + z * cos(ph));
 		float spots = 0.65 + 0.35 * smoothstep(0.3, 0.6, fbm2(q * 2.5 + vec2(4.0, 4.0)));
-		c += moon_color * lit * spots * (1.0 - smoothstep(0.92, 1.0, md / mr)) * mix(1.6, 0.12, day_amount(sun));
+		c += moon_color * lit * spots * (1.0 - smoothstep(0.92, 1.0, md / mr)) * mix(1.6, 0.06, day_amount(sun));
 	}
 	return c;
 }
-// Ruido 3D guardado en una imagen 2D de 8x8 cortes. "p" se repite cada 1 unidad.
+// Ruido 3D guardado en una imagen 2D: 128 cortes en 16x8. "p" se repite cada 1 unidad.
 vec3 cloud_noise3(vec3 p) {
-	vec3 q = fract(p) * 64.0;
+	vec3 q = fract(p) * 128.0;
 	float z = q.z - 0.5;
 	float z0 = floor(z);
 	float f = z - z0;
-	z0 = z0 < 0.0 ? 63.0 : z0;
-	float z1 = z0 > 62.5 ? 0.0 : z0 + 1.0;
-	vec2 a = vec2(z0 - 8.0 * floor(z0 / 8.0), floor(z0 / 8.0));
-	vec2 b = vec2(z1 - 8.0 * floor(z1 / 8.0), floor(z1 / 8.0));
-	return mix(cloud_tap((a * 66.0 + q.xy + vec2(1.0, 1.0)) / 528.0).rgb, cloud_tap((b * 66.0 + q.xy + vec2(1.0, 1.0)) / 528.0).rgb, f);
+	z0 = z0 < 0.0 ? 127.0 : z0;
+	float z1 = z0 > 126.5 ? 0.0 : z0 + 1.0;
+	vec2 a = vec2(z0 - 16.0 * floor(z0 / 16.0), floor(z0 / 16.0));
+	vec2 b = vec2(z1 - 16.0 * floor(z1 / 16.0), floor(z1 / 16.0));
+	vec2 size = vec2(2080.0, 1040.0);
+	return mix(cloud_tap((a * 130.0 + q.xy + vec2(1.0, 1.0)) / size).rgb, cloud_tap((b * 130.0 + q.xy + vec2(1.0, 1.0)) / size).rgb, f);
 }
 vec3 cloud_wind(float time) {
 	float a = radians(cloud_direction);
@@ -157,7 +158,8 @@ vec3 cloud_wind(float time) {
 float cloud_density_at(vec3 p, float h, float time, float fine, float clearing) {
 	if (h <= 0.0 || h >= 1.0) { return 0.0; }
 	vec3 w = p + cloud_wind(time);
-	vec2 m = w.xz / cloud_scale;
+	vec3 bend = cloud_noise3(w / (cloud_scale * 7.0));
+	vec2 m = w.xz / cloud_scale + (bend.xy - vec2(0.5, 0.5)) * 1.1;   // sin esto las siluetas salen rectas
 	float cov = noise2(m * 0.42 + vec2(17.0, 3.0)) * 0.62 + noise2(m * 1.1 + vec2(3.0, 41.0)) * 0.38;
 	float lo = 1.0 - cloud_cover * 1.15;
 	float cell = smoothstep(lo - 0.05, lo + 0.42, cov);
@@ -178,10 +180,10 @@ float cloud_density_at(vec3 p, float h, float time, float fine, float clearing) 
 		vec3 e2 = cloud_noise3(q * 11.3 + vec3(0.4, 0.1, 0.0));
 		// abajo se deshilacha, arriba burbujea
 		float bite = 1.0 - mix(e.y * 0.68 + e2.y * 0.32, 1.0 - e.y, 0.35 * (1.0 - smoothstep(0.0, 0.25, h)));
-		d -= cloud_detail * 0.34 * bite;
+		d -= cloud_detail * 0.4 * bite;
 	}
 	if (fine < -0.5) { return d * cloud_density; }   // sin endurecer: para sombras de borde suave
-	return sat1(d * mix(16.0, 2.2, sqrt(cloud_softness))) * cloud_density;
+	return sat1(d * mix(26.0, 2.2, sqrt(cloud_softness))) * cloud_density;
 }
 vec3 side_tint(vec3 c, vec3 dir) {
 	// degradado de un lado al otro del horizonte
@@ -241,43 +243,65 @@ vec4 sky_clouds(vec3 dir, vec3 sun, float time, float dither, int steps) {
 		float t0 = shell_distance(0.0, dir.y, cloud_height);
 		float t1 = shell_distance(0.0, dir.y, cloud_height + cloud_thickness);
 		float len = min(t1 - t0, 7.0 * cloud_thickness);
-		float ds = len / float(steps);
+		float ds = min(len / float(steps), cloud_scale * 0.045 + t0 * 0.012);
 		float t = t0 + ds * dither;
-		float st = min(ds * 0.35, cloud_scale * 0.07 + t0 * 0.004);
+		float st_max = min(len / float(steps) * 0.35, cloud_scale * 0.07 + t0 * 0.004);
+		float st = st_max;
+		float seek = min(0.02 + t0 * 0.0045, ds);
+		float last = t0;
 		float inside = 0.0;
 		float empty = 0.0;
 		float trans = 1.0;
 		vec3 col = vec3(0.0, 0.0, 0.0);
 		vec3 ls = normalize(vec3(sun.x, max(sun.y, 0.1), sun.z)) * cloud_scale * 0.075;
-		for (int i = 0; i < 288; i++) {
-			if (i >= steps * 3 || t > t0 + len || trans < 0.02) { break; }
+		for (int i = 0; i < 672; i++) {
+			if (i >= steps * 7 || t > t0 + len || trans < 0.02) { break; }
 			vec3 p = dir * t;
 			float h = (p.y + dot(p.xz, p.xz) / 12720.0 - cloud_height) / cloud_thickness;
-			float d = cloud_density_at(p, h, time, 1.0, 1.0);
-			if (d <= 0.001) { t += inside > 0.5 ? st : ds; empty += 1.0; if (empty > 3.0) { inside = 0.0; } continue; }
-			empty = 0.0;
 			if (inside < 0.5) {
-				// primer contacto: afinar donde empieza la nube
+				// en el aire: zancadas largas mirando solo la forma general
+				if (cloud_density_at(p, h, time, 0.0, 1.0) <= 0.0) { last = t; t += ds; continue; }
+				// hay una nube cerca: retroceder y buscar su borde a pasitos
 				inside = 1.0;
-				float lo = t - ds;
+				t = max(last, t - ds) + seek * dither;
+				last = t;
+				empty = 0.0;
+				st = seek;
+				continue;
+			}
+			float d = cloud_density_at(p, h, time, 1.0, 1.0);
+			if (d <= 0.001) {
+				last = t;
+				st = seek;
+				t += seek;
+				empty = max(empty, 0.0) + seek;
+				if (empty > ds * 1.5) { inside = 0.0; }
+				continue;
+			}
+			if (empty >= 0.0) {
+				// primer contacto: afinar el punto exacto donde empieza la nube
+				empty = -1.0;
+				float lo = last;
 				for (int k = 0; k < 4; k++) {
 					float mid = (lo + t) * 0.5;
 					vec3 pm = dir * mid;
 					if (cloud_density_at(pm, (pm.y + dot(pm.xz, pm.xz) / 12720.0 - cloud_height) / cloud_thickness, time, 1.0, 1.0) > 0.001) { t = mid; } else { lo = mid; }
 				}
-				t += st * (dither - 0.5) * 0.5;
+				// en la piel se avanza muy despacio (ahi esta el detalle) y luego cada vez mas deprisa
+				st = min(0.01 + t * 0.001, seek);
+				t += st * dither;
 				continue;
 			}
 			vec3 uw = (p + cloud_wind(time)) / cloud_scale;
-			float un = cloud_noise3(uw * 0.2).z * 0.55 + cloud_noise3(uw * 0.55 + vec3(0.2, 0.0, 0.6)).x * 0.45;
-			float under = mix(0.42, 1.4, smoothstep(0.32, 0.66, un));
+			float un = cloud_noise3(uw * 0.2).z * 0.4 + cloud_noise3(uw * 0.55 + vec3(0.2, 0.0, 0.6)).x * 0.35 + cloud_noise3(uw * 1.5 + vec3(0.7, 0.3, 0.1)).x * 0.25;
+			float under = mix(0.4, 1.45, smoothstep(0.34, 0.66, un));
 			// cuanta nube hay entre este punto y el sol
 			float od = 0.0;
 			for (int j = 1; j <= 4; j++) {
-				float k = float(j) * float(j) * 0.55;
+				float k = float(j) * float(j) * 0.4;
 				od += cloud_density_at(p + ls * k, h + ls.y * k / cloud_thickness, time, j < 3 ? 1.0 : 0.0, 1.0) * float(j);
 			}
-			od *= length(ls) * 5.0;
+			od *= length(ls) * 5.5;
 			float beer = exp(-od * 1.3) * 0.78 + exp(-od * 0.22) * 0.22;
 			if (cloud_bands > 0.5) {
 				beer = mix(beer, (floor(beer * cloud_bands) + smoothstep(0.35, 0.65, fract(beer * cloud_bands))) / cloud_bands, 0.85);
@@ -287,10 +311,11 @@ vec4 sky_clouds(vec3 dir, vec3 sun, float time, float dither, int steps) {
 			col += lit * a * trans;
 			trans *= 1.0 - a;
 			t += st;
+			st = min(st * 1.3, st_max);
 		}
 		float alpha = 1.0 - trans;
 		// las nubes lejanas se funden con la bruma
-		float mist = (1.0 - exp(-t0 * (0.012 + 0.05 * haze_amount)));
+		float mist = (1.0 - exp(-t0 * (0.004 + 0.05 * haze_amount)));
 		col = mix(col, far_color * alpha, mist * 0.8);
 		float fade = smoothstep(0.004, 0.05, dir.y);
 		result = vec4(side_tint(col / max(alpha, 0.001), dir) * alpha, alpha) * fade;

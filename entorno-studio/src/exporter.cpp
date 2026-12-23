@@ -82,11 +82,11 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 	for (float& v : px) v = clampf(v, 0, 60);
 	std::string hdr; stbi_write_hdr_to_func(toString, &hdr, o.panorama, o.panorama / 2, 3, px.data());
 
-	std::string noise; stbi_write_png_to_func(toString, &noise, kCloudAtlas, kCloudAtlas, 4, cloudNoiseAtlas().data(), kCloudAtlas * 4);
+	std::string noise; stbi_write_png_to_func(toString, &noise, kCloudAtlasW, kCloudAtlasH, 4, cloudNoiseAtlas().data(), kCloudAtlasW * 4);
 
 	if (o.godot) {
 		fs::path g = root / "godot", e = g / "entorno";
-		save(e / "cielo.gdshader", fill("godot/cielo.gdshader", {{"UNIFORMS", godotUniforms(sky)}, {"CODE", code("sky")}}));
+		save(e / "cielo.gdshader", fill("godot/cielo.gdshader", {{"FAST", sky.f("cloud_hd") > 0.5f ? "0" : "1"}, {"UNIFORMS", godotUniforms(sky)}, {"CODE", code("sky")}}));
 		save(e / "superficie.gdshader", fill("godot/superficie.gdshader", {{"UNIFORMS", godotUniforms(surf)}, {"CODE", code("surface")}}));
 		for (const char* f : {"sombra_nubes.gd", "agua.gd", "fondo_demo.gd", "camara_libre.gd"}) save(e / f, embeddedText(std::string("templates/godot/") + f));
 		save(g / "LEEME.txt", embeddedText("templates/godot/LEEME.txt"));

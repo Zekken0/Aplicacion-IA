@@ -33,7 +33,7 @@ function loftGeo(o) {
   const len = N.map(q => Math.hypot(...q));
   const keep = faces.map((_, i) => len[i] > 1e-10);
   faces.forEach((f, i) => keep[i] && f.forEach(q => at[q].push(i)));
-  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), uvm = (o.s || o.uv) && new Float32Array(m * 6), side = n * (P.length - 1) * 2, thick = o.s && Math.hypot(P[0][0][0] - P[0][1][0], P[0][0][1] - P[0][1][1]);
+  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), uvm = (o.s || o.uv || o.cil) && new Float32Array(m * 6), side = n * (P.length - 1) * 2, thick = o.s && Math.hypot(P[0][0][0] - P[0][1][0], P[0][0][1] - P[0][1][1]);
   let w = 0;
   faces.forEach((f, i) => {
     if (!keep[i]) return;
@@ -41,7 +41,7 @@ function loftGeo(o) {
       let x = 0, y = 0, z = 0;
       for (const j of at[q]) if ((N[i][0] * N[j][0] + N[i][1] * N[j][1] + N[i][2] * N[j][2]) >= COS * len[i] * len[j]) { x += N[j][0]; y += N[j][1]; z += N[j][2]; }
       const l = Math.hypot(x, y, z) || 1;
-      if (o.uv) uvm.set(o.uv[q / n | 0][q % n], w / 3 * 2); else if (uvm) { const j = (i >> 1) % n, far = q % n === 1 || q % n === 2 ? thick : 0, k = w / 3 * 2; if (i >= side) { uvm[k] = far; uvm[k + 1] = V[q][2]; } else { uvm[k] = o.s[q / n | 0]; uvm[k + 1] = j % 2 ? V[q][2] : far; } } // el dibujo sigue la curva
+      if (o.cil) { const j = (i >> 1) % n, c = q % n, r = q / n | 0, k = w / 3 * 2; if (i >= side) { uvm[k] = V[q][0]; uvm[k + 1] = V[q][1]; } else { uvm[k] = (j === n - 1 && !c ? n : c) / n * o.cil.L; uvm[k + 1] = o.cil.z ? V[q][2] : o.cil.v[r]; } } else if (o.uv) uvm.set(o.uv[q / n | 0][q % n], w / 3 * 2); else if (uvm) { const j = (i >> 1) % n, far = q % n === 1 || q % n === 2 ? thick : 0, k = w / 3 * 2; if (i >= side) { uvm[k] = far; uvm[k + 1] = V[q][2]; } else { uvm[k] = o.s[q / n | 0]; uvm[k + 1] = j % 2 ? V[q][2] : far; } } // el dibujo sigue la curva
       pos.set(V[q], w); nor[w++] = x / l; nor[w++] = y / l; nor[w++] = z / l;
     }
   });
@@ -70,6 +70,8 @@ function dims(o) {
   for (const r of o.rings) { x = Math.max(x, r[3] * 2); y = Math.max(y, r[4] * 2); a = Math.min(a, r[2]); b = Math.max(b, r[2]); }
   return [x, y, b - a];
 }
+/** Obra de hiladas: van siempre horizontales, por alta que sea la pieza. */
+export const HILADAS = new Set(['ashlar', 'brick', 'rubble', 'slate', 'rooftile']);
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
 export function mergeSolids(solids, tex, tile = null) {
   const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
@@ -81,11 +83,11 @@ export function mergeSolids(solids, tex, tile = null) {
     const o = solids[i]; if (o.uv && tex !== 'atlas') uvm = null; const s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
-    let gu = 0, gv = 1;
+    let gu = 0, gv = 1, up = -1; if (HILADAS.has(tex)) { const e = mtx.elements, U = [2, 6, 10].map(j => Math.abs(e[j])); up = U.indexOf(Math.max(...U)); }
     for (let q = 0; q < pos.length; q += 3, w += 3) {
       if (!uv && q % 9 === 0) { // por triángulo: se proyecta sobre el eje al que mira, con la veta a lo largo
         const a = Math.abs(nor[q] + nor[q + 3] + nor[q + 6]), b = Math.abs(nor[q + 1] + nor[q + 4] + nor[q + 7]), c = Math.abs(nor[q + 2] + nor[q + 5] + nor[q + 8]), ax = a >= b && a >= c ? 0 : b >= c ? 1 : 2, r0 = ax === 0 ? 1 : 0, r1 = ax === 2 ? 1 : 2;
-        gu = long === r1 ? r1 : r0; gv = gu === r0 ? r1 : r0;
+        gu = long === r1 ? r1 : r0; gv = gu === r0 ? r1 : r0; if (up >= 0 && up !== ax) { gv = up; gu = 3 - ax - up; }
       }
       if (uv) UV.set(uv(q), w / 3 * 2); else if (uvm) { UV[w / 3 * 2] = uvm[q / 3 * 2] / tu; UV[w / 3 * 2 + 1] = uvm[q / 3 * 2 + 1] / tv; }
       else { UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7; }

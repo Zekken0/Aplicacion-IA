@@ -232,7 +232,8 @@ export function buildHouse(p, level = null) {
 const wear = (e, m) => e || m ? { e, m } : null;
 export const wearOut = p => wear(p.house.wear.edad, p.house.wear.musgo), wearIn = p => p.house.wear.dentro ? wear(p.house.wear.edad, 0) : null;
 /** El de un objeto: el suyo si lo tiene, o el de la casa. */
-export function itemWear(p, it) { const mod = !!DEF[it.type].modulo || it.kit, out = mod || p.yard.includes(it), h = mod ? wear(p.kit.wear.edad, p.kit.wear.musgo) : out ? wearOut(p) : wearIn(p); return it.w === undefined ? h : wear(it.w, out && it.w ? h?.m || 0 : 0); }
+export function itemWear(p, it) { if (it.castle || p.castle.items.includes(it)) return it.w === undefined ? wear(p.castle.wear.edad, p.castle.wear.musgo) : wear(it.w, it.w ? p.castle.wear.musgo : 0);
+  const mod = !!DEF[it.type].modulo || it.kit, out = mod || p.yard.includes(it), h = mod ? wear(p.kit.wear.edad, p.kit.wear.musgo) : out ? wearOut(p) : wearIn(p); return it.w === undefined ? h : wear(it.w, out && it.w ? h?.m || 0 : 0); }
 
 /** Terreno y cercado. En `walls` deja, si se pide, una caja por tramo de cerca para las colisiones. */
 export function buildPlot(p, walls = null) {

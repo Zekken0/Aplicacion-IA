@@ -8,6 +8,7 @@ import './modular.js';
 import './trazo.js';
 import { IMAGES } from './images.js';
 import { PLANTAS } from './plantas.js';
+import { PIEZAS } from './castillo.js';
 import { normalizeTex } from './textures.js';
 
 const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
@@ -335,8 +336,8 @@ const MORE = [
   variant('armario', 'despensa', 'Despensa', 'Cocina', { w: .8, d: .58, h: 2.2, puertas: 2, cajones: 0 }, { cuerpo: ['laca'], frentes: ['lacacolor', '#5d7f78'] }),
 ];
 /** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
-export const CATALOG = [...BASE, ...MORE, ...PLANTAS, ...CASA, CONJUNTO];
-export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Modular'];
+export const CATALOG = [...BASE, ...MORE, ...PLANTAS, ...CASA, ...PIEZAS, CONJUNTO];
+export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Castillo', 'Modular'];
 export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 

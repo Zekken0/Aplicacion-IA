@@ -3,6 +3,7 @@
 import { clamp, normalizeItem, DEF } from './catalog.js';
 import { addImage } from './images.js';
 import { normalizeKit, settleKit, MAX_PIEZAS } from './kit.js';
+import { normalizeCastle, MAX_CASTILLO } from './castillos.js';
 import { normalizeRoom, settle } from './room.js';
 import { normalizeHouse, settleYard, MAX_LEVELS } from './house.js';
 
@@ -17,8 +18,8 @@ export function normalizeProject(raw) {
   const rooms = list.map((r, i) => ({ id: i + 1, name: String(r?.name ?? `Habitación ${i + 1}`).slice(0, 40), level: clamp(Math.round(n(r?.level, 0)), 0, MAX_LEVELS - 1), x: clamp(n(r?.x, 0), -40, 40), y: clamp(n(r?.y, 0), -40, 40), room: normalizeRoom(r?.room, ids), items: items(r?.items, d => d.mount !== 'tejado' && !d.modulo) }));
   const used = [...new Set(rooms.map(r => r.level))].sort(); for (const r of rooms) r.level = used.indexOf(r.level); // sin plantas vacías por medio
   for (let l = 0; l < MAX_LEVELS; l++) { const L = rooms.filter(r => r.level === l), h = Math.max(...L.map(r => r.room.h)); for (const r of L) r.room.h = h; } // techos a la misma altura en cada planta
-  const p = { v: 3, name: String(raw?.name ?? 'Mi casa').slice(0, 60), active: clamp(Math.round(n(raw?.active, 1)), 1, rooms.length), rooms, house: normalizeHouse(raw?.house, ids), yard: items(raw?.yard, d => !['pared', 'techo'].includes(d.mount) && !d.modulo), kit: normalizeKit(raw?.kit, ids) };
-  p.kit.items = items(raw?.kit?.items, d => d.modulo, MAX_PIEZAS);
+  const p = { v: 3, name: String(raw?.name ?? 'Mi casa').slice(0, 60), active: clamp(Math.round(n(raw?.active, 1)), 1, rooms.length), rooms, house: normalizeHouse(raw?.house, ids), yard: items(raw?.yard, d => !['pared', 'techo'].includes(d.mount) && !d.modulo), kit: normalizeKit(raw?.kit, ids), castle: normalizeCastle(raw?.castle, ids) };
+  p.kit.items = items(raw?.kit?.items, d => d.modulo, MAX_PIEZAS); p.castle.items = items(raw?.castle?.items, d => d.mount === 'suelo' && !d.modulo, MAX_CASTILLO); for (const i of p.castle.items) { i.x = clamp(i.x, -100, 100); i.y = clamp(i.y, -100, 100); i.z = clamp(i.z, 0, 60); }
   Object.defineProperties(p, {
     entry: { get() { return this.rooms[this.active - 1]; } },
     room: { get() { return this.entry.room; }, set(v) { this.entry.room = v; } },
@@ -28,4 +29,4 @@ export function normalizeProject(raw) {
 }
 export function settleAll(p) { for (const r of p.rooms) settle(r); settleYard(p); settleKit(p.kit); }
 /** Todos los objetos del proyecto. */
-export const allItems = p => [...p.rooms.flatMap(r => r.items), ...p.yard, ...p.kit.items];
+export const allItems = p => [...p.rooms.flatMap(r => r.items), ...p.yard, ...p.kit.items, ...p.castle.items];

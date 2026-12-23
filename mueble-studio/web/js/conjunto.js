@@ -15,7 +15,7 @@ export function caja(items) {
   return B;
 }
 export function normalizeSet(raw, id, ids) {
-  const parts = (Array.isArray(raw.parts) ? raw.parts : []).slice(0, 600).filter(q => q?.type !== 'conjunto').map((q, i) => { const it = normalizeItem(q, i + 1, ids); if (it) { it.x = Math.min(80, Math.max(-80, it.x)); it.y = Math.min(80, Math.max(-80, it.y)); it.z = Math.min(40, Math.max(0, it.z)); } return it; }).filter(Boolean);
+  const parts = (Array.isArray(raw.parts) ? raw.parts : []).slice(0, 600).filter(q => q?.type !== 'conjunto').map((q, i) => { const it = normalizeItem(q, i + 1, ids); if (it) { it.x = Math.min(80, Math.max(-80, it.x)); it.y = Math.min(80, Math.max(-80, it.y)); it.z = Math.min(60, Math.max(0, it.z)); } return it; }).filter(Boolean);
   if (!parts.length) return null;
   const out = { id, type: 'conjunto', name: String(raw.name ?? 'Conjunto').slice(0, 40) || 'Conjunto', x: n(raw.x, 0), y: n(raw.y, 0), rot: ((Math.round(n(raw.rot, 0)) % 360) + 360) % 360, z: n(raw.z, 0), p: {}, parts };
   if (Number.isInteger(raw.w) && raw.w >= 0 && raw.w <= 3) out.w = raw.w;

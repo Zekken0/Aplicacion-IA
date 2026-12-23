@@ -34,7 +34,7 @@ const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 
 // Archivos de textura que necesita el script en curso; null al exportar, donde se usa el color medio.
 let files = null;
 /** Acabado de una parte. bob proyecta las texturas por caras: `turn` las gira para seguir la pieza. */
-const worn = (s, turn) => files && s && (s.e || s.m) ? bobSurface(s, files, turn) : null;
+const worn = (s, turn) => files && s && (s.e || s.m || s.kind === 'ashlar') ? bobSurface(s, files, turn) : null;
 const finish = ({ id, color, t, w }, turn = 0) => !t ? worn(w && surfaceOf({ id, color, w }), turn) || plainMat(MATERIAL[id], color) : files ? bobTexture(t, color, MATERIAL[id].metal ? .6 : 0, files, turn) : `mat("foto", color="${meanColor(t, color)}", roughness=${f(t.rough)})`;
 /** 90° si la pieza que más ocupa va a lo alto o a lo hondo, como en la vista 3D. */
 function grain(solids, rot) {
@@ -93,7 +93,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     let body = foto ? leaves(g[k], `${prefix}${k}`) : union && g[k].length > 1 && !g[k][0].uv && g[k].length < 40 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, grain(g[k], place ? it.rot : 0)))}`);
+    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile'].includes(surfaceOf(sel)?.kind) ? 0 : grain(g[k], place ? it.rot : 0)))}`);
   }
   return out.join('\n');
 }
@@ -151,8 +151,9 @@ world(top="#dfe8ee", horizon="#f2f2ee", bottom="#cfcfc8", strength=0.55)
 ${S}, ground=true)
 `;
   }
-  if (cam.kit) return HEAD + itemParts(juntar(project.kit.items, 'edificio'), 'pieza', { w: itemWear(project, project.kit.items[0]) }) + `
-ground(color="#a9b89a", roughness=0.95)
+  const suelto = cam.castle ? project.castle : project.kit;
+  if (cam.kit) return HEAD + itemParts(juntar(suelto.items, 'edificio'), 'pieza', { w: itemWear(project, { ...suelto.items[0], w: undefined, castle: cam.castle, kit: !cam.castle }) }) + `
+ground(color="${cam.castle ? suelto.suelo : '#a9b89a'}", roughness=0.95)
 ${bobWorld(project.house.hora)}
 ${S}, ground=true)
 `;

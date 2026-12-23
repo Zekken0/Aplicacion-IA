@@ -25,6 +25,7 @@ export const MATERIALS = [
   m('plastico', 'Plástico', 'Otros', '#e8b93c', .45, 0, null, '"plastic", roughness=0.4'),
   m('ladrillo', 'Ladrillo', 'Exterior', '#b5674a', .9, 0, 'brick', '"ladrillo", shader="brick", color2="#d8cfc4", scale=4, roughness=0.9'),
   m('piedra', 'Piedra', 'Exterior', '#a39c90', .95, 0, 'rubble', '"concrete", roughness=0.95'),
+  m('sillar', 'Sillería', 'Exterior', '#b9ac96', .95, 0, 'ashlar', '"concrete", roughness=0.95'),
   m('estuco', 'Estuco', 'Exterior', '#f0e8d8', .95, 0, 'plaster', '"yeso", roughness=0.95'),
   m('tablilla', 'Tablilla de madera', 'Exterior', '#dfe5e4', .7, 0, 'siding', '"lacado", roughness=0.7'),
   m('teja', 'Teja', 'Exterior', '#b4553a', .85, 0, 'rooftile', '"teja", roughness=0.85'),

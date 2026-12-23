@@ -42,7 +42,7 @@ function merged(root, name) {
   return out;
 }
 const tris = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
-function itemGroup(it, k, p) { const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(L, k)])); g.add(...itemMeshes(L, it, itemWear(p, it)).map(m => mark(m, L[m.name]))); return g; }
+function itemGroup(it, k, p) { const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it)).map(m => mark(m, L[m.name]))); return g; }
 const put = (root, p, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
 
 const FAR = /^(suelo|forjado|muro|herrajes|barandillas)/;
@@ -101,7 +101,7 @@ async function light(name, lod, W, levels) {
 }
 /** Lo que gasta cada opción de peso: [{ peso, tris: [cerca, medio, lejos], mats: […], mb }] */
 async function weights_(p, it, o) {
-  const out = [], src = it ? (l, k) => itemGroup(it, k, p) : o.kit ? (all => (l, k) => itemGroup(all, k, p))(kitSet(p)) : (l, k) => houseLod(p, l, o, k);
+  const out = [], src = it ? (l, k) => itemGroup(it, k, p) : o.kit ? (all => (l, k) => itemGroup(all, k, p))(kitSet(p, o.kit)) : (l, k) => houseLod(p, l, o, k);
   for (const peso in PESOS) { const W = PESOS[peso], G = await light('m', src, W, 3); out.push({ peso, tris: G.map(tris), mats: G.map(g => g.children.length), mb: textureMB(G[0], W.max) }); await new Promise(r => setTimeout(r)); } return out;
 }
 export const weights = (...a) => holding(() => weights_(...a));
@@ -125,17 +125,18 @@ async function houseFiles(p, o) {
 }
 async function itemFiles(it, motor, p, seen, peso) { const files = [], rows = Object.assign([], { seen, peso }); await pack(plainName(itemName(it)), motor, (l, k) => itemGroup(it, k, p), itemColliders(it), files, rows); return { files, rows }; }
 /** El edificio hecho con piezas, como un solo objeto. */
-export function kitSet(p) { const it = juntar(p.kit.items, `${p.name} (piezas)`); it.kit = true; return it; }
+export function kitSet(p, kit = true) { const c = kit === 'castillo', it = juntar(c ? p.castle.items : p.kit.items, c ? p.castle.estilo : `${p.name} (piezas)`); it[c ? 'castle' : 'kit'] = true; return it; }
 /** El edificio de piezas entero, cada pieza distinta por separado y la lista de dónde va cada una. */
 async function kitFiles(p, o) {
-  const all = kitSet(p), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), used = new Map(), file = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.w]), L = distintas(p.kit.items);
-  await pack(plainName(p.name) + '_edificio', o.motor, (l, k) => itemGroup(all, k, p), itemColliders(all), files, rows); rows.models[0].casa = true;
+  const c = o.kit === 'castillo', L0 = c ? p.castle.items : p.kit.items, all = kitSet(p, o.kit), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), used = new Map(), file = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.w]), L = distintas(L0);
+  await pack((c ? plainName(p.castle.estilo) : plainName(p.name) + '_edificio'), o.motor, (l, k) => itemGroup(all, k, p), itemColliders(all), files, rows); rows.models[0].casa = true;
   for (const [n, i] of L.entries()) { const b = plainName(DEF[i.type].name.replace('Tejado: ', 'Tejado ')), c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); file.set(key(i), name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p), itemColliders(i), files, rows, 'piezas/', 2, o.max || 512); o.progress?.(`Preparando piezas… ${n + 1} de ${L.length}`); }
-  const r = v => Math.round(v * 1e4) / 1e4 || 0, plan = { modulo: p.kit.u, alturaDePlanta: p.kit.h, ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', centro: all.centro.map(r), piezas: p.kit.items.map(i => ({ pieza: file.get(key(i)), x: r(i.x), y: r(i.z), z: r(-i.y), giro: i.rot, planta: i.n })) };
+  const r = v => Math.round(v * 1e4) / 1e4 || 0, plan = { ...(c ? {} : { modulo: p.kit.u, alturaDePlanta: p.kit.h }), ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', centro: all.centro.map(r), piezas: L0.map(i => ({ pieza: file.get(key(i)), x: r(i.x), y: r(i.z), z: r(-i.y), giro: i.rot, planta: i.n })) };
   files.push(['montaje.json', new Blob([JSON.stringify(plan, null, 1)])]); return { files, rows };
 }
+const GUIA_CASTILLO = 'Las piezas sueltas están en la carpeta «piezas». En montaje.json está la posición, la altura y el giro de cada pieza del castillo.';
 export const GUIA_KIT = 'Las piezas sueltas están en la carpeta «piezas». El origen de cada una es su punto de encaje: ponlas a saltos del módulo y encajan. En montaje.json está la posición de cada pieza del edificio.';
-async function exportKit_(p, o) { const { files, rows } = await kitFiles(p, o); files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows) + `\r\nMódulo: ${p.kit.u} m. Altura de planta: ${p.kit.h} m. ${GUIA_KIT}\r\n`])]); return { blob: await zip(files), rows }; }
+async function exportKit_(p, o) { const { files, rows } = await kitFiles(p, o); files.push(['LEEME.txt', new Blob([readme(o.kit === 'castillo' ? p.castle.estilo : p.name, o.motor, rows) + (o.kit === 'castillo' ? `\r\n${GUIA_CASTILLO}\r\n` : `\r\nMódulo: ${p.kit.u} m. Altura de planta: ${p.kit.h} m. ${GUIA_KIT}\r\n`)])]); return { blob: await zip(files), rows }; }
 /** ZIP con la casa. o: { motor, muebles, jardin, sueltos } */
 async function exportGame_(p, o) { const { files, rows } = await houseFiles(p, o); files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows }; }
 async function exportGameItem_(it, motor, p, peso) {
@@ -153,14 +154,14 @@ const FBX = {
 const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura (alfa); en _mascara desactiva sRGB', Godot: ' y _ORM (oclusión, rugosidad y metal), ya conectadas en el material' };
 /** Paquete de entrada para Blender: de la casa, o de un objeto suelto si se pasa `it`. */
 async function blenderJob_(p, it, o) {
-  const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? itemName(it) : p.name;
-  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, guia: `${FBX[o.motor]}\n\n${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? itemName(it) : o.kit === 'castillo' ? p.castle.estilo : p.name;
+  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, guia: `${FBX[o.motor]}\n\n${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
   files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
 }
 /** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */
 async function blenderScene_(p, it, o) {
   const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1, p), itemName(i)); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
-  if (it) add(it, 0, 0, 0, true); else if (o.kit) for (const i of p.kit.items) add(i, 0, 0, 0); else {
+  if (it) add(it, 0, 0, 0, true); else if (o.kit) for (const i of o.kit === 'castillo' ? p.castle.items : p.kit.items) add(i, 0, 0, 0); else {
     const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza)/], ['Fachada', /^(fachada|zocalo|adorno)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
     part('Terreno y cerca', buildPlot(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
     for (const r of p.rooms) for (const i of r.items) add(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) add(i, 0, 0, 0);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { TILE, surface } from './superficies.js';
 
 export { TILE };
-const OWN = new Set(['brick', 'rubble', 'tiles']); // llevan mortero: el color va dentro de la textura
+const OWN = new Set(['brick', 'rubble', 'ashlar', 'tiles']); // llevan mortero: el color va dentro de la textura
 const LIMIT = 40; // texturas guardadas antes de soltar las que no se ven
 const maps = new Map(), mats = new Map(), last = new Map(), queue = [], waiting = [], jobs = new Map();
 let workers = null, holds = 0, serial = 0, redraw = () => {}, scene = null;

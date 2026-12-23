@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { CATALOG, normalizeItem, itemSize } from '../web/js/catalog.js';
 import { itemPipe, roomPipe, renderPipe } from '../web/js/pipe.js';
 import { PLANTAS } from '../web/js/plantas.js';
+import { PIEZAS } from '../web/js/castillo.js';
 import { PRESETS } from '../web/js/presets.js';
 import { normalizeProject } from '../web/js/project.js';
 import { collisions } from '../web/js/room.js';
@@ -18,7 +19,7 @@ import { collisions } from '../web/js/room.js';
 const BOB = fileURLToPath(new URL('../motor/bob-linux-x86_64', import.meta.url));
 chmodSync(BOB, 0o755);
 // Formas radiales o inclinadas: ocupan algo menos que la caja que anuncian, nunca más.
-const SUELTOS = new Set([...PLANTAS.map(d => d.id), 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie', 'arbol', 'palmera', 'pinoarbol', 'arbusto', 'estanque', 'trazo']);
+const SUELTOS = new Set([...PIEZAS.map(d => d.id), ...PLANTAS.map(d => d.id), 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie', 'arbol', 'palmera', 'pinoarbol', 'arbusto', 'estanque', 'trazo']);
 // PARTE=0/4 comprueba solo una cuarta parte del catálogo, para repartir el trabajo entre procesos.
 const [PARTE, PARTES] = (process.env.PARTE || '0/1').split('/').map(Number);
 const run = promisify(execFile);

@@ -85,3 +85,7 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 3. Hecho: superficies con relieve, rugosidad y desgaste, calculadas en segundo plano.
 4. Hecho: piezas modulares (`modular.js`, `kit.js`, `panelkit.js`), conjuntos (`conjunto.js`) y biblioteca (`libros.js`, `biblioteca.js`).
 5. Hecho: formas libres (`trazo.js`, `relieve.js`, `luz.js`, `panellibre.js`) y exportación ligera (`ligero.js`).
+
+## Castillos
+
+Modo **Castillo**: `web/js/castillo.js` define las piezas (torres, murallas, puertas, palacios, puentes, peñones…) y `web/js/castillos.js` las reparte según estilo, tamaño y semilla. Cada pieza es un objeto normal; los sólidos con `fino` desaparecen en los niveles de detalle lejanos y con el detalle «Ligero».

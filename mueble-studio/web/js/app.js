@@ -11,6 +11,7 @@ import { PRESETS, CASAS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom, exportHouse } from './export.js';
+import { ESTADOS } from './superficies.js';
 import { exportGame, exportGameItem, blenderJob, blenderScene, MOTORES } from './juego.js';
 import { backend, connect, loadProject, autosave, flush, saveFile, bob, blender, openPage } from './backend.js';
 
@@ -148,6 +149,7 @@ function drawItem() {
         get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
         set: t => editItem(i => { const q = i.m[s.k]; i.m[s.k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }),
         all: t => editItem(i => { for (const o of d.slots) if (!o.fixed && i.m[o.k] && MATERIAL[i.m[o.k].id].id !== 'vidrio') i.m[o.k] = { ...i.m[o.k], color: i.m[s.k].color, t: { ...t } }; }) })),
+    selField('i-desgaste', 'Desgaste', [['', studio.scope === 'yard' ? 'Como la casa' : 'Como el interior de la casa'], ...ESTADOS.map((n, i) => [i, n])], it.w ?? '', v => editItem(i => { if (v === '') delete i.w; else i.w = +v; })),
     el('h2', {}, 'Posición'),
     d.mount === 'pared' ? numField('i-z', 'Altura desde el suelo', { min: 0, max: Math.max(.05, project.room.h - itemSize(it)[2]), step: .01, unit: 'cm' }, it.z, v => { studio.selected().z = v; studio.refresh(); })
       : numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => moveItem(studio.selected(), i => i.rot = v % 360)));
@@ -334,14 +336,14 @@ const game = { motor: 'Unity', muebles: true, jardin: false, sueltos: false, bis
 $('exportar').onclick = () => {
   const it = studio.selected(), msg = el('p', { role: 'status' }), box = el('div', { className: 'op' });
   if (it) {
-    const n = `${slug(DEF[it.type].name)}-${itemSize(it).map(cm).join('x')}`, go = f => () => deliver(`${n}.${f}`, () => exportItem(it, f), msg);
+    const n = `${slug(DEF[it.type].name)}-${itemSize(it).map(cm).join('x')}`, go = f => () => deliver(`${n}.${f}`, () => exportItem(it, f, project), msg);
     box.append(el('h3', {}, `Solo lo seleccionado: ${DEF[it.type].name.toLowerCase()}`), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', go('glb')), option('STL', 'Milímetros, para impresión 3D', go('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', go('obj')), option('PIPE', 'Script editable del motor bob', go('pipe')));
   } else box.append(el('p', {}, 'Selecciona un mueble para exportarlo por separado.'));
   const n = slug(project.name), one = project.rooms.length > 1 ? `${n}-${slug(project.entry.name)}` : n, all = f => () => deliver(`${one}.${f}`, () => exportRoom(studio, project, f), msg), whole = f => () => deliver(`${n}-casa.${f}`, () => exportHouse(project, f), msg);
   const check = (k, label) => { const c = el('input', { type: 'checkbox', id: 'j-' + k, checked: game[k] }); c.onchange = () => { game[k] = c.checked; }; return el('div', { className: 'campo' }, el('label', { htmlFor: 'j-' + k }, label), c); }, eng = el('select', { id: 'j-motor' }, ...MOTORES.map(m => el('option', { value: m }, m))); eng.value = game.motor; eng.onchange = () => { game.motor = eng.value; for (const b of box.querySelectorAll('#con-blender button b')) if (/^(FBX|GLB)$/.test(b.textContent)) b.textContent = game.motor === 'Godot' ? 'GLB' : 'FBX'; };
   const pack = (name, job) => async () => { let rows = null; await deliver(name, async () => { const r = await job(); rows = r.rows; return { blob: r.blob }; }, msg); if (rows && /^Guardado/.test(msg.textContent)) msg.textContent += ` Triángulos por nivel: ${rows.slice(0, 3).map(r => r[1].toLocaleString('es')).join(', ')}.`; };
   box.append(el('h3', {}, 'Para un juego'), el('div', { className: 'juego' }, el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-motor' }, 'Motor'), eng), check('muebles', 'Con los muebles de dentro'), check('jardin', 'Con terreno y jardín'), check('sueltos', 'Además, cada objeto por separado')),
-    option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } }))), ...(it ? [option('ZIP', `Solo ${DEF[it.type].name.toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(DEF[it.type].name)}-juego.zip`, () => exportGameItem(it, game.motor)))] : []));
+    option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } }))), ...(it ? [option('ZIP', `Solo ${DEF[it.type].name.toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(DEF[it.type].name)}-juego.zip`, () => exportGameItem(it, game.motor, project)))] : []));
   if (backend.app) { box.append(el('h3', {}, 'Acabado en Blender')); const zone = el('div', { className: 'op', id: 'con-blender' }, el('p', {}, 'Buscando Blender en este equipo…')); box.append(zone); blender.find().then(r => blenderPanel(zone, r, { it, n, msg, check })); }
   box.append(el('h3', {}, 'Casa completa, con terreno y muebles'), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', whole('glb')), option('STL', 'Milímetros a tamaño real', whole('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', whole('obj')), option('PIPE', 'Script de bob de toda la casa', whole('pipe')));
   if (studio.scope === 'room') box.append(el('h3', {}, `Solo la habitación: ${project.entry.name}`), option('GLB', 'Paredes, suelo y todos los muebles', all('glb')), option('PIPE', 'Script de bob de toda la escena', all('pipe')));

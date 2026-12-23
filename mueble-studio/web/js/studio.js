@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
+import { surfaceOf } from './materials.js';
+import { onSurface, TILE } from './acabados.js';
 import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
-import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom } from './house.js';
+import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn } from './house.js';
 import { grow, inside } from './rects.js';
 import { settleAll } from './project.js';
 
@@ -34,6 +36,7 @@ export class Studio {
     this.handle = new THREE.Mesh(new THREE.TorusGeometry(.075, .022, 10, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0562f' }));
     this.handleHit = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); this.handle.add(this.handleHit);
     this.ray = new THREE.Raycaster(); onTexture(() => this.invalidate());
+    onSurface(() => this.invalidate(), () => { const s = new Set(); this.scene.traverse(o => o.material && s.add(o.material)); return s; });
     // Número fijo de luces: encender una lámpara nunca obliga a recompilar materiales.
     this.lamps = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#ffd6a0', 0, 5, 2); this.scene.add(l); return l; });
     this.bindPointer();
@@ -73,7 +76,7 @@ export class Studio {
   list() { return this.scope === 'yard' ? this.project.yard : this.project.items; }
   bounds() { return this.scope === 'yard' ? this.project.house.plot : this.project.room; }
   syncHouse() {
-    const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.m.terreno, h.m.valla, h.m.postes]);
+    const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, h.wear, h.deco, p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes]);
     if (key !== this.houseKey) { this.houseKey = key; const old = new Map(this.house.children.map(c => [c.userData.key, c]));
       for (const q of buildHouse(p, this.level)) { const k = q.k + JSON.stringify([q.mat, q.solids]), c = old.get(k); if (c) old.delete(k); else { const m = houseMesh(q); m.userData.key = k; this.house.add(m); } } // solo se rehace lo que cambia
       for (const c of old.values()) this.drop(c); }
@@ -87,25 +90,25 @@ export class Studio {
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
   syncItem(it) {
-    const key = JSON.stringify([it.type, it.p, it.m, it.img]); let g = this.items.get(it.id);
+    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
-      g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it));
+      g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w));
       this.items.set(it.id, g); this.stuff.add(g);
     }
     this.pose(it);
   }
   pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
   syncRoom() {
-    const r = viewRoom(this.project), key = JSON.stringify([r, this.project.house.m.marcos]); if (key === this.roomKey) return; this.roomKey = key;
+    const r = viewRoom(this.project), wi = wearIn(this.project), key = JSON.stringify([r, this.project.house.m.marcos, wi]); if (key === this.roomKey) return; this.roomKey = key;
     for (const c of [...this.room.children]) this.drop(c);
     const add = (parent, solids, mat, tex) => { if (!solids.length) return; const m = new THREE.Mesh(mergeSolids(solids, tex), mat); m.receiveShadow = true; parent.add(m); return m; };
-    add(this.room, floorPlate(r), floorMaterial(r), floorTex(r)); add(this.room, r.rails, new THREE.MeshStandardMaterial({ color: '#26282a', roughness: .5 }));
-    const paint = wallMaterial(r), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = material(this.project.house.m.marcos);
+    add(this.room, floorPlate(r), floorMaterial(r, wi), floorTex(r)); add(this.room, r.rails, new THREE.MeshStandardMaterial({ color: '#26282a', roughness: .5 }));
+    const paint = wallMaterial(r, wi), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = material({ ...this.project.house.m.marcos, w: wi });
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
     this.walls = {};
-    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.frame, wood); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: q.color, roughness: .5 })); this.room.add(g); }
+    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.frame, wood, surfaceOf({ ...this.project.house.m.marcos, w: wi })?.kind); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: q.color, roughness: .5 })); this.room.add(g); }
   }
   /** Muro de una sola pieza con sus huecos: sin juntas a la vista entre tiras. */
   wallMesh(w, holes, mat) {
@@ -118,6 +121,7 @@ export class Studio {
     const g = new THREE.ExtrudeGeometry(s, { depth: THICK, bevelEnabled: false });
     if (w === 'n') g.translate(0, 0, -r.d / 2 - THICK); if (w === 's') g.translate(0, 0, r.d / 2);
     if (w === 'e') g.rotateY(Math.PI / 2).translate(r.w / 2, 0, 0); if (w === 'o') g.rotateY(Math.PI / 2).translate(-r.w / 2 - THICK, 0, 0);
+    if (!r.wallT) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE.plaster[0], uv.getY(i) / TILE.plaster[1]); }
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
   }
   refresh() {

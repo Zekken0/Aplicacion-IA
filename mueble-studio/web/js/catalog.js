@@ -380,6 +380,7 @@ export function normalizeItem(raw, id, ids) {
     const t = ok && normalizeTex(v.t, ids); if (t) m[s.k].t = t;
   }
   const out = { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, z: def.mount === 'pared' ? finite(raw.z, def.z || 0) : finite(raw.z, 0), p, m };
+  if (Number.isInteger(raw.w) && raw.w >= 0 && raw.w <= 3) out.w = raw.w; // desgaste propio; si falta, el de la casa
   const img = ids && Object.hasOwn(ids, raw.img) ? ids[raw.img] : raw.img; if (def.img && IMAGES.has(img)) out.img = img;
   return out;
 }

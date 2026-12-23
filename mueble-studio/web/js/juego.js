@@ -1,8 +1,9 @@
 // Paquete para motores de juego: mallas unidas por material, tres niveles de detalle, colisiones sencillas y pivote en el suelo.
+import { holding } from './acabados.js';
 import * as THREE from 'three';
 import { buildItem, DEF, itemSize } from './catalog.js';
 import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
-import { buildHouse, buildPlot, base, rect } from './house.js';
+import { buildHouse, buildPlot, base, rect, itemWear } from './house.js';
 import { box, placed } from './solids.js';
 import { glb } from './export.js';
 import { zip } from './zip.js';
@@ -23,7 +24,7 @@ export function indexed(P, N, UV) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
 /** Dos materiales que se ven igual comparten malla: menos llamadas de dibujo. */
-const look = m => m.map && !m.map.source.data ? m.uuid : [m.color.getHex(), m.roughness, m.metalness, m.opacity, m.emissive.getHex(), m.emissiveIntensity, m.map?.source.uuid, m.map?.matrix.elements.map(v => v.toFixed(4)), m.bumpMap?.source.uuid].join();
+const look = m => m.map && !m.map.source.data ? m.uuid : [m.color.getHex(), m.roughness, m.metalness, m.opacity, m.emissive.getHex(), m.emissiveIntensity, m.map?.source.uuid, m.map?.matrix.elements.map(v => v.toFixed(4)), m.normalMap?.uuid, m.roughnessMap?.uuid, m.bumpMap?.source.uuid].join();
 /** Una malla por material. */
 function merged(root, name) {
   root.updateMatrixWorld(true); const by = new Map(), out = new THREE.Group(); out.name = name;
@@ -35,16 +36,16 @@ function merged(root, name) {
   return out;
 }
 const tris = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
-function itemGroup(it, k) { const parts = buildItem(it), g = new THREE.Group(); g.add(...itemMeshes(Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(L, k)])), it)); return g; }
-const put = (root, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
+function itemGroup(it, k, p) { const parts = buildItem(it), g = new THREE.Group(); g.add(...itemMeshes(Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(L, k)])), it, itemWear(p, it))); return g; }
+const put = (root, p, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
 
 const FAR = /^(suelo|forjado|muro|herrajes|barandillas)/;
 function houseLod(p, lod, o) {
   const root = new THREE.Group(), k = DETAIL[lod], big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
   const parts = [...(o.jardin ? buildPlot(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
   for (const q of parts) root.add(houseMesh({ ...q, solids: coarse(q.solids, k), mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat })); // de lejos, cristal opaco
-  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, i, k, r.x, r.y, base(p, r.level));
-  for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, i, k);
+  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, p, i, k, r.x, r.y, base(p, r.level));
+  for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, p, i, k);
   return root;
 }
 
@@ -84,22 +85,22 @@ async function pack(name, motor, lod, colliders, files, rows, folder = '', level
   const model = { name, folder, lods: [], colision: null }; (rows.models ||= []).push(model);
   for (let l = 0; l < levels; l++) {
     const g = merged(lod(l), `${name}_LOD${l}`), f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), g.children.length]); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
-    files.push([f, await glb(g, max)]); model.lods.push(f);
+    files.push([f, await glb(g, rows.seen ? max : max >> l, rows.seen)]); model.lods.push(f);
   }
   if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); model.colision = f; }
 }
 async function houseFiles(p, o) {
-  const name = plainName(p.name), files = [], rows = [], shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
+  const name = plainName(p.name), files = [], rows = Object.assign([], { seen: o.seen }), shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
   const col = houseColliders(p, o).map(({ s, k }) => ({ k, s: { ...s, at: [s.at[0] - shift[0], s.at[1] - shift[1], s.at[2]] } }));
   await pack(name, o.motor, l => { const g = houseLod(p, l, o); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows);
-  if (o.sueltos) { const seen = new Set(), used = new Map(); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = JSON.stringify([i.type, i.p, i.m, i.img]); if (seen.has(k)) continue; seen.add(k); const b = plainName(DEF[i.type].name), c = (used.get(b) || 0) + 1; used.set(b, c); await pack(c > 1 ? `${b}_${c}` : b, o.motor, l => itemGroup(i, DETAIL[l]), itemColliders(i), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); } }
+  if (o.sueltos) { const seen = new Set(), used = new Map(); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = JSON.stringify([i.type, i.p, i.m, i.img, itemWear(p, i)]); if (seen.has(k)) continue; seen.add(k); const b = plainName(DEF[i.type].name), c = (used.get(b) || 0) + 1; used.set(b, c); await pack(c > 1 ? `${b}_${c}` : b, o.motor, l => itemGroup(i, DETAIL[l], p), itemColliders(i), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); } }
   rows.models[0].casa = true; return { files, rows };
 }
-async function itemFiles(it, motor) { const files = [], rows = []; await pack(plainName(DEF[it.type].name), motor, l => itemGroup(it, DETAIL[l]), itemColliders(it), files, rows); return { files, rows }; }
+async function itemFiles(it, motor, p, seen) { const files = [], rows = Object.assign([], { seen }); await pack(plainName(DEF[it.type].name), motor, l => itemGroup(it, DETAIL[l], p), itemColliders(it), files, rows); return { files, rows }; }
 /** ZIP con la casa. o: { motor, muebles, jardin, sueltos } */
-export async function exportGame(p, o) { const { files, rows } = await houseFiles(p, o); files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows }; }
-export async function exportGameItem(it, motor) {
-  const { files, rows } = await itemFiles(it, motor);
+async function exportGame_(p, o) { const { files, rows } = await houseFiles(p, o); files.push(['LEEME.txt', new Blob([readme(p.name, o.motor, rows)])]); return { blob: await zip(files), rows }; }
+async function exportGameItem_(it, motor, p) {
+  const { files, rows } = await itemFiles(it, motor, p);
   files.push(['LEEME.txt', new Blob([readme(DEF[it.type].name, motor, rows)])]); return { blob: await zip(files), rows };
 }
 
@@ -112,14 +113,14 @@ const FBX = {
 }, UVS = { false: 'Texturas repetidas en el canal UV 0. El nivel 0 lleva además un canal UV 1 sin solapes, para mapas de luz.', true: 'Cada nivel usa una sola textura: _color para el color base' };
 const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura (alfa); en _mascara desactiva sRGB', Godot: ' y _ORM (oclusión, rugosidad y metal), ya conectadas en el material' };
 /** Paquete de entrada para Blender: de la casa, o de un objeto suelto si se pasa `it`. */
-export async function blenderJob(p, it, o) {
-  const { files, rows } = it ? await itemFiles(it, 'Otro') : await houseFiles(p, { ...o, motor: 'Otro', max: 1024 }), title = it ? DEF[it.type].name : p.name;
+async function blenderJob_(p, it, o) {
+  const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set()) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? DEF[it.type].name : p.name;
   const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, guia: `${FBX[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
   files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
 }
 /** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */
-export async function blenderScene(p, it, o) {
-  const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1), DEF[i.type].name); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
+async function blenderScene_(p, it, o) {
+  const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1, p), DEF[i.type].name); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
   if (it) add(it, 0, 0, 0, true); else {
     const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza)/], ['Fachada', /^(fachada|zocalo|adorno)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
     part('Terreno y cerca', buildPlot(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
@@ -127,3 +128,9 @@ export async function blenderScene(p, it, o) {
   }
   return zip([['escena.glb', await glb(root)], ['trabajo.json', new Blob([JSON.stringify({ motor: 'Otro', escena: 'escena.glb', biselar: o.biselar })])]]);
 }
+
+// Mientras se exporta no se suelta ninguna textura, aunque el modelo no esté en la escena.
+export const exportGame = (...a) => holding(() => exportGame_(...a));
+export const exportGameItem = (...a) => holding(() => exportGameItem_(...a));
+export const blenderJob = (...a) => holding(() => blenderJob_(...a));
+export const blenderScene = (...a) => holding(() => blenderScene_(...a));

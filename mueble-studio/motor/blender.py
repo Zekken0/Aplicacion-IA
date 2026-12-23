@@ -41,14 +41,20 @@ class Glb:
         return np.frombuffer(self.view(a['bufferView']), t, a['count'] * w, a.get('byteOffset', 0)).reshape(-1, w)
 
     def material(self, m):
+        ref = m.get('extras', {}).get('ref')
+        if ref in SENT:  # las texturas llegaron con otro nivel
+            return SENT[ref]
         p = m.get('pbrMetallicRoughness', {})
-        image = None
-        if 'baseColorTexture' in p:
-            image = bytes(self.view(self.j['images'][self.j['textures'][p['baseColorTexture']['index']]['source']]['bufferView']))
+        def picture(t):
+            return bytes(self.view(self.j['images'][self.j['textures'][t['index']]['source']]['bufferView'])) if t else None
         k = m.get('extensions', {}).get('KHR_materials_emissive_strength', {}).get('emissiveStrength', 1)
         color = p.get('baseColorFactor', [1, 1, 1, 1])
-        return finish(m.get('name') or 'Material', tuple(color[:3]), color[3] if m.get('alphaMode') == 'BLEND' else 1,
-                      p.get('roughnessFactor', 1), p.get('metallicFactor', 1), tuple(c * k for c in m.get('emissiveFactor', (0, 0, 0))), image)
+        done = finish(m.get('name') or 'Material', tuple(color[:3]), color[3] if m.get('alphaMode') == 'BLEND' else 1,
+                      p.get('roughnessFactor', 1), p.get('metallicFactor', 1), tuple(c * k for c in m.get('emissiveFactor', (0, 0, 0))),
+                      picture(p.get('baseColorTexture')), picture(m.get('normalTexture')), picture(p.get('metallicRoughnessTexture')))
+        if ref:
+            SENT[ref] = done
+        return done
 
     def prims(self, node, at=Matrix()):
         """(material, posiciones, normales, uv, índices) de un nodo y todo lo que cuelga de él."""
@@ -79,7 +85,7 @@ def local(n):
 
 
 # ------------------------------------------------------------ materiales
-FINISH, NAMES, BAKED = {}, set(), set()
+FINISH, NAMES, BAKED, MAPS, SENT = {}, set(), set(), {}, {}
 
 
 def unique(name):
@@ -119,32 +125,65 @@ def save_image(name, px, data=False):
     return im
 
 
-def finish(name, color, alpha, rough, metal, glow, image):
+def load(image):
+    path = os.path.join(WORK, 'origen.' + ('jpg' if image[:2] == b'\xff\xd8' else 'png'))
+    with open(path, 'wb') as f:
+        f.write(image)
+    src = bpy.data.images.load(path)
+    px = np.empty(src.size[0] * src.size[1] * 4, np.float32)
+    src.pixels.foreach_get(px)
+    px = px.reshape(src.size[1], src.size[0], 4)
+    bpy.data.images.remove(src)
+    return px
+
+
+def packed(orm):
+    """Rugosidad y metal en los canales que espera cada motor."""
+    if MOTOR == 'Unity':  # rojo: metal, verde: sombra de contacto, alfa: lisura
+        return np.dstack([orm[..., 2], orm[..., 0], np.zeros_like(orm[..., 0]), 1 - orm[..., 1]])
+    return orm
+
+
+def save_normal(name, px):
+    if MOTOR == 'Unreal Engine':  # cuenta el verde hacia abajo
+        px = px.copy()
+        px[..., 1] = 1 - px[..., 1]
+    return save_image(name, px, True)
+
+
+SUFFIX = '_mascara' if MOTOR == 'Unity' else '_ORM'
+
+
+def shared(image, name, normal):
+    """El mismo relieve lo usan varios colores: se guarda una vez."""
+    if not image:
+        return None
+    key = hashlib.sha1(image).digest()
+    if key not in MAPS:
+        px = load(image)
+        MAPS[key] = save_normal(name + '_normal', px) if normal else save_image(name + SUFFIX, packed(px), True)
+    return MAPS[key]
+
+
+def finish(name, color, alpha, rough, metal, glow, image, normal, orm):
     """Material sencillo que entienden todos los programas. El tinte va ya dentro de la textura."""
-    key = (color, alpha, round(rough, 4), round(metal, 4), glow, hashlib.sha1(image).digest() if image else None)
+    key = (color, alpha, round(rough, 4), round(metal, 4), glow, hashlib.sha1((image or b'') + (normal or b'') + (orm or b'')).digest())
     if key in FINISH:
         return FINISH[key]
     name = unique(name)
     im = None
     if image:
-        path = os.path.join(WORK, 'origen.' + ('jpg' if image[:2] == b'\xff\xd8' else 'png'))
-        with open(path, 'wb') as f:
-            f.write(image)
-        src = bpy.data.images.load(path)
-        px = np.empty(src.size[0] * src.size[1] * 4, np.float32)
-        src.pixels.foreach_get(px)
-        px = px.reshape(src.size[1], src.size[0], 4)
+        px = load(image)
         px[..., :3] = to_srgb(to_linear(px[..., :3]) * color)
         if alpha == 1:
             px[..., 3] = 1
         im = save_image(name, px)
-        bpy.data.images.remove(src)
-    m = material(name, im, color, alpha, rough, metal, glow)
+    m = material(name, im, color, alpha, rough, metal, glow, shared(normal, name, True), shared(orm, name, False))
     FINISH[key] = m
     return m
 
 
-def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 0, 0)):
+def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 0, 0), normal=None, orm=None):
     m = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):
         m.use_nodes = True
@@ -159,11 +198,45 @@ def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 
         t = m.node_tree.nodes.new('ShaderNodeTexImage')
         t.image, t.location = image, (-320, 280)
         m.node_tree.links.new(t.outputs['Color'], p.inputs['Base Color'])
+    if normal:
+        wire_normal(m, p, normal)
+    if orm:
+        wire_orm(m, p, orm)
     m.diffuse_color = (*color, alpha)
     if alpha < 1:
         m.surface_render_method = 'BLENDED'
-    m['fhs'] = {'color': color, 'alpha': alpha, 'rough': rough, 'metal': metal, 'glow': glow, 'image': image.name if image else ''}
+    m['fhs'] = {'color': color, 'alpha': alpha, 'rough': rough, 'metal': metal, 'glow': glow, 'image': image.name if image else '', 'normal': normal.name if normal else '', 'orm': orm.name if orm else ''}
     return m
+
+
+def wire_normal(m, p, image):
+    n, l = m.node_tree.nodes, m.node_tree.links
+    t, k = n.new('ShaderNodeTexImage'), n.new('ShaderNodeNormalMap')
+    t.image, t.location, k.location = image, (-900, -560), (-320, -560)
+    src = t.outputs[0]
+    if MOTOR == 'Unreal Engine':
+        s, i, c = n.new('ShaderNodeSeparateColor'), n.new('ShaderNodeInvert'), n.new('ShaderNodeCombineColor')
+        l.new(src, s.inputs[0]), l.new(s.outputs[0], c.inputs[0]), l.new(s.outputs[1], i.inputs['Color']), l.new(i.outputs[0], c.inputs[1]), l.new(s.outputs[2], c.inputs[2])
+        src = c.outputs[0]
+    l.new(src, k.inputs['Color'])
+    l.new(k.outputs[0], p.inputs['Normal'])
+
+
+def wire_orm(m, p, image):
+    n, l = m.node_tree.nodes, m.node_tree.links
+    i, s = n.new('ShaderNodeTexImage'), n.new('ShaderNodeSeparateColor')
+    i.image, i.location, s.location = image, (-620, -60), (-320, -60)
+    l.new(i.outputs[0], s.inputs[0])
+    if MOTOR == 'Unity':
+        v = n.new('ShaderNodeInvert')
+        v.location = (-320, -220)
+        l.new(i.outputs['Alpha'], v.inputs['Color'])
+        l.new(v.outputs[0], p.inputs['Roughness'])
+        l.new(s.outputs[0], p.inputs['Metallic'])
+    else:
+        l.new(s.outputs[1], p.inputs['Roughness'])
+        l.new(s.outputs[2], p.inputs['Metallic'])
+    return s
 
 
 # ------------------------------------------------------------ mallas
@@ -206,6 +279,7 @@ def build(name, prims, bevel):
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.to_mesh(me)
     bm.free()
+    me.validate()
     ob = bpy.data.objects.new(name, me)
     scene.collection.objects.link(ob)
     w = ob.modifiers.new('Normales', 'WEIGHTED_NORMAL')
@@ -342,9 +416,31 @@ def shader(m, target, what):
         ao.samples, ao.inputs['Distance'].default_value = 4, .45
         l.new(ao.outputs['AO'], mix.inputs[0])
         mix.inputs[1].default_value, mix.inputs[2].default_value = d['rough'], d['metal']
+        if d['orm']:
+            uv, tex, s = n.new('ShaderNodeUVMap'), n.new('ShaderNodeTexImage'), n.new('ShaderNodeSeparateColor')
+            uv.uv_map, tex.image = 'UVMap', bpy.data.images[d['orm']]
+            l.new(uv.outputs[0], tex.inputs[0]), l.new(tex.outputs[0], s.inputs[0])
+            if MOTOR == 'Unity':
+                v = n.new('ShaderNodeInvert')
+                l.new(tex.outputs['Alpha'], v.inputs['Color']), l.new(v.outputs[0], mix.inputs[1]), l.new(s.outputs[0], mix.inputs[2])
+            else:
+                l.new(s.outputs[1], mix.inputs[1]), l.new(s.outputs[2], mix.inputs[2])
         l.new(mix.outputs[0], em.inputs[0])
     else:
         em.inputs[0].default_value = (*(d['color'] if what == 'color' else d['glow']), 1)
+    if what == 'normal':
+        n.remove(em)
+        b = n.new('ShaderNodeBsdfDiffuse')
+        l.new(b.outputs[0], out.inputs['Surface'])
+        if d['normal']:
+            wire_normal(t, b, bpy.data.images[d['normal']])
+            uv = n.new('ShaderNodeUVMap')
+            uv.uv_map = 'UVMap'
+            for q in list(n):
+                if q.type == 'TEX_IMAGE':
+                    l.new(uv.outputs[0], q.inputs[0])
+                elif q.type == 'NORMAL_MAP':
+                    q.uv_map = 'UVMap'
     img = n.new('ShaderNodeTexImage')
     img.image = target
     n.active = img
@@ -366,17 +462,17 @@ def bake(ob, name, density, biggest):
     scene.render.engine = 'CYCLES'
     scene.cycles.device, scene.cycles.use_denoising, scene.cycles.use_adaptive_sampling, scene.cycles.max_bounces = 'CPU', False, False, 0
     out = {}
-    for what in ('color', 'orm') + (('luz',) if glow else ()):
+    for what in ('color', 'orm') + (('normal',) if any(m['fhs']['normal'] for m in mats) else ()) + (('luz',) if glow else ()):
         n = size if what == 'color' else size // 2  # la sombra es suave: con la mitad sobra
-        im = bpy.data.images.new('horno', n, n, alpha=False, float_buffer=what != 'color')
-        im.colorspace_settings.name = 'Non-Color' if what == 'orm' else ('sRGB' if what == 'color' else im.colorspace_settings.name)
+        im = bpy.data.images.new('horno', n, n, alpha=False, float_buffer=what in ('orm', 'luz'))
+        im.colorspace_settings.name = 'Non-Color' if what in ('orm', 'normal') else ('sRGB' if what == 'color' else im.colorspace_settings.name)
         tmp = [shader(m, im, what) for m in mats]
         for i, t in enumerate(tmp):
             solid.data.materials[i] = t
-        scene.cycles.samples = {'color': 8, 'orm': 5, 'luz': 1}[what]
+        scene.cycles.samples = {'color': 8, 'orm': 5, 'luz': 1, 'normal': 2}[what]
         select(solid)
         solid.data.uv_layers.active = solid.data.uv_layers['Atlas']
-        bpy.ops.object.bake(type='EMIT', margin=max(2, n // 256), use_clear=True, uv_layer='Atlas')
+        bpy.ops.object.bake(type='NORMAL' if what == 'normal' else 'EMIT', margin=max(2, n // 256), use_clear=True, uv_layer='Atlas')
         px = np.empty(n * n * 4, np.float32)
         im.pixels.foreach_get(px)
         px = px.reshape(n, n, 4)
@@ -387,29 +483,16 @@ def bake(ob, name, density, biggest):
         bpy.data.images.remove(im)
     color = save_image(name + '_color', out['color'])
     orm = np.clip(out['orm'], 0, 1)
-    if MOTOR == 'Unity':  # rojo: metal, verde: sombra de contacto, alfa: lisura
-        packed = save_image(name + '_mascara', np.dstack([orm[..., 2], orm[..., 0], np.zeros_like(orm[..., 0]), 1 - orm[..., 1]]), True)
-    else:
-        packed = save_image(name + '_ORM', orm, True)
-    BAKED.update({color.name, packed.name})
-    m = material(name, color, rough=.7)
+    mask = save_image(name + SUFFIX, packed(orm), True)
+    bump = save_normal(name + '_normal', out['normal']) if 'normal' in out else None
+    BAKED.update({color.name, mask.name} | ({bump.name} if bump else set()))
+    m = material(name, color, rough=.7, normal=bump)
     t, l = m.node_tree, m.node_tree.links
     p = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
-    i, s = t.nodes.new('ShaderNodeTexImage'), t.nodes.new('ShaderNodeSeparateColor')
-    i.image, i.location, s.location = packed, (-620, -60), (-320, -60)
-    l.new(i.outputs[0], s.inputs[0])
-    if MOTOR == 'Unity':
-        v = t.nodes.new('ShaderNodeInvert')
-        v.location = (-320, -220)
-        l.new(i.outputs['Alpha'], v.inputs['Color'])
-        l.new(v.outputs[0], p.inputs['Roughness'])
-        l.new(s.outputs[0], p.inputs['Metallic'])
-    else:
-        l.new(s.outputs[1], p.inputs['Roughness'])
-        l.new(s.outputs[2], p.inputs['Metallic'])
-        g = bpy.data.node_groups.get('glTF Material Output') or occlusion_group()
+    s = wire_orm(m, p, mask)
+    if MOTOR != 'Unity':
         o = t.nodes.new('ShaderNodeGroup')
-        o.node_tree, o.location = g, (0, -420)
+        o.node_tree, o.location = bpy.data.node_groups.get('glTF Material Output') or occlusion_group(), (0, -420)
         l.new(s.outputs[0], o.inputs['Occlusion'])
     if glow:
         k = float(max(1, out['luz'][..., :3].max()))

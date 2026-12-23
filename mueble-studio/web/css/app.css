@@ -83,7 +83,7 @@ dialog form{display:flex;justify-content:space-between;align-items:center;margin
 #foto{display:block;width:100%;border-radius:9px;background:#4f7f84;min-height:180px;object-fit:contain;max-height:62dvh}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:34px;padding:0 10px;font-size:14px}
-#generador{margin-top:10px}#generador>summary{font-weight:650}#generador .campo.lin{grid-template-columns:1fr 116px}.juego{border:1px solid var(--line);border-radius:9px;padding:0 12px 12px}
+#generador{margin-top:10px}#generador>summary{font-weight:650}#generador .campo.lin{grid-template-columns:1fr 130px}.juego{border:1px solid var(--line);border-radius:9px;padding:0 12px 12px}
 #construir h2{margin-top:16px}#lista .planta{color:var(--mut);font-size:13px;font-weight:600;padding:8px 9px 2px}
 .tit input{font:inherit;font-size:20px;font-weight:700;width:100%;border:1px solid transparent;border-radius:7px;background:none;padding:2px 6px;margin-left:-7px}.tit input:hover,.tit input:focus{border-color:var(--line)}.tit input+span{white-space:nowrap;flex-shrink:0;padding-left:8px}
 .plantas{position:absolute;top:12px;left:12px;display:grid;gap:3px;background:var(--bg);padding:4px;border-radius:10px}.plantas button{background:none;min-height:34px;text-align:left}.plantas button:hover{background:var(--soft)}.plantas button[aria-pressed=true]{background:var(--deep);color:#fff}

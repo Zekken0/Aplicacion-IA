@@ -7,12 +7,12 @@ export const MATERIALS = [
   m('nogal', 'Nogal', 'Madera', '#7a5236', .5, 0, 'wood', '"walnut", scale=4, roughness=0.4, clearcoat=0.2'),
   m('pino', 'Pino', 'Madera', '#e0bd88', .6, 0, 'wood', '"wood", scale=3, roughness=0.55'),
   m('fresno', 'Fresno negro', 'Madera', '#3a3532', .5, 0, 'wood', '"wood", scale=4, roughness=0.45'),
-  m('laca', 'Laca blanca', 'Laca', '#f1f0ec', .35, 0, null, '"lacado", roughness=0.35, clearcoat=0.3'),
-  m('lacacolor', 'Laca de color', 'Laca', '#4f7a78', .35, 0, null, '"lacado", roughness=0.35, clearcoat=0.3'),
-  m('acero', 'Acero', 'Metal', '#c4c8cb', .3, 1, null, '"steel", roughness=0.28'),
-  m('negro', 'Metal negro', 'Metal', '#26282a', .45, .7, null, '"pintura", metallic=0.6, roughness=0.45'),
-  m('laton', 'Latón', 'Metal', '#c99f4e', .27, 1, null, '"brass", roughness=0.25'),
-  m('cobre', 'Cobre', 'Metal', '#c47a55', .27, 1, null, '"copper", roughness=0.25'),
+  m('laca', 'Laca blanca', 'Laca', '#f1f0ec', .35, 0, null, '"lacado", roughness=0.35, clearcoat=0.3', { worn: 'paint' }),
+  m('lacacolor', 'Laca de color', 'Laca', '#4f7a78', .35, 0, null, '"lacado", roughness=0.35, clearcoat=0.3', { worn: 'paint' }),
+  m('acero', 'Acero', 'Metal', '#c4c8cb', .3, 1, null, '"steel", roughness=0.28', { worn: 'metal' }),
+  m('negro', 'Metal negro', 'Metal', '#26282a', .45, .7, null, '"pintura", metallic=0.6, roughness=0.45', { worn: 'metal' }),
+  m('laton', 'Latón', 'Metal', '#c99f4e', .27, 1, null, '"brass", roughness=0.25', { worn: 'metal', cu: 'cobre' }),
+  m('cobre', 'Cobre', 'Metal', '#c47a55', .27, 1, null, '"copper", roughness=0.25', { worn: 'metal', cu: 'cobre' }),
   m('lino', 'Lino', 'Tela', '#d9d0c0', .95, 0, 'fabric', '"fabric", roughness=0.95'),
   m('lana', 'Lana', 'Tela', '#7d8587', .95, 0, 'fabric', '"fabric", roughness=0.95'),
   m('terciopelo', 'Terciopelo', 'Tela', '#1f5c5a', .7, 0, 'fabric', '"fabric", roughness=0.7, sheen=1'),
@@ -25,12 +25,12 @@ export const MATERIALS = [
   m('plastico', 'Plástico', 'Otros', '#e8b93c', .45, 0, null, '"plastic", roughness=0.4'),
   m('ladrillo', 'Ladrillo', 'Exterior', '#b5674a', .9, 0, 'brick', '"ladrillo", shader="brick", color2="#d8cfc4", scale=4, roughness=0.9'),
   m('piedra', 'Piedra', 'Exterior', '#a39c90', .95, 0, 'rubble', '"concrete", roughness=0.95'),
-  m('estuco', 'Estuco', 'Exterior', '#f0e8d8', .95, 0, null, '"yeso", roughness=0.95'),
+  m('estuco', 'Estuco', 'Exterior', '#f0e8d8', .95, 0, 'plaster', '"yeso", roughness=0.95'),
   m('tablilla', 'Tablilla de madera', 'Exterior', '#dfe5e4', .7, 0, 'siding', '"lacado", roughness=0.7'),
   m('teja', 'Teja', 'Exterior', '#b4553a', .85, 0, 'rooftile', '"teja", roughness=0.85'),
   m('pizarra', 'Pizarra', 'Exterior', '#4c565c', .7, 0, 'slate', '"pizarra", roughness=0.7'),
   m('follaje', 'Follaje', 'Exterior', '#4f8048', .9, 0, 'leaves', '"hoja", roughness=0.9'),
-  m('cesped', 'Césped', 'Exterior', '#7fa552', 1, 0, 'leaves', '"cesped", roughness=1'),
+  m('cesped', 'Césped', 'Exterior', '#7fa552', 1, 0, 'grass', '"cesped", roughness=1'),
   m('agua', 'Agua', 'Exterior', '#3f9fb5', .06, 0, null, '"agua", roughness=0.03, clearcoat=1'),
   m('paja', 'Paja', 'Exterior', '#c2a25c', 1, 0, 'thatch', '"paja", roughness=1'),
   m('panel', 'Panel técnico', 'Exterior', '#e6ebee', .4, .15, 'panel', '"lacado", roughness=0.35, clearcoat=0.3'),
@@ -49,3 +49,10 @@ export const FLOORS = [
   { id: 'moqueta', name: 'Moqueta', color: '#a7a49c', tex: 'fabric', rough: 1, bob: '"fabric", roughness=1' },
 ];
 export const FLOOR = Object.fromEntries(FLOORS.map(x => [x.id, x]));
+
+/** Superficie de un material { id, color, t, w: { e, m } }; null si es liso o lleva una textura importada. */
+export function surfaceOf({ id, color, t, w }) {
+  const d = MATERIAL[id], kind = !t && (d.tex || (w && d.worn)); return kind ? { kind, color, e: w?.e || 0, m: w?.m || 0, rough: d.rough, metal: d.metal, cu: d.cu, name: d.name } : null;
+}
+export const floorSurface = (r, w) => r.floorT ? null : { kind: FLOOR[r.floor].tex, color: r.floorColor, e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
+export const wallSurface = (r, w) => r.wallT ? null : { kind: 'plaster', color: r.wall, e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };

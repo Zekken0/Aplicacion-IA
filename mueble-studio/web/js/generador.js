@@ -8,6 +8,7 @@ const c = (id, color) => color ? { id, color } : { id }, V = '#6b4a32';
 /** Cada estilo: tejado, materiales y adornos (`house`), carpintería, interior, mobiliario y jardín. */
 export const EPOCAS = {
   Medieval: {
+    wear: { edad: 1, musgo: 1, dentro: true },
     house: { roof: { tipo: 'Dos aguas', pitch: 50, alero: .45, bajo: 'Tejado' }, deco: { tipo: DECOS[1], zona: ZONES[1] }, ground: 'Tierra', fence: { tipo: 'Troncos', h: 1.05 }, m: { fachada: c('estuco', '#e8dabb'), bajo: c('piedra', '#a89f90'), zocalo: c('piedra', '#8b8478'), marcos: c('nogal', '#4a3425'), adorno: c('nogal', '#4a3425'), terreno: c('cesped', '#7d9450') } },
     alt: [{ tejado: c('teja', '#8f4a36') }, { tejado: c('pizarra', '#5b5a58') }, { tejado: c('paja') }, { tejado: c('teja', '#6e4636'), fachada: c('estuco', '#d8c39a') }, { tejado: c('pizarra', '#4a4643'), fachada: c('estuco', '#efe6d2') }],
     win: ['Emplomada', 'Cuarterones'], door: ['Tablones', 1.15], inner: 'Tablones', ww: 1, h: 2.5, wall: ['#e6d9bf', '#dccbaa', '#e9dfca'], floor: ['nogal', 'roble'], wood: c('nogal', V),
@@ -15,6 +16,7 @@ export const EPOCAS = {
     yard: ['pozo', 'carro', 'arbol', 'barril', 'barril', 'cajon', 'paja', 'paja', 'arbol', 'letrero', 'huerto', 'arbusto'], chimney: ['chimeneatejado', { cuerpo: c('piedra'), remate: c('piedra') }], path: c('piedra', '#8f887b'),
   },
   Rústico: {
+    wear: { edad: 1, musgo: 1, dentro: false },
     house: { roof: { tipo: 'Dos aguas', pitch: 38, alero: .6, bajo: 'Tejado' }, deco: { tipo: DECOS[3], zona: ZONES[0] }, ground: 'Césped', fence: { tipo: 'Estacas', h: .95 }, m: { fachada: c('tablilla', '#94683f'), zocalo: c('piedra'), marcos: c('pino', '#caa471'), adorno: c('nogal', '#93663f'), valla: c('pino', '#a87d50'), postes: c('pino', '#a87d50') } },
     alt: [{ tejado: c('pizarra', '#4f5a55') }, { tejado: c('teja', '#8c4a38') }, { tejado: c('tablilla', '#5d5145') }], win: ['Cuarterones', 'Normal'], door: ['Tablones', 1.05], inner: 'Interior', ww: 1.3, h: 2.5, shutters: ['#5b7a5a', '#7b3a2e', '#40606e'], wall: ['#d8b98f', '#e9dcc0', '#cfa77b'], floor: ['roble', 'nogal'], wood: c('pino'),
     rooms: { Salón: ['hogar', 'sofa', 'mesacentro+', 'estanteria', 'lamparapie', 'planta'], Cocina: ['nevera', 'cocina', 'fregadero', 'mesalarga+', 'barril'], Dormitorio: ['cama', 'mesita', 'armario', 'alfombra+'], Taller: ['escritorio', 'estanteria', 'cajon', 'cofre'], Baño: ['banera', 'inodoro', 'lavabo'], Vestíbulo: ['zapatero', 'planta'] },
@@ -55,7 +57,7 @@ function place(r, view, type, id, R, wood) {
 }
 
 /** Casa nueva: un vestíbulo que la atraviesa, con habitaciones a uno o a los dos lados, y a veces un ala baja. */
-export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, semilla = 1, muebles = true } = {}) {
+export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, semilla = 1, muebles = true, estado = '' } = {}) {
   const E = EPOCAS[estilo], R = random(semilla), pick = L => L[Math.floor(R() * L.length)], span = (a, b) => Math.round((a + R() * (b - a)) * 20) / 20, G = .12, big = TAMANOS.indexOf(tam), N = Math.max(1, Math.min(3, plantas));
   const hallW = N > 1 ? 2.3 : 1.8, D = span(6.8, 7.8) + big * .7, sides = big ? [-1, 1] : [pick([-1, 1])], rooms = [], add = (name, level, x0, y0, x1, y1) => rooms.push({ name, level, x: (x0 + x1) / 2, y: (y0 + y1) / 2, room: { w: x1 - x0, d: y1 - y0, h: E.h, wall: pick(E.wall), floor: E.floor[0], openings: [] }, items: [] });
   const col = sides.map(s => { const w = span(3.6, 4.4) + big * .35, front = R() > .55 ? span(.6, 1.4) : 0, back = big === 2 && R() > .5 ? span(.6, 1.2) : 0; return { s, w, y0: -D / 2 + front, y1: D / 2 - back }; });
@@ -71,7 +73,7 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   if (big === 2) { const q = pick(col), a = q.s * (hallW / 2 + G + q.w + G), b = a + q.s * span(3, 3.8), y0 = q.y0 + span(.5, 1.2); add('Taller', 0, Math.min(a, b), y0, Math.max(a, b), y0 + span(3.4, 4.2)); }
   for (const r of rooms) { const L = r.room, small = /Baño|Vest|Distr/.test(r.name); if (/Cocina|Baño/.test(r.name)) L.floor = E.floor[1]; else if (R() > .8) L.floor = pick(E.floor); const style = pick(E.win), post = E.shutters && style !== 'Franja' ? { postigos: true, color: E.shutters[semilla % E.shutters.length] } : {}; for (const w of 'nsoe') { const len = w === 'n' || w === 's' ? L.w : L.d; if (small && len > 4) continue; const ww = Math.min(E.ww * (small ? .75 : 1), len - .9, STYLES.ventana[style][1]); if (ww < .5) continue; const k = Math.max(1, Math.min(3, Math.floor(len / (ww + 1.5)))); for (let i = 0; i < k; i++) L.openings.push({ wall: w, kind: 'ventana', style, w: ww, pos: -len / 2 + len * (i + .5) / k, ...post }); } }
   const hall = rooms[0]; hall.room.openings = [{ wall: 's', kind: 'puerta', style: E.door[0], w: Math.min(E.door[1], hallW - .3), pos: 0, color: E.door[2] }, ...hall.room.openings.filter(o => o.wall === 'n')];
-  const house = structuredClone(E.house); Object.assign(house.m, pick(E.alt)); if (house.deco.zona === ZONES[1] && N === 1) delete house.m.bajo;
+  const house = structuredClone(E.house); Object.assign(house.m, pick(E.alt)); house.wear = estado === '' ? E.wear : { edad: +estado, musgo: estilo === 'Moderno' || estilo === 'Futurista' ? Math.max(0, estado - 1) : +estado, dentro: +estado > 0 }; if (house.deco.zona === ZONES[1] && N === 1) delete house.m.bajo;
   house.roof.pitch = (house.roof.pitch || 30) + Math.round((R() - .5) * 8); if (estilo === 'Medieval' && R() > .8) house.roof.tipo = 'Cuatro aguas';
   const wide = Math.max(...rooms.map(r => Math.max(Math.abs(r.x - r.room.w / 2), Math.abs(r.x + r.room.w / 2)))); house.plot = { w: Math.round(2 * wide + 10 + big * 2), d: Math.round(D + 12 + big) }; house.fence.gates = [{ side: 's', pos: 0, tipo: 'Puerta', w: 1.5 }];
   const p = normalizeProject({ name: `Casa ${nombre(estilo)} ${semilla}`, rooms, house, active: 1 }); let id = 1;
@@ -91,7 +93,7 @@ const hitsAny = (p, it, ex, ey) => hitsHouse(p, it) || p.rooms.some(r => !r.leve
 /** Viste una casa ya hecha con otro estilo: tejado, materiales, adornos, carpintería y paredes. No toca plano ni muebles. */
 export function restyle(raw, estilo) {
   const E = EPOCAS[estilo], p = normalizeProject(raw), old = p.house, many = levels(p) > 1, house = structuredClone(E.house); Object.assign(house.m, E.alt[0]); if (!many && house.deco.zona === ZONES[1]) delete house.m.bajo;
-  p.house = normalizeHouse({ ...house, plot: old.plot, fence: { ...old.fence, ...house.fence } }); let k = 0;
+  p.house = normalizeHouse({ ...house, wear: old.wear, plot: old.plot, fence: { ...old.fence, ...house.fence } }); let k = 0;
   for (const r of p.rooms) { r.room.wall = E.wall[k++ % E.wall.length]; delete r.room.wallT; r.room.openings = r.room.openings.map(o => o.kind === 'ventana' ? { ...o, style: E.win[0], w: Math.min(o.w, STYLES.ventana[E.win[0]][1]), postigos: !!E.shutters, color: E.shutters?.[0] } : ['Garaje', 'Cristalera', 'Hueco sin puerta'].includes(o.style) ? o : outside(p, r, o) ? { ...o, style: E.door[0], w: Math.max(o.w, 1), color: E.door[2] } : { ...o, style: E.inner, color: E.inner === 'Tablones' ? V : undefined }); r.room = normalizeRoom(r.room); }
   fitPlot(p); return JSON.parse(JSON.stringify(p));
 }

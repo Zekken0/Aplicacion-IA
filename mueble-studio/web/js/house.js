@@ -26,6 +26,7 @@ export function normalizeHouse(h, ids) {
   const m = h.m || {};
   return {
     roof: { tipo: pick(r.tipo, ROOFS), pitch: clamp(n(r.pitch, 30), 5, 55), alero: clamp(n(r.alero, .4), 0, 1.2), giro: !!r.giro, bajo: pick(r.bajo, LOWS) },
+    wear: { edad: clamp(Math.round(n(h.wear?.edad, 0)), 0, 3), musgo: clamp(Math.round(n(h.wear?.musgo, 0)), 0, 3), dentro: !!h.wear?.dentro },
     deco: { tipo: pick(h.deco?.tipo, DECOS), zona: pick(h.deco?.zona, ZONES) },
     plot, ground: pick(h.ground, Object.keys(GROUNDS)),
     fence: { tipo, h: clamp(n(f.h, 1.1), .4, 2.6), gates: (Array.isArray(f.gates) ? f.gates : [{ side: 's', pos: 0, tipo: 'Puerta' }]).slice(0, 6).map(g => { const side = Object.hasOwn(SIDES, g?.side) ? g.side : 's', L = side === 's' || side === 'n' ? plot.w : plot.d, big = g?.tipo === 'Portón', w = clamp(n(g?.w, big ? 3.4 : 1.2), .8, big ? 6 : 1.8), lim = L / 2 - w / 2 - .3; return { side, tipo: big ? 'Portón' : 'Puerta', w, pos: clamp(n(g?.pos, 0), -lim, lim) }; }) },
@@ -168,7 +169,7 @@ function gable(a, tipo) {
 // ------------------------------------------------------------ la casa entera
 /** `level`: enseña hasta esa planta, sin tejado y con sus muros cortados a 1,2 m; null, la casa completa. */
 export function buildHouse(p, level = null) {
-  const out = [], N = levels(p), H = p.house, top = level === null ? N - 1 : Math.min(level, N - 1), add = (k, mat, solids, l = 0) => { if (solids.length) out.push({ k, mat, solids, level: l }); };
+  const out = [], N = levels(p), H = p.house, top = level === null ? N - 1 : Math.min(level, N - 1), wo = wearOut(p), wi = wearIn(p), add = (k, mat, solids, l = 0) => { if (solids.length) out.push({ k, mat: mat.m && wo ? { m: { ...mat.m, w: wo } } : (mat.floor || mat.wall) && wi ? { ...mat, w: wi } : mat, solids, level: l }); };
   const D = H.deco.tipo, deco = [], decoOn = l => D !== 'Ninguno' && (H.deco.zona === ZONES[0] || l > 0 || N === 1);
   const glass = [], frame = [], metal = [], leaves = new Map(), rails = [];
   for (let l = 0; l <= top; l++) {
@@ -220,9 +221,15 @@ export function buildHouse(p, level = null) {
       }
     });
   }
-  add('adorno', { m: H.m.adorno }, deco, 0); add('tejado', { m: H.m.tejado }, teja, N); add('hastiales', { m: H.m.fachada }, muro, N); add('cubierta', { flat: '#b9b4aa', rough: .95 }, flat, N); add('terraza', { m: M('ladrillo', '#c98f6f') }, deck, N); add('petos', { m: M('negro') }, guard, N);
+  add('adorno', { m: H.m.adorno }, deco, 0); add('tejado', { m: H.m.tejado }, teja, N); add('hastiales', { m: H.m.fachada }, muro, N); add('cubierta', { m: M('hormigon', '#b9b4aa') }, flat, N); add('terraza', { m: M('ladrillo', '#c98f6f') }, deck, N); add('petos', { m: M('negro') }, guard, N);
   return out;
 }
+/** Desgaste de lo que está fuera o dentro; null si está nuevo. */
+const wear = (e, m) => e || m ? { e, m } : null;
+export const wearOut = p => wear(p.house.wear.edad, p.house.wear.musgo), wearIn = p => p.house.wear.dentro ? wear(p.house.wear.edad, 0) : null;
+/** El de un objeto: el suyo si lo tiene, o el de la casa. */
+export function itemWear(p, it) { const out = p.yard.includes(it), h = out ? wearOut(p) : wearIn(p); return it.w === undefined ? h : wear(it.w, out && it.w ? h?.m || 0 : 0); }
+
 /** Terreno y cercado. En `walls` deja, si se pide, una caja por tramo de cerca para las colisiones. */
 export function buildPlot(p, walls = null) {
   const H = p.house, { w, d } = H.plot, out = [{ k: 'terreno', level: 0, mat: { m: H.m.terreno }, solids: [box(w, d, .1, 0, 0, -.1)] }], body = [], post = [], f = H.fence;
@@ -234,6 +241,7 @@ export function buildPlot(p, walls = null) {
     if (end - u > .1) { put(fence(f.tipo, end - u, f.h), (end + u) / 2); block(end - u, (end + u) / 2); }
   }
   if (body.length) out.push({ k: 'valla', level: 0, mat: { m: H.m.valla }, solids: body }); if (post.length) out.push({ k: 'postes', level: 0, mat: { m: H.m.postes }, solids: post });
+  const worn = wearOut(p); if (worn) for (const q of out) q.mat = { m: { ...q.mat.m, w: worn } };
   return out;
 }
 

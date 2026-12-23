@@ -12,6 +12,7 @@ no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Win
 - **197 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
 - **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
 - **Materiales:** maderas, lacas, metales, telas, cuero, piedra y vidrio, con el color que quieras en cada parte.
+- **Relieve y desgaste:** todas las superficies tienen relieve; la casa puede estar nueva, usada, vieja o abandonada, con más o menos musgo, y cada objeto puede llevar su propio estado: grietas, desconchones, óxido, pátina, madera agrisada. Se exporta con mapas de normales, rugosidad y metal.
 - **Texturas propias:** una foto o el ZIP de una web de texturas sobre cualquier parte de un objeto, el suelo o las paredes, con tamaño, giro, tinte, brillo y relieve ajustables. Hay enlaces a cuatro páginas de texturas gratuitas.
 - **Habitaciones:** medidas, suelo, color de paredes, puertas y ventanas.
 - **Colocación visual:** se arrastran los muebles; se pegan o cuelgan de la pared, se apoyan sobre otros muebles y los acompañan, no salen de la habitación y avisa si se solapan.
@@ -62,6 +63,7 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
    Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
 - `web/js/project.js`: formato del proyecto. `house.js`: muros, tejados, forjados y cercado; se apoya en `rects.js`. `panelcasa.js`: sus controles.
 - `web/js/generador.js`: estilos y casas por semilla. `epocas.js`: objetos medievales y futuristas. `juego.js`: paquete para motores de juego.
+- `web/js/superficies.js`: color, relieve y rugosidad de cada superficie y su desgaste, sin depender del navegador. `taller.js`: el worker que las calcula. `acabados.js`: los materiales que las usan.
 - `web/js/studio.js`: escena, cámara y arrastre. `web/js/app.js`: interfaz.
 - `main.go`, `engine.go`, `sistema_windows.go`: servidor local, bob y ventana.
 - `winres/`: icono y manifiesto. Si cambian: `go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64`.
@@ -71,6 +73,6 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 
 1. Hecho: estilos, generador por semilla y paquete para juegos.
 2. Hecho: Blender en segundo plano (`blender.go`, `motor/blender.py`). Se prueba con `tools/prueba_blender.cjs` y `tools/comprueba_blender.py`.
-3. Texturas PBR con mapas de normales y rugosidad, atlas y desgaste (musgo, grietas, óxido).
+3. Hecho: superficies con relieve, rugosidad y desgaste, calculadas en segundo plano.
 4. Kit modular en cuadrícula y biblioteca de piezas propias.
 5. Formas libres: muros curvos y en diagonal, arcos y terreno con desniveles; luz de día y de noche.

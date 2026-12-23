@@ -7,6 +7,8 @@ const { chromium } = require('playwright'), { writeFileSync } = require('node:fs
   const [url, n] = await p.evaluate(async () => {
     const { CARDS, normalizeItem } = await import('./js/catalog.js'), S = 176, cols = 12, c = document.createElement('canvas');
     c.width = S * cols; c.height = S * Math.ceil(CARDS.length / cols); const g = c.getContext('2d');
+    const { holding, surfacesReady } = await import('./js/acabados.js'), L = CARDS.map(d => normalizeItem({ type: d.id }, 0));
+    await holding(async () => { __studio.thumbnails(L, 8); await surfacesReady(); }); // primero se piden las texturas
     __studio.thumbnails(CARDS.map(d => normalizeItem({ type: d.id }, 0)), S).forEach((t, i) => g.drawImage(t, i % cols * S, Math.floor(i / cols) * S));
     return [c.toDataURL('image/webp', .86), CARDS.length];
   });

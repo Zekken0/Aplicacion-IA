@@ -1,5 +1,6 @@
 // Texturas importadas: qué se acepta, dónde buscarlas y cómo se preparan para bob.
 import { IMAGES } from './images.js';
+import { TILE, surface } from './superficies.js';
 
 const n = (v, d, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
 /** { img, size: ancho de una repetición en metros, rot, rough, relief, soft: refleja las repeticiones } */
@@ -67,12 +68,23 @@ export function bobTexture(t, tint, metal, files, turn = 0) {
   const q = { ...t, rot: (t.rot + turn) % 360 }, name = `t${t.img}${hash(JSON.stringify([q.size, q.rot, q.soft]))}.hdr`; files.set(name, q);
   return `mat("foto", texture="${name}", tscale=${patch(t).toFixed(4)}, color="${tint}", roughness=${t.rough.toFixed(2)}, metallic=${metal}${t.relief ? `, bump_tex="${name}", bump=${(t.relief * 4).toFixed(2)}` : ''})`;
 }
+/** Igual, con una superficie calculada y su desgaste. */
+export function bobSurface(s, files, turn = 0) {
+  const [size, h] = TILE[s.kind], q = { gen: s, size, ar: size / h, rot: turn }, name = `t${hash(JSON.stringify(q))}.hdr`; if (!files.has(name) && files.size >= 52) return null; files.set(name, q); // el motor admite 60: el resto queda para las imágenes propias
+  return `mat("foto", texture="${name}", tscale=${patch(q).toFixed(4)}, color="#ffffff", roughness=${Math.max(s.rough, .3 + .2 * Math.max(s.e, s.m)).toFixed(2)}, metallic=${(s.metal * [1, .8, .5, .3][s.e]).toFixed(2)}, bump_tex="${name}", bump=1.2)`;
+}
+/** Dibuja una superficie en un lienzo, con el tinte si va aparte. */
+function drawn(s) {
+  const r = surface(s, 512), S = r.S, c = Object.assign(document.createElement('canvas'), { width: S, height: S }), px = new ImageData(S, S), tint = r.tint ? [1, 3, 5].map(i => parseInt(s.color.slice(i, i + 2), 16) / 255) : [1, 1, 1];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const a = (y * S + x) * 4, b = ((S - 1 - y) * S + x) * 4; for (let q = 0; q < 3; q++) px.data[a + q] = r.color[b + q] * tint[q]; px.data[a + 3] = 255; }
+  c.getContext('2d').putImageData(px, 0, 0); return c;
+}
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 /** Dibuja la textura repetida y girada en un cuadrado y la codifica como Radiance .hdr. */
 async function hdr(t, S = 768) {
-  const im = new Image(); im.src = IMAGES.get(t.img).src; await im.decode();
+  let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) im = drawn(t.gen); else { im = new Image(); im.src = IMAGES.get(t.img).src; await im.decode(); }
   const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = patch(t);
-  const w = t.size / P * S, h0 = w / IMAGES.get(t.img).ar, step = t.soft ? 2 : 1, h = t.rot % 90 ? h0 : S / (step * Math.max(1, Math.round(S / h0 / step))), N = Math.ceil(S / w) + 1, M = Math.ceil(S / h) + 1;
+  const w = t.size / P * S, h0 = w / ar, step = t.soft ? 2 : 1, h = t.rot % 90 ? h0 : S / (step * Math.max(1, Math.round(S / h0 / step))), N = Math.ceil(S / w) + 1, M = Math.ceil(S / h) + 1;
   g.imageSmoothingQuality = 'high'; g.translate(S / 2, S / 2); g.rotate(-t.rot * Math.PI / 180); if (t.rot % 90 === 0) g.translate(-S / 2, -S / 2);
   const a = t.rot % 90 ? -N : 0, b = t.rot % 90 ? -M : 0;
   for (let i = a; i < N; i++) for (let j = b; j < M; j++) { g.save(); g.translate(i * w, j * h); if (t.soft) { if (i & 1) { g.translate(w, 0); g.scale(-1, 1); } if (j & 1) { g.translate(0, h); g.scale(1, -1); } } g.drawImage(im, -.3, -.3, w + .6, h + .6); g.restore(); }

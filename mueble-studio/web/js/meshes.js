@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
-import { MATERIAL, FLOOR } from './materials.js';
+import { MATERIAL, FLOOR, surfaceOf, wallSurface, floorSurface } from './materials.js';
+import { finishMaterial, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
 
 // ------------------------------------------------------------ geometría
-const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [1.4, 1.4], planks: [1.92, 1.92], tiles: [1.2, 1.2], brick: [.96, .96], rubble: [1.8, 1.8], siding: [2, .96], rooftile: [1.2, 1.2], slate: [1.2, 1.2], leaves: [1, 1], thatch: [1, 1], panel: [1.6, 1.6] };
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
 const COS = Math.cos(38 * D);
 
@@ -94,65 +94,13 @@ export function mergeSolids(solids, tex) {
   return g;
 }
 
-// ------------------------------------------------------------ texturas procedurales
-function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-const PAINT = {
-  wood(c, S, r) {
-    c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, S, S);
-    for (let i = 0; i < 150; i++) {
-      const y = r() * S, a = 3 + r() * 9, k = r() * 6.28;
-      c.strokeStyle = `rgba(70,40,20,${.03 + r() * .13})`; c.lineWidth = .6 + r() * 3; c.beginPath();
-      for (let x = 0; x <= S; x += 8) { const q = x / S * 6.2832; c.lineTo(x, y + Math.sin(q + k) * a + Math.sin(q * 2 + k * 2) * a * .4); }
-      c.stroke();
-    }
-  },
-  fabric(c, S, r) {
-    c.fillStyle = '#e6e6e6'; c.fillRect(0, 0, S, S); const n = 32, q = S / n;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = r() * .1; c.fillStyle = (i + j) % 2 ? `rgba(255,255,255,${.25 + a})` : `rgba(0,0,0,${.1 + a})`; c.fillRect(i * q, j * q, q - 1, q - 1); }
-  },
-  leather(c, S, r) { c.fillStyle = '#eee'; c.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { c.fillStyle = `rgba(0,0,0,${r() * .09})`; c.beginPath(); c.arc(r() * S, r() * S, 1 + r() * 5, 0, 7); c.fill(); } },
-  stone(c, S, r) { c.fillStyle = '#eee'; c.fillRect(0, 0, S, S); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r() > .5 ? '0,0,0' : '255,255,255'},${r() * .05})`; c.beginPath(); c.arc(r() * S, r() * S, 2 + r() * 40, 0, 7); c.fill(); } },
-  marble(c, S, r) {
-    c.fillStyle = '#fafafa'; c.fillRect(0, 0, S, S);
-    for (let i = 0; i < 26; i++) { let x = r() * S, y = r() * S, a = .6 + r() * .5; c.strokeStyle = `rgba(80,85,95,${.05 + r() * .28})`; c.lineWidth = .5 + r() * 2.4; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 26; k++) { a += (r() - .5) * .7; x += Math.cos(a) * 16; y += Math.sin(a) * 16; c.lineTo(x, y); } c.stroke(); }
-  },
-  planks(c, S, r) {
-    const n = 12, q = S / n;
-    for (let i = 0; i < n; i++) for (let k = 0, o = r() * S; k < 2; k++) {
-      const l = 205 + r() * 48 | 0;
-      for (const dx of [0, -S]) { c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(o + k * S / 2 + dx, i * q, S / 2, q); c.fillStyle = 'rgba(40,20,10,.4)'; c.fillRect(o + k * S / 2 + dx, i * q, 1.5, q); }
-    }
-    for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(60,30,10,${r() * .08})`; c.fillRect(0, r() * S, S, 1); }
-    c.fillStyle = 'rgba(40,20,10,.45)'; for (let i = 0; i < n; i++) c.fillRect(0, i * q, S, 1.5);
-  },
-  tiles(c, S, r) { c.fillStyle = '#b9b9b9'; c.fillRect(0, 0, S, S); const q = S / 2; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const l = 236 + r() * 16 | 0; c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(i * q + 2, j * q + 2, q - 4, q - 4); } },
-};
-Object.assign(PAINT, {
-  brick(c, S, r) { c.fillStyle = '#e3ddd6'; c.fillRect(0, 0, S, S); const w = S / 4, h = S / 12; for (let j = 0; j < 12; j++) for (let i = -1; i < 4; i++) { const l = 205 + r() * 50 | 0; c.fillStyle = `rgb(${l},${l - 8},${l - 12})`; for (const k of i < 0 && j % 2 ? [i, i + 4] : i < 0 ? [] : [i]) c.fillRect(k * w + (j % 2) * w / 2 + 2, j * h + 2, w - 4, h - 4); } },
-  rubble(c, S, r) { c.fillStyle = '#8f8b84'; c.fillRect(0, 0, S, S); const n = 8, q = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const l = 190 + r() * 60 | 0, a = r() * 10, b = r() * 9; c.fillStyle = `rgb(${l},${l - 4},${l - 10})`; c.beginPath(); c.roundRect((i * q + (j % 2) * q / 2) % S + 3 + a / 2, j * q + 3 + b / 2, q - 6 - a, q - 6 - b, 14); c.fill(); if (i === n - 1 && j % 2) { c.beginPath(); c.roundRect(-q / 2 + 3, j * q + 3 + b / 2, q - 6 - a, q - 6 - b, 14); c.fill(); } } },
-  siding(c, S) { const h = S / 6; for (let j = 0; j < 6; j++) { const g = c.createLinearGradient(0, j * h, 0, (j + 1) * h); g.addColorStop(0, '#9a9a9a'); g.addColorStop(.1, '#fff'); g.addColorStop(.9, '#efefef'); g.addColorStop(1, '#c4c4c4'); c.fillStyle = g; c.fillRect(0, j * h, S, h + 1); } },
-  rooftile(c, S, r) { c.fillStyle = '#8a8a8a'; c.fillRect(0, 0, S, S); const w = S / 6, h = S / 4; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const l = 205 + r() * 50 | 0, g = c.createLinearGradient(i * w, 0, (i + 1) * w, 0); g.addColorStop(0, `rgb(${l * .55 | 0},${l * .55 | 0},${l * .55 | 0})`); g.addColorStop(.45, `rgb(${l},${l},${l})`); g.addColorStop(1, `rgb(${l * .6 | 0},${l * .6 | 0},${l * .6 | 0})`); c.fillStyle = g; c.beginPath(); c.roundRect(i * w + 1, j * h - 14, w - 2, h + 11, [0, 0, w / 2, w / 2]); c.fill(); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(i * w, j * h, w, 5); } },
-  slate(c, S, r) { c.fillStyle = '#777'; c.fillRect(0, 0, S, S); const w = S / 5, h = S / 8; for (let j = 0; j < 8; j++) for (let i = -1; i < 5; i++) { const l = 200 + (i < 0 ? 20 : r() * 55) | 0; c.fillStyle = `rgb(${l},${l},${l})`; c.fillRect(i * w + (j % 2) * w / 2 + 1, j * h + 1, w - 2, h - 4); } },
-  thatch(c, S, r) { c.fillStyle = '#c9c9c9'; c.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const l = r() > .45 ? 255 : 50, x = r() * S, y = r() * S; c.strokeStyle = `rgba(${l},${l},${l},${.1 + r() * .25})`; c.lineWidth = 1 + r() * 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + r() * 10 - 5, y + 14 + r() * 40); c.stroke(); } c.fillStyle = 'rgba(0,0,0,.16)'; for (const y of [0, S / 2]) c.fillRect(0, y, S, 7); },
-  panel(c, S) { c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, S, S); const h = S / 2; c.strokeStyle = '#8b8f92'; c.lineWidth = 4; for (const [x, y, w, k] of [[0, 0, S * .625, h], [S * .625, 0, S * .375, h], [0, h, S * .375, h], [S * .375, h, S * .625, h]]) { c.strokeRect(x + 2, y + 2, w - 4, k - 4); c.fillStyle = '#9da2a5'; for (const [a, b] of [[14, 14], [w - 20, 14], [14, k - 20], [w - 20, k - 20]]) c.fillRect(x + a, y + b, 6, 6); } },
-  leaves(c, S, r) { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, S, S); for (let i = 0; i < 5200; i++) { const l = r() > .5 ? 255 : 60; c.fillStyle = `rgba(${l},${l},${l},${.05 + r() * .2})`; c.beginPath(); c.ellipse(r() * S, r() * S, 2 + r() * 7, 1 + r() * 3, r() * 6.3, 0, 7); c.fill(); } },
-});
-const texCache = {};
-function texture(kind) {
-  if (!kind) return null;
-  if (texCache[kind]) return texCache[kind];
-  const c = document.createElement('canvas'); c.width = c.height = 512; PAINT[kind](c.getContext('2d'), 512, rng(11));
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return texCache[kind] = t;
-}
+// ------------------------------------------------------------ materiales
 const matCache = new Map();
 /** Los materiales se comparten entre muebles: menos cambios de estado y menos memoria. */
-export function material({ id, color, t }) {
-  if (t) return skin(t, color, MATERIAL[id]);
-  const key = id + color;
-  if (matCache.has(key)) return matCache.get(key);
-  const d = MATERIAL[id];
-  const m = new THREE.MeshStandardMaterial({ color, roughness: d.rough, metalness: d.metal, map: texture(d.tex), name: d.name });
+export function material(sel) {
+  const { id, color, t } = sel, d = MATERIAL[id]; if (t) return skin(t, color, d); const s = surfaceOf(sel); if (s) return finishMaterial(s);
+  const key = id + color; if (matCache.has(key)) return matCache.get(key);
+  const m = new THREE.MeshStandardMaterial({ color, roughness: d.rough, metalness: d.metal, name: d.name });
   if (d.glass) Object.assign(m, { transparent: true, opacity: .22, depthWrite: false });
   if (d.glow) { m.emissive.set(color); m.emissiveIntensity = .55; }
   if (matCache.size > 300) matCache.clear();
@@ -182,29 +130,30 @@ export function skin(t, color, d = {}) {
   map.repeat.set(1 / t.size, IMAGES.get(t.img).ar / t.size); map.rotation = t.rot * Math.PI / 180; b.uses.add(map); if (!b.ready) map.version = 0; // se activa al cargar la imagen
   // repeat se aplica después de girar: se compensa para no deformar la imagen
   map.matrixAutoUpdate = false; const c = Math.cos(map.rotation), s = Math.sin(map.rotation), [x, y] = [map.repeat.x, map.repeat.y]; map.matrix.set(x * c, x * s, 0, -y * s, y * c, 0, 0, 0, 1);
-  const m = new THREE.MeshStandardMaterial({ map, color, roughness: t.rough, metalness: d.metal ? .6 : 0, name: 'Textura' }); m.userData.img = t.img;
+  const m = new THREE.MeshStandardMaterial({ map, color, roughness: t.rough, metalness: d.metal ? .6 : 0, name: 'Textura' }); m.userData = { img: t.img, size: t.size };
   if (t.relief) { m.bumpMap = map; m.bumpScale = t.relief * 4; }
   if (d.glass) Object.assign(m, { transparent: true, opacity: .6, depthWrite: false });
   if (d.glow) { m.emissive.set(color); m.emissiveMap = map; m.emissiveIntensity = .55; }
   skins.set(key, m); return m;
 }
-export const wallMaterial = room => room.wallT ? skin(room.wallT, room.wall) : new THREE.MeshStandardMaterial({ color: room.wall, roughness: .95 });
-export const floorMaterial = room => room.floorT ? skin(room.floorT, room.floorColor) : new THREE.MeshStandardMaterial({ color: room.floorColor, roughness: FLOOR[room.floor].rough, map: texture(FLOOR[room.floor].tex) });
+export const wallMaterial = (room, w) => room.wallT ? skin(room.wallT, room.wall) : finishMaterial(wallSurface(room, w));
+export const floorMaterial = (room, w) => room.floorT ? skin(room.floorT, room.floorColor) : finishMaterial(floorSurface(room, w));
 export const floorTex = room => room.floorT ? null : FLOOR[room.floor].tex;
 
 const plainCache = new Map();
 /** Malla de una pieza de la casa (house.js). */
 export function houseMesh({ k, mat, solids }) {
   let m, tex = null;
-  if (mat.floor) { m = floorMaterial(mat.floor); tex = floorTex(mat.floor); } else if (mat.wall) m = wallMaterial(mat.wall); else if (mat.m) { m = material(mat.m); tex = mat.m.t ? null : MATERIAL[mat.m.id].tex; }
+  if (mat.floor) { m = floorMaterial(mat.floor, mat.w); tex = floorTex(mat.floor); } else if (mat.wall) { m = wallMaterial(mat.wall, mat.w); tex = mat.wall.wallT ? null : 'plaster'; } else if (mat.m) { m = material(mat.m); tex = surfaceOf(mat.m)?.kind; }
   else { const key = mat.glass ? 'vidrio' : mat.flat + mat.rough; m = plainCache.get(key); if (!m) plainCache.set(key, m = mat.glass ? new THREE.MeshStandardMaterial({ color: '#9cc6d6', roughness: .05, transparent: true, opacity: .38, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: mat.flat, roughness: mat.rough })); }
   const mesh = new THREE.Mesh(mergeSolids(solids, tex), m); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh;
 }
 
-export function itemMeshes(groups, item) {
+/** w: desgaste { e, m } que le toca al objeto. */
+export function itemMeshes(groups, item, w = null) {
   return Object.entries(groups).map(([k, solids]) => {
     if (k === 'imagen') { const mesh = new THREE.Mesh(mergeSolids(solids), photo(item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
-    const sel = item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, sel.t ? null : d.tex), material(sel));
+    const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, surfaceOf(sel)?.kind), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
   });
 }

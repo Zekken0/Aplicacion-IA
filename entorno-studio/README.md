@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **m
 
 | Sección | Qué hace |
 |---|---|
-| Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. Estilos realistas y estilizados. |
+| Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. También copos a gran altura, remolinos alrededor del sol, eclipses y pinceladas. Estilos realistas y estilizados. |
 | Shaders | Materiales de realista a dibujo animado, con cada ajuste explicado al pasar el ratón. Admite tus modelos `.obj`. |
 | Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. |
 | Exportar | Godot 4, Unity y Unreal. |

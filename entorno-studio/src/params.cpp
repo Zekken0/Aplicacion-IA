@@ -76,9 +76,17 @@ ParamSet makeSkyParams() {
 	b.c("cloud_shadow_color", "Color de la sombra", 0.55f, 0.65f, 0.8f, "Color de la parte de abajo.");
 	b.f("cloud_clearing", "Cielo abierto encima (km)", 0, 0, 30, "Deja un claro sobre la cámara para que las nubes se levanten a lo lejos.");
 	b.f("cloud_flat", "Aplastadas", 0, 0, 1, "0 = torres altas de algodón, 1 = capa baja y plana.");
-	b.f("puffs_amount", "Nubecitas altas", 0, 0, 1, "Copos pequeños a gran altura. Son los que se encienden al atardecer.");
-	b.f("puffs_scale", "Tamaño de las nubecitas", 1, 0.3f, 4, "");
 	b.f("cirrus_amount", "Nubes altas (cirros)", 0.25f, 0, 1, "Velos finos a gran altura.");
+	b.g("Cielo inmenso (muy alto)");
+	b.f("puffs_amount", "Copos altos", 0, 0, 1, "Muchas nubes pequeñas a gran altura, hasta el horizonte. Son las que hacen que el cielo parezca enorme.");
+	b.f("puffs_scale", "Tamaño de los copos", 1, 0.3f, 5, "Cuanto más pequeños, más alto y grande parece el cielo.");
+	b.f("puffs_height", "Altura de los copos (km)", 8, 3, 16, "Más alto = se ven más pequeños y se juntan más hacia el horizonte.");
+	b.f("puffs_group", "Agrupados en bancos", 0.35f, 0, 1, "0 = repartidos por todo el cielo, 1 = en grupos con claros grandes.");
+	b.f("puffs_contrast", "Contraste de los copos", 0.5f, 0, 1, "Alto = borde encendido y centro oscuro, como en el anime.");
+	b.f("vortex_amount", "Remolino alrededor del sol", 0, 0, 1, "Anillos gigantes de nubes que rodean el sol (o la luna, de noche).");
+	b.f("vortex_rings", "Anillos del remolino", 3, 1, 8, "Cuántos anillos se ven.");
+	b.f("sun_eclipse", "Eclipse", 0, 0, 1, "1 = un disco oscuro tapa el sol y deja un anillo de fuego. No oscurece la escena: para eso baja la fuerza de la luz.");
+	b.f("sky_brush", "Pinceladas", 0, 0, 1, "Trazos largos de pincel que giran alrededor del sol.");
 	b.g("Movimiento y sombras");
 	b.f("cloud_speed", "Viento", 1, 0, 20, "Velocidad a la que pasan las nubes.");
 	b.f("cloud_direction", "Dirección del viento (°)", 60, -180, 180, "Hacia dónde se mueven.");
@@ -92,6 +100,8 @@ ParamSet makeSkyParams() {
 	b.c("night_color", "Color de la noche", 0.1f, 0.16f, 0.34f, "Tono del cielo sin sol.");
 	b.f("star_brightness", "Brillo de estrellas", 1, 0, 6, "");
 	b.f("star_density", "Cantidad de estrellas", 0.5f, 0, 1, "");
+	b.f("star_size", "Tamaño de estrellas", 1, 0.5f, 4, "");
+	b.f("star_dusk", "Estrellas antes de la noche", 0, 0, 1, "0 = solo de noche. Más alto = también se ven al atardecer o de día.");
 	b.f("star_twinkle", "Parpadeo", 0.4f, 0, 1, "");
 	b.f("milky_way", "Vía láctea", 1, 0, 4, "Banda de luz que cruza el cielo.");
 	b.f("moon_elevation", "Altura de la luna (°)", 38, -20, 90, "");
@@ -117,7 +127,12 @@ ParamSet makeSkyParams() {
 		{"Atardecer", {{"sun_elevation", {4}}, {"sun_azimuth", {12}}, {"mie", {1.8f}}, {"cloud_cover", {0.42f}}, {"cirrus_amount", {0.35f}}, {"exposure", {1.7f}}, {"haze_color", {0.95f, 0.62f, 0.42f}}, {"haze_amount", {0.12f}}, {"light_energy", {3.4f}}, {"cloud_shadow_color", {0.5f, 0.45f, 0.6f}}}},
 		{"Ocaso de fuego", {{"sky_stylize", {0.9f}}, {"zenith_color", {0, 0.52f, 0.78f}}, {"horizon_color", {0.5f, 0.75f, 0.85f}}, {"sunset_color", {1, 0.6f, 0.3f}}, {"sun_elevation", {5}}, {"sun_azimuth", {25}}, {"sun_color", {1, 0.78f, 0.5f}}, {"puffs_amount", {0.62f}}, {"cloud_cover", {0.42f}}, {"cloud_thickness", {1.3f}}, {"cloud_flat", {0.5f}}, {"cloud_softness", {0.4f}}, {"cloud_color", {0.75f, 0.6f, 0.55f}}, {"cloud_shadow_color", {0.3f, 0.36f, 0.47f}}, {"cloud_height", {0.9f}}, {"cirrus_amount", {0.3f}}, {"haze_amount", {0.12f}}, {"haze_color", {0.95f, 0.65f, 0.42f}}, {"exposure", {1.25f}}, {"light_energy", {3}}}},
 		{"Tormenta", {{"cirrus_amount", none}, {"cloud_cover", {0.62f}}, {"cloud_density", {1.6f}}, {"cloud_thickness", {3}}, {"cloud_height", {0.9f}}, {"cloud_scale", {2.6f}}, {"cloud_softness", {0.2f}}, {"sky_saturation", {0.35f}}, {"sun_intensity", {10}}, {"light_energy", {1.2f}}, {"cloud_color", {0.8f, 0.83f, 0.88f}}, {"cloud_shadow_color", {0.56f, 0.6f, 0.67f}}, {"haze_amount", {0.55f}}, {"haze_color", {0.5f, 0.54f, 0.6f}}, {"fog_density", {0.006f}}, {"cloud_speed", {5}}}},
+		{"Cielo aborregado", {{"sun_elevation", {24}}, {"sun_azimuth", {35}}, {"cloud_cover", {0}}, {"cirrus_amount", {0.3f}}, {"puffs_amount", {0.55f}}, {"puffs_group", {0.4f}}, {"cloud_detail", {0.8f}}, {"haze_amount", {0.12f}}}},
 		{"Noche estrellada", {{"sun_elevation", {-18}}, {"cloud_cover", {0.3f}}, {"cirrus_amount", {0.05f}}, {"exposure", {2.2f}}, {"star_density", {0.75f}}, {"star_brightness", {2}}, {"milky_way", {2.4f}}, {"light_energy", {1.6f}}}},
+		{"Ocaso en el bosque", {{"sky_stylize", {1}}, {"zenith_color", {0.1f, 0.2f, 0.22f}}, {"horizon_color", {0.5f, 0.56f, 0.5f}}, {"sunset_color", {1, 0.9f, 0.6f}}, {"sun_elevation", {9}}, {"sun_azimuth", {55}}, {"sun_color", {1, 0.92f, 0.7f}}, {"sun_size", {3}}, {"cloud_cover", {0}}, {"cloud_color", {0.98f, 0.9f, 0.74f}}, {"cloud_shadow_color", {0.44f, 0.36f, 0.34f}}, {"cloud_softness", {0.04f}}, {"cloud_detail", {1}}, {"puffs_amount", {0.47f}}, {"puffs_scale", {1.7f}}, {"puffs_group", {0.75f}}, {"puffs_contrast", {0.95f}}, {"cirrus_amount", {0.2f}}, {"haze_amount", {0.22f}}, {"haze_color", {0.95f, 0.88f, 0.62f}}}},
+		{"Cielo sin fin", {{"sky_stylize", {1}}, {"zenith_color", {0.9f, 0.6f, 0.38f}}, {"horizon_color", {0.34f, 0.74f, 0.44f}}, {"sunset_color", {0.98f, 0.9f, 0.6f}}, {"sun_elevation", {40}}, {"sun_azimuth", {10}}, {"sun_color", {1, 0.93f, 0.72f}}, {"cloud_cover", {0}}, {"cloud_color", {1, 0.95f, 0.76f}}, {"cloud_shadow_color", {0.88f, 0.68f, 0.44f}}, {"cloud_softness", {0.05f}}, {"cloud_detail", {0.7f}}, {"puffs_amount", {0.6f}}, {"puffs_scale", {1.1f}}, {"puffs_group", {0.15f}}, {"puffs_contrast", {0.3f}}, {"cirrus_amount", {0.1f}}, {"haze_amount", {0.06f}}, {"haze_color", {0.85f, 0.93f, 0.7f}}}},
+		{"Eclipse de fuego", {{"sky_stylize", {1}}, {"zenith_color", {0.12f, 0.5f, 0.66f}}, {"horizon_color", {0.55f, 0.72f, 0.62f}}, {"sunset_color", {1, 0.5f, 0.12f}}, {"sun_elevation", {13}}, {"sun_azimuth", {14}}, {"sun_size", {7}}, {"sun_halo", {1.6f}}, {"sun_color", {1, 0.85f, 0.42f}}, {"sun_eclipse", {1}}, {"vortex_amount", {0.7f}}, {"sky_brush", {0.55f}}, {"cloud_cover", {0}}, {"cloud_shadow_color", {0.42f, 0.4f, 0.5f}}, {"cirrus_amount", {0.3f}}, {"haze_amount", {0.1f}}, {"haze_color", {1, 0.6f, 0.25f}}}},
+		{"Noche inmensa", {{"sky_stylize", {1}}, {"sun_elevation", {-18}}, {"night_color", {0.1f, 0.22f, 0.42f}}, {"star_brightness", {2}}, {"star_density", {0.8f}}, {"star_size", {1.3f}}, {"milky_way", {3}}, {"moon_elevation", {24}}, {"moon_azimuth", {-8}}, {"moon_size", {6}}, {"moon_phase", {0.1f}}, {"cloud_cover", {0}}, {"cloud_softness", {0.08f}}, {"puffs_amount", {0.38f}}, {"puffs_group", {0.7f}}, {"puffs_scale", {1.5f}}, {"puffs_contrast", {0.6f}}, {"cirrus_amount", {0.1f}}, {"exposure", {2.2f}}, {"light_energy", {2}}, {"cloud_shadow_color", {0.3f, 0.42f, 0.62f}}}},
 		{"Aventura", {{"sky_stylize", {1}}, {"zenith_color", {0.16f, 0.46f, 0.78f}}, {"horizon_color", {0.68f, 0.88f, 0.88f}}, {"sunset_color", {1, 0.8f, 0.5f}}, {"sun_color", {1, 0.95f, 0.8f}}, {"sun_elevation", {34}}, {"cloud_cover", {0.5f}}, {"cloud_thickness", {3}}, {"cloud_clearing", {5}}, {"cloud_softness", {0.35f}}, {"cloud_detail", {0.5f}}, {"cloud_bands", {4}}, {"cloud_color", {1, 0.99f, 0.93f}}, {"cloud_shadow_color", {0.62f, 0.76f, 0.86f}}, {"cirrus_amount", {0.5f}}, {"haze_amount", {0.4f}}, {"haze_color", {0.78f, 0.92f, 0.86f}}}},
 		{"Cuento pintado", {{"sky_stylize", {1}}, {"zenith_color", {0.1f, 0.42f, 0.76f}}, {"horizon_color", {0.55f, 0.82f, 0.92f}}, {"cloud_cover", {0.62f}}, {"cloud_thickness", {6.5f}}, {"cloud_scale", {3.4f}}, {"cloud_clearing", {8}}, {"cloud_softness", {0.08f}}, {"cloud_detail", {0.8f}}, {"cloud_bands", {3}}, {"cloud_color", {1, 0.98f, 0.92f}}, {"cloud_shadow_color", {0.6f, 0.74f, 0.9f}}, {"cirrus_amount", {0}}, {"haze_amount", {0.12f}}, {"haze_color", {0.75f, 0.9f, 0.95f}}, {"sun_elevation", {38}}}},
 		{"Synthwave", {{"sky_stylize", {1}}, {"sky_steps", {10}}, {"zenith_color", {0.07f, 0.02f, 0.25f}}, {"horizon_color", {0.95f, 0.2f, 0.6f}}, {"sunset_color", {1, 0.5f, 0.2f}}, {"sun_elevation", {9}}, {"sun_azimuth", {12}}, {"sun_size", {16}}, {"sun_color", {1, 0.62f, 0.4f}}, {"cloud_cover", {0.36f}}, {"cloud_flat", {0.7f}}, {"cloud_thickness", {1.2f}}, {"cloud_color", {1, 0.45f, 0.7f}}, {"cloud_shadow_color", {0.35f, 0.12f, 0.5f}}, {"cirrus_amount", {0.3f}}, {"haze_amount", {0.2f}}, {"haze_color", {0.95f, 0.3f, 0.65f}}, {"light_energy", {2.6f}}}},
@@ -132,7 +147,7 @@ ParamSet makeSkyParams() {
 		{"Acuarela", {{"sky_stylize", {1}}, {"zenith_color", {0.42f, 0.6f, 0.82f}}, {"horizon_color", {0.97f, 0.88f, 0.8f}}, {"cloud_softness", {0.85f}}, {"cloud_detail", {1.2f}}, {"cloud_cover", {0.55f}}, {"cloud_density", {0.5f}}, {"cloud_shadow_color", {0.7f, 0.68f, 0.85f}}, {"side_color", {0.95f, 0.65f, 0.65f}}, {"side_amount", {0.4f}}, {"puffs_amount", {0.45f}}, {"haze_amount", {0.35f}}, {"haze_color", {0.97f, 0.88f, 0.82f}}, {"cloud_clearing", {4}}}},
 		{"Planeta alienígena", {{"sky_stylize", {0.85f}}, {"zenith_color", {0.25f, 0.1f, 0.42f}}, {"horizon_color", {0.95f, 0.55f, 0.6f}}, {"sunset_color", {0.3f, 0.95f, 0.8f}}, {"sun_elevation", {14}}, {"sun_size", {7}}, {"sun_color", {1, 0.75f, 0.7f}}, {"moon_size", {16}}, {"moon_elevation", {28}}, {"moon_azimuth", {-28}}, {"cloud_color", {1, 0.82f, 0.9f}}, {"cloud_shadow_color", {0.5f, 0.35f, 0.65f}}, {"cloud_cover", {0.4f}}, {"haze_color", {0.9f, 0.55f, 0.6f}}}},
 	};
-	b.s.markStylized({"Aventura", "Cuento pintado", "Synthwave", "Chicle", "Amanecer de ensueño", "Noche mágica", "Mundo rojo", "Blanco y tinta", "Algodón pastel", "Turquesa y rosa", "Anime", "Cartel", "Pixel retro", "Acuarela", "Planeta alienígena"});
+	b.s.markStylized({"Ocaso en el bosque", "Cielo sin fin", "Eclipse de fuego", "Noche inmensa", "Aventura", "Cuento pintado", "Synthwave", "Chicle", "Amanecer de ensueño", "Noche mágica", "Mundo rojo", "Blanco y tinta", "Algodón pastel", "Turquesa y rosa", "Anime", "Cartel", "Pixel retro", "Acuarela", "Planeta alienígena"});
 	return b.s;
 }
 

@@ -77,26 +77,34 @@ vec3 painted_sky(vec3 dir, vec3 sun) {
 	c = mix(c, sunset_color, low * near_sun * pow(1.0 - up, 3.0));
 	return c * day_amount(sun);
 }
+// Una estrella por celda de una rejilla 3D sobre la esfera
+vec3 star_layer(vec3 dir, float grid, float chance, float size, float time) {
+	vec3 p = dir * grid;
+	vec3 id = floor(p);
+	if (hash31(id) < 1.0 - chance * 2.0 * star_density) { return vec3(0.0, 0.0, 0.0); }
+	vec3 off = vec3(hash31(id + gray3(7.0)), hash31(id + gray3(13.0)), hash31(id + gray3(29.0)));
+	// se proyecta el centro sobre la esfera para que todas salgan redondas y enteras
+	vec3 star = normalize(id + off * 0.5 + gray3(0.25)) * grid;
+	float dist = length(p - star) / (size * (0.6 + 0.8 * off.x) * star_size);
+	float v = exp(-dist * dist * 2.0) + 0.12 * exp(-dist * 1.3);
+	v *= smoothstep(0.0, 0.12, 0.5 - max(max(abs(fract(p.x) - 0.5), abs(fract(p.y) - 0.5)), abs(fract(p.z) - 0.5)));
+	v *= 1.0 - star_twinkle * (0.5 + 0.5 * sin(time * (1.5 + 4.0 * off.x) + off.y * 40.0));
+	return mix(vec3(0.65, 0.78, 1.0), vec3(1.0, 0.82, 0.6), off.z * off.z) * v * (0.35 + 0.65 * off.y);
+}
 vec3 night_sky(vec3 dir, vec3 sun, float time) {
 	float dark = 1.0 - smoothstep(-0.18, 0.05, sun.y);
 	float up = sat1(dir.y);
 	vec3 c = night_color * (0.35 + 0.65 * pow(1.0 - up, 2.0)) * 0.4;
-	// estrellas: una por celda de una rejilla 3D sobre la esfera
-	vec3 p = dir * 140.0;
-	vec3 id = floor(p);
-	float h = hash31(id);
-	vec3 off = vec3(hash31(id + gray3(7.0)), hash31(id + gray3(13.0)), hash31(id + gray3(29.0)));
-	float dist = length(fract(p) - (off * 0.6 + gray3(0.2)));
-	float star = step(1.0 - star_density * 0.03, h) * (1.0 - smoothstep(0.02, 0.16, dist));
-	star *= 1.0 - star_twinkle * (0.5 + 0.5 * sin(time * (2.0 + 5.0 * off.x) + off.y * 40.0));
-	c += mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.85, 0.65), off.z) * star * star_brightness * smoothstep(0.0, 0.2, dir.y);
+	// estrellas en tres tamaños: pocas grandes con resplandor, y muchas diminutas
+	vec3 stars = star_layer(dir, 48.0, 0.006, 0.085, time) * 2.6 + star_layer(dir, 95.0, 0.013, 0.11, time) * 1.2 + star_layer(dir, 170.0, 0.05, 0.2, time) * 0.55;
+	stars *= star_brightness * smoothstep(0.0, 0.16, dir.y);
 	// via lactea
 	float band = 1.0 - abs(dot(dir, normalize(vec3(0.6, 0.35, -0.7)))) * 2.6;
 	if (band > 0.0) {
 		float neb = fbm3(dir * 5.0) * fbm3(dir * 11.0 + gray3(5.0));
 		c += milky_way * band * band * neb * mix(night_color, vec3(0.8, 0.75, 1.0), 0.6) * 0.25 * up;
 	}
-	return c * dark;
+	return c * dark + stars * max(dark, star_dusk);
 }
 vec3 sky_background(vec3 dir, vec3 sun, float time) {
 	vec3 d = normalize(vec3(dir.x, max(dir.y, 0.0), dir.z));
@@ -111,6 +119,14 @@ vec3 sky_background(vec3 dir, vec3 sun, float time) {
 	vec3 ground = ground_color * (0.02 + 0.6 * day_amount(sun));
 	return mix(ground, c, smoothstep(-0.12 - 0.3 * haze_amount, 0.0, dir.y));
 }
+// 1 donde el disco oscuro tapa el sol
+float eclipse_mask(vec3 dir, vec3 sun) {
+	if (sun_eclipse < 0.001) { return 0.0; }
+	float r = radians(sun_size) * 0.5;
+	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0001), sun));
+	vec3 m = normalize(sun + (side + cross(sun, side) * 0.4) * (1.0 - sun_eclipse) * r * 2.0);
+	return 1.0 - smoothstep(r * 0.86, r * 0.92, acos(clamp(dot(dir, m), -1.0, 1.0)));
+}
 vec3 sky_discs(vec3 dir, vec3 sun) {
 	if (dir.y < -0.02) { return vec3(0.0, 0.0, 0.0); }
 	vec3 c = vec3(0.0, 0.0, 0.0);
@@ -118,8 +134,11 @@ vec3 sky_discs(vec3 dir, vec3 sun) {
 	float r = radians(sun_size) * 0.5;
 	vec3 tint = sun_color * sun_transmittance(0.0, sun.y);
 	float disc = 1.0 - smoothstep(r * 0.92, r * 1.05, ang);
-	c += tint * disc * 25.0;
-	c += tint * sun_halo * 0.35 * exp(-ang / (r * 3.0 + 0.02));
+	float hidden = eclipse_mask(dir, sun);
+	c += tint * disc * 25.0 * (1.0 - hidden);
+	// corona del eclipse
+	c += tint * sun_eclipse * (1.0 - hidden) * (2.2 * exp(-max(ang - r, 0.0) / (r * 0.35)) + 0.5 * exp(-max(ang - r, 0.0) / (r * 1.6)));
+	c += tint * sun_halo * 0.35 * exp(-ang / (r * 3.0 + 0.02)) * (1.0 - hidden * 0.8);
 	// luna con fase simple y manchas
 	vec3 m = dir_from_angles(moon_elevation, moon_azimuth);
 	float mr = radians(moon_size) * 0.5;
@@ -191,9 +210,89 @@ vec3 side_tint(vec3 c, vec3 dir) {
 	float k = smoothstep(-0.75, 0.95, dot(normalize(dir.xz + vec2(0.0001, 0.0)), s) * sqrt(max(1.0 - dir.y * dir.y, 0.0)));
 	return mix(c, side_color * (luma(c) / max(luma(side_color), 0.05)), k * side_amount);
 }
+// El remolino y las pinceladas giran alrededor del sol, o de la luna si es de noche
+vec3 swirl_center(vec3 sun) {
+	if (sun.y > 0.0) { return sun; }
+	return dir_from_angles(moon_elevation, moon_azimuth);
+}
+// xy = hacia que lado del centro queda "dir", z = logaritmo de la distancia, w = distancia (radianes)
+vec4 swirl_coords(vec3 dir, vec3 center) {
+	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0001), center));
+	vec2 e = vec2(dot(dir, side), dot(dir, cross(center, side)));
+	float ang = acos(clamp(dot(dir, center), -1.0, 1.0));
+	return vec4(e / max(length(e), 0.0001), log(ang + 0.03), ang);
+}
+// Pinceladas largas que siguen el giro: multiplica el color
+float sky_strokes(vec3 dir, vec3 sun, float time) {
+	if (sky_brush < 0.001) { return 1.0; }
+	vec4 k = swirl_coords(dir, swirl_center(sun));
+	vec3 bend = cloud_noise3(dir * 0.35 + vec3(0.0, time * 0.0006, 0.0)) - gray3(0.5);
+	vec2 e = k.xy + bend.xy * 0.9;
+	float u = k.z + bend.z * 1.1;
+	float a = cloud_noise3(vec3(e * 0.22, u * 0.9)).x - 0.5;
+	float b = cloud_noise3(vec3(e * 0.55 + vec2(0.3, 0.7), u * 2.6)).x - 0.5;
+	return max(1.0 + sky_brush * (a * 1.5 + b * 1.1), 0.15);
+}
+// Anillos de nubes alrededor del sol, encendidos por dentro
+vec4 sky_vortex(vec3 dir, vec3 sun, float time, float day) {
+	vec3 center = swirl_center(sun);
+	float power = min(abs(2.0 * day - 1.0) * 1.6, 1.0);
+	vec4 k = swirl_coords(dir, center);
+	float spin = time * cloud_speed * 0.004;
+	vec2 e = vec2(k.x * cos(spin) - k.y * sin(spin), k.x * sin(spin) + k.y * cos(spin));
+	float u = k.z - time * cloud_speed * 0.003;
+	vec3 slow = cloud_noise3(vec3(e * 0.16 + vec2(0.4, 0.6), u * 0.13)) - gray3(0.5);
+	vec3 p = vec3(e * 0.42 + slow.xy * 0.2, u * 0.4 + slow.z * 0.2);
+	vec3 n = cloud_noise3(p);
+	vec3 f = cloud_noise3(p * 2.3 + vec3(0.2, 0.5, 0.0));
+	vec3 g = cloud_noise3(p * 6.1 + vec3(0.6, 0.1, 0.3));
+	float lump = (n.x - 0.5) * 0.9 + (f.y - 0.5) * 0.45 + (g.y - 0.5) * 0.28 * cloud_detail;
+	// por cada anillo: 0 = borde de dentro, 1 = borde de fuera
+	float x = u * vortex_rings * 0.62 + slow.x * 1.6 + (n.x - 0.5) * 0.5;
+	float ring = x - floor(x);
+	float width = min(0.4 + 0.5 * vortex_amount + slow.y * 1.2, 0.84);
+	float d = min(width + lump * 0.5 - ring, (ring - 0.03) * 2.5 + lump * 0.4);
+	float soft = 0.02 + 0.3 * cloud_softness;
+	float a = smoothstep(0.0, soft, d) * power * smoothstep(0.0, 0.25, vortex_amount);
+	float r = radians(sun_size) * 0.5;
+	a *= smoothstep(r * 1.2, r * 3.0 + 0.03, k.w) * (1.0 - smoothstep(1.7, 2.5, k.w));
+	a *= smoothstep(0.0, 0.09, dir.y);
+	// relieve: se compara el ruido un poco mas cerca del sol
+	vec3 p2 = p - vec3(0.0, 0.0, 0.03);
+	float toward = cloud_noise3(p2).x * 0.55 + cloud_noise3(p2 * 2.3 + vec3(0.2, 0.5, 0.0)).y * 0.45;
+	float relief = sat1(0.5 + (n.x * 0.55 + f.y * 0.45 - toward) * 2.6 + (g.y - 0.5) * 0.35);
+	// el lado que mira al sol se enciende; el de fuera queda en sombra
+	float inner = 1.0 - smoothstep(0.0, 0.75, ring);
+	float glow = exp(-k.w * 1.7);
+	float lit = sat1(glow * 0.62 + inner * 0.42 * exp(-k.w * 0.8) + (relief - 0.5) * 0.55 * (0.35 + glow));
+	if (cloud_bands > 0.5) { lit = mix(lit, (floor(lit * cloud_bands) + smoothstep(0.35, 0.65, fract(lit * cloud_bands))) / cloud_bands, 0.8); }
+	vec3 cold = cloud_shadow_color * (0.28 + 0.4 * relief);
+	vec3 c = mix(cold, sunset_color * 0.62, smoothstep(0.1, 0.5, lit));
+	c = mix(c, mix(sunset_color, sun_color, 0.6) * 1.35, smoothstep(0.5, 1.0, lit)) * day;
+	c += mix(cloud_shadow_color * 0.1, moon_color * 0.5, lit) * (1.0 - day);
+	return vec4(c, a);
+}
+// Copos a gran altura. q = posicion en "tamaños de copo", h = altura dentro de la capa (0-1)
+float puff_density(vec2 q, float h, float fine) {
+	vec2 g = q * 0.17;
+	float big = noise2(g + vec2(9.0, 2.0)) * 0.6 + noise2(g * 2.7 + vec2(31.0, 7.0)) * 0.4;
+	vec2 b = q + vec2(noise2(q * 0.31), noise2(q * 0.31 + vec2(50.0, 11.0))) * 2.2;   // rompe la repeticion del ruido
+	float n = cloud_noise3(vec3(b.x * 0.23, 0.37 + h * 0.07, b.y * 0.23)).x * 0.6;
+	n += cloud_noise3(vec3(b.x * 0.139 + b.y * 0.101, 0.71 + h * 0.05, b.y * 0.139 - b.x * 0.101) * 1.37).x * 0.4;
+	float d = (n - 0.5) * (0.6 + 0.65 * fine) + (big - 0.5) * (0.25 + 1.9 * puffs_group) + (puffs_amount - 0.5) * 0.95;
+	float up = h * 1.5 - 0.4;
+	d -= up * up * 0.75;   // redondeadas: panza abajo y borde fino
+	if (fine > 0.0 && d > -0.25) {
+		vec3 e = cloud_noise3(vec3(b.x, h * 0.5, b.y) * 0.83);
+		vec3 e2 = cloud_noise3(vec3(b.x, h * 0.6 + 0.3, b.y) * 2.3);
+		d -= (1.0 - (e.y * 0.65 + e2.y * 0.35)) * fine * (0.12 + 0.36 * cloud_detail);
+	}
+	return d;
+}
 // Fondo del cielo ya tenido, sin nubes
 vec3 sky_back(vec3 dir, vec3 sun, float time) {
-	return side_tint(sky_background(dir, sun, time), dir);
+	vec3 c = side_tint(sky_background(dir, sun, time), dir) * sky_strokes(dir, sun, time);
+	return mix(c, sunset_color * 0.35 * day_amount(sun), eclipse_mask(dir, sun) * 0.9);
 }
 // Luz del sol que llega al suelo en el punto p (metros): 1 = despejado, 0 = tapado por una nube.
 // Usa las mismas nubes que se ven en el cielo, siguiendo la direccion del sol.
@@ -320,20 +419,48 @@ vec4 sky_clouds(vec3 dir, vec3 sun, float time, float dither, int steps) {
 		float fade = smoothstep(0.004, 0.05, dir.y);
 		result = vec4(side_tint(col / max(alpha, 0.001), dir) * alpha, alpha) * fade;
 	}
-	// Capa alta de nubecitas (altocumulos): las primeras en encenderse al atardecer
+	// Capa alta de copos (altocumulos): miles de nubes pequeñas que se pierden en el horizonte
 	if (puffs_amount > 0.001 && result.w < 0.99) {
-		float tc = shell_distance(0.0, dir.y, 5.0);
-		vec2 q = (dir * tc + cloud_wind(time) * 0.6).xz * 0.085 / puffs_scale;
-		float big = noise2(q * 3.0 + vec2(9.0, 2.0)) * 0.65 + noise2(q * 7.0) * 0.35;
-		vec3 n = cloud_noise3(vec3(q.x, 0.37, q.y) * 1.6);
-		vec3 f = cloud_noise3(vec3(q.x, 0.11, q.y) * 6.0);
-		vec3 n2 = cloud_noise3(vec3(q.x, 0.37, q.y) * 1.6 + vec3(sun.x, 0.0, sun.z) * 0.02);
-		float d = n.x * 0.75 + f.y * 0.3 - (1.12 - puffs_amount * 0.62) + (big - 0.5) * 0.55;
-		float a = smoothstep(0.0, 0.2, d) * smoothstep(0.03, 0.2, dir.y);
-		float shade = sat1(0.75 + (n.x - n2.x) * 3.0 - d * 0.8);
-		vec3 c = cloud_color * (high_light * (0.35 + 0.9 * shade) * phase + moonlight) + ambient * 0.45;
-		c = side_tint(mix(c, far_color, (1.0 - exp(-tc * 0.012)) * 0.5), dir);
-		result += vec4(c * a, a) * (1.0 - result.w);
+		float size = 0.85 * puffs_scale;
+		float thick = size * 0.42;
+		float tc = shell_distance(0.0, dir.y, puffs_height);
+		float span = min(shell_distance(0.0, dir.y, puffs_height + thick) - tc, thick * 5.0);
+		// a lo lejos el detalle seria mas fino que un pixel
+		float fine = 1.0 / (1.0 + tc * tc * 0.00012 / (size * size));
+		vec3 wind = cloud_wind(time) * 0.6;
+		vec3 toward = normalize(vec3(sun.x, max(sun.y, 0.25), sun.z)) * 0.55;
+		float hard = mix(9.0, 1.6, sqrt(cloud_softness));
+		float trans = 1.0;
+		float light = 0.0;
+		for (int i = 0; i < 12; i++) {
+			if (trans < 0.03) { break; }
+			float h = (float(i) + dither) / 12.0;
+			vec3 p = (dir * (tc + span * h) + wind) / size;
+			float d = puff_density(p.xz, h, fine);
+			if (d <= 0.0) { continue; }
+			// grosor de la nube en ese punto: el borde fino se enciende y el centro queda en sombra
+			float core = max(puff_density(p.xz, 0.27, fine), 0.0);
+			float side = max(puff_density(p.xz + toward.xz, 0.27, fine * 0.5), 0.0);
+			float od = core * 0.5 + side * 1.1 + max(core - d, 0.0) * 0.3;
+			float a = 1.0 - exp(-d * hard * span / thick * 1.2);
+			light += exp(-od * od * (2.0 + 45.0 * puffs_contrast) - od) * a * trans;
+			trans *= 1.0 - a;
+		}
+		float a = 1.0 - trans;
+		if (a > 0.001) {
+			float lit = light / a;
+			if (cloud_bands > 0.5) { lit = mix(lit, (floor(lit * cloud_bands) + smoothstep(0.35, 0.65, fract(lit * cloud_bands))) / cloud_bands, 0.8); }
+			vec3 mq = (dir * (tc + span * 0.3) + wind) / size;
+			float mottle = 0.55 + 0.9 * cloud_noise3(vec3(mq.x, 0.5, mq.z) * 0.61).x;   // manchas en la panza de la nube
+			vec3 c = cloud_color * (mix(high_light, gray3(luma(high_light)) * sun_color, sky_stylize * 0.5) * 1.15 * lit * phase + moonlight * (0.06 + 1.3 * lit)) + ambient * mix(1.0 - 0.3 * puffs_contrast, 0.25, lit) * mottle;
+			c = side_tint(mix(c, far_color, (1.0 - exp(-tc * (0.002 + 0.02 * haze_amount))) * 0.75), dir);
+			a *= smoothstep(0.004, 0.09, dir.y);
+			result += vec4(c * a, a) * (1.0 - result.w);
+		}
+	}
+	if (vortex_amount > 0.001 && result.w < 0.99) {
+		vec4 v = sky_vortex(dir, sun, time, day);
+		result += vec4(v.rgb * v.w, v.w) * (1.0 - result.w);
 	}
 	if (cirrus_amount > 0.001 && result.w < 0.99) {
 		float tc = shell_distance(0.0, dir.y, 8.0);
@@ -344,5 +471,5 @@ vec4 sky_clouds(vec3 dir, vec3 sun, float time, float dither, int steps) {
 		vec3 c = side_tint(cloud_color * (high_light * (0.6 + 0.4 * phase) + ambient * 0.5), dir);
 		result += vec4(c * a, a) * (1.0 - result.w);
 	}
-	return result;
+	return vec4(result.rgb * sky_strokes(dir, sun, time), result.w);
 }

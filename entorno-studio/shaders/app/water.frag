@@ -38,6 +38,6 @@ void main() {
 	vec3 c = mix(refr + body, env(r, water_roughness * 6.0) * u_ambient, fr) + u_light * sh * water_glint(n, l, v);
 	float foam = water_foam(p, flow, depth0, crest, u_time, smoothstep(7.0, 28.0, dist));
 	c = mix(c, foam_color * (sunlit * 0.8 + amb), foam);
-	c += glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + 0.06);
+	c += glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + glow_base);
 	color = vec4(apply_fog(c, v_world), 1.0);
 }

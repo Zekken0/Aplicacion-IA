@@ -231,6 +231,14 @@ float water_foam(vec2 p, vec2 flow, float depth, float crest, float time, float 
 	float f = sat1(shore + cap + hit * 0.85);
 	float soft = mix(0.4, 0.04, max(water_stylize, 0.0));
 	float foam = smoothstep(1.0 - f, 1.0 - f + soft, tex * 0.85 + 0.12) * smoothstep(0.0, 0.1, f);
+	if (foam_lines > 0.001) {
+		// red de lineas blancas, como el mar de los dibujos
+		vec2 w = p * foam_scale * 0.75 - flow * time * 0.75 * foam_scale;
+		w += vec2(noise2(w * 1.7 + vec2(time * 0.15, 0.0)), noise2(w * 1.7 + vec2(7.0, time * 0.13))) * 0.6;
+		float net = water_cells(w, time * 0.5);
+		float thick = 0.035 + 0.075 * noise2(p * 0.35 + vec2(3.0, time * 0.1));
+		foam = max(foam, (1.0 - smoothstep(thick * 0.55, thick, net)) * foam_lines * smoothstep(0.3, 0.55, noise2(p * 0.16 + vec2(time * 0.04, 8.0))));
+	}
 	if (foam_bubbles > 0.001 && far < 0.99) {
 		float zone = shore_foam > 0.001 ? (1.0 - smoothstep(0.2, 1.0, depth / (shore_foam * 1.8))) * smoothstep(0.25, 0.6, noise2(p * 0.9 + vec2(time * 0.05, 0.0))) : 0.0;
 		zone = max(zone, sat1(hit * 1.6) + cap * 0.5);

@@ -111,6 +111,11 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 			(outline ? "[ext_resource type=\"Shader\" path=\"res://entorno/contorno.gdshader\" id=\"2\"]\n\n[sub_resource type=\"ShaderMaterial\" id=\"line\"]\nshader = ExtResource(\"2\")\nshader_parameter/outline_width = " + num(surf.f("outline_width")) + "\nshader_parameter/outline_color = Color(" + list({oc.v[0], oc.v[1], oc.v[2], 1}) + ")\nshader_parameter/wind_strength = " + num(surf.f("wind_strength")) + "\nshader_parameter/wind_speed = " + num(surf.f("wind_speed")) + "\n" : "") +
 			"\n[resource]\nshader = ExtResource(\"1\")\n" + (outline ? "next_pass = SubResource(\"line\")\n" : "") + godotValues(surf));
 
+		auto col = [&](const char* k) { auto& c = surf.at(k); return "Color(" + list({c.v[0], c.v[1], c.v[2], 1}) + ")\n"; };
+		save(e / "aventura_textura.gdshader", embeddedText("templates/godot/aventura_textura.gdshader"));
+		save(e / "aventura_textura_material.tres", "[gd_resource type=\"ShaderMaterial\" format=3]\n\n[ext_resource type=\"Shader\" path=\"res://entorno/aventura_textura.gdshader\" id=\"1\"]\n\n[sub_resource type=\"FastNoiseLite\" id=\"n\"]\nfrequency = 0.012\n\n[sub_resource type=\"NoiseTexture2D\" id=\"t\"]\nseamless = true\nas_normal_map = true\nbump_strength = 24.0\nnoise = SubResource(\"n\")\n\n[resource]\nshader = ExtResource(\"1\")\nshader_parameter/normal_map = SubResource(\"t\")\n"
+			"shader_parameter/shadow_color = " + col("shadow_color") + "shader_parameter/rimlight_color = " + col("rim_color") + "shader_parameter/rimlight_strength = " + num(surf.f("rim_strength")) + "\nshader_parameter/shadow_size = " + num(surf.f("shadow_size")) + "\nshader_parameter/view_light = " + num(surf.f("view_light")) + "\nshader_parameter/brush_amount = " + num(surf.f("brush_strength")) + "\n");
+
 		Tokens wt{{"UNIFORMS", godotUniforms(water)}, {"CODE", code("water")}, {"SUN_DIR", list({sun.dir.x, sun.dir.y, sun.dir.z})}, {"SUN_LIGHT", list({sun.light.x, sun.light.y, sun.light.z})}, {"AMBIENT", list({amb.x, amb.y, amb.z})}};
 		for (std::string n : {"agua", "bajo_el_agua", "salpicadura"}) {
 			save(e / (n + ".gdshader"), fill("godot/" + n + ".gdshader", wt));

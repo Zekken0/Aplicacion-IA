@@ -26,6 +26,8 @@ Mesh makeShape(Shape s) {
 	Mesh m;
 	if (s == Shape::Sphere) {
 		grid(m, 96, 64, [](float u, float v, Vec3& p, Vec3& n) { float a = -u * 2 * kPi, t = v * kPi; n = {std::sin(t) * std::cos(a), std::cos(t), std::sin(t) * std::sin(a)}; p = n; });
+	} else if (s == Shape::Gem) {   // pocas caras, para el estilo low poly
+		grid(m, 10, 6, [](float u, float v, Vec3& p, Vec3& n) { float a = -(u + (int(v * 6 + 0.5f) % 2) * 0.05f) * 2 * kPi, t = v * kPi; n = {std::sin(t) * std::cos(a), std::cos(t), std::sin(t) * std::sin(a)}; p = n * (1 + 0.09f * std::sin(t) * std::sin(std::cos(a) * 3 + v * 9)); });
 	} else if (s == Shape::Knot) {
 		auto c = [](float t) { float r = 0.75f + 0.3f * std::cos(3 * t); return Vec3{r * std::cos(2 * t), r * std::sin(2 * t), 0.42f * std::sin(3 * t)}; };
 		grid(m, 32, 260, [&](float u, float v, Vec3& p, Vec3& n) {

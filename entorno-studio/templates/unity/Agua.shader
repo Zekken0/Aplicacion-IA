@@ -53,7 +53,7 @@ Shader "Entorno/Agua" {
 				float fr = clamp(water_fresnel(dot(n, v)) * reflection, 0.0, 1.0);
 				float3 c = lerp(body, cielo(r, water_roughness * 8.0) * _EntornoAmbiente, fr) + sun * water_glint(n, l, v);
 				float foam = water_foam(p, flow, depth, crest, time, smoothstep(7.0, 28.0, dist));
-				c = lerp(c, foam_color * (sunlit * 0.8 + amb), foam) + glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + 0.06);
+				c = lerp(c, foam_color * (sunlit * 0.8 + amb), foam) + glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + glow_base);
 				return float4(c, lerp(lerp(opac, 1.0, fr), 1.0, foam));
 			}
 			ENDCG

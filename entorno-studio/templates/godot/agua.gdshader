@@ -88,7 +88,7 @@ void fragment() {
 		ALBEDO = mix(water_body(depth) * (1.0 - luma(trans)) * 0.6, foam_color * 0.9, foam);
 		EMISSION = leer_pantalla(textureLod(pantalla, uv, 0.0).rgb) * (vec3(1.0) + caus) * trans * (1.0 - foam) * (1.0 - fr);
 		EMISSION += shallow_color * sol_luz * water_backlight(sol_dir, v, crest) * 0.5;
-		EMISSION += glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + 0.06);
+		EMISSION += glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + glow_base);
 		ROUGHNESS = mix(water_roughness, 0.95, foam);
 		SPECULAR = clamp(0.5 * reflection * (1.0 - 0.7 * water_stylize), 0.0, 1.0) * (1.0 - foam);
 	}

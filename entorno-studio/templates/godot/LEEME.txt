@@ -9,6 +9,9 @@ En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que 
                         Gira el nodo "Sol" para cambiar la hora del día.
                         Las nubes se mueven solas y su sombra recorre el suelo (nodo "SombraNubes").
   entorno/superficie_material.tres   arrástralo a cualquier objeto.
+  entorno/aventura_textura_material.tres   para modelos con textura: sombra a pinceladas estilo aventura.
+                        Pon la textura de tu modelo en "Albedo Texture". Usa el color de sombra, el borde
+                        y las pinceladas que hayas elegido en Entorno Studio.
   entorno/agua.tscn     agua completa. Cambia "Tamano" y "Profundidad" en el inspector.
                         Todos los ajustes están en el material del nodo "Superficie".
 
@@ -35,3 +38,7 @@ SALPICADURAS
   En agua_material.tres y salpicadura_material.tres están las gotas, las burbujas y el vaivén de la orilla.
   Los ajustes de esos dos materiales y de bajo_el_agua_material.tres deben coincidir: lo más cómodo es
   cambiarlos en Entorno Studio y volver a exportar.
+
+CRÉDITOS
+  aventura_textura.gdshader está basado en "BoTW Toon Shader" de NekotoArts, publicado como CC0:
+  https://godotshaders.com/?p=2834

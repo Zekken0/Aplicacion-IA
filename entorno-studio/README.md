@@ -47,3 +47,5 @@ Desde Linux para Windows: añade `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw.cmake` (nec
 ## Código de terceros
 
 En `third_party`: GLFW (zlib), Dear ImGui (MIT) y stb (dominio público / MIT). Tipografía DejaVu Sans, con su licencia en `assets`.
+
+Las pinceladas de sombra y `aventura_textura.gdshader` se basan en [BoTW Toon Shader](https://godotshaders.com/?p=2834) de NekotoArts (CC0).

@@ -53,11 +53,11 @@ struct App {
 		if (k == FromAbove) look({3, 4.6f, 7}, {0, -0.4f, -4}); else if (k == Shore) look({6.5f, 1.3f, 5}, {0, 0.1f, -5});
 		else if (k == WaterLine) look({2.5f, surface.height(water, 2.5f, 0, time) + 0.02f, 0}, {0.5f, -0.15f, -7}); else if (k == Under) look({3.5f, -1.5f, -6.5f}, {0.8f, -2.9f, -15}); else look({0.4f, -2.2f, -10}, {1.2f, 0.3f, -4.5f});
 	}
-	void setShape(int s) { shape = s; renderer.setObject(s == 4 ? custom : makeShape((Shape)s)); }
+	void setShape(int s) { shape = s; renderer.setObject(s == 5 ? custom : makeShape((Shape)s)); }
 	void loadModel(const std::string& p) {
 		std::string err; Mesh m;
 		if (!loadObj(p, m, err)) { say(err, true); return; }
-		custom = std::move(m); customName = std::filesystem::u8path(p).filename().u8string(); setShape(4); say("Modelo cargado: " + customName);
+		custom = std::move(m); customName = std::filesystem::u8path(p).filename().u8string(); setShape(5); say("Modelo cargado: " + customName);
 	}
 	void open(const std::string& p) {
 		try { loadProject(p, sets()); projectPath = p; say("Proyecto abierto"); }
@@ -203,9 +203,9 @@ void App::ui(int w, int h) {
 	ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.58f);
 	if (tool == SkyTool) paramsUi(sky);
 	else if (tool == ShaderTool) {
-		ImGui::SeparatorText("Objeto de prueba"); const char* shapes[] = {"Esfera", "Nudo", "Cubo", "Planta"};
-		for (int i = 0; i < 4; i++) { if (i) ImGui::SameLine(); if (ImGui::RadioButton(shapes[i], shape == i)) setShape(i); }
-		if (!custom.pos.empty() && ImGui::RadioButton(customName.c_str(), shape == 4)) setShape(4);
+		ImGui::SeparatorText("Objeto de prueba"); const char* shapes[] = {"Esfera", "Nudo", "Cubo", "Planta", "Gema"};
+		for (int i = 0; i < 5; i++) { if (i && i != 3) ImGui::SameLine(); if (ImGui::RadioButton(shapes[i], shape == i)) setShape(i); }
+		if (!custom.pos.empty() && ImGui::RadioButton(customName.c_str(), shape == 5)) setShape(5);
 		if (haveDialogs() && ImGui::Button("Probar con mi modelo (.obj)…")) { auto p = openFileDialog("Modelo", "Modelo OBJ", "*.obj"); if (!p.empty()) loadModel(p); }
 		if (ImGui::CollapsingHeader("¿Qué es un shader?")) ImGui::TextWrapped("Es la receta que le dice a la tarjeta gráfica de qué color pintar cada punto de un objeto según la luz. Tiene tres partes: el color propio (Color y dibujo), cómo rebota la luz (Reflejos y Relieve) y los efectos.\n\nEmpieza por un estilo listo y mueve \"Rugosidad\" y \"Realista → dibujo\": son los que más se notan. Deja el ratón sobre cualquier ajuste para ver qué hace. La luz es la del cielo que hayas creado.");
 		paramsUi(surf);
@@ -238,7 +238,7 @@ static void style(float scale) {
 static void savePng(const std::string& p, int w, int h, const std::vector<unsigned char>& px) { if (!stbi_write_png(p.c_str(), w, h, 3, px.data(), w * 3)) throw std::runtime_error("No se pudo escribir " + p); }
 
 static int run(int argc, char** argv) {
-	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--forma 0-3] [--vista 0-4] [--salpicar segundos]
+	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--forma 0-4] [--vista 0-4] [--salpicar segundos]
 	//                             --exportar carpeta       y opcionalmente un proyecto .entorno
 	std::string shot, out, exportTo, project; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
@@ -267,8 +267,8 @@ static int run(int argc, char** argv) {
 	ImGui_ImplGlfw_InitForOpenGL(win, true); ImGui_ImplOpenGL3_Init("#version 330 core");
 	app.renderer.init(app.sky, app.surf, app.water); app.resetFloaters(); app.waterView(App::FromAbove);
 	if (!project.empty()) app.open(project);
-	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);
-	if (shape) app.setShape(std::clamp(shape, 0, 3));
+	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : s.rfind("material:", 0) == 0 ? app.surf.apply(s.substr(9)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);
+	if (shape) app.setShape(std::clamp(shape, 0, 4));
 
 	if (batch) {
 		app.time = when; app.resetFloaters(); for (int i = 0; i < 60; i++) app.update(0.02f);

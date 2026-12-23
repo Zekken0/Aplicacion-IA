@@ -1,0 +1,18 @@
+ENTORNO PARA GODOT 4 (hecho y probado con 4.5)
+
+Probarlo ya:   en Godot, Importar > elige el project.godot de esta carpeta y pulsa F5.
+En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que quedar en res://entorno).
+
+  entorno/cielo.tscn             arrástralo a tu escena: cielo, nubes, sol, niebla y luz ambiente.
+                                 Si ya tienes un WorldEnvironment, ponle entorno/cielo_environment.tres.
+                                 Gira el nodo "Sol" para cambiar la hora del día.
+  entorno/superficie_material.tres   arrástralo a cualquier objeto.
+  entorno/agua.tscn              terreno + agua + bruma + física. ¿Ya tienes tu propia montaña?
+                                 Borra el nodo "Terreno" (o importa su relieve en Entorno Studio
+                                 antes de crear el río, para que encaje).
+
+FÍSICA: cualquier RigidBody3D que toque el agua flota y lo lleva la corriente.
+Para tu personaje: get_node("Agua/Fisica").corriente_en(global_position)
+
+RENDIMIENTO: si el cielo va lento, baja "cloud_steps" en su material (16 va bien) o usa
+cielo_panorama.hdr con un PanoramaSkyMaterial: es una foto fija y no cuesta nada.

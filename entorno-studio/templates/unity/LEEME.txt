@@ -1,0 +1,11 @@
+ENTORNO PARA UNITY (Built-in y URP; en HDRP no funciona)
+
+1. Copia la carpeta "Entorno" dentro de "Assets" (tiene que quedar en Assets/Entorno).
+2. En el menú de arriba: Entorno > Montar escena.
+3. Usa espacio de color Lineal (Project Settings > Player > Color Space), que es el normal.
+
+Para tus objetos: arrastra el material "Superficie".
+
+AVISO: los shaders se han comprobado con un compilador de HLSL, pero esta exportación
+no se ha probado dentro de Unity. No reciben sombras y la física del agua (flotar y
+corriente) solo viene hecha para Godot.

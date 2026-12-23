@@ -1,0 +1,24 @@
+ENTORNO PARA UNREAL ENGINE 5 (montaje a mano; no se ha probado dentro de Unreal)
+
+Unreal no lee shaders en texto como Godot o Unity: sus materiales se montan con nodos.
+Por eso aquí van los datos ya calculados y los pasos.
+
+CIELO
+  Importa cielo_panorama.hdr y activa el plugin "HDRI Backdrop", o pon un SkyLight con
+  "SLS Specified Cubemap" usando esa imagen.
+  Luz direccional:  rotación pitch @PITCH@, yaw @YAW@ · color lineal @LIN@ · intensidad @ENERGY@ (relativa)
+
+TERRENO
+  Modo Landscape > Import from File > terreno_@N@.r16   (@N@x@N@, 16 bits)
+  Escala X e Y: @SCALEXY@    Escala Z: @SCALEZ@
+
+AGUA
+  Importa agua.obj (en metros, eje Y arriba): Import Uniform Scale 100 y rotación de
+  importación X = 90. Comprueba que encaja con el terreno; si sale en espejo, escala Y = -1.
+  Importa agua_corriente.png SIN sRGB y compresión "VectorDisplacementmap".
+  Material translúcido:
+     velocidad X,Z = (RG * 255 - 128) / 127 * @FLOW@   (m/s)
+     espuma        = B
+     profundidad   = A * A * @DEPTH@   (m)
+  Conecta la velocidad al nodo "FlowMaps" con una normal de agua, y usa la profundidad
+  para mezclar los colores (lineales):  orilla @SHALLOW@  ·  fondo @DEEP@

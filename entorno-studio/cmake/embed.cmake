@@ -1,0 +1,13 @@
+# Mete los ficheros de shaders/, templates/ y assets/ dentro del ejecutable.
+set(out "#include \"embedded.h\"\n#include <cstddef>\n")
+set(table "")
+set(i 0)
+foreach(f ${FILES})
+	file(READ "${ROOT}/${f}" hex HEX)
+	string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
+	string(APPEND out "static const unsigned char d${i}[] = {${hex}0};\n")
+	string(APPEND table "\t{\"${f}\", d${i}, sizeof(d${i}) - 1},\n")
+	math(EXPR i "${i}+1")
+endforeach()
+string(APPEND out "const EmbeddedFile kEmbedded[] = {\n${table}\t{nullptr, nullptr, 0}\n};\n")
+file(WRITE "${OUT}" "${out}")

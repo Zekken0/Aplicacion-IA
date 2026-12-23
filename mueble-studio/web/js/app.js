@@ -10,6 +10,8 @@ import { yardSpot, neighbours, resizeRoom, borrowed, fitPlot } from './house.js'
 import { housePanels } from './panelcasa.js';
 import { kitPanels } from './panelkit.js';
 import { library } from './biblioteca.js';
+import { PESOS } from './ligero.js';
+import { freePanels } from './panellibre.js';
 import { separar } from './conjunto.js';
 import { MODULOS } from './modular.js';
 import { fit, pieza } from './kit.js';
@@ -18,7 +20,7 @@ import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { exportItem, exportRoom, exportHouse } from './export.js';
 import { ESTADOS } from './superficies.js';
-import { exportGame, exportGameItem, blenderJob, blenderScene, exportKit, kitSet, MOTORES } from './juego.js';
+import { exportGame, exportGameItem, blenderJob, blenderScene, exportKit, kitSet, weights, MOTORES } from './juego.js';
 import { backend, connect, loadProject, autosave, flush, saveFile, bob, blender, openPage } from './backend.js';
 
 const $ = id => document.getElementById(id), dlg = $('dialogo');
@@ -29,6 +31,7 @@ const cm = v => Math.round(v * 100);
 let project, past = [], future = [], last = '', tab = 'mueble', nextId = 1;
 const studio = new Studio($('lienzo'), $('cotas'), {
   select: id => select(id), commit: () => commit(), open: () => setMode('item'),
+  drawn: (pts, close) => pts ? free.drawn(pts, close) : free.press(),
   ghost: (e, first) => pieces.ghost(e, first), paint: it => pieces.paint(it),
   moving: it => { const z = $('i-z'); if (z) for (const e of [z, $('i-z-n')]) e.value = Math.round(it.z * 100); const r = $('i-rot'); if (r) for (const e of [r, $('i-rot-n')]) if (e) e.value = it.rot; },
   status: () => { note(trouble()); drawList(); },
@@ -72,6 +75,7 @@ function openRoom(id, item = null) { project.active = id; studio.sel = item; stu
 
 function select(id) { if (id === null && studio.mode === 'item') return; studio.select(id); if (id) tab = 'mueble'; drawAll(); }
 function setMode(m, draw = true) {
+  if (m !== studio.mode) free.stop();
   if (m === 'item' && !studio.selected()) { const L = studio.list(); if (!L.length) return note('Añade primero un objeto del catálogo', true, 2500); studio.sel = L.at(-1).id; }
   const was = studio.mode; if (m !== 'item' && ({ house: 'yard', kit: 'kit' }[m] || 'room') !== studio.scope && was !== m && !(m === 'room' && studio.selectedIn(project.items))) studio.sel = null; if (m === 'kit' && was !== 'kit' && was !== 'item') tab = 'sala'; if (m === 'house' && was === 'room') { studio.sel = null; tab = tab === 'mueble' ? 'sala' : tab; }
   studio.setMode(m); document.body.dataset.modo = m; $('modo-casa').setAttribute('aria-pressed', m === 'house'); $('modo-kit').setAttribute('aria-pressed', m === 'kit'); if (was !== m && (m === 'house') !== ['Exterior', 'Medieval', 'Futurista'].includes($('categoria').value)) $('categoria').value = m === 'house' ? 'Exterior' : ''; drawCards(); $('modo-room').setAttribute('aria-pressed', m === 'room'); $('modo-item').setAttribute('aria-pressed', m === 'item');
@@ -154,6 +158,7 @@ function drawItem() {
     ...(d.img ? [el('div', { className: 'fila' }, el('button', { onclick: () => askImage(d.id) }, it.img ? 'Cambiar imagen' : 'Poner una imagen'), ...(it.img && !d.hidden ? [el('button', { onclick: () => { editItem(i => delete i.img); drawItem(); commit(); } }, 'Quitar')] : []))] : []),
     ...d.params.filter(q => !q.kit).map(q => q.t === 'num' ? numField('p-' + q.k, q.label, q, it.p[q.k], v => editItem(i => { if (d.aspect && i.img) { const k = v / i.p[q.k]; if (q.k === 'w') i.p.h *= k; if (q.k === 'h') i.p.w *= k; } i.p[q.k] = v; }))
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => i.p[q.k] = v); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
+    ...(it.pts ? free.fields(it) : []),
     el('h2', {}, 'Materiales'),
     ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, matGroups, it.m[s.k].id, it.m[s.k].color,
       v => { editItem(i => { const q = i.m[s.k]; i.m[s.k] = q.t ? { ...q, id: v } : { id: v, color: MATERIAL[v].color }; }); return studio.selected().m[s.k].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }), {
@@ -229,7 +234,7 @@ function drawTabs() {
   document.body.dataset.tab = tab; const t = tab === 'catalogo' ? 'mueble' : tab;
   $('mueble').hidden = t !== 'mueble'; $('sala').hidden = t !== 'sala'; press($('ajustes').querySelectorAll('.seg button'), b => b.dataset.t === t); press(document.querySelectorAll('nav button'), b => b.dataset.t === tab);
 }
-function drawAll() { const h = studio.scope === 'yard', kit = studio.scope === 'kit'; pieces.build.hidden = !kit; $('desde-imagen').hidden = $('categoria').hidden = kit; document.querySelectorAll('[data-t=sala]').forEach(b => { b.textContent = kit ? 'Edificio' : h ? 'Casa' : 'Habitación'; }); $('v-in').hidden = studio.mode === 'house' || kit; panels.build.hidden = !h; $('volver').hidden = studio.mode !== 'room'; panels.drawLevels(); if (kit) pieces.drawLevels(); pieces.press(); drawItem(); drawRoom(); drawList(); drawTabs(); $('barra').hidden = !studio.selected(); $('barra').querySelector('[data-a=editar]').hidden = studio.mode === 'item'; }
+function drawAll() { free.build.hidden = !['house', 'room'].includes(studio.mode); free.press(); free.hour(); const h = studio.scope === 'yard', kit = studio.scope === 'kit'; pieces.build.hidden = !kit; $('desde-imagen').hidden = $('categoria').hidden = kit; document.querySelectorAll('[data-t=sala]').forEach(b => { b.textContent = kit ? 'Edificio' : h ? 'Casa' : 'Habitación'; }); $('v-in').hidden = studio.mode === 'house' || kit; panels.build.hidden = !h; $('volver').hidden = studio.mode !== 'room'; panels.drawLevels(); if (kit) pieces.drawLevels(); pieces.press(); drawItem(); drawRoom(); drawList(); drawTabs(); $('barra').hidden = !studio.selected(); $('barra').querySelector('[data-a=editar]').hidden = studio.mode === 'item'; }
 
 // ---------------------------------------------------------------- catálogo
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -316,11 +321,12 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].f
 // ---------------------------------------------------------------- diálogos
 let onClose = null;
 dlg.addEventListener('close', () => { onClose?.(); onClose = null; });
-const panels = housePanels({ $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit, drawList, drawAll, pickRoom, openRoom, add, project: () => project, newId: () => nextId++, show: t => { tab = t; drawTabs(); }, fresh: raw => replaceProject(raw, 'house'),
+const panels = housePanels({ relief: () => free.relief(), $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit, drawList, drawAll, pickRoom, openRoom, add, project: () => project, newId: () => nextId++, show: t => { tab = t; drawTabs(); }, fresh: raw => replaceProject(raw, 'house'),
   freeIn: (it, r) => { clampToRoom(it, r.room); return !r.items.some(o => overlaps(it, o)); }, replace: (raw, sel = null) => { const l = studio.level; setProject(raw, { keep: true }); studio.level = l === null ? null : Math.min(l, Math.max(...project.rooms.map(r => r.level))); studio.roomSel = sel; studio.sel = null; studio.setProject(project); drawAll(); } });
 const pieces = kitPanels({ $, el, studio, numField, selField, colorSelect, matGroups, note, commit, drawAll, drawItem, select, project: () => project, newId: () => nextId++, cards: f => cards.forEach(c => c.node.setAttribute('aria-pressed', f(c))), library: () => shelf.open(), toYard: it => { setMode('house'); add(it); studio.frameView(true); } });
 const shelf = library({ $, el, studio, note, option: (...a) => option(...a), project: () => project, wear: it => itemWear(project, it)?.edad, close: () => dlg.close(), place: raw => add(raw), dialog: (t, ...k) => openDialog(t, false, ...k), deliver: (...a) => deliver(...a) });
-$('biblioteca').onclick = () => shelf.open(); $('biblioteca').after(pieces.build);
+const free = freePanels({ $, el, studio, numField, selField, note, commit, project: () => project, newId: () => nextId++, place: it => add(it), put: it => { studio.list().push(it); studio.syncItem(it); select(it.id); commit(); }, edit: f => editItem(f), drawItem: () => drawItem(), redraw: () => drawRoom() });
+$('biblioteca').onclick = () => shelf.open(); $('biblioteca').after(free.build, pieces.build);
 $('desde-imagen').after(panels.build);
 function openDialog(title, big, ...kids) { $('d-titulo').textContent = title; dlg.classList.toggle('grande', big); $('d-cuerpo').replaceChildren(...kids); if (!dlg.open) dlg.showModal(); }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
@@ -357,7 +363,7 @@ function blenderPanel(zone, { version, aviso }, { it, n, msg, check }) {
   zone.replaceChildren(el('p', {}, `Blender ${version} conectado. Usa el motor y las opciones de «Para un juego».`), el('div', { className: 'juego' }, check('biselar', 'Suavizar cantos'), check('hornear', 'Una sola textura por modelo, con sombras de contacto (tarda más)'), check('blend', 'Incluir archivo de Blender editable')),
     option(kind, studio.scope === 'kit' ? 'El edificio y cada pieza por separado, listos para montar' : 'La casa con niveles de detalle, colisiones y texturas', pack(null)), ...(it ? [option(kind, `Solo ${one}, igual de completo`, pack(it))] : []), option('Abrir', studio.scope === 'kit' ? 'El edificio en Blender, pieza a pieza' : 'La casa en Blender, para seguir editándola', show(null)), ...(it ? [option('Abrir', `Solo ${one} en Blender`, show(it))] : []));
 }
-const game = { motor: 'Unity', muebles: true, jardin: false, sueltos: false, biselar: true, hornear: false, blend: true };
+const game = { motor: 'Unity', peso: 'Equilibrado', muebles: true, jardin: false, sueltos: false, biselar: true, hornear: false, blend: true };
 $('exportar').onclick = () => {
   const kit = studio.scope === 'kit', it = studio.selected(), msg = el('p', { role: 'status' }), box = el('div', { className: 'op' });
   if (kit && !project.kit.items.length) return note('Coloca primero alguna pieza', true, 2500);
@@ -367,10 +373,16 @@ $('exportar').onclick = () => {
   } else box.append(el('p', {}, 'Selecciona un mueble para exportarlo por separado.'));
   const n = slug(project.name), one = project.rooms.length > 1 ? `${n}-${slug(project.entry.name)}` : n, all = f => () => deliver(`${one}.${f}`, () => exportRoom(studio, project, f), msg), whole = f => () => deliver(`${n}-casa.${f}`, () => exportHouse(project, f), msg);
   const check = (k, label) => { const c = el('input', { type: 'checkbox', id: 'j-' + k, checked: game[k] }); c.onchange = () => { game[k] = c.checked; }; return el('div', { className: 'campo' }, el('label', { htmlFor: 'j-' + k }, label), c); }, eng = el('select', { id: 'j-motor' }, ...MOTORES.map(m => el('option', { value: m }, m))); eng.value = game.motor; eng.onchange = () => { game.motor = eng.value; for (const b of box.querySelectorAll('#con-blender button b')) if (/^(FBX|GLB)$/.test(b.textContent)) b.textContent = game.motor === 'Godot' ? 'GLB' : 'FBX'; };
+  const heavy = el('select', { id: 'j-peso' }, ...Object.keys(PESOS).map(k => el('option', { value: k }, k))), hint = el('p', { className: 'vacio', id: 'j-nota' }), table = el('div', { id: 'j-tabla' }), tell = () => { hint.textContent = `${PESOS[game.peso].nota}.`; for (const r of table.querySelectorAll('tbody tr')) r.classList.toggle('este', r.dataset.peso === game.peso); }; heavy.value = game.peso; heavy.onchange = () => { game.peso = heavy.value; tell(); }; tell();
+  const compare = el('button', { type: 'button', onclick: async () => {
+    compare.disabled = true; compare.textContent = 'Midiendo…'; const n = v => v.toLocaleString('es', { maximumFractionDigits: 1 });
+    try { const L = await weights(project, it && !kit ? it : null, { ...game, kit }); table.replaceChildren(el('table', {}, el('caption', {}, it && !kit ? itemName(it) : kit ? 'El edificio entero' : 'La casa entera'), el('thead', {}, el('tr', {}, ...['Peso', 'Triángulos cerca', 'Lejos', 'Materiales cerca', 'Lejos', 'Texturas'].map(t => el('th', { scope: 'col' }, t)))), el('tbody', {}, ...L.map(q => { const r = el('tr', {}, el('th', { scope: 'row' }, q.peso), ...[n(q.tris[0]), n(q.tris[2]), n(q.mats[0]), n(q.mats[2]), `${n(q.mb)} MB`].map(t => el('td', {}, t))); r.dataset.peso = q.peso; return r; })))); tell(); }
+    catch (e) { msg.textContent = `No se pudo medir: ${e.message}`; } compare.disabled = false; compare.textContent = 'Comparar cuánto consume';
+  } }, 'Comparar cuánto consume');
   const pack = (name, job) => async () => { let rows = null; await deliver(name, async () => { const r = await job(); rows = r.rows; return { blob: r.blob }; }, msg); if (rows && /^Guardado/.test(msg.textContent)) msg.textContent += ` Triángulos por nivel: ${rows.slice(0, 3).map(r => r[1].toLocaleString('es')).join(', ')}.`; };
-  box.append(el('h3', {}, 'Para un juego'), el('div', { className: 'juego' }, el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-motor' }, 'Motor'), eng), ...(kit ? [] : [check('muebles', 'Con los muebles de dentro'), check('jardin', 'Con terreno y jardín'), check('sueltos', 'Además, cada objeto por separado')])),
-    ...(kit ? [option('ZIP', 'El edificio, cada pieza por separado y dónde va cada una', pack(`${n}-piezas.zip`, () => exportKit(project, { motor: game.motor, progress: t => { msg.textContent = t; } }))),
-      option('ZIP', `Las ${MODULOS.length} piezas del catálogo en este estilo`, pack(`piezas-${slug(project.kit.estilo)}.zip`, () => exportKit({ ...project, name: `Piezas ${project.kit.estilo}`, kit: { ...project.kit, items: muestrario() } }, { motor: game.motor, progress: t => { msg.textContent = t; } })))] : []), ...(kit ? [] : [option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } })))]), ...(it ? [option('ZIP', `Solo ${itemName(it).toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(itemName(it))}-juego.zip`, () => exportGameItem(it, game.motor, project)))] : []));
+  box.append(el('h3', {}, 'Para un juego'), el('div', { className: 'juego' }, el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-motor' }, 'Motor'), eng), el('div', { className: 'campo lin' }, el('label', { htmlFor: 'j-peso' }, 'Peso'), heavy), hint, ...(kit ? [] : [check('muebles', 'Con los muebles de dentro'), check('jardin', 'Con terreno y jardín'), check('sueltos', 'Además, cada objeto por separado')]), compare, table),
+    ...(kit ? [option('ZIP', 'El edificio, cada pieza por separado y dónde va cada una', pack(`${n}-piezas.zip`, () => exportKit(project, { motor: game.motor, peso: game.peso, progress: t => { msg.textContent = t; } }))),
+      option('ZIP', `Las ${MODULOS.length} piezas del catálogo en este estilo`, pack(`piezas-${slug(project.kit.estilo)}.zip`, () => exportKit({ ...project, name: `Piezas ${project.kit.estilo}`, kit: { ...project.kit, items: muestrario() } }, { motor: game.motor, peso: game.peso, progress: t => { msg.textContent = t; } })))] : []), ...(kit ? [] : [option('ZIP', 'La casa en tres niveles de detalle, con colisiones y guía', pack(`${n}-juego.zip`, () => exportGame(project, { ...game, progress: t => { msg.textContent = t; } })))]), ...(it ? [option('ZIP', `Solo ${itemName(it).toLowerCase()}, en tres niveles de detalle y con colisión`, pack(`${slug(itemName(it))}-juego.zip`, () => exportGameItem(it, game.motor, project, game.peso)))] : []));
   if (backend.app) { box.append(el('h3', {}, 'Acabado en Blender')); const zone = el('div', { className: 'op', id: 'con-blender' }, el('p', {}, 'Buscando Blender en este equipo…')); box.append(zone); blender.find().then(r => blenderPanel(zone, r, { it, n, msg, check })); }
   if (kit) { const k = f => () => deliver(`${n}-edificio.${f}`, () => exportItem(kitSet(project), f, project), msg); box.append(el('h3', {}, 'El edificio entero, en un archivo'), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', k('glb')), option('STL', 'Milímetros a tamaño real', k('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', k('obj')), option('PIPE', 'Script de bob del edificio', k('pipe'))); }
   else box.append(el('h3', {}, 'Casa completa, con terreno y muebles'), option('GLB', 'Con materiales, para Blender, Unity, SketchUp o web', whole('glb')), option('STL', 'Milímetros a tamaño real', whole('stl')), option('OBJ', 'Milímetros, para cualquier programa 3D', whole('obj')), option('PIPE', 'Script de bob de toda la casa', whole('pipe')));
@@ -421,7 +433,8 @@ addEventListener('keydown', e => {
   if (typing && !(ctrl && k === 's')) return;
   const go = f => { e.preventDefault(); f(); };
   if (ctrl) { if (k === 'z') go(() => e.shiftKey ? step(future, past) : step(past, future)); if (k === 'y') go(() => step(future, past)); if (k === 'd') go(acts.dup); if (k === 's') go(() => { flush(); $('archivo').click(); }); return; }
-  if (k === 'delete' || k === 'backspace') go(remove); if (k === 'r') go(() => rotate(e.shiftKey ? 15 : -15)); if (k === 'escape') go(() => studio.brush ? pieces.brush(false) : studio.mode === 'item' ? setMode(home()) : select(null));
+  if (k === 'enter' && studio.dibujo) return go(() => studio.endDraw(false));
+  if (k === 'delete' || k === 'backspace') go(remove); if (k === 'r') go(() => rotate(e.shiftKey ? 15 : -15)); if (k === 'escape') go(() => studio.dibujo || studio.pincel ? free.stop() : studio.brush ? pieces.brush(false) : studio.mode === 'item' ? setMode(home()) : select(null));
   const m = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k], it = studio.selected();
   const rm = studio.picked(); if (m && rm && e.target.type !== 'range') go(() => { const s = e.shiftKey ? .01 : .05; rm.x += m[0] * s; rm.y += m[1] * s; fitPlot(project); studio.refresh(); });
   if (m && it && studio.mode !== 'item' && e.target.type !== 'range') go(() => {

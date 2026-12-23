@@ -1,4 +1,4 @@
-import { box, placed } from './solids.js';
+import { box, poly, placed } from './solids.js';
 import { clamp, itemSize, DEF, normalizeItem } from './catalog.js';
 import { normalizeTex } from './textures.js';
 import { FLOOR } from './materials.js';
@@ -13,8 +13,8 @@ export const wallLength = (r, w) => w === 'n' || w === 's' ? r.w : r.d;
 
 /** Tipos de hueco: [ancho inicial, ancho máximo, desde, hasta]. */
 export const STYLES = {
-  puerta: { Interior: [.85, 1.2, 0, 2.05], Principal: [1, 1.4, 0, 2.15], Doble: [1.5, 2.4, 0, 2.15], Cristalera: [2.2, 5, 0, 2.2], Garaje: [2.6, 6, 0, 2.2], Tablones: [1.05, 2.4, 0, 2.1], Compuerta: [1.3, 3, 0, 2.2], 'Hueco sin puerta': [1.2, 5, 0, 2.2] },
-  ventana: { Normal: [1.4, 5, .9, 2.15], Ventanal: [2, 6, .3, 2.3], Alta: [.8, 4, 1.5, 2.1], Cuarterones: [1.2, 4, .85, 2.15], Emplomada: [.9, 3, .95, 2.05], Franja: [2.4, 6, 1.1, 1.9] },
+  puerta: { Interior: [.85, 1.2, 0, 2.05], Principal: [1, 1.4, 0, 2.15], Doble: [1.5, 2.4, 0, 2.15], Cristalera: [2.2, 5, 0, 2.2], Garaje: [2.6, 6, 0, 2.2], Tablones: [1.05, 2.4, 0, 2.1], Compuerta: [1.3, 3, 0, 2.2], 'En arco': [1.1, 1.8, 0, 2.3], 'Paso en arco': [1.5, 3.4, 0, 2.4], 'Hueco sin puerta': [1.2, 5, 0, 2.2] },
+  ventana: { Normal: [1.4, 5, .9, 2.15], Ventanal: [2, 6, .3, 2.3], Alta: [.8, 4, 1.5, 2.1], Cuarterones: [1.2, 4, .85, 2.15], Emplomada: [.9, 3, .95, 2.05], Franja: [2.4, 6, 1.1, 1.9], 'En arco': [1, 2.6, .85, 2.25] },
 };
 const LEAF = { Principal: '#5f3c26', Garaje: '#d9dcdb', Tablones: '#6b4a32', Compuerta: '#aeb9c0' };
 /** Hueco: ventana o puerta en una pared, centrada en `pos` (metros desde el centro). */
@@ -30,10 +30,14 @@ export const openingZ = (o, room) => { const [, , a, b] = STYLES[o.kind][o.style
 
 /** Carpintería de un hueco en su sistema propio: centrada en x=0, la cara interior en y=0 y el exterior hacia -Y. */
 export function openingSolids(o, room, D = THICK, out = true) {
-  const [z0, z1] = openingZ(o, room), H = z1 - z0, W = o.w, f = .05, c = -D / 2, frame = [], glass = [], leaf = [], metal = [], at = (du, dv, dz, u, v, z, r = 0) => box(du, dv, dz, u, v, z, r), T = D + .03;
+  const [z0, z1] = openingZ(o, room), H = z1 - z0, W = o.w, f = .05, c = -D / 2, frame = [], glass = [], leaf = [], metal = [], fill = [], at = (du, dv, dz, u, v, z, r = 0) => box(du, dv, dz, u, v, z, r), T = D + .03;
   const low = o.kind === 'ventana' ? f : 0; // los montantes van entre los travesaños, sin pisarse
   for (const s of [-1, 1]) frame.push(at(f, T, H - f - low, s * (W / 2 - f / 2), c, z0 + low)); frame.push(at(W, T, f, 0, c, z1 - f));
   const w = W - 2 * f;
+  if (/arco/.test(o.style)) { // el hueco sigue siendo un rectángulo: dos enjutas del color del muro dibujan el arco
+    const r = Math.min(W / 2, H - .5), zs = z1 - r, arc = (a, b) => Array.from({ length: 15 }, (_, i) => { const t = Math.PI * i / 14; return [-a * Math.cos(t), zs + b * Math.sin(t)]; }), A = arc(W / 2, r), I = arc(W / 2 - f, r - f), L = A.slice(0, 8), R = A.slice(7);
+    fill.push([...L, [-W / 2, z1 + .002]], [[W / 2, z1 + .002], ...R]); frame.length = 0; for (const s of [-1, 1]) frame.push(at(f, T, zs - z0 - low, s * (W / 2 - f / 2), c, z0 + low)); frame.push(poly([...A, ...I.reverse()], T, c - T / 2));
+  }
   if (o.kind === 'ventana') {
     frame.push(at(W, T, f, 0, c, z0), at(W + .08, .1, .025, 0, .03, z0 - .02, .004)); if (out) frame.push(at(W + .1, .12, .035, 0, -D - .03, z0 - .03, .004));
     const bars = Math.max(1, Math.round(W / (o.style === 'Ventanal' ? 1.1 : .75))); for (let i = 1; i < bars; i++) frame.push(at(.035, .045, H, -W / 2 + W * i / bars, c, z0)); if (bars === 1 && o.style !== 'Alta') frame.push(at(.03, .04, H, 0, c, z0));
@@ -52,13 +56,13 @@ export function openingSolids(o, room, D = THICK, out = true) {
     const two = W > 1.5 ? 2 : 1, q = w / two; for (let j = 0; j < two; j++) { const x = -w / 2 + q * (j + .5), k = Math.max(3, Math.round(q / .17)); for (let i = 0; i < k; i++) leaf.push(at(q / k - .008, .05, H - f, x - q / 2 + q * (i + .5) / k, c, z0)); leaf.push(at(q - .01, .03, H - f - .01, x, c, z0)); for (const y of [-1, 1]) { for (const h of [.35, H - .5]) metal.push(at(q * .86, .012, .07, x, c + y * .03, z0 + h)); metal.push(at(.03, .05, .18, x + (j ? -1 : 1) * (q / 2 - .11), c + y * .045, z0 + .95, .004)); } }
   } else if (o.style === 'Compuerta') { // dos hojas correderas con marco grueso
     for (const s of [-1, 1]) { leaf.push(at(w / 2 - .008, .06, H - f, s * w / 4, c, z0, .004)); frame.push(at(.16, T + .05, H + .02, s * (W / 2 - .03), c, z0)); for (const y of [-1, 1]) { if (w > .7) leaf.push(at(w / 2 - .2, .012, .55, s * w / 4, c + y * .034, z0 + .25), at(w / 2 - .2, .012, .3, s * w / 4, c + y * .034, z0 + 1.5)); metal.push(at(.03, .02, .5, s * .07, c + y * .038, z0 + .9)); } } frame.push(at(W + .1, T + .05, .16, 0, c, z1 - .06));
-  } else if (o.style !== 'Hueco sin puerta') {
+  } else if (o.style !== 'Hueco sin puerta' && o.style !== 'Paso en arco') {
     const two = o.style === 'Doble', L = two ? [-1, 1].map(s => [s * w / 4, w / 2 - .006, -s]) : [[0, w, 1]];
     for (const [x, q, s] of L) {
       leaf.push(at(q, .045, H - f, x, c, z0, .002)); for (const y of [-1, 1]) { metal.push(at(.1, .03, .018, x + s * (q / 2 - .12), c + y * .045, z0 + 1.02, .004)); if (o.style !== 'Interior') for (const [a, b] of [[.1, .75], [.95, H - f - .14]]) if (q > .3) leaf.push(at(q - .24, .012, b - a, x, c + y * .026, z0 + a, .004)); }
     }
   }
-  return { frame, glass, leaf, metal };
+  return { frame, glass, leaf, metal, fill };
 }
 
 /** Datos propios de una habitación. `ids` traduce los identificadores de imágenes importadas. */
@@ -84,7 +88,7 @@ export function wallSolids(room, w) {
   // u: a lo largo del muro, v: a través (v>0 hacia fuera)
   const at = (du, dv, dz, u, v, z0, r = 0) => horiz ? box(du, dv, dz, u, off + sign * v, z0, r) : box(dv, du, dz, off + sign * v, u, z0, r);
   const ops = room.openings.filter(o => o.wall === w).map(o => ({ o, a: Math.max(-L / 2, o.pos - o.w / 2), b: Math.min(L / 2, o.pos + o.w / 2) })).filter(q => q.b - q.a > .05).sort((p, q) => p.a - q.a);
-  const wall = [], frame = [], glass = [], leaf = [], metal = [], holes = [], ext = horiz ? T : 0;
+  const wall = [], frame = [], glass = [], leaf = [], metal = [], holes = [], fill = [], ext = horiz ? T : 0;
   let u = -L / 2 - ext, end = L / 2 + ext, last = -L / 2;
   for (const { o, a, b } of ops) {
     if (a < last - .001) continue; // huecos solapados: se respeta el primero
@@ -94,12 +98,12 @@ export function wallSolids(room, w) {
     if (z0 > 0) wall.push(at(b - a + .004, T, z0, (a + b) / 2, 0, 0));
     wall.push(at(b - a + .004, T, H - z1, (a + b) / 2, 0, z1));
     const S = openingSolids(o, room, T, !o.other), [x, y] = horiz ? [o.pos, off - sign * T / 2] : [off - sign * T / 2, o.pos], g = L => placed(L, DEG[w], x, y);
-    frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); if (S.leaf.length) leaf.push({ color: o.color, solids: g(S.leaf) });
+    const F = g(S.fill.map(P => poly(P, T, -T))); fill.push(...F); wall.push(...F); frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); if (S.leaf.length) leaf.push({ color: o.color, solids: g(S.leaf) });
     baseboard(last, a); u = b; last = b;
   }
   function baseboard(a, b) { if (b - a > .03) frame.push(at(b - a, .014, .08, (a + b) / 2, -T / 2 - .007, 0)); }
   if (end > u + .001) wall.push(at(end - u, T, H, (end + u) / 2, 0, 0)); baseboard(last, L / 2);
-  return { wall, frame, glass, leaf, metal, holes };
+  return { wall, frame, glass, leaf, metal, holes, fill };
 }
 export const floorSolid = room => box(room.w + 2 * THICK, room.d + 2 * THICK, .1, 0, 0, -.1);
 

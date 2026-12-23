@@ -7,7 +7,10 @@ import { surfaceOf } from './materials.js';
 import { onSurface, TILE } from './acabados.js';
 import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
-import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn } from './house.js';
+import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn, ground } from './house.js';
+import { light, skyStops, HORA } from './luz.js';
+import { sculpt } from './relieve.js';
+import { segments, along, recenter } from './trazo.js';
 import { grow, inside } from './rects.js';
 import { settleAll } from './project.js';
 import { fit as encaja, choques, settleKit, hilada, sitio, PLANTAS } from './kit.js';
@@ -29,7 +32,7 @@ export class Studio {
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.enableDamping = true; c.dampingFactor = .12; c.maxDistance = 26; c.minDistance = .5; c.maxPolarAngle = 1.52; c.zoomToCursor = true;
     c.addEventListener('change', () => this.invalidate());
-    this.scene.add(new THREE.HemisphereLight('#ffffff', '#b9a98f', .7));
+    this.scene.add(this.hemi = new THREE.HemisphereLight('#ffffff', '#b9a98f', .7));
     const s = this.sun = new THREE.DirectionalLight('#fff1dd', 2.6);
     s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0004; s.shadow.normalBias = .02; s.shadow.radius = 5;
     this.scene.add(s, s.target);
@@ -42,6 +45,7 @@ export class Studio {
     onSurface(() => this.invalidate(), () => { const s = new Set(); this.scene.traverse(o => o.material && s.add(o.material)); return s; });
     // Número fijo de luces: encender una lámpara nunca obliga a recompilar materiales.
     this.lamps = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#ffd6a0', 0, 5, 2); this.scene.add(l); return l; });
+    this.nightGlass = new THREE.MeshStandardMaterial({ color: '#ffdca0', roughness: .2, emissive: '#ffb85c', transparent: true, opacity: .85, depthWrite: false });
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     r.setAnimationLoop(null); this.resize();
@@ -79,11 +83,13 @@ export class Studio {
   list() { return this.scope === 'kit' ? this.project.kit.items : this.scope === 'yard' ? this.project.yard : this.project.items; }
   bounds() { return this.scope === 'kit' ? { w: 200, d: 200 } : this.scope === 'yard' ? this.project.house.plot : this.project.room; }
   syncHouse() {
-    const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, h.wear, h.deco, p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes]);
+    const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, h.wear, h.deco, p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
     if (key !== this.houseKey) { this.houseKey = key; const old = new Map(this.house.children.map(c => [c.userData.key, c]));
       for (const q of buildHouse(p, this.level)) { const k = q.k + JSON.stringify([q.mat, q.solids]), c = old.get(k); if (c) old.delete(k); else { const m = houseMesh(q); m.userData.key = k; this.house.add(m); } } // solo se rehace lo que cambia
       for (const c of old.values()) this.drop(c); }
-    if (plot !== this.plotKey) { this.plotKey = plot; for (const c of [...this.plot.children]) this.drop(c); this.plot.add(...buildPlot(p).map(houseMesh)); }
+    if (plot !== this.plotKey) { this.plotKey = plot; const old = new Map(this.plot.children.map(c => [c.userData.key, c]));
+      for (const q of buildPlot(p)) { const k = q.k + JSON.stringify([q.mat, q.solids]), c = old.get(k); if (c) old.delete(k); else { const m = houseMesh(q); m.userData.key = k; if (q.k === 'terreno') m.castShadow = !!h.relief; this.plot.add(m); } }
+      for (const c of old.values()) this.drop(c); }
   }
   /** Coloca los objetos de la casa entera y esconde los que tapa el corte de planta. */
   poseHouse() {
@@ -93,7 +99,7 @@ export class Studio {
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
   syncItem(it) {
-    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, w]); let g = this.items.get(it.id);
+    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w));
@@ -111,7 +117,7 @@ export class Studio {
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
     this.walls = {};
-    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.frame, wood, surfaceOf({ ...this.project.house.m.marcos, w: wi })?.kind); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: q.color, roughness: .5 })); this.room.add(g); }
+    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.fill, paint, r.wallT ? null : 'plaster'); add(g, s.frame, wood, surfaceOf({ ...this.project.house.m.marcos, w: wi })?.kind); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: q.color, roughness: .5 })); this.room.add(g); }
   }
   /** Muro de una sola pieza con sus huecos: sin juntas a la vista entre tiras. */
   wallMesh(w, holes, mat) {
@@ -136,12 +142,12 @@ export class Studio {
       const g = this.items.get(it.id); g.position.set(0, 0, 0); g.rotation.y = 0; this.pad.scale.setScalar(Math.max(...itemSize(it)) * 1.05 + .3);
     } else if (room) this.project.items.forEach(i => this.pose(i));
     const r = this.project.room, S = room ? Math.max(r.w, r.d) * .75 : (it ? Math.max(...itemSize(it)) : 1) * 1.15, k = Math.max(S, 1);
-    this.sun.position.set(-k * .9, k * 2, k * 1.15); const sc = this.sun.shadow.camera;
+    this.shine([-k * .9, k * 2, k * 1.15]); const sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -k * 1.15, right: k * 1.15, top: k * 1.15, bottom: -k * 1.15, near: .1, far: k * 5 }); sc.updateProjectionMatrix();
     this.bad = room ? collisions(this.project.items) : new Set(); this.lost = null;
     if (room) for (const [a, b, c, d] of viewRoom(this.project).voids) for (const i of this.project.items) { const [ex, ey] = halfExtent(i); if (DEF[i.type].mount === 'suelo' && !DEF[i.type].soft && i.x + ex > a + .02 && i.x - ex < c - .02 && i.y + ey > b + .02 && i.y - ey < d - .02) this.bad.add(i.id); }
     const lit = room ? this.project.items.filter(i => DEF[i.type].light) : it && DEF[it.type].light ? [{ ...it, x: 0, y: 0, z: 0 }] : [];
-    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.9 : 0; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
+    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.9 + 3 * this.noche : 0; l.distance = 5; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   /** ¿Se ve una pieza con la planta elegida? El tejado de esa planta no, para poder trabajar dentro. */
@@ -149,7 +155,7 @@ export class Studio {
   refreshKit() {
     const K = this.project.kit, L = K.items; settleKit(K); this.room.visible = this.house.visible = this.plot.visible = false; this.pad.visible = true; for (const i of L) { this.pose(i); const g = this.items.get(i.id); if (g) g.visible = this.visibleKit(i); }
     const B = L.length ? caja(L) : [-4, -4, 4, 4, 3], k = Math.max(6, Math.abs(B[0]), Math.abs(B[1]), B[2], B[3], B[4]) * 1.15; this.pad.scale.setScalar(k * 1.5); this.pad.position.y = -.012;
-    this.sun.position.set(-k * .9, k * 1.8, k * 1.15); const sc = this.sun.shadow.camera; Object.assign(sc, { left: -k * 1.4, right: k * 1.4, top: k * 1.4, bottom: -k * 1.4, near: .5, far: k * 5 }); sc.updateProjectionMatrix();
+    this.shine([-k * .9, k * 1.8, k * 1.15]); const sc = this.sun.shadow.camera; Object.assign(sc, { left: -k * 1.4, right: k * 1.4, top: k * 1.4, bottom: -k * 1.4, near: .5, far: k * 5 }); sc.updateProjectionMatrix();
     this.bad = choques(K); this.lost = null; this.lamps.forEach(l => { l.intensity = 0; }); this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   /** Punto del plano de la planta en la que se está colocando. */
@@ -157,11 +163,48 @@ export class Studio {
   setBrush(b) { this.brush = b; this.ghost = null; this.controls.mouseButtons.RIGHT = b ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; if (this.mode === 'kit') this.refresh(); }
   refreshHouse() {
     const p = this.project; settleAll(p); this.syncHouse(); this.room.visible = this.pad.visible = false; this.house.visible = this.plot.visible = true; this.poseHouse();
-    const k = Math.max(p.house.plot.w, p.house.plot.d) * .62; this.sun.position.set(-k * .75, k * 1.7, k * 1.05); const sc = this.sun.shadow.camera;
+    const k = Math.max(p.house.plot.w, p.house.plot.d) * .62; this.shine([-k * .75, k * 1.7, k * 1.05]); const sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -k * 1.2, right: k * 1.2, top: k * 1.2, bottom: -k * 1.2, near: .5, far: k * 4.5 }); sc.updateProjectionMatrix();
     this.bad = collisions(p.yard); for (const i of p.yard) if (hitsHouse(p, i)) this.bad.add(i.id); this.lost = clashes(p);
-    const lit = p.yard.filter(i => DEF[i.type].light); this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.6 : 0; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
+    const lit = p.yard.filter(i => DEF[i.type].light), dark = this.noche > .25; if (dark && this.level === null) lit.splice(3, 99, ...p.rooms.filter(r => !r.level).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d).map(r => ({ x: r.x, y: r.y, z: 1.9 })));
+    for (const c of this.house.children) if (c.name === 'vidrios') { c.userData.day ||= c.material; c.material = dark ? this.nightGlass : c.userData.day; } this.nightGlass.emissiveIntensity = .9 * this.noche;
+    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.6 + 7 * this.noche : 0; l.distance = 5 + 5 * this.noche; if (q && !q.type) l.position.set(q.x, q.z, -q.y); else if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
+  }
+  /** Coloca el sol, o la luna, según la hora. En el taller siempre es de día. */
+  shine(at) {
+    const h = this.mode === 'item' ? HORA : this.project.house.hora ?? HORA, L = light(h), len = Math.hypot(...at), room = this.mode === 'room', s = this.sun; this.noche = L.noche;
+    if (h === HORA) s.position.set(...at); else s.position.set(L.dir[0] * len, L.dir[2] * len, -L.dir[1] * len); s.color.set(L.color); s.intensity = L.fuerza; this.hemi.intensity = Math.max(L.relleno, room ? .3 : 0); this.scene.environmentIntensity = Math.max(L.entorno, room ? .2 : 0);
+    if (h !== this.skyHour) { this.skyHour = h; const c = this.canvas.parentElement.style; L.cielo.forEach((v, i) => c.setProperty(`--cielo${i}`, v)); c.setProperty('--estrellas', L.noche); }
+  }
+  relight() { this.refresh(); }
+
+  // -------------------------------------------------------------- formas libres
+  /** Punto del suelo bajo el ratón, siguiendo el relieve. */
+  groundPoint(e) {
+    this.aim(e); const t = this.mode === 'house' && this.plot.children.find(c => c.name === 'terreno'), h = t && this.ray.intersectObject(t, false)[0]; if (h) return { x: h.point.x, y: -h.point.z, z: h.point.y };
+    const q = this.ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3()); return q && { x: q.x, y: -q.z, z: 0 };
+  }
+  orbitRight(on) { this.controls.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; }
+  setSculpt(b) { this.pincel = b; this.cursor = null; this.orbitRight(!!b); this.canvas.style.cursor = ''; this.drawHelpers(); this.invalidate(); }
+  carve(q, nivel) { const h = this.project.house, r = sculpt(h.plot, h.relief, q.x, q.y, this.pincel, nivel); if (r.some(Boolean)) h.relief = r; else delete h.relief; this.refresh(); }
+  startDraw() { this.dibujo = { pts: [], at: null }; this.orbitRight(true); this.drawHelpers(); this.invalidate(); }
+  drawPoint(e) {
+    const q = this.groundPoint(e), D = this.dibujo, b = this.bounds(); if (!q) return null; const g = e.shiftKey ? .01 : .25, p = [Math.min(b.w / 2, Math.max(-b.w / 2, Math.round(q.x / g) * g)), Math.min(b.d / 2, Math.max(-b.d / 2, Math.round(q.y / g) * g))], a = D.pts[0];
+    if (D.pts.length > 2 && Math.hypot(q.x - a[0], q.y - a[1]) < .4) return { p: a, close: true }; return { p, z: q.z };
+  }
+  /** Acaba el dibujo; `drop` lo descarta. */
+  endDraw(drop, close = false) { const D = this.dibujo; if (!D) return; this.dibujo = null; this.orbitRight(false); this.canvas.style.cursor = ''; this.drawHelpers(); this.invalidate(); if (!drop) this.on.drawn(D.pts, close); else this.on.drawn(null); }
+  /** Puntos que se pueden arrastrar de un muro libre, en coordenadas de la escena. */
+  knots(it) {
+    const y = it.z + it.p.h * it.p.plantas + .12, a = it.rot * Math.PI / 180, put = ([u, v]) => new V3(it.x + u * Math.cos(a) - v * Math.sin(a), y, -(it.y + u * Math.sin(a) + v * Math.cos(a)));
+    return [...it.pts.map((p, i) => ({ i, at: put(p) })), ...segments(it).map((g, i) => ({ i, mid: true, at: put(along(g, .5)) }))];
+  }
+  moveKnot(it, k, hit, free) {
+    const a = -it.rot * Math.PI / 180, dx = hit.x - it.x, dy = -hit.z - it.y; let x = dx * Math.cos(a) - dy * Math.sin(a), y = dx * Math.sin(a) + dy * Math.cos(a); const g = free ? .01 : .05, P = it.pts.map(q => [...q]);
+    if (k.mid) { const { a: A, b: B } = segments(it)[k.i], c = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, s = -((x - (A[0] + B[0]) / 2) * -(B[1] - A[1]) + (y - (A[1] + B[1]) / 2) * (B[0] - A[0])) / c, b = Math.min(1, Math.max(-1, 2 * s / c)); P[k.i][2] = Math.abs(b) < .05 ? 0 : Math.round(b * 100) / 100; }
+    else { P[k.i][0] = Math.round(x / g) * g; P[k.i][1] = Math.round(y / g) * g; }
+    it.pts = P; this.syncItem(it); this.refresh();
   }
   selected() { return this.project && this.list().find(i => i.id === this.sel); }
   selectedIn(L) { return L.some(i => i.id === this.sel); }
@@ -187,6 +230,12 @@ export class Studio {
       for (let i = -n; i <= n; i++) (i ? P : Q).push([i * u, y, -R], [i * u, y, R], [-R, y, i * u], [R, y, i * u]); for (const [pts, c, o] of [[P, '#2c5c63', .32], [Q, '#0d2f36', .7]]) { const l = line(pts, c); l.material.opacity = o; l.material.depthTest = true; l.renderOrder = 0; this.helpers.add(l); }
       if (this.ghost) this.helpers.add(foot(this.ghost, '#0f8f6a'));
     }
+    if (this.dibujo) { // muro a medio dibujar
+      const { pts, at } = this.dibujo, G = this.mode === 'house' && this.project.house.relief ? ground(this.project) : null, z = p => (G ? G.at(p[0], p[1]) : 0) + .03, L = at ? [...pts, at.p] : pts, S = []; for (let i = 0; i + 1 < L.length; i++) S.push([L[i][0], z(L[i]), -L[i][1]], [L[i + 1][0], z(L[i + 1]), -L[i + 1][1]]);
+      if (S.length) this.helpers.add(line(S, '#f0562f')); for (const p of L) { const m = new THREE.Mesh(new THREE.SphereGeometry(.09, 12, 8), new THREE.MeshBasicMaterial({ color: p === pts[0] && at?.close ? '#0f8f6a' : '#f0562f', depthTest: false, transparent: true })); m.position.set(p[0], z(p), -p[1]); m.renderOrder = 10; this.helpers.add(m); }
+    }
+    if (this.pincel && this.cursor && this.mode === 'house') { const G = this.project.house.relief ? ground(this.project) : null, { x, y } = this.cursor, r = this.pincel.radio, P = Array.from({ length: 49 }, (_, i) => { const a = i / 24 * Math.PI, u = x + r * Math.cos(a), v = y + r * Math.sin(a); return [u, (G ? G.at(u, v) : 0) + .05, -v]; }), S = []; for (let i = 0; i < 48; i++) S.push(P[i], P[i + 1]); this.helpers.add(line(S, '#ffffff')); }
+    this.nodos = []; if (it?.type === 'trazo' && this.mode !== 'item') for (const k of this.knots(it)) { const m = new THREE.Mesh(new THREE.SphereGeometry(k.mid ? .085 : .115, 14, 10), new THREE.MeshBasicMaterial({ color: k.mid ? '#f0562f' : '#ffffff', depthTest: false, transparent: true })); m.position.copy(k.at); m.renderOrder = 10; m.userData.nodo = k; this.helpers.add(m); this.nodos.push(m); }
     if (this.mode === 'house') for (const r of this.project.rooms) { // contorno de la habitación marcada y de las que se pisan
       const bad = this.lost?.has(r.id), on = r.id === this.roomSel; if (!bad && !on || this.level !== null && r.level !== this.level) continue;
       const [a, b, c, d] = grow(rect(r), .08), P = [[a, b], [c, b], [c, d], [a, d]], z0 = base(this.project, r.level) + .02, z1 = z0 + (this.level === null ? r.room.h : 1.2), v = (p, z) => [p[0], z, -p[1]];
@@ -270,6 +319,7 @@ export class Studio {
   aim(e) { const b = this.canvas.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.camera); }
   pick(e) {
     this.aim(e);
+    const nodo = this.mode !== 'item' && this.nodos?.length && this.ray.intersectObjects(this.nodos, false)[0]; if (nodo) return { nodo: nodo.object.userData.nodo, id: this.sel, point: nodo.object.position.clone() };
     if (this.handle.parent && this.mode !== 'item' && this.ray.intersectObject(this.handleHit)[0]) return { rotate: true, id: this.sel, point: this.handle.getWorldPosition(new V3()) };
     const house = this.mode === 'house', src = this.mode === 'kit' ? this.project.kit.items.map(i => this.items.get(i.id)).filter(Boolean) : house ? this.project.yard.map(i => this.items.get(i.id)).filter(Boolean) : [...this.items.values()];
     const objs = src.filter(g => g.visible).flatMap(g => g.children.filter(c => c.isMesh)); if (house) objs.push(...this.house.children);
@@ -285,6 +335,8 @@ export class Studio {
     host.parentElement.addEventListener('pointerdown', e => {
       if (e.target !== host || e.button) return; this.tween = null;
       if (down) { drag = null; this.controls.enabled = true; return; } // segundo dedo: cámara
+      if (this.dibujo) { const q = this.drawPoint(e); down = null; if (!q) return; if (q.close) return this.endDraw(false, true); const D = this.dibujo, l = D.pts.at(-1); if (!l || Math.hypot(l[0] - q.p[0], l[1] - q.p[1]) > .1) D.pts.push(q.p); this.drawHelpers(); this.invalidate(); return; }
+      if (this.pincel && this.mode === 'house') { const q = this.groundPoint(e); this.controls.enabled = false; host.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, id: this.sel }; drag = { carve: true, q, nivel: q?.z || 0 }; const go = () => { if (!drag?.carve) return; if (drag.q) this.carve(drag.q, drag.nivel); drag.timer = setTimeout(go, 45); }; go(); return; }
       if (this.brush) { down = { x: e.clientX, y: e.clientY, id: this.sel }; drag = { paint: null }; this.controls.enabled = false; host.setPointerCapture(e.pointerId); const it = this.on.ghost(e); if (it) { drag.paint = sitio(it); drag.first = it; this.on.paint(it); } return; }
       const h = this.pick(e); down = { x: e.clientX, y: e.clientY, id: h?.id ?? null, room: h?.room ?? null };
       if (h?.room && this.level !== null) { // en el corte de planta las habitaciones se arrastran
@@ -293,10 +345,13 @@ export class Studio {
       if (!h || h.room || this.mode === 'item') return;
       this.controls.enabled = false; if (h.id !== this.sel) this.on.select(h.id);
       const it = this.selected(); plane.set(new V3(0, 1, 0), -h.point.y);
+      if (h.nodo) { plane.set(new V3(0, 1, 0), -h.point.y); drag = { it, nodo: h.nodo, moved: false }; host.setPointerCapture(e.pointerId); return; }
       const wall = DEF[it.type].mount === 'pared' && wallOf(it);
       drag = { it, wall, gu: wall && alongWall({ x: h.point.x, y: -h.point.z }, wall) - alongWall(it), gz: h.point.y - it.z, riders: this.mode === 'kit' ? [] : riders(it, this.list()), rotate: h.rotate, dx: h.point.x - it.x, dy: -h.point.z - it.y, moved: false }; host.setPointerCapture(e.pointerId);
     }, true);
     host.addEventListener('pointermove', e => {
+      if (this.dibujo) { if (e.buttons) return; host.style.cursor = 'crosshair'; this.dibujo.at = this.drawPoint(e); this.drawHelpers(); this.invalidate(); return; }
+      if (this.pincel && this.mode === 'house') { if (e.buttons && !drag) return; host.style.cursor = 'crosshair'; this.cursor = this.groundPoint(e); if (drag) drag.q = this.cursor; else { this.drawHelpers(); this.invalidate(); } return; }
       if (this.brush) { // vista previa y pintado de piezas
         if (e.buttons && !drag) return; const it = this.on.ghost(e, drag?.first), k = it && sitio(it); if (drag) { if (it && k !== drag.paint) { drag.paint = k; this.on.paint(it); } return; }
         host.style.cursor = 'crosshair'; if (k !== (this.ghost && sitio(this.ghost)) || it?.rot !== this.ghost?.rot) { this.ghost = it; this.drawHelpers(); this.invalidate(); } return;
@@ -304,6 +359,7 @@ export class Studio {
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { const h = this.pick(e); host.style.cursor = this.mode !== 'item' && h ? h.room && this.level === null ? 'pointer' : 'grab' : ''; } return; }
       if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
       this.aim(e); if (drag.wall) return this.slide(drag, e, hit); if (!this.ray.ray.intersectPlane(plane, hit)) return;
+      if (drag.nodo) { drag.moved = true; this.moveKnot(drag.it, drag.nodo, hit, e.shiftKey); return; }
       if (drag.r) { const r = drag.r, g = e.shiftKey ? .01 : .05; drag.moved = true; r.x = Math.round((hit.x - drag.dx) / g) * g; r.y = Math.round((-hit.z - drag.dy) / g) * g; if (!e.shiftKey) snapRoom(this.project, r); return this.refresh(); }
       drag.moved = true; host.style.cursor = 'grabbing'; const it = drag.it, free = e.shiftKey || !this.snap;
       if (this.mode === 'kit') { // la pieza salta de sitio en sitio
@@ -315,11 +371,12 @@ export class Studio {
       carry(it, drag.riders); this.refresh(); this.on.moving(it);
     });
     const end = e => {
-      if (!down) return; if (drag && 'paint' in drag) { const done = drag.paint; drag = down = null; this.controls.enabled = true; if (done) this.on.commit(); return; } const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id, room = down.room, r = drag?.r; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
+      if (!down) return; if (drag?.carve) { clearTimeout(drag.timer); drag = down = null; this.controls.enabled = true; this.on.commit(); return; } if (drag?.nodo && drag.moved) { recenter(drag.it); this.syncItem(drag.it); this.refresh(); }
+      if (drag && 'paint' in drag) { const done = drag.paint; drag = down = null; this.controls.enabled = true; if (done) this.on.commit(); return; } const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id, room = down.room, r = drag?.r; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
       if (moved) { if (r) this.on.roomMoved(r); this.on.commit(); } else if (click && this.mode !== 'item' && id === null && e.type === 'pointerup') { if (room) this.on.selectRoom(room); else this.on.select(null); }
     };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
-    host.addEventListener('dblclick', e => { if (this.mode === 'item') return; const h = this.pick(e); if (h?.room) this.on.openRoom(h.room); else if (h?.id) this.on.open(); });
+    host.addEventListener('dblclick', e => { if (this.mode === 'item' || this.dibujo || this.pincel || this.brush) return; const h = this.pick(e); if (h?.room) this.on.openRoom(h.room); else if (h?.id) this.on.open(); });
   }
 
   /** Arrastra un objeto colgado por las paredes visibles. */
@@ -340,7 +397,7 @@ export class Studio {
   async onStage(blob) {
     const img = await createImageBitmap(blob), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = img.width; c.height = img.height;
     const sky = this.mode === 'house' || this.mode === 'kit', q = sky ? g.createLinearGradient(0, 0, 0, c.height) : g.createRadialGradient(c.width / 2, c.height * .38, 0, c.width / 2, c.height * .38, Math.max(c.width, c.height) * .6);
-    for (const [k, v] of sky ? [[0, '#8fbfdd'], [.62, '#dcebec'], [1, '#b7c9b4']] : [[0, '#7fa9aa'], [1, '#4f7f84']]) q.addColorStop(k, v);
+    for (const [k, v] of sky ? skyStops(light(this.project.house.hora)) : [[0, '#7fa9aa'], [1, '#4f7f84']]) q.addColorStop(k, v);
     g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); return new Promise(r => c.toBlob(r, 'image/png'));
   }
   async snapshot() {

@@ -4,6 +4,7 @@ import { buildItem, itemSize, DEF } from './catalog.js';
 import { MATERIAL, FLOOR, surfaceOf, floorSurface, wallSurface } from './materials.js';
 import { wallSolids, wallOf, THICK } from './room.js';
 import { buildHouse, buildPlot, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
+import { bobWorld, light, HORA } from './luz.js';
 import { IMAGES } from './images.js';
 import { bobTexture, bobSurface, meanColor } from './textures.js';
 
@@ -114,6 +115,11 @@ export const roomPipe = project => HEAD + roomParts(project) + '\n';
 
 const lamps = items => items.filter(i => DEF[i.type].light).map(i => vec([i.x, i.y, i.z + DEF[i.type].light(i.p)]));
 
+/** De noche se encienden las lámparas de fuera y una luz en cada habitación. */
+function nightLights(p, level) {
+  const { noche } = light(p.house.hora); if (noche < .25) return ''; const point = (at, w) => `light("point", at=${at}, power=${f(w * noche)}, radius=0.08, color="#ffd09a")`;
+  return [...lamps(p.yard).slice(0, 12).map(at => point(at, 45)), ...p.rooms.filter(r => level === null || r.level <= level).slice(0, 16).map(r => point(vec([r.x, r.y, base(p, r.level) + Math.min(2, r.room.h - .4)]), 30))].join('\n');
+}
 /** Escena lista para renderizar con la cámara de la vista. cam = { at, look, fov, inside, hide } */
 /** `textures`: Map que recibe los archivos de textura que el script necesita. */
 export function renderPipe(project, cam, o = {}) { files = o.textures || null; try { return scene(project, cam, o); } finally { files = null; } }
@@ -131,19 +137,20 @@ ${S}, ground=true)
   }
   if (cam.kit) return HEAD + itemParts(juntar(project.kit.items, 'edificio'), 'pieza', { w: itemWear(project, project.kit.items[0]) }) + `
 ground(color="#a9b89a", roughness=0.95)
-world(top="#6f9fd0", horizon="#dfe9ee", bottom="#8f9a80", strength=0.6, sun=(-0.55,-0.62,0.75), sun_strength=3.6, sun_color="#fff0d8", sun_size=1.2)
+${bobWorld(project.house.hora)}
 ${S}, ground=true)
 `;
   if (cam.house) return HEAD + houseParts(project, cam.level) + `
-world(top="#6f9fd0", horizon="#dfe9ee", bottom="#8f9a80", strength=0.6, sun=(-0.55,-0.62,0.75), sun_strength=3.6, sun_color="#fff0d8", sun_size=1.2)
+${nightLights(project, cam.level)}
+${bobWorld(project.house.hora)}
 ${S}, ground=false, transparent=true)
 `;
   const r = project.room, L = lamps(project.items);
-  const area = r.w * r.d;
+  const area = r.w * r.d, sky = light(project.house.hora), dia = 1 - .82 * sky.noche, other = (project.house.hora ?? HORA) !== HORA;
   return HEAD + roomParts(project, { hide: cam.hide, ceiling: cam.inside }) + `
-light("area", at=(0,0,${f(r.h - .03)}), look=(0,0,0), power=${f((cam.inside ? 9 : 6) * area)}, size=(${f(r.w * .6)},${f(r.d * .6)}), color="#fff3e4")
-${L.map(p => `light("point", at=${p}, power=14, radius=0.08, color="#ffd9a8")`).join('\n')}
-world(top="#a9c8e8", horizon="#f4f7f9", bottom="#dcd8cf", strength=${cam.inside ? 1.5 : .8}, sun=(-0.55,0.6,0.62), sun_strength=4, sun_color="#fff0d8", sun_size=1.5)
+light("area", at=(0,0,${f(r.h - .03)}), look=(0,0,0), power=${f((cam.inside ? 9 : 6) * area * dia)}, size=(${f(r.w * .6)},${f(r.d * .6)}), color="#fff3e4")
+${L.map(p => `light("point", at=${p}, power=${f(14 + 26 * sky.noche)}, radius=0.08, color="#ffd9a8")`).join('\n')}
+${other ? bobWorld(project.house.hora) : `world(top="#a9c8e8", horizon="#f4f7f9", bottom="#dcd8cf", strength=${cam.inside ? 1.5 : .8}, sun=(-0.55,0.6,0.62), sun_strength=4, sun_color="#fff0d8", sun_size=1.5)`}
 ${S}, ground=false${cam.inside ? '' : ', transparent=true'})
 `;
 }

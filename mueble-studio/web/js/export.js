@@ -23,7 +23,7 @@ function relief(t, strength, size) {
   g.putImageData(px, 0, 0); const n = new THREE.CanvasTexture(c); n.flipY = false; n.wrapS = t.wrapS; n.wrapT = t.wrapT; return n;
 }
 /** `max`: lado de la textura de color; relieve y rugosidad van a la mitad. `seen`: materiales ya enviados en otro nivel, que solo se nombran. */
-export async function glb(root, max = 1024, seen = null) {
+export async function glb(root, max = 1024, seen = null, jpeg = false) {
   await surfacesReady(); const { GLTFExporter } = await load.glb(), done = new Map(), maps = new Map(), turn = (t, size = max / 2) => { if (!t) return null; if (!maps.has(t)) maps.set(t, upright(t, size)); return maps.get(t); };
   root.traverse(o => { // las UV pasan a contar desde arriba, con la transformación de la textura ya aplicada
     if (!o.isMesh || !o.geometry.attributes.uv) return; const m = o.material, t = m.map, uv = o.geometry.attributes.uv.clone(); if (t && !t.matrixAutoUpdate) uv.applyMatrix3(t.matrix); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -31,7 +31,8 @@ export async function glb(root, max = 1024, seen = null) {
     if (!done.has(m)) {
       const c = m.clone(); done.set(m, c); c.userData = {}; if (seen) { c.userData.ref = m.uuid; if (seen.has(m.uuid)) { c.map = c.normalMap = c.roughnessMap = c.metalnessMap = c.bumpMap = c.emissiveMap = null; o.material = c; return; } seen.add(m.uuid); }
       c.map = turn(t, max); c.normalMap = turn(m.normalMap); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap); if (c.emissiveMap) c.emissiveMap = c.map;
-      if (!t.matrixAutoUpdate) { Object.assign(c.map, { matrixAutoUpdate: true }); c.map.repeat.set(1, 1); c.map.rotation = 0; } if (m.bumpMap) { c.normalMap = relief(t, m.bumpScale, m.userData.size || .6); c.bumpMap = null; }
+      if (jpeg && !c.transparent && m.name.slice(0, 6) !== 'Paleta') for (const q of [c.map, c.normalMap, c.roughnessMap]) if (q) q.userData = { mimeType: 'image/jpeg' };
+      if (!t.matrixAutoUpdate) { Object.assign(c.map, { matrixAutoUpdate: true }); c.map.repeat.set(1, 1); c.map.rotation = 0; } if (m.bumpMap) { c.normalMap = relief(t, m.bumpScale, m.userData.size || .6); if (jpeg) c.normalMap.userData = { mimeType: 'image/jpeg' }; c.bumpMap = null; }
     }
     o.material = done.get(m);
   });

@@ -10,6 +10,10 @@ no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Win
 - **Paquete para juegos:** ZIP con tres niveles de detalle en GLB, colisiones, una malla por material, pivote en el suelo y guía para Unity, Unreal Engine o Godot; la casa entera, un objeto o cada objeto por separado.
 - **Acabado en Blender** (4.2 o posterior, si está instalado): FBX con niveles de detalle y colisiones, cantos suavizados, canal UV para mapas de luz, una sola textura por modelo con oclusión, rugosidad y metal, y escena editable que se abre en Blender.
 - **Piezas modulares:** 16 piezas (muros, puertas, ventanas, arcos, pilares, suelos, escaleras y tejados) que encajan en una cuadrícula. Se colocan con clics o se levanta un edificio completo, en seis estilos. Se exportan el edificio, cada pieza por separado y `montaje.json` con la posición de cada una.
+- **Muros libres:** se dibujan con clics en cualquier ángulo, se curvan arrastrando un punto y admiten puertas, arcos y ventanas; cerrados pueden llevar suelo, hasta cuatro plantas y tejado en punta, de cúpula o plano. Las habitaciones tienen también puertas, pasos y ventanas en arco.
+- **Terreno con relieve:** cinco formas de partida y un pincel para subir, bajar, alisar o allanar. El suelo se allana solo bajo la casa, y la cerca y el jardín lo siguen.
+- **Hora del día:** sol, cielo y lámparas cambian con la hora, en la vista y en los renders.
+- **Peso para juegos:** Detallado, Equilibrado, Ligero o Mínimo. Quita caras ocultas, limita materiales, reduce texturas y pinta los niveles lejanos con una paleta de un solo material; una tabla compara triángulos, materiales y memoria antes de exportar.
 - **Mi biblioteca:** objetos y conjuntos propios, guardados aparte del proyecto (`biblioteca.json`) para usarlos en cualquiera.
 - **197 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
 - **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
@@ -77,4 +81,4 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 2. Hecho: Blender en segundo plano (`blender.go`, `motor/blender.py`). Se prueba con `tools/prueba_blender.cjs` y `tools/comprueba_blender.py`.
 3. Hecho: superficies con relieve, rugosidad y desgaste, calculadas en segundo plano.
 4. Hecho: piezas modulares (`modular.js`, `kit.js`, `panelkit.js`), conjuntos (`conjunto.js`) y biblioteca (`libros.js`, `biblioteca.js`).
-5. Formas libres: muros curvos y en diagonal, arcos y terreno con desniveles; luz de día y de noche.
+5. Hecho: formas libres (`trazo.js`, `relieve.js`, `luz.js`, `panellibre.js`) y exportación ligera (`ligero.js`).

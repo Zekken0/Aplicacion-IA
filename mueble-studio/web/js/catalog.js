@@ -5,6 +5,7 @@ import { CASA } from './casa.js';
 import './exterior.js';
 import './epocas.js';
 import './modular.js';
+import './trazo.js';
 import { IMAGES } from './images.js';
 import { normalizeTex } from './textures.js';
 
@@ -384,6 +385,7 @@ export function normalizeItem(raw, id, ids) {
   const out = { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, z: def.mount === 'pared' ? finite(raw.z, def.z || 0) : finite(raw.z, 0), p, m };
   if (Number.isInteger(raw.w) && raw.w >= 0 && raw.w <= 3) out.w = raw.w; // desgaste propio; si falta, el de la casa
   if (def.modulo) { out.n = clamp(Math.round(finite(raw.n, 0)), 0, 20); out.s = clamp(Math.round(finite(raw.s, 0)), 0, 40); } // planta e hilada de una pieza modular
+  def.extra?.(out, raw);
   const img = ids && Object.hasOwn(ids, raw.img) ? ids[raw.img] : raw.img; if (def.img && IMAGES.has(img)) out.img = img;
   return out;
 }
@@ -391,10 +393,10 @@ export function normalizeItem(raw, id, ids) {
 /** Sólidos por material, sin los grupos vacíos. */
 export function buildItem(item) {
   if (item.parts) return buildSet(item);
-  const g = DEF[item.type].build(item.p, item.img ? IMAGES.get(item.img) : null), out = {};
+  const g = DEF[item.type].make ? DEF[item.type].make(item) : DEF[item.type].build(item.p, item.img ? IMAGES.get(item.img) : null), out = {};
   for (const k in g) if (g[k].length) out[k] = g[k];
   return out;
 }
-export const itemSize = item => item.parts ? item.box : DEF[item.type].size(item.p);
+export const itemSize = item => item.parts ? item.box : DEF[item.type].measure ? DEF[item.type].measure(item) : DEF[item.type].size(item.p);
 /** Nombre que se enseña: el que le puso la persona o el del catálogo. */
 export const itemName = item => item.name || DEF[item.type].name;

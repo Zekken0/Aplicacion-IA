@@ -24,7 +24,8 @@ function loftGeo(o) {
     faces.push([i * n + j, i * n + k, (i + 1) * n + k], [i * n + j, (i + 1) * n + k, (i + 1) * n + j]);
   }
   const top = (P.length - 1) * n;
-  for (let j = 1; j + 1 < n; j++) faces.push([0, j + 1, j], [top, top + j, top + j + 1]);
+  if (o.malla) for (let i = 0; i + 1 < n / 2; i++) { const a = i, b = i + 1, c = n - 2 - i, d = n - 1 - i; faces.push([a, c, b], [a, d, c], [top + a, top + b, top + c], [top + a, top + c, top + d]); } // testas de un terreno: por columnas
+  else for (let j = 1; j + 1 < n; j++) faces.push([0, j + 1, j], [top, top + j, top + j + 1]);
   const V = P.flat(), at = V.map(() => []), N = faces.map(([a, b, c]) => {
     const A = V[a], B = V[b], C = V[c], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = C[0] - A[0], wy = C[1] - A[1], wz = C[2] - A[2];
     return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
@@ -32,7 +33,7 @@ function loftGeo(o) {
   const len = N.map(q => Math.hypot(...q));
   const keep = faces.map((_, i) => len[i] > 1e-10);
   faces.forEach((f, i) => keep[i] && f.forEach(q => at[q].push(i)));
-  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9);
+  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), uvm = o.s && new Float32Array(m * 6), side = n * (P.length - 1) * 2, thick = o.s && Math.hypot(P[0][0][0] - P[0][1][0], P[0][0][1] - P[0][1][1]);
   let w = 0;
   faces.forEach((f, i) => {
     if (!keep[i]) return;
@@ -40,10 +41,11 @@ function loftGeo(o) {
       let x = 0, y = 0, z = 0;
       for (const j of at[q]) if ((N[i][0] * N[j][0] + N[i][1] * N[j][1] + N[i][2] * N[j][2]) >= COS * len[i] * len[j]) { x += N[j][0]; y += N[j][1]; z += N[j][2]; }
       const l = Math.hypot(x, y, z) || 1;
+      if (uvm) { const j = (i >> 1) % n, far = q % n === 1 || q % n === 2 ? thick : 0, k = w / 3 * 2; if (i >= side) { uvm[k] = far; uvm[k + 1] = V[q][2]; } else { uvm[k] = o.s[q / n | 0]; uvm[k + 1] = j % 2 ? V[q][2] : far; } } // el dibujo sigue la curva
       pos.set(V[q], w); nor[w++] = x / l; nor[w++] = y / l; nor[w++] = z / l;
     }
   });
-  return { pos, nor };
+  return { pos, nor, uvm };
 }
 function polyGeo(o) {
   const V = P => P.map(([x, y]) => new THREE.Vector2(x, y)), s = new THREE.Shape(V(o.pts)); for (const h of o.holes || []) s.holes.push(new THREE.Path(V(h)));
@@ -75,7 +77,7 @@ export function mergeSolids(solids, tex, tile = null) {
   const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2); let [tu, tv] = TILE[tex] || [1, 1];
   if (tile && tex) { const a = tile[0] / Math.max(1, Math.round(tile[0] / tu)), b = tv * a / tu; tu = a; tv = tile[1] / Math.max(1, Math.round(tile[1] / b)); } // entre piezas modulares el dibujo sigue sin corte
   let w = 0;
-  parts.forEach(({ pos, nor }, i) => {
+  parts.forEach(({ pos, nor, uvm }, i) => {
     const o = solids[i], s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
@@ -85,7 +87,7 @@ export function mergeSolids(solids, tex, tile = null) {
         const a = Math.abs(nor[q] + nor[q + 3] + nor[q + 6]), b = Math.abs(nor[q + 1] + nor[q + 4] + nor[q + 7]), c = Math.abs(nor[q + 2] + nor[q + 5] + nor[q + 8]), ax = a >= b && a >= c ? 0 : b >= c ? 1 : 2, r0 = ax === 0 ? 1 : 0, r1 = ax === 2 ? 1 : 2;
         gu = long === r1 ? r1 : r0; gv = gu === r0 ? r1 : r0;
       }
-      if (uv) UV.set(uv(q), w / 3 * 2);
+      if (uv) UV.set(uv(q), w / 3 * 2); else if (uvm) { UV[w / 3 * 2] = uvm[q / 3 * 2] / tu; UV[w / 3 * 2 + 1] = uvm[q / 3 * 2 + 1] / tv; }
       else { UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7; }
       v.set(pos[q], pos[q + 1], pos[q + 2]).applyMatrix4(mtx); nv.set(nor[q], nor[q + 1], nor[q + 2]).applyMatrix3(nmt);
       P[w] = v.x; P[w + 1] = v.z; P[w + 2] = -v.y; N[w] = nv.x; N[w + 1] = nv.z; N[w + 2] = -nv.y;

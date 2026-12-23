@@ -1,11 +1,14 @@
 // La casa: a partir de las habitaciones de cada planta calcula muros compartidos, fachada, forjados, huecos de
 // escalera, tejados y cercado. Devuelve piezas neutras { k, level, mat, solids } para meshes.js y pipe.js.
+import { within } from './trazo.js';
 import { clamp, itemSize, DEF } from './catalog.js';
 import { box, poly, placed, skin, rodX } from './solids.js';
 import { MATERIAL } from './materials.js';
 import { normalizeTex } from './textures.js';
 import { THICK, SLAB, openingSolids, openingZ, halfExtent, corners } from './room.js';
 import { region, plates, grow, cross, inside } from './rects.js';
+import { normalizeRelief, terrain, terrainSolid } from './relieve.js';
+import { normalizeHour } from './luz.js';
 import { FENCES, fence, gate } from './exterior.js';
 
 export const MAX_LEVELS = 4;
@@ -23,8 +26,9 @@ function material(v, def, ids) {
 }
 export function normalizeHouse(h, ids) {
   h ||= {}; const f = h.fence || {}, plot = { w: clamp(n(h.plot?.w, 20), 6, 60), d: clamp(n(h.plot?.d, 18), 6, 60) }, r = h.roof || {}, tipo = ['Ninguna', ...Object.keys(FENCES)].includes(f.tipo) ? f.tipo : 'Ninguna', F = FENCES[tipo] || ['pino', '#c79b63'];
-  const m = h.m || {};
+  const m = h.m || {}, relief = normalizeRelief(h.relief);
   return {
+    ...(relief ? { relief } : {}), hora: normalizeHour(h.hora),
     roof: { tipo: pick(r.tipo, ROOFS), pitch: clamp(n(r.pitch, 30), 5, 55), alero: clamp(n(r.alero, .4), 0, 1.2), giro: !!r.giro, bajo: pick(r.bajo, LOWS) },
     wear: { edad: clamp(Math.round(n(h.wear?.edad, 0)), 0, 3), musgo: clamp(Math.round(n(h.wear?.musgo, 0)), 0, 3), dentro: !!h.wear?.dentro },
     deco: { tipo: pick(h.deco?.tipo, DECOS), zona: pick(h.deco?.zona, ZONES) },
@@ -201,8 +205,8 @@ export function buildHouse(p, level = null) {
     });
     add(`fachada_${l}`, { m: !l && H.m.bajo || H.m.fachada }, F, l); add('zocalo', { m: H.m.zocalo }, Z, 0);
     for (const { r, o, at, out: ext } of all) {
-      if (cut && openingZ(o, r.room)[0] > wallH - .1) continue; const D = ext ? T / 2 + SKIN : T, S = openingSolids(o, r.room, D, ext), clip = L => cut ? L.flatMap(s => { const a = s.at[2] - s.s[2] / 2, b = Math.min(wallH, s.at[2] + s.s[2] / 2); return b - a < .015 ? [] : [{ ...s, s: [s.s[0], s.s[1], b - a], at: [s.at[0], s.at[1], (a + b) / 2] }]; }) : L, g = L => placed(clip(L), DEG[o.wall], at[0], at[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] }));
-      frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); if (S.leaf.length) leaves.set(o.color, [...(leaves.get(o.color) || []), ...g(S.leaf)]);
+      if (cut && openingZ(o, r.room)[0] > wallH - .1) continue; const D = ext ? T / 2 + SKIN : T, S = openingSolids(o, r.room, D, ext), clip = L => cut ? L.flatMap(s => { if (!s.s) return []; const a = s.at[2] - s.s[2] / 2, b = Math.min(wallH, s.at[2] + s.s[2] / 2); return b - a < .015 ? [] : [{ ...s, s: [s.s[0], s.s[1], b - a], at: [s.at[0], s.at[1], (a + b) / 2] }]; }) : L, g = L => placed(clip(L), DEG[o.wall], at[0], at[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] }));
+      frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); if (!cut) for (const P of S.fill) { add(`muro_arco_${r.id}`, { wall: r.room }, g([poly(P, ext ? T / 2 - .001 : T, ext ? -T / 2 + .001 : -T)]), l); if (ext) add(`fachada_arco_${l}`, { m: !l && H.m.bajo || H.m.fachada }, g([poly(P, SKIN, -T / 2 - SKIN)]), l); } if (S.leaf.length) leaves.set(o.color, [...(leaves.get(o.color) || []), ...g(S.leaf)]);
     }
   }
   add('carpinteria', { m: H.m.marcos }, frame); add('herrajes', { m: M('acero') }, metal); add('barandillas', { m: M('negro') }, rails);
@@ -232,13 +236,15 @@ export function itemWear(p, it) { const mod = !!DEF[it.type].modulo || it.kit, o
 
 /** Terreno y cercado. En `walls` deja, si se pide, una caja por tramo de cerca para las colisiones. */
 export function buildPlot(p, walls = null) {
-  const H = p.house, { w, d } = H.plot, out = [{ k: 'terreno', level: 0, mat: { m: H.m.terreno }, solids: [box(w, d, .1, 0, 0, -.1)] }], body = [], post = [], f = H.fence;
+  const H = p.house, { w, d } = H.plot, G = ground(p), out = [{ k: 'terreno', level: 0, mat: { m: H.m.terreno }, solids: [G ? terrainSolid(H.plot, G) : box(w, d, .1, 0, 0, -.1)] }], body = [], post = [], f = H.fence;
   if (f.tipo !== 'Ninguna') for (const [s, L, cx, cy, deg] of [['s', w, 0, -d / 2 + .12, 0], ['e', d, w / 2 - .12, 0, 90], ['n', w, 0, d / 2 - .12, 180], ['o', d, -w / 2 + .12, 0, 270]]) {
-    const sg = s === 's' || s === 'e' ? 1 : -1, put = (g, u) => { const c = Math.cos(deg * Math.PI / 180), q = Math.sin(deg * Math.PI / 180); body.push(...placed(g.cuerpo, deg, cx + u * c, cy + u * q)); post.push(...placed(g.postes, deg, cx + u * c, cy + u * q)); };
-    const block = (len, u) => walls?.push(...placed([box(len, f.tipo === 'Seto' ? .42 : .16, f.h, u, 0, 0)], deg, cx, cy));
+    const sg = s === 's' || s === 'e' ? 1 : -1, c = Math.cos(deg * Math.PI / 180), q = Math.sin(deg * Math.PI / 180), up = (L, z) => z ? L.map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] })) : L, put = (g, u, z = 0) => { body.push(...up(placed(g.cuerpo, deg, cx + u * c, cy + u * q), z)); post.push(...up(placed(g.postes, deg, cx + u * c, cy + u * q), z)); };
+    /** Lo más bajo y lo más alto del suelo bajo un tramo. */
+    const under = (len, u) => { if (!G) return [0, 0]; const Z = [-.5, -.25, 0, .25, .5].map(k => G.at(cx + (u + len * k) * c, cy + (u + len * k) * q)); return [Math.min(...Z), Math.max(...Z)]; };
+    const wall = (len, u) => { const k = G ? Math.max(1, Math.ceil(len / 1.8)) : 1, l = len / k; for (let i = 0; i < k; i++) { const v = u - len / 2 + l * (i + .5), [a, b] = under(l, v), h = f.h + b - a; put(fence(f.tipo, l, h), v, a); walls?.push(...up(placed([box(l, f.tipo === 'Seto' ? .42 : .16, h, v, 0, 0)], deg, cx, cy), a)); } };
     let u = -L / 2 + (s === 's' || s === 'n' ? .04 : .16); const end = -u;
-    for (const g of f.gates.filter(g => g.side === s).map(g => ({ ...g, c: g.pos * sg })).sort((a, b) => a.c - b.c)) { const a = g.c - g.w / 2, b = g.c + g.w / 2; if (a < u) continue; if (a - u > .1) { put(fence(f.tipo, a - u, f.h), (a + u) / 2); block(a - u, (a + u) / 2); } put(gate(g.tipo, g.w, f.tipo === 'Seto' || f.h > 1.6 ? Math.min(f.h, 1.8) : f.h), g.c); u = b; }
-    if (end - u > .1) { put(fence(f.tipo, end - u, f.h), (end + u) / 2); block(end - u, (end + u) / 2); }
+    for (const g of f.gates.filter(g => g.side === s).map(g => ({ ...g, c: g.pos * sg })).sort((a, b) => a.c - b.c)) { const a = g.c - g.w / 2, b = g.c + g.w / 2; if (a < u) continue; if (a - u > .1) wall(a - u, (a + u) / 2); put(gate(g.tipo, g.w, f.tipo === 'Seto' || f.h > 1.6 ? Math.min(f.h, 1.8) : f.h), g.c, under(g.w, g.c)[1]); u = b; }
+    if (end - u > .1) wall(end - u, (end + u) / 2);
   }
   if (body.length) out.push({ k: 'valla', level: 0, mat: { m: H.m.valla }, solids: body }); if (post.length) out.push({ k: 'postes', level: 0, mat: { m: H.m.postes }, solids: post });
   const worn = wearOut(p); if (worn) for (const q of out) q.mat = { m: { ...q.mat.m, w: worn } };
@@ -246,16 +252,24 @@ export function buildPlot(p, walls = null) {
 }
 
 // ------------------------------------------------------------ exterior
+const LADERA = /^(arbol|pinoarbol|palmera|arbusto|seto|valla|puertavalla|porton|rocas|farola|buzonpie)$/;
+/** Terreno con relieve ya allanado bajo la casa y bajo lo que se apoya en plano; null si es llano. */
+export function ground(p) {
+  if (!p.house.relief) return null; const G = terrain(p.house.plot, p.house.relief), H = on(p, 0).map(r => grow(rect(r), .45)); for (const r of H) G.flat(r, 0, 2.2);
+  for (const it of p.yard) { const d = DEF[it.type]; if (d.mount !== 'suelo' && !d.flat || LADERA.test(it.type)) continue; const [ex, ey] = halfExtent(it); if (d.flat || d.host || ex * ey > .2) G.flat([it.x - ex, it.y - ey, it.x + ex, it.y + ey], G.at(it.x, it.y)); }
+  for (const r of H) G.flat(r, 0, .4); return G;
+}
 /** Coloca lo de fuera: en el suelo, encima de otra cosa o en el tejado. */
 export function settleYard(p) {
-  const { w, d } = p.house.plot; let parts;
+  const { w, d } = p.house.plot; let parts; const low = new Map(); for (const it of p.yard) { const [ex, ey] = halfExtent(it); for (const [k, e, S] of [['x', ex, w], ['y', ey, d]]) { const lim = Math.max(0, S / 2 - e); it[k] = clamp(it[k], -lim, lim); } } const G = ground(p);
   for (const it of p.yard) {
     const [ex, ey] = halfExtent(it), def = DEF[it.type]; for (const [k, e, S] of [['x', ex, w], ['y', ey, d]]) { const lim = Math.max(0, S / 2 - e); it[k] = clamp(it[k], -lim, lim); }
-    it.z = 0;
+    it.z = 0; if (def.mount !== 'tejado') low.set(it, G ? Math.min(...[[it.x, it.y], ...corners(it)].map(([x, y]) => G.at(x, y))) : 0);
     if (def.mount === 'tejado') { parts ||= roofParts(p); const c = [[it.x, it.y], ...corners(it)].map(([x, y]) => roofHeight(p, x, y, parts)), here = c[0]; it.z = here === null ? 0 : def.base0 || it.type === 'antena' ? here - .06 : Math.min(...c.map(v => v ?? here)) - .12; }
     else for (const h of p.yard) if (h !== it && DEF[h.type].host && !DEF[it.type].host && it.type !== 'camino') { const a = -h.rot * Math.PI / 180, x = (it.x - h.x) * Math.cos(a) - (it.y - h.y) * Math.sin(a), y = (it.x - h.x) * Math.sin(a) + (it.y - h.y) * Math.cos(a), [W, D] = itemSize(h); if (Math.abs(x) <= W / 2 && Math.abs(y) <= D / 2) it.z = Math.max(it.z, h.p.h); }
     else if (h !== it && def.mount === 'encima' && DEF[h.type].top && inside([h.x - halfExtent(h)[0], h.y - halfExtent(h)[1], h.x + halfExtent(h)[0], h.y + halfExtent(h)[1]], it.x, it.y)) it.z = Math.max(it.z, DEF[h.type].top(h.p));
   }
+  for (const [it, z] of low) { const inn = it.type !== 'trazo' && p.yard.find(t => t.type === 'trazo' && t.p.suelo && within(t, it.x, it.y)); it.z = Math.round((it.z + z + (inn && !it.z ? .1 : 0)) * 1e4) / 1e4; } // dentro de un muro cerrado se apoya en su suelo
 }
 /** ¿Está un objeto de fuera metido en la casa? */
 export const hitsHouse = (p, it) => DEF[it.type].mount !== 'tejado' && !DEF[it.type].soft && !DEF[it.type].flat && (() => { const C = corners(it).concat([[it.x, it.y]]); return on(p, 0).some(r => { const q = grow(rect(r), T / 2 + SKIN - .03); return C.some(([x, y]) => inside(q, x, y)); }); })();

@@ -7,6 +7,7 @@ import './epocas.js';
 import './modular.js';
 import './trazo.js';
 import { IMAGES } from './images.js';
+import { PLANTAS } from './plantas.js';
 import { normalizeTex } from './textures.js';
 
 const num = (k, label, def, min, max, step = .01, unit = 'cm') => ({ k, label, t: 'num', def, min, max, step, unit });
@@ -267,22 +268,6 @@ function alfombra(p, img) {
   if (p.cenefa) B.push(p.forma === 'Redonda' ? disc(w * .82, d * .82, .012, .002) : box(w - .24, d - .24, .012, 0, 0, .002, .003));
   return { textil: T, centro: B };
 }
-function planta(p) {
-  const { h, d } = p, M = [], H = [], T = [], ph = Math.min(.42, h * .32), R = d * .3;
-  M.push(loft([[0, 0, 0, R * .72, R * .72, 1], [0, 0, ph * .96, R, R, 1], [0, 0, ph, R * .98, R * .98, 1]], 40));
-  T.push(cyl(R * .93, R * .93, .01, 0, 0, ph - .004, 32));
-  const n = 13;
-  for (const i of seq(n)) {
-    const f = i / (n - 1), a = i * 137.5, out = d * .5 * (.95 - .55 * f), z1 = ph + (h - ph) * (.35 + .65 * f);
-    const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180), L = Math.min(d * .5, (h - ph) * .42), ti = 62 - 48 * f;
-    const cx = c * out * .66, cy = s * out * .66, zz = z1 - L * .62 * Math.cos(ti * Math.PI / 180);
-    T.push(leg([cx, cy, zz - L * .3 * Math.cos(ti * Math.PI / 180)], [0, 0, ph], .004, .006));
-    H.push(loft([[0, 0, -L / 2, .006, .004, 1], [0, 0, -L * .25, L * .2, .005, 1], [0, 0, 0, L * .24, .005, 1], [0, 0, L * .25, L * .16, .005, 1], [0, 0, L / 2, .004, .003, 1]], 12,
-      [cx, cy, zz], [ti, 0, a + 90]));
-  }
-  return { maceta: M, hojas: H, tallos: T };
-}
-
 // ---------------------------------------------------------------- definiciones
 const BASE = [
   { id: 'silla', name: 'Silla', build: silla, size: p => [p.w, p.d, p.respaldo !== 'Sin respaldo' ? Math.max(p.h, p.brazos ? p.asiento + .234 : 0) : p.brazos ? p.asiento + .234 : p.asiento],
@@ -316,13 +301,10 @@ const BASE = [
   { id: 'alfombra', name: 'Alfombra', build: alfombra, size: p => [p.w, p.d, .014], flat: true,
     params: [num('w', 'Largo', 2.4, .5, 5), num('d', 'Ancho', 1.7, .5, 4), sel('forma', 'Forma', ['Rectangular', 'Redonda']), bool('cenefa', 'Con cenefa', true)],
     slots: [slot('textil', 'Borde', 'lana', '#b5533a'), slot('centro', 'Centro', 'lino', '#e3d6c1')] },
-  { id: 'planta', name: 'Planta', build: planta, size: p => [p.d, p.d, p.h],
-    params: [num('h', 'Alto', 1.1, .3, 2.2), num('d', 'Diámetro', .7, .25, 1.2)],
-    slots: [slot('maceta', 'Maceta', 'ceramica'), { ...slot('hojas', 'Hojas', 'hoja'), fixed: true }, { ...slot('tallos', 'Tallos', 'hoja', '#5b4a35'), fixed: true }] },
 ];
 const META = {
   silla: { cat: 'Comedor' }, mesa: { cat: 'Comedor', top: p => p.h }, cama: { cat: 'Dormitorio' }, armario: { cat: 'Dormitorio', top: p => p.h }, sofa: { cat: 'Salón' },
-  estanteria: { cat: 'Salón', top: p => p.h }, lampara: { cat: 'Iluminación', light: p => p.h * .82 }, alfombra: { cat: 'Decoración', img: true }, planta: { cat: 'Decoración' },
+  estanteria: { cat: 'Salón', top: p => p.h }, lampara: { cat: 'Iluminación', light: p => p.h * .82 }, alfombra: { cat: 'Decoración', img: true },
 };
 for (const d of BASE) Object.assign(d, { mount: 'suelo' }, META[d.id]);
 const by = id => BASE.find(d => d.id === id);
@@ -351,11 +333,10 @@ const MORE = [
   variant('armario', 'vitrina', 'Vitrina', 'Comedor', { w: .95, d: .42, h: 1.95, puertas: 2, puerta: 'Vidrio', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['nogal'] }),
   variant('armario', 'aparador', 'Aparador', 'Comedor', { w: 1.7, d: .44, h: .85, puertas: 4, cajones: 0, puerta: 'Enmarcada', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['lacacolor'] }),
   variant('armario', 'despensa', 'Despensa', 'Cocina', { w: .8, d: .58, h: 2.2, puertas: 2, cajones: 0 }, { cuerpo: ['laca'], frentes: ['lacacolor', '#5d7f78'] }),
-  variant('planta', 'plantamesa', 'Planta pequeña', 'Decoración', { h: .36, d: .28 }, { maceta: ['ceramica', '#f0ece2'] }, { mount: 'encima' }),
 ];
 /** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
-export const CATALOG = [...BASE, ...MORE, ...CASA, CONJUNTO];
-export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Modular'];
+export const CATALOG = [...BASE, ...MORE, ...PLANTAS, ...CASA, CONJUNTO];
+export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Modular'];
 export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 

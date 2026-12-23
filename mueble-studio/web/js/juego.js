@@ -14,7 +14,9 @@ import { zip } from './zip.js';
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
 /** Misma forma con menos caras: sin cantos redondeados y con curvas de menos lados. */
-const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s.malla ? sparse(s, k > .45 ? 2 : 4) : s);
+const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s.malla ? sparse(s, k > .45 ? 2 : 4) : s.uv ? menos(s, k > .45 ? 2 : 4) : s);
+/** Hoja con menos tramos; siempre conserva la punta. */
+function menos(s, q) { const n = s.skin.length - 1; while (q > 1 && (n % q || n / q < 3)) q /= 2; const pick = (_, i) => i % q === 0; return { ...s, skin: s.skin.filter(pick), uv: s.uv.filter(pick) }; }
 /** Terreno con menos puntos. */
 function sparse(s, q) { const n = s.skin[0].length / 2, pick = (_, i) => (i < n ? i : 2 * n - 1 - i) % q === 0; return { ...s, skin: s.skin.filter((_, j) => j % q === 0).map(r => r.filter(pick)) }; }
 

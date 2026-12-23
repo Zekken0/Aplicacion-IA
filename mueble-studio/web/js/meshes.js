@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
 import { MATERIAL, FLOOR, surfaceOf, wallSurface, floorSurface } from './materials.js';
-import { finishMaterial, TILE } from './acabados.js';
+import { finishMaterial, leafTexture, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
 import { DEF } from './catalog.js';
 
@@ -33,7 +33,7 @@ function loftGeo(o) {
   const len = N.map(q => Math.hypot(...q));
   const keep = faces.map((_, i) => len[i] > 1e-10);
   faces.forEach((f, i) => keep[i] && f.forEach(q => at[q].push(i)));
-  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), uvm = o.s && new Float32Array(m * 6), side = n * (P.length - 1) * 2, thick = o.s && Math.hypot(P[0][0][0] - P[0][1][0], P[0][0][1] - P[0][1][1]);
+  const m = keep.filter(Boolean).length, pos = new Float32Array(m * 9), nor = new Float32Array(m * 9), uvm = (o.s || o.uv) && new Float32Array(m * 6), side = n * (P.length - 1) * 2, thick = o.s && Math.hypot(P[0][0][0] - P[0][1][0], P[0][0][1] - P[0][1][1]);
   let w = 0;
   faces.forEach((f, i) => {
     if (!keep[i]) return;
@@ -41,7 +41,7 @@ function loftGeo(o) {
       let x = 0, y = 0, z = 0;
       for (const j of at[q]) if ((N[i][0] * N[j][0] + N[i][1] * N[j][1] + N[i][2] * N[j][2]) >= COS * len[i] * len[j]) { x += N[j][0]; y += N[j][1]; z += N[j][2]; }
       const l = Math.hypot(x, y, z) || 1;
-      if (uvm) { const j = (i >> 1) % n, far = q % n === 1 || q % n === 2 ? thick : 0, k = w / 3 * 2; if (i >= side) { uvm[k] = far; uvm[k + 1] = V[q][2]; } else { uvm[k] = o.s[q / n | 0]; uvm[k + 1] = j % 2 ? V[q][2] : far; } } // el dibujo sigue la curva
+      if (o.uv) uvm.set(o.uv[q / n | 0][q % n], w / 3 * 2); else if (uvm) { const j = (i >> 1) % n, far = q % n === 1 || q % n === 2 ? thick : 0, k = w / 3 * 2; if (i >= side) { uvm[k] = far; uvm[k + 1] = V[q][2]; } else { uvm[k] = o.s[q / n | 0]; uvm[k + 1] = j % 2 ? V[q][2] : far; } } // el dibujo sigue la curva
       pos.set(V[q], w); nor[w++] = x / l; nor[w++] = y / l; nor[w++] = z / l;
     }
   });
@@ -78,7 +78,7 @@ export function mergeSolids(solids, tex, tile = null) {
   if (tile && tex) { const a = tile[0] / Math.max(1, Math.round(tile[0] / tu)), b = tv * a / tu; tu = a; tv = tile[1] / Math.max(1, Math.round(tile[1] / b)); } // entre piezas modulares el dibujo sigue sin corte
   let w = 0;
   parts.forEach(({ pos, nor, uvm }, i) => {
-    const o = solids[i], s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
+    const o = solids[i]; if (o.uv && tex !== 'atlas') uvm = null; const s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
     let gu = 0, gv = 1;
@@ -105,6 +105,7 @@ export function material(sel) {
   const { id, color, t } = sel, d = MATERIAL[id]; if (t) return skin(t, color, d); const s = surfaceOf(sel); if (s) return finishMaterial(s);
   const key = id + color; if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshStandardMaterial({ color, roughness: d.rough, metalness: d.metal, name: d.name });
+  if (d.atlas) m.map = leafTexture();
   if (d.glass) Object.assign(m, { transparent: true, opacity: .22, depthWrite: false });
   if (d.glow) { m.emissive.set(color); m.emissiveIntensity = .55; }
   if (matCache.size > 300) matCache.clear();
@@ -158,7 +159,7 @@ export function itemMeshes(groups, item, w = null) {
   const tile = item.tile || DEF[item.type].fitTile?.(item.p);
   return Object.entries(groups).map(([k, solids]) => {
     if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
-    const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, surfaceOf(sel)?.kind, tile), material(sel));
+    const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.atlas && !sel.t ? 'atlas' : surfaceOf(sel)?.kind, tile), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
   });
 }

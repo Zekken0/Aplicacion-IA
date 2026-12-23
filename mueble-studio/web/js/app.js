@@ -160,9 +160,9 @@ function drawItem() {
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => i.p[q.k] = v); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
     ...(it.pts ? free.fields(it) : []),
     el('h2', {}, 'Materiales'),
-    ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, matGroups, it.m[s.k].id, it.m[s.k].color,
+    ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, s.natural ? [['Plantas', [MATERIAL.hojareal]], ...matGroups] : matGroups, it.m[s.k].id, it.m[s.k].color,
       v => { editItem(i => { const q = i.m[s.k]; i.m[s.k] = q.t ? { ...q, id: v } : { id: v, color: MATERIAL[v].color }; }); return studio.selected().m[s.k].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }), {
-        get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
+        get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: s.natural ? 'planta' : KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
         set: t => editItem(i => { const q = i.m[s.k]; i.m[s.k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }),
         all: t => editItem(i => { for (const o of d.slots) if (!o.fixed && i.m[o.k] && MATERIAL[i.m[o.k].id].id !== 'vidrio') i.m[o.k] = { ...i.m[o.k], color: i.m[s.k].color, t: { ...t } }; }) })),
     selField('i-desgaste', 'Desgaste', [['', d.modulo ? 'Como todas las piezas' : studio.scope === 'yard' ? 'Como la casa' : 'Como el interior de la casa'], ...ESTADOS.map((n, i) => [i, n])], it.w ?? '', v => editItem(i => { if (v === '') delete i.w; else i.w = +v; })),
@@ -302,7 +302,7 @@ function askTexture(label, tex) {
   };
   const have = [...new Set([...mine, ...Object.keys(usedImages(project))])].filter(k => IMAGES.has(k));
   const links = el('div', { className: 'webs' }), kind = el('select', { id: 'web-tipo', ariaLabel: 'Tipo de textura' }, ...Object.entries(KINDS).map(([k, v]) => el('option', { value: k }, v))); kind.value = tex.kind || 'madera';
-  const draw = () => links.replaceChildren(...SITES.map(s => { const u = s.at(s.url[kind.value]); return el('a', { href: u, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openPage(u); } }, el('b', {}, s.name), s.note); })); kind.onchange = draw; draw();
+  const draw = () => links.replaceChildren(...SITES.filter(s => s.url[kind.value]).map(s => { const u = s.at(s.url[kind.value]); return el('a', { href: u, target: '_blank', rel: 'noopener', onclick: e => { e.preventDefault(); openPage(u); } }, el('b', {}, s.name), s.note); })); kind.onchange = draw; draw();
   openDialog(`Textura: ${label.toLowerCase()}`, false,
     el('button', { className: 'pri', id: 'tex-importar', style: 'min-height:42px;width:100%', onclick: () => { target = load; $('elegir-textura').click(); } }, 'Importar textura de mi equipo'),
     ...(have.length ? [el('h3', {}, 'Tus texturas'), el('div', { className: 'mias' }, ...have.map((k, i) => { const b = el('button', { onclick: () => put(k), ariaLabel: `Usar la textura ${i + 1}` }); b.style.backgroundImage = `url(${IMAGES.get(k).src})`; return b; }))] : []),

@@ -23,7 +23,7 @@ export const PRESETS = {
       { type: 'mesa', x: 0, y: 0, p: { w: 1.9, d: .95, forma: 'Ovalada', patas: 'Pedestal' }, m: { tablero: c('marmol'), patas: c('negro') } },
       ...[-.45, .45].flatMap(x => [{ type: 'silla', x, y: -.85, rot: 180, p: {}, m: { estructura: c('nogal'), asiento: c('lino') } }, { type: 'silla', x, y: .85, rot: 0, p: {}, m: { estructura: c('nogal'), asiento: c('lino') } }]),
       { type: 'armario', x: 2.5, y: .3, rot: 270, p: { w: 1.8, d: .42, h: .9, puertas: 4, cajones: 0, puerta: 'Enmarcada', tirador: 'Pomo' }, m: { cuerpo: c('nogal'), frentes: c('lacacolor', '#39605f'), tiradores: c('laton') } },
-      { type: 'planta', x: -2, y: 1.6, p: { h: 1.5, d: .8 } }, { type: 'frutero', x: 0, y: 0 }, { type: 'colgante', x: 0, y: 0, p: { w: .5, h: 1 } },
+      { type: 'areca', x: -2, y: 1.6, p: { h: 1.6, d: .9 } }, { type: 'frutero', x: 0, y: 0 }, { type: 'colgante', x: 0, y: 0, p: { w: .5, h: 1 } },
       { type: 'radio', x: 2.25, y: .7, rot: 270 }, { type: 'jarron', x: 2.25, y: -.2 }, { type: 'cortinas', x: 0, y: 2.1, p: { w: 2.6, h: 2.4 } }, { type: 'espejo', x: 2.5, y: .3, rot: 270, z: 1.2 },
     ],
   },
@@ -37,7 +37,7 @@ export const PRESETS = {
       { type: 'estanteria', x: 2.7, y: 1, rot: 270, p: { w: 1.6, columnas: 3 } },
       { type: 'lampara', x: -1.75, y: 1.8, p: { h: 1.6, d: .45 } }, { type: 'cortinas', x: -2.7, y: .2, rot: 90, p: { w: 2.5, h: 2.4 } },
       { type: 'muebletv', x: -.1, y: -2, rot: 180, p: { w: 1.9 } }, { type: 'televisor', x: -.1, y: -2, rot: 180, p: { w: 1.4, h: .84 } }, { type: 'aire', x: -1.6, y: 2.2, z: 2.3 },
-      { type: 'planta', x: -2.2, y: -1.6, p: { h: 1.4, d: .8 } },
+      { type: 'pachira', x: -2.2, y: -1.6, p: { h: 1.4, d: .8 } },
     ],
   },
   Cocina: {

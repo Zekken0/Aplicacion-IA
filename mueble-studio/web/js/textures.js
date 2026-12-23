@@ -27,12 +27,12 @@ export function meanColor(t, tint) {
 
 // ------------------------------------------------------------ páginas de texturas
 export const SITES = [
-  { name: 'Poly Haven', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'stone', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wall' }, at: q => `https://polyhaven.com/textures/${q}` },
-  { name: 'ambientCG', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'marble', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wallpaper' }, at: q => `https://ambientcg.com/list?q=${q}` },
-  { name: '3D Textures', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'marble', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wall' }, at: q => `https://3dtextures.me/tag/${q}/` },
+  { name: 'Poly Haven', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'stone', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wall', planta: 'models/plants' }, at: q => `https://polyhaven.com/${q.includes('/') ? q : `textures/${q}`}` },
+  { name: 'ambientCG', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'marble', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wallpaper', planta: 'leaf' }, at: q => `https://ambientcg.com/list?q=${q}` },
+  { name: '3D Textures', note: 'CC0: uso libre', url: { madera: 'wood', tela: 'fabric', cuero: 'leather', piedra: 'marble', metal: 'metal', azulejo: 'tiles', suelo: 'floor', pared: 'wall', planta: 'leaf' }, at: q => `https://3dtextures.me/tag/${q}/` },
   { name: 'ShareTextures', note: 'Gratis, con sus propias condiciones', url: { madera: 'wood', tela: 'fabric', cuero: 'fabric', piedra: 'concrete', metal: 'metal', azulejo: 'floor', suelo: 'floor', pared: 'wall' }, at: q => `https://www.sharetextures.com/textures/${q}` },
 ];
-export const KINDS = { madera: 'Madera', tela: 'Tela', cuero: 'Cuero', piedra: 'Mármol y piedra', metal: 'Metal', azulejo: 'Azulejo', suelo: 'Suelos', pared: 'Paredes' };
+export const KINDS = { madera: 'Madera', tela: 'Tela', cuero: 'Cuero', piedra: 'Mármol y piedra', metal: 'Metal', azulejo: 'Azulejo', suelo: 'Suelos', pared: 'Paredes', planta: 'Plantas y hojas' };
 
 // ------------------------------------------------------------ ZIP descargado de esas páginas
 const COLOR = /(^|[_\-. ])(base[_ ]?colou?r|colou?r|diff(use)?|albedo|col)([_\-. \d]|$)/i, OTHER = /(normal|nor_|rough|disp|height|bump|metal(ness|lic)|opacity|occlusion|[_\-]ao[_\-.]|arm|spec|gloss|mask|preview|thumb)/i;
@@ -84,8 +84,9 @@ function drawn(s) {
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 /** Dibuja la textura repetida y girada en un cuadrado y la codifica como Radiance .hdr. */
 async function hdr(t, S = 768) {
-  let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) im = drawn(t.gen); else { im = new Image(); im.src = IMAGES.get(t.img).src; await im.decode(); }
-  const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = patch(t);
+  if (t.hojas) t = { src: new URL('../img/hojas.jpg', import.meta.url).href, ar: 1, size: 1, rot: 0 };
+  let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) im = drawn(t.gen); else { im = new Image(); im.src = t.src || IMAGES.get(t.img).src; await im.decode(); }
+  const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = t.src ? 1 : patch(t);
   const w = t.size / P * S, h0 = w / ar, step = t.soft ? 2 : 1, h = t.rot % 90 ? h0 : S / (step * Math.max(1, Math.round(S / h0 / step))), N = Math.ceil(S / w) + 1, M = Math.ceil(S / h) + 1;
   g.imageSmoothingQuality = 'high'; g.translate(S / 2, S / 2); g.rotate(-t.rot * Math.PI / 180); if (t.rot % 90 === 0) g.translate(-S / 2, -S / 2);
   const a = t.rot % 90 ? -N : 0, b = t.rot % 90 ? -M : 0;
@@ -103,4 +104,4 @@ async function hdr(t, S = 768) {
   return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(new Blob([out.subarray(0, k)])); });
 }
 /** Archivos en base64 para enviar junto al script. Con muchas texturas baja la resolución. */
-export async function bakeTextures(files) { const out = {}, S = files.size > 12 ? 384 : 768; for (const [name, t] of files) out[name] = await hdr(t, S); return out; }
+export async function bakeTextures(files) { const out = {}, S = [...files.values()].filter(t => !t.obj).length > 12 ? 384 : 768; for (const [name, t] of files) out[name] = t.obj ? btoa(t.obj) : await hdr(t, t.hojas ? 1024 : S); return out; }

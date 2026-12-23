@@ -162,7 +162,7 @@ func readJob(w http.ResponseWriter, r *http.Request) (j job, ok bool) {
 	return j, true
 }
 
-var textureName = regexp.MustCompile(`^t[a-z0-9]{1,40}\.hdr$`)
+var textureName = regexp.MustCompile(`^t[a-z0-9]{1,40}\.(hdr|obj)$`)
 
 // Páginas que la aplicación puede abrir en el navegador del equipo.
 var pages = map[string]bool{"polyhaven.com": true, "ambientcg.com": true, "3dtextures.me": true, "www.sharetextures.com": true, "www.blender.org": true}

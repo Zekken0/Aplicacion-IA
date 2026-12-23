@@ -15,7 +15,8 @@ no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Win
 - **Hora del día:** sol, cielo y lámparas cambian con la hora, en la vista y en los renders.
 - **Peso para juegos:** Detallado, Equilibrado, Ligero o Mínimo. Quita caras ocultas, limita materiales, reduce texturas y pinta los niveles lejanos con una paleta de un solo material; una tabla compara triángulos, materiales y memoria antes de exportar.
 - **Mi biblioteca:** objetos y conjuntos propios, guardados aparte del proyecto (`biblioteca.json`) para usarlos en cualquiera.
-- **197 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
+- **14 plantas de interior** con hojas de fotos reales, maceta a elegir y una sola textura compartida, sin transparencias.
+- **Más de 200 objetos para casa y jardín:** muebles, electrónica, teléfonos, clima, cocina, baño, iluminación, decoración, lavadero, trabajo y ocio, con buscador y medidas ajustables.
 - **Crear desde una imagen:** una foto se convierte en silueta 3D, objeto torneado (jarrones, lámparas), cuadro, póster, pantalla de televisor o alfombra. Todo se calcula en el equipo; no reconstruye la parte que la foto no enseña.
 - **Materiales:** maderas, lacas, metales, telas, cuero, piedra y vidrio, con el color que quieras en cada parte.
 - **Relieve y desgaste:** todas las superficies tienen relieve; la casa puede estar nueva, usada, vieja o abandonada, con más o menos musgo, y cada objeto puede llevar su propio estado: grietas, desconchones, óxido, pátina, madera agrisada. Se exporta con mapas de normales, rugosidad y metal.
@@ -69,6 +70,7 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 - `web/js/catalog.js` y `casa.js`: los muebles y el resto de objetos. `images.js`, `imagetools.js`, `textures.js`: imágenes y texturas importadas. `exterior.js`: jardín, vallas, tejado y escaleras.
    Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
 - `web/js/project.js`: formato del proyecto. `house.js`: muros, tejados, forjados y cercado; se apoya en `rects.js`. `panelcasa.js`: sus controles.
+- `web/js/plantas.js` y `hojas.js`: plantas de interior. `web/img/hojas.jpg` la genera `tools/hojas.py` con hojas de [Poly Haven](https://polyhaven.com/license) (CC0): Calathea Orbifolia 01, Anthurium Botany 01, Potted Plant 01 y 02, Pachira Aquatica 01 y Fern 02. La sansevieria y la haworthia son dibujos propios.
 - `web/js/generador.js`: estilos y casas por semilla. `epocas.js`: objetos medievales y futuristas. `juego.js`: paquete para motores de juego.
 - `web/js/superficies.js`: color, relieve y rugosidad de cada superficie y su desgaste, sin depender del navegador. `taller.js`: el worker que las calcula. `acabados.js`: los materiales que las usan.
 - `web/js/studio.js`: escena, cámara y arrastre. `web/js/app.js`: interfaz.

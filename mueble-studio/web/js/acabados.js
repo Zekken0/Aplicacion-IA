@@ -12,7 +12,13 @@ export const onSurface = (f, used) => { redraw = f; scene = used; };
 /** Mientras se exporta no se descarta nada, aunque no esté en la escena. */
 export async function holding(job) { holds++; try { return await job(); } finally { holds--; } }
 /** Espera a que estén todas las superficies pedidas. */
-export const surfacesReady = () => jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : Promise.resolve();
+export const surfacesReady = () => Promise.all([leaves?.ready, jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : null]);
+let leaves = null;
+/** Textura que comparten todas las plantas; se carga con la primera. */
+export function leafTexture() {
+  if (leaves) return leaves.tex; leaves = {}; leaves.ready = new Promise(ok => { leaves.tex = new THREE.TextureLoader().load(new URL('../img/hojas.jpg', import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); });
+  leaves.tex.colorSpace = THREE.SRGBColorSpace; leaves.tex.anisotropy = 4; leaves.tex.name = 'Hojas'; return leaves.tex;
+}
 
 const mapsOf = m => [m.map, m.normalMap, m.roughnessMap], inScene = () => new Set([...scene()].flatMap(mapsOf));
 function release(keep) { // suelta las texturas que no estén en keep y los materiales que las usan

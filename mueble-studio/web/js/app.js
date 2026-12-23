@@ -416,7 +416,8 @@ $('imagen').onclick = async () => {
       catch (e) { if (e.name !== 'AbortError') msg.textContent = `No se pudo renderizar: ${e.message}`; } finally { clearInterval(tick); }
     };
     row.append(el('button', { onclick: () => run(840, 32) }, 'Render rápido'), el('button', { onclick: () => run(1600, 200) }, 'Render de calidad'));
-  } else msg.textContent = backend.app ? 'Es la vista actual. Para renders fotorrealistas hace falta WSL (Windows Subsystem for Linux).' : 'Es la vista actual. Los renders fotorrealistas con bob están en la aplicación de escritorio.';
+    msg.textContent = backend.tarjeta ? `Los renders usan tu tarjeta gráfica: ${backend.tarjeta}. El primero tarda unos segundos más.` : 'Los renders usan el procesador del equipo.';
+  } else msg.textContent = backend.app ? 'Es la vista actual. El motor de renders no arranca en este equipo: puede que el antivirus lo haya bloqueado o que el procesador sea anterior a 2013.' : 'Es la vista actual. Los renders fotorrealistas con bob están en la aplicación de escritorio.';
   openDialog('Imagen', true, img, row, msg); onClose = () => { ctl?.abort(); URL.revokeObjectURL(url); };
 };
 

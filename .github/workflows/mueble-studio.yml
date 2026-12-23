@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - run: sha256sum -c SHA256SUMS
+        working-directory: mueble-studio/motor
       - run: node --test
   windows:
     runs-on: windows-latest
@@ -27,6 +29,7 @@ jobs:
         shell: bash
         run: |
           go vet .
+          go test .
           go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/FurnitureHomeStudio.exe .
       - name: Abrir la ventana y hacer una captura
         shell: pwsh
@@ -45,6 +48,15 @@ jobs:
           if ($p.MainWindowTitle -ne 'Furniture & Home Studio') { throw 'No apareció la ventana' }
           $p.CloseMainWindow() | Out-Null
           if (-not $p.WaitForExit(10000)) { throw 'La aplicación no se cerró' }
+      - name: Renderizar y exportar con bob desde la aplicación
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/FurnitureHomeStudio.exe -ArgumentList '-serve', '-port', '8132' -PassThru
+          Start-Sleep 5
+          node tools/prueba_bob.mjs 8132 dist/bob
+          $bien = $LASTEXITCODE
+          Stop-Process -Id $p.Id
+          if ($bien -ne 0) { throw 'Falló la prueba con bob' }
       - name: Instalar Blender
         shell: bash
         run: |

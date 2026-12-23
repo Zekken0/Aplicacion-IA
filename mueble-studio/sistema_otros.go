@@ -4,10 +4,11 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"log"
 	"os/exec"
-	"runtime"
+	"path/filepath"
 )
 
 // Fuera de Windows no hay ventana propia: se usa el navegador (desarrollo y pruebas).
@@ -18,10 +19,13 @@ func openWindow(url, _ string) {
 
 func fatal(err error) { log.Fatal(err) }
 
-func bobPossible() bool { return runtime.GOOS == "linux" && runtime.GOARCH == "amd64" }
+//go:embed motor/bob-linux-x86_64
+var bobBinary []byte
+
+const bobName = "bob-" + bobVersion
 
 func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
-	c := exec.CommandContext(ctx, "./"+bobName, args...)
+	c := exec.CommandContext(ctx, filepath.Join(dir, bobName), args...)
 	c.Dir = dir
 	return c
 }

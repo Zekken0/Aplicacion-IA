@@ -79,7 +79,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     let body = union && g[k].length > 1 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : finish(w ? { ...it.m[k], w } : it.m[k], grain(g[k], place ? it.rot : 0))}`);
+    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...it.m[k], w } : it.m[k], grain(g[k], place ? it.rot : 0)))}`);
   }
   return out.join('\n');
 }
@@ -89,10 +89,12 @@ export const itemPipe = (it, { unit = 1 } = {}) => HEAD + itemParts(it, DEF[it.t
 
 const floorMat = (r, w) => worn(w && floorSurface(r, w), r.d > r.w ? 90 : 0) || plainFloor(r), wallMat = (r, w) => worn(w && wallSurface(r, w), 0) || plainWall(r);
 const plainFloor = r => { const fl = FLOOR[r.floor]; return r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`; };
+/** Mismo tono en toda la pieza: bob varía un poco cada trozo, y en una pared hecha de tiras se verían parches. */
+const even = m => m.replace(/\)$/, ', vary=0)');
 const plainWall = r => r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`;
 /** Casa entera con su terreno, muebles y exterior. */
 export function houseParts(p, level = null) {
-  const out = [...buildPlot(p), ...buildHouse(p, level)].map(({ k, mat, solids }) => `${k} = ${joined(solids)}\n  | ${mat.floor ? floorMat(mat.floor, mat.w) : mat.wall ? wallMat(mat.wall, mat.w) : mat.m ? finish(mat.m, 0) : mat.glass ? finish({ id: 'vidrio', color: MATERIAL.vidrio.color }) : `mat("yeso", color="${mat.flat}", roughness=${mat.rough})`}`);
+  const out = [...buildPlot(p), ...buildHouse(p, level)].map(({ k, mat, solids }) => `${k} = ${joined(solids)}\n  | ${even(mat.floor ? floorMat(mat.floor, mat.w) : mat.wall ? wallMat(mat.wall, mat.w) : mat.m ? finish(mat.m, 0) : mat.glass ? finish({ id: 'vidrio', color: MATERIAL.vidrio.color }) : `mat("yeso", color="${mat.flat}", roughness=${mat.rough})`)}`);
   p.rooms.forEach(r => { if (level === null || r.level <= level) r.items.forEach(it => out.push(itemParts({ ...it, x: it.x + r.x, y: it.y + r.y, z: it.z + base(p, r.level) }, `h${r.id}_${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); });
   p.yard.forEach(it => out.push(itemParts(it, `j${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); return out.join('\n');
 }
@@ -104,7 +106,7 @@ export function roomParts(project, { hide = [], ceiling = false } = {}) {
   out.push(`suelo = ${joined(floorPlate(r))}\n  | ${floorMat(r, w)}`); if (r.rails.length) out.push(`barandilla_hueco = ${joined(r.rails)}\n  | ${finish({ id: 'negro', color: MATERIAL.negro.color })}`);
   const wall = [], frame = [], metal = [];
   for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); metal.push(...s.metal); s.leaf.forEach((q, i) => out.push(`hoja_${w}${i} = ${joined(q.solids)}\n  | ${finish({ id: 'laca', color: q.color })}`)); }
-  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${wallMat(r, w)}`);
+  if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${even(wallMat(r, w))}`);
   if (frame.length) out.push(`carpinteria = ${joined(frame)}\n  | ${finish({ ...project.house.m.marcos, w }, 0)}`);
   if (metal.length) out.push(`herrajes = ${joined(metal)}\n  | ${finish({ id: 'acero', color: MATERIAL.acero.color })}`);
   if (ceiling) out.push(`techo = box(${f(r.w + 2 * THICK)},${f(r.d + 2 * THICK)},0.1,z0=${f(r.h)}) | mat("yeso", color="#f7f6f2", roughness=0.95)`);

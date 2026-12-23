@@ -38,10 +38,11 @@ El proyecto se guarda solo en `%AppData%\FurnitureHomeStudio`.
 
 ## El motor bob
 
-[Bob 1.0.3](motor/) (licencia MIT) va dentro del `.exe` y se usa para los renders fotorrealistas y para generar
-STL y OBJ con mallas cerradas comprobadas. Es un programa de Linux, así que en Windows necesita
-[WSL](https://learn.microsoft.com/windows/wsl/install) (`wsl --install`). Sin WSL todo lo demás funciona igual:
-STL y OBJ los genera la propia app, y la imagen que se guarda es la de la vista 3D.
+[Bob 1.2.1](https://github.com/Bndrwe/bob) (licencia MIT) va dentro del `.exe` y se usa para los renders fotorrealistas y para
+generar STL y OBJ con mallas cerradas comprobadas. En Windows es `bob-gpu`: calcula la luz con una tarjeta NVIDIA o AMD
+compatible y, si no la hay, con el procesador (hace falta AVX2, de 2013 en adelante). No necesita WSL. Su uso con tarjeta en
+Windows es experimental según sus autores; si falla a mitad de una imagen, la termina el procesador. Las huellas de
+[motor/SHA256SUMS](motor/SHA256SUMS) son las publicadas en la versión oficial.
 
 ## Desarrollo
 

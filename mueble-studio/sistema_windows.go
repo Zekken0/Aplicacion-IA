@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -73,15 +74,17 @@ func fatal(err error) {
 	os.Exit(1)
 }
 
-func bobPossible() bool {
-	_, err := exec.LookPath("wsl.exe")
-	return err == nil
-}
+// Usa la tarjeta gráfica si hay una NVIDIA o AMD compatible y, si no, el procesador.
+//
+//go:embed motor/bob-gpu-windows-x86_64.exe
+var bobBinary []byte
+
+const bobName = "bob-" + bobVersion + ".exe"
 
 func bobCommand(ctx context.Context, dir string, args ...string) *exec.Cmd {
-	c := exec.CommandContext(ctx, "wsl.exe", append([]string{"--cd", dir, "-e", "./" + bobName}, args...)...)
-	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x08000000} // sin consola
-	return c
+	c := exec.CommandContext(ctx, filepath.Join(dir, bobName), args...)
+	c.Dir = dir
+	return hidden(c)
 }
 
 // openBrowser abre una dirección ya comprobada con el navegador predeterminado.

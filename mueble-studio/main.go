@@ -68,7 +68,7 @@ func (s *server) routes() http.Handler {
 	api := http.NewServeMux()
 	api.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"bob": s.engine.ready()})
+		json.NewEncoder(w).Encode(map[string]any{"bob": s.engine.ready(), "tarjeta": s.engine.card})
 	})
 	for path, name := range map[string]string{"/api/project": "proyecto.json", "/api/library": "biblioteca.json"} {
 		file := filepath.Join(s.data, name)

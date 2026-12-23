@@ -101,6 +101,49 @@ flat in int v_id;
 out vec4 salida;
 void main() { salida = particula_color(v_color, v_esquina, v_id); })";
 
+const char* kSalpicadurasVs = R"(
+uniform mat4 vp;
+uniform vec3 camara, derecha;
+uniform float metros_pixel;
+out vec4 v_color;
+out vec3 v_forma;
+flat out int v_id;
+void main() {
+    vec2 e = vec2(gl_VertexID & 1, gl_VertexID >> 1) - 0.5;
+    vec4 color;
+    float vida;
+    int semilla;
+    vec3 p = salpicadura_vertice(gl_InstanceID, e, camara, derecha, metros_pixel, color, vida, semilla);
+    v_color = color;
+    v_forma = vec3(e, vida);
+    v_id = semilla;
+    gl_Position = vp * vec4(p, 1.0);
+})";
+
+const char* kSalpicadurasFs = R"(
+in vec4 v_color;
+in vec3 v_forma;
+flat in int v_id;
+out vec4 salida;
+void main() { salida = salpicadura_color(v_color, v_forma.xy, v_forma.z, v_id); })";
+
+const char* kMapaVs = R"(
+layout(location = 0) in vec3 posicion;
+uniform vec4 mapa;
+out float altura;
+void main() {
+    altura = (posicion.y - mapa.w) / ALTURAS_RANGO;
+    gl_Position = vec4((posicion.xz - mapa.xy) * 2.0 / mapa.z, 1.0 - 2.0 * altura, 1.0);
+})";
+
+const char* kMapaFs = R"(
+in float altura;
+out vec4 salida;
+void main() { salida = vec4(codificar_altura(altura), 1.0); })";
+
+constexpr int kPixelesMapa = 512;
+constexpr float kRangoMapa = 200;  // ALTURAS_RANGO en alturas.gdshaderinc
+
 const char* kFinalFs = R"(#version 330 core
 in vec2 uv;
 out vec4 salida;
@@ -116,6 +159,17 @@ void main() {
 
 struct Malla {
     std::vector<float> v;
+    void caja(Vec3 centro, Vec3 medidas, Vec3 color) {
+        for (int eje = 0; eje < 3; ++eje)
+            for (float lado : {-1.0f, 1.0f})
+                for (auto [a, b] : {std::pair{-1, -1}, {1, -1}, {1, 1}, {-1, -1}, {1, 1}, {-1, 1}}) {
+                    float p[3], n[3] = {0, 0, 0};
+                    p[eje] = n[eje] = lado;
+                    p[(eje + 1) % 3] = float(a);
+                    p[(eje + 2) % 3] = float(b);
+                    vertice(centro + Vec3{p[0] * medidas.x / 2, p[1] * medidas.y / 2, p[2] * medidas.z / 2}, {n[0], n[1], n[2]}, color);
+                }
+    }
     void vertice(Vec3 p, Vec3 n, Vec3 c) { v.insert(v.end(), {p.x, p.y, p.z, n.x, n.y, n.z, c.x, c.y, c.z}); }
     void cono(Vec3 centro, float radioArriba, float radioAbajo, float alto, Vec3 color) {
         const int lados = 12;
@@ -182,10 +236,13 @@ Vista::Programa Vista::compilar(const std::string& vs, const std::string& fs, co
 }
 
 void Vista::iniciar() {
-    const std::string part = compartido("particulas_comun.gdshaderinc");
+    const std::string alturas = compartido("alturas.gdshaderinc");
+    const std::string part = alturas + recurso("particulas_comun.gdshaderinc");
     cielo_ = compilar(kPantallaVs, compartido("cielo_comun.gdshaderinc") + kCieloFs, "cielo");
     escena_ = compilar(kEscenaVs, kEscenaFs, "escena");
     particulas_ = compilar(part + kParticulasVs, part + kParticulasFs, "particulas");
+    salpicaduras_ = compilar(part + kSalpicadurasVs, part + kSalpicadurasFs, "salpicaduras");
+    mapa_ = compilar(alturas + kMapaVs, alturas + kMapaFs, "mapa");
     final_ = compilar(kPantallaVs, kFinalFs, "final");
 
     // El mismo escenario que godot/demo.gd
@@ -193,6 +250,11 @@ void Vista::iniciar() {
     const Vec3 suelo = aLineal({0.33f, 0.36f, 0.28f});
     for (auto [x, z] : {std::pair{-1, -1}, {-1, 1}, {1, 1}, {-1, -1}, {1, 1}, {1, -1}})
         m.vertice({x * 200.0f, 0, z * 200.0f}, {0, 1, 0}, suelo);
+    const Vec3 madera = aLineal({0.36f, 0.26f, 0.17f});
+    m.caja({-2.6f, 3, 0.5f}, {5, 0.2f, 4}, madera);
+    for (float x : {-4.9f, -0.3f})
+        for (float z : {-1.3f, 2.3f}) m.caja({x, 1.45f, z}, {0.18f, 2.9f, 0.18f}, madera);
+    m.caja({2.2f, 0.35f, 1}, {1.4f, 0.7f, 1}, aLineal({0.42f, 0.40f, 0.37f}));
     for (int i = 0; i < 60; ++i) {
         const float a = float(i) * 2.39996f, d = 9 + float(i) * 1.3f, e = 0.8f + std::fmod(float(i) * 0.37f, 0.6f);
         const Vec3 pie{std::cos(a) * d, 0, std::sin(a) * d};
@@ -212,6 +274,43 @@ void Vista::iniciar() {
         glVertexAttribPointer(i, 3, GL_FLOAT, GL_FALSE, 9 * sizeof(float), reinterpret_cast<void*>(size_t(i) * 3 * sizeof(float)));
     }
     glBindVertexArray(0);
+
+    glGenTextures(1, &texMapa_);
+    glBindTexture(GL_TEXTURE_2D, texMapa_);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kPixelesMapa, kPixelesMapa, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glGenRenderbuffers(1, &profMapa_);
+    glBindRenderbuffer(GL_RENDERBUFFER, profMapa_);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, kPixelesMapa, kPixelesMapa);
+    glGenFramebuffers(1, &fboMapa_);
+    glBindFramebuffer(GL_FRAMEBUFFER, fboMapa_);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texMapa_, 0);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, profMapa_);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
+float Vista::dibujarMapa(const Clima& c, const Camara& cam) {
+    float area = 0;
+    for (auto& k : c.capas)
+        if (k.activa && k.choca) area = std::max(area, k.area);
+    if (area <= 0) return 0;
+    const float medida = area + 4;
+    glBindFramebuffer(GL_FRAMEBUFFER, fboMapa_);
+    glViewport(0, 0, kPixelesMapa, kPixelesMapa);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_TRUE);
+    glClearColor(0, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glUseProgram(mapa_.id);
+    glUniform4f(mapa_["mapa"], cam.ojo.x, cam.ojo.z, medida, cam.ojo.y - kRangoMapa / 2);
+    glBindVertexArray(vaoEscena_);
+    glDrawArrays(GL_TRIANGLES, 0, vertices_);
+    return medida;
 }
 
 void Vista::soltarImagenes() {
@@ -222,10 +321,13 @@ void Vista::soltarImagenes() {
 
 void Vista::terminar() {
     soltarImagenes();
-    for (auto* p : {&cielo_, &escena_, &particulas_, &final_}) glDeleteProgram(p->id);
+    for (auto* p : {&cielo_, &escena_, &particulas_, &salpicaduras_, &mapa_, &final_}) glDeleteProgram(p->id);
     glDeleteVertexArrays(1, &vaoVacio_);
     glDeleteVertexArrays(1, &vaoEscena_);
     glDeleteBuffers(1, &vboEscena_);
+    glDeleteFramebuffers(1, &fboMapa_);
+    glDeleteTextures(1, &texMapa_);
+    glDeleteRenderbuffers(1, &profMapa_);
 }
 
 void Vista::redimensionar(int ancho, int alto) {
@@ -274,6 +376,7 @@ unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, 
     auto v3 = [](int u, Vec3 v) { glUniform3f(u, v.x, v.y, v.z); };
     auto col = [&](int u, const Color& k) { v3(u, aLineal(k)); };
 
+    const float medidaMapa = escenario ? dibujarMapa(c, cam) : 0;
     glBindFramebuffer(GL_FRAMEBUFFER, fboMs_);
     glViewport(0, 0, ancho, alto);
     glDisable(GL_SCISSOR_TEST);
@@ -350,12 +453,19 @@ unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, 
     v3(p["arriba"], e.arriba);
     glUniform1f(p["metros_pixel"], 2 * tangente / float(alto));
     v3(p["luz"], s.luz);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texMapa_);
+    glUniform1i(p["mapa_alturas"], 0);
+    auto ponerMapa = [&](Programa& q, bool choca) {
+        glUniform4f(q["mapa"], cam.ojo.x, cam.ojo.z, choca ? medidaMapa : 0, cam.ojo.y - kRangoMapa / 2);
+    };
     for (size_t i = 0; i < c.capas.size() && i < s.capas.size(); ++i) {
         const Capa& q = c.capas[i];
         const int n = int(float(q.densidad) * c.intensidad);
         if (!q.activa || n <= 0) continue;
         const EstadoCapa& t = s.capas[i];
         glBlendFunc(GL_SRC_ALPHA, q.aditivo ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
+        ponerMapa(p, q.choca);
         glUniform3f(p["caja"], q.area, q.altura, q.area);
         v3(p["desplazamiento"], t.desplazamiento);
         v3(p["velocidad_total"], t.velocidad);
@@ -375,6 +485,31 @@ unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, 
         glUniform1f(p["brillo"], q.brillo);
         glUniform1f(p["parpadeo"], q.parpadeo);
         glUniform1f(p["fase_parpadeo"], t.parpadeo);
+        glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, n);
+    }
+
+    // Salpicaduras
+    Programa& sp = salpicaduras_;
+    glUseProgram(sp.id);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glUniformMatrix4fv(sp["vp"], 1, GL_FALSE, vp.data());
+    v3(sp["camara"], cam.ojo);
+    v3(sp["derecha"], e.derecha);
+    glUniform1f(sp["metros_pixel"], 2 * tangente / float(alto));
+    v3(sp["luz"], s.luz);
+    glUniform1i(sp["mapa_alturas"], 0);
+    ponerMapa(sp, true);
+    for (size_t i = 0; i < c.capas.size() && i < s.capas.size() && medidaMapa > 0; ++i) {
+        const Capa& q = c.capas[i];
+        const int n = int(float(q.salpicaduras) * c.intensidad);
+        if (!q.activa || !q.choca || q.densidad <= 0 || n <= 0) continue;
+        glUniform3f(sp["caja"], q.area, q.altura, q.area);
+        glUniform1f(sp["fase_salpicadura"], s.capas[i].salpicadura);
+        glUniform1f(sp["salpicadura_tamano"], q.salpicadura_tamano);
+        col(sp["color_a"], q.color_a);
+        col(sp["color_b"], q.color_b);
+        glUniform1f(sp["opacidad"], q.opacidad);
+        glUniform1f(sp["brillo"], q.brillo);
         glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, n);
     }
     glDepthMask(GL_TRUE);

@@ -12,6 +12,13 @@ func _ready() -> void:
 	var suelo := PlaneMesh.new()
 	suelo.size = Vector2(400, 400)
 	_pieza(escenario, suelo, Vector3.ZERO, Color(0.33, 0.36, 0.28))
+	# Cobertizo, para ver que bajo techo no llueve
+	var madera := Color(0.36, 0.26, 0.17)
+	_pieza(escenario, _caja(Vector3(5.0, 0.2, 4.0)), Vector3(-2.6, 3.0, 0.5), madera)
+	for x in [-4.9, -0.3]:
+		for z in [-1.3, 2.3]:
+			_pieza(escenario, _caja(Vector3(0.18, 2.9, 0.18)), Vector3(x, 1.45, z), madera)
+	_pieza(escenario, _caja(Vector3(1.4, 0.7, 1.0)), Vector3(2.2, 0.35, 1.0), Color(0.42, 0.40, 0.37))
 	for i in 60:
 		var a := i * 2.39996
 		var d := 9.0 + i * 1.3
@@ -25,6 +32,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if girar_camara and not Engine.is_editor_hint():
 		$Pivote.rotate_y(delta * 0.05)
+
+
+func _caja(medidas: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = medidas
+	return m
 
 
 func _cono(arriba: float, abajo: float, alto: float) -> CylinderMesh:

@@ -27,11 +27,14 @@ private:
         int operator[](const char* n);
     };
     static Programa compilar(const std::string& vs, const std::string& fs, const char* nombre);
+    // Dibuja el escenario desde arriba y devuelve la medida del mapa (0 si nada choca).
+    float dibujarMapa(const Clima& c, const Camara& cam);
     void redimensionar(int ancho, int alto);
     void soltarImagenes();
 
-    Programa cielo_, escena_, particulas_, final_;
+    Programa cielo_, escena_, particulas_, salpicaduras_, mapa_, final_;
     unsigned vaoVacio_ = 0, vaoEscena_ = 0, vboEscena_ = 0;
+    unsigned fboMapa_ = 0, texMapa_ = 0, profMapa_ = 0;
     int vertices_ = 0;
     int ancho_ = 0, alto_ = 0;
     unsigned fboMs_ = 0, colorMs_ = 0, profMs_ = 0, fboHdr_ = 0, hdr_ = 0, fboFinal_ = 0, final_tex_ = 0;

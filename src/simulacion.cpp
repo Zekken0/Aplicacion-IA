@@ -72,5 +72,6 @@ void Simulacion::avanzar(const Clima& c, float dt) {
         e.vaiven = modulo(e.vaiven + k.vaiven_frecuencia * dt, kVuelta);
         e.giro = modulo(e.giro + k.giro * dt, kVuelta);
         e.parpadeo = modulo(e.parpadeo + k.parpadeo_frecuencia * dt, kVuelta);
+        e.salpicadura = modulo(e.salpicadura + dt / k.salpicadura_duracion, 1024);
     }
 }

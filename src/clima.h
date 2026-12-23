@@ -28,6 +28,9 @@ struct Capa {
     Color color_a, color_b;
     float opacidad = 0.8f, brillo = 0, parpadeo = 0, parpadeo_frecuencia = 1;
     bool aditivo = false;
+    bool choca = true;
+    int salpicaduras = 0;
+    float salpicadura_tamano = 0.1f, salpicadura_duracion = 0.35f;
 };
 
 struct Clima {
@@ -95,6 +98,11 @@ void visitarCapa(C& c, V& v) {
     v.real("parpadeo", "Parpadeo", c.parpadeo, 0, 1, "Hace que se enciendan y apaguen");
     v.real("parpadeo_frecuencia", "Ritmo parpadeo", c.parpadeo_frecuencia, 0, 10, "Rapidez del parpadeo");
     v.logico("aditivo", "Mezcla aditiva", c.aditivo, "Suma luz al fondo: ideal para brasas, chispas y magia");
+    v.grupo("Choque");
+    v.logico("choca", "Choca", c.choca, "No cae bajo techo ni atraviesa el suelo");
+    v.entero("salpicaduras", "Salpicaduras", c.salpicaduras, 0, 20000, "Cuántas hay a la vez al golpear el suelo y los techos (necesita Choca)", true);
+    v.real("salpicadura_tamano", "Tamaño salpic. (m)", c.salpicadura_tamano, 0.01f, 1, "Alto que alcanzan las gotas al rebotar");
+    v.real("salpicadura_duracion", "Duración salpic. (s)", c.salpicadura_duracion, 0.05f, 2, "Lo que tarda cada una en desaparecer");
 }
 
 template <class C, class V>

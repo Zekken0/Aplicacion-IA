@@ -29,9 +29,20 @@ $Tormenta.viento             # viento actual, para mover árboles o banderas
 
 Al volver a exportar un clima con el mismo nombre se reemplaza su escena, y siempre se actualiza `climas/_base`.
 
+### Lluvia que choca
+
+Cada capa tiene un grupo **Choque**: no cae bajo techo y puede salpicar en el suelo y los tejados. En Godot usa las
+mallas visibles, sin colisionadores. En el nodo del clima puedes ajustar:
+
+- `mascara_choque`: qué capas de render paran la lluvia.
+- `refresco_choque`: cada cuánto se actualiza (bájalo si hay techos que se mueven).
+
+Las partículas usan la capa de render 20: no la quites del `cull_mask` de tu cámara ni pongas en ella tus objetos.
+
 ### Limitaciones actuales
 
-- Las partículas rodean a la cámara y no chocan con nada: la lluvia también cae bajo techo. Para interiores, baja `intensidad`.
+- El choque mira la escena desde arriba: con viento fuerte, la lluvia inclinada no entra por los lados de un techo.
+- Las superficies transparentes (cristal, agua) no paran la lluvia.
 - Son climas para escenas 3D.
 - En el renderizador *Compatibilidad*, Godot ilumina los objetos con sombras algo más claros que en la vista previa.
 

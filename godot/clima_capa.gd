@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ## Todo se puede cambiar en el inspector o por código. La mueve el nodo Clima padre.
 
 const SOMBREADOR := preload("particulas.gdshader")
+const SOMBREADOR_SALPICADURAS := preload("salpicaduras.gdshader")
 const SOMBREADOR_ADITIVO := preload("particulas_aditivas.gdshader")
 
 @export_group("General")
@@ -34,8 +35,18 @@ const SOMBREADOR_ADITIVO := preload("particulas_aditivas.gdshader")
 @export_range(0.0, 1.0, 0.01) var parpadeo := 0.0
 @export_range(0.0, 10.0, 0.01) var parpadeo_frecuencia := 1.0
 @export var aditivo := false
+@export_group("Choque")
+## No cae bajo techo ni atraviesa el suelo. Usa las mallas visibles: no hacen falta colisionadores.
+@export var choca := true
+## Número de salpicaduras alrededor de la cámara.
+@export_range(0, 20000, 1, "or_greater") var salpicaduras := 0
+@export_range(0.01, 1.0, 0.001) var salpicadura_tamano := 0.1
+@export_range(0.05, 2.0, 0.01) var salpicadura_duracion := 0.35
 
 var _material: ShaderMaterial
+var _material_salpicaduras: ShaderMaterial
+var _salpicaduras: MultiMeshInstance3D
+var _fase_salpicadura := 0.0
 var _desplazamiento := Vector3.ZERO
 var _fase_vaiven := 0.0
 var _fase_giro := 0.0
@@ -43,19 +54,29 @@ var _fase_parpadeo := 0.0
 
 
 func _ready() -> void:
-	_material = ShaderMaterial.new()
-	_material.shader = SOMBREADOR
+	_material = _preparar(self, SOMBREADOR)
+	_salpicaduras = MultiMeshInstance3D.new()
+	_material_salpicaduras = _preparar(_salpicaduras, SOMBREADOR_SALPICADURAS)
+	add_child(_salpicaduras, false, Node.INTERNAL_MODE_BACK)
+
+
+static func _preparar(nodo: MultiMeshInstance3D, sombreador: Shader) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = sombreador
 	# Sin RenderingDevice, Godot está usando el renderizador Compatibilidad.
-	_material.set_shader_parameter("salida_srgb", RenderingServer.get_rendering_device() == null)
+	material.set_shader_parameter("salida_srgb", RenderingServer.get_rendering_device() == null)
 	var cuadro := QuadMesh.new()
-	cuadro.material = _material
-	multimesh = MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = cuadro
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	cuadro.material = material
+	nodo.multimesh = MultiMesh.new()
+	nodo.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	nodo.multimesh.mesh = cuadro
+	nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	nodo.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	# Capa de render 20: la cámara del mapa de alturas no debe ver las partículas.
+	nodo.layers = 1 << 19
 	# El shader coloca las partículas en torno a la cámara, esté donde esté.
-	custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	nodo.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	return material
 
 
 func _validate_property(propiedad: Dictionary) -> void:
@@ -65,12 +86,16 @@ func _validate_property(propiedad: Dictionary) -> void:
 
 
 ## Lo llama el nodo Clima en cada fotograma.
-func actualizar(delta: float, viento: Vector3, intensidad: float, luz: Vector3) -> void:
+func actualizar(delta: float, viento: Vector3, intensidad: float, luz: Vector3, mapa := Vector4.ZERO, alturas: Texture2D = null) -> void:
 	if _material == null:
 		return
 	visible = activa and densidad > 0 and intensidad > 0.0
 	if not visible:
 		return
+	if not choca:
+		mapa = Vector4.ZERO
+	_material.set_shader_parameter("mapa", mapa)
+	_material.set_shader_parameter("mapa_alturas", alturas)
 	if multimesh.instance_count != densidad:
 		multimesh.instance_count = densidad
 	multimesh.visible_instance_count = int(densidad * intensidad)
@@ -99,3 +124,21 @@ func actualizar(delta: float, viento: Vector3, intensidad: float, luz: Vector3) 
 			valor = valor.srgb_to_linear()
 			valor = Vector3(valor.r, valor.g, valor.b)
 		_material.set_shader_parameter(p, valor)
+	_actualizar_salpicaduras(delta, caja, intensidad, luz, mapa, alturas)
+
+
+func _actualizar_salpicaduras(delta: float, caja: Vector3, intensidad: float, luz: Vector3, mapa: Vector4, alturas: Texture2D) -> void:
+	_salpicaduras.visible = salpicaduras > 0 and mapa.z > 0.0
+	if not _salpicaduras.visible:
+		return
+	if _salpicaduras.multimesh.instance_count != salpicaduras:
+		_salpicaduras.multimesh.instance_count = salpicaduras
+	_salpicaduras.multimesh.visible_instance_count = int(salpicaduras * intensidad)
+	_fase_salpicadura = fposmod(_fase_salpicadura + delta / salpicadura_duracion, 1024.0)
+	_material_salpicaduras.set_shader_parameter("caja", caja)
+	_material_salpicaduras.set_shader_parameter("luz", luz)
+	_material_salpicaduras.set_shader_parameter("mapa", mapa)
+	_material_salpicaduras.set_shader_parameter("mapa_alturas", alturas)
+	_material_salpicaduras.set_shader_parameter("fase_salpicadura", _fase_salpicadura)
+	for p in ["salpicadura_tamano", "color_a", "color_b", "opacidad", "brillo"]:
+		_material_salpicaduras.set_shader_parameter(p, _material.get_shader_parameter(p) if p != "salpicadura_tamano" else salpicadura_tamano)

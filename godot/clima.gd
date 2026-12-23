@@ -12,6 +12,9 @@ extends Node3D
 signal rayo(azimut: float)
 
 const SOMBREADOR_CIELO := preload("cielo.gdshader")
+const SOMBREADOR_MAPA := preload("mapa_alturas.gdshader")
+const RANGO_MAPA := 200.0 # igual que ALTURAS_RANGO en alturas.gdshaderinc
+const PIXELES_MAPA := 512
 
 ## Intensidad global: partículas, niebla y rayos.
 @export_range(0.0, 1.0, 0.01) var intensidad := 1.0
@@ -64,6 +67,12 @@ const SOMBREADOR_CIELO := preload("cielo.gdshader")
 @export_range(0.5, 2.0, 0.01) var contraste := 1.0
 @export_range(0.0, 2.0, 0.01) var saturacion := 1.0
 
+@export_group("Choque")
+## Qué capas de render paran la lluvia. La 20 queda reservada para las partículas.
+@export_flags_3d_render var mascara_choque := 0x7FFFF
+## Cada cuántos segundos se vuelve a mirar qué hay sobre la cámara. Bájalo si tienes techos que se mueven.
+@export_range(0.0, 2.0, 0.01) var refresco_choque := 0.25
+
 ## Viento actual en m/s, con ráfagas. Úsalo para mover árboles, banderas...
 var viento := Vector3.ZERO
 
@@ -78,6 +87,11 @@ var _proximo_rayo := 2.0
 var _azimut_rayo := 0.0
 var _semilla_rayo := 0.0
 var _transicion: Tween
+var _mapa := Vector4.ZERO # centro x, centro z, medida, altura base
+var _vista_mapa: SubViewport
+var _camara_mapa: Camera3D
+var _material_mapa: ShaderMaterial
+var _espera_mapa := 0.0
 
 
 func _ready() -> void:
@@ -157,9 +171,75 @@ func _process(delta: float) -> void:
 
 	var luz := _lineal(ambiente_color) * ambiente_energia + _lineal(sol_color) * energia_sol * 0.5 \
 			+ _lineal(rayos_color) * destello * 0.3
+	_actualizar_mapa(delta)
+	var alturas: Texture2D = _vista_mapa.get_texture() if _vista_mapa else null
 	for hijo in get_children():
 		if hijo.has_method("actualizar"):
-			hijo.actualizar(delta, viento, intensidad, luz)
+			hijo.actualizar(delta, viento, intensidad, luz, _mapa, alturas)
+
+
+# Fotografía desde arriba, alrededor de la cámara, la altura de lo que hay en la escena.
+func _actualizar_mapa(delta: float) -> void:
+	var area := 0.0
+	for hijo in get_children():
+		if "choca" in hijo and hijo.choca and hijo.activa:
+			area = maxf(area, hijo.area)
+	var camara := _camara_activa()
+	if area <= 0.0 or intensidad <= 0.0 or camara == null:
+		_mapa = Vector4.ZERO
+		_espera_mapa = 0.0
+		return
+	if _vista_mapa == null:
+		_crear_mapa()
+	var medida := area + 4.0
+	var ojo := camara.global_position
+	_espera_mapa -= delta
+	var lejos := absf(ojo.x - _mapa.x) > 1.5 or absf(ojo.z - _mapa.y) > 1.5 or absf(ojo.y - _mapa.w - RANGO_MAPA * 0.5) > 20.0
+	if _espera_mapa > 0.0 and not lejos and _mapa.z == medida:
+		return
+	_espera_mapa = refresco_choque
+	# Centro ajustado a la rejilla, para que los bordes de los techos no tiemblen.
+	var celda := medida / PIXELES_MAPA
+	_mapa = Vector4(snappedf(ojo.x, celda), snappedf(ojo.z, celda), medida, snappedf(ojo.y, 1.0) - RANGO_MAPA * 0.5)
+	_camara_mapa.size = medida
+	_camara_mapa.cull_mask = mascara_choque & ~(1 << 19)
+	_camara_mapa.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(_mapa.x, _mapa.w + RANGO_MAPA, _mapa.y))
+	_material_mapa.set_shader_parameter("medida", medida)
+	_vista_mapa.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _camara_activa() -> Camera3D:
+	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
+		return Engine.get_singleton("EditorInterface").get_editor_viewport_3d(0).get_camera_3d()
+	return get_viewport().get_camera_3d()
+
+
+func _crear_mapa() -> void:
+	_vista_mapa = SubViewport.new()
+	_vista_mapa.size = Vector2i(PIXELES_MAPA, PIXELES_MAPA)
+	_vista_mapa.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_vista_mapa.positional_shadow_atlas_size = 0
+	_camara_mapa = Camera3D.new()
+	_camara_mapa.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camara_mapa.near = 0.01
+	_camara_mapa.far = RANGO_MAPA
+	# Entorno propio y neutro: el del clima alteraría las alturas codificadas.
+	_camara_mapa.environment = Environment.new()
+	_material_mapa = ShaderMaterial.new()
+	_material_mapa.shader = SOMBREADOR_MAPA
+	_material_mapa.render_priority = 127
+	_material_mapa.set_shader_parameter("salida_srgb", RenderingServer.get_rendering_device() == null)
+	var cuadro := MeshInstance3D.new()
+	cuadro.mesh = QuadMesh.new()
+	cuadro.material_override = _material_mapa
+	cuadro.layers = 0xFFFFF
+	cuadro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cuadro.position.z = -1.0
+	cuadro.custom_aabb = AABB(Vector3.ONE * -0.5, Vector3.ONE)
+	_camara_mapa.add_child(cuadro)
+	_vista_mapa.add_child(_camara_mapa)
+	add_child(_vista_mapa, false, Node.INTERNAL_MODE_BACK)
+	_camara_mapa.current = true
 
 
 func _avanzar_rayos(delta: float) -> float:

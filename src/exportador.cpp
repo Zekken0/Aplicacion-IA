@@ -99,7 +99,8 @@ public:
             r.archivos.push_back(p.u8string());
         };
         for (const char* n : {"clima.gd", "clima_capa.gd", "cielo.gdshader", "cielo_comun.gdshaderinc",
-                              "particulas.gdshader", "particulas_aditivas.gdshader", "particulas_comun.gdshaderinc", "salida.gdshaderinc"})
+                              "particulas.gdshader", "particulas_aditivas.gdshader", "particulas_comun.gdshaderinc", "salida.gdshaderinc",
+                              "salpicaduras.gdshader", "alturas.gdshaderinc", "mapa_alturas.gdshader"})
             poner(base / n, recurso(n));
 
         const std::string id = nombreArchivo(c.nombre);

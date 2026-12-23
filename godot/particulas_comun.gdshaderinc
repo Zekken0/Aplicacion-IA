@@ -24,6 +24,10 @@ uniform float brillo;
 uniform float parpadeo;
 uniform float fase_parpadeo;
 uniform vec3 luz;              // luz del clima
+uniform float fase_salpicadura;
+uniform float salpicadura_tamano;
+uniform sampler2D mapa_alturas; // ver alturas.gdshaderinc
+uniform vec4 mapa;              // centro x, centro z, medida (0 = sin choques), altura base
 
 const float VUELTA = 6.28318530718;
 
@@ -33,6 +37,16 @@ float azar(int id, int canal) {
 	x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
 	x = (x >> 22u) ^ x;
 	return float(x >> 8u) / 16777216.0;
+}
+
+// Altura de lo más alto que hay en ese punto; muy baja si no hay mapa.
+float altura_en(vec2 xz) {
+	vec2 uv = (xz - mapa.xy) / max(mapa.z, 0.001) + 0.5;
+	if (mapa.z <= 0.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
+		return -1000000.0;
+	}
+	ivec2 celda = ivec2(uv * vec2(textureSize(mapa_alturas, 0)));
+	return mapa.w + decodificar_altura(texelFetch(mapa_alturas, celda, 0).rgb) * ALTURAS_RANGO;
 }
 
 // Centro de la partícula en el mundo.
@@ -50,6 +64,10 @@ vec3 particula_vertice(int id, vec2 esquina, vec3 camara, vec3 derecha, vec3 arr
 	vec3 centro = particula_centro(id, camara);
 	vec3 rel = centro - camara;
 	float dist = length(rel);
+	color = vec4(0.0);
+	if (centro.y < altura_en(centro.xz)) {
+		return centro; // bajo techo o bajo el suelo
+	}
 
 	// Aparecen y desaparecen poco a poco en los bordes de la zona y muy cerca de la cámara.
 	float borde = 1.0 - smoothstep(0.7, 1.0, length(rel.xz) / (0.5 * caja.x));
@@ -123,4 +141,49 @@ vec4 particula_color(vec4 color, vec2 esquina, int id) {
 		a = (1.0 - smoothstep(1.0 - suavidad, 1.0, r)) * smoothstep(0.15, 0.85, n + 0.35 * (1.0 - r));
 	}
 	return vec4(color.rgb * sombra, clamp(color.a * a, 0.0, 1.0));
+}
+
+// --- Salpicaduras: anillos sobre la superficie y gotas que rebotan ---
+
+// Cada salpicadura vive un ciclo en un punto al azar y reaparece en otro.
+vec3 salpicadura_vertice(int id, vec2 esquina, vec3 camara, vec3 derecha, float metros_pixel, out vec4 color, out float vida, out int semilla) {
+	float f = fase_salpicadura + azar(id, 0);
+	vida = fract(f);
+	semilla = id + int(floor(f)) * 60013;
+	vec2 xz = vec2(azar(semilla, 1), azar(semilla, 2)) * caja.xz;
+	xz = camara.xz + mod(xz - camara.xz, caja.xz) - 0.5 * caja.xz;
+	float y = altura_en(xz);
+	color = vec4(0.0);
+	if (y < mapa.w + 0.5 || abs(y - camara.y) > 0.5 * caja.y) {
+		return camara; // ahí no hay superficie, o queda fuera de la zona de lluvia
+	}
+	vec3 centro = vec3(xz.x, y, xz.y);
+	float dist = distance(centro, camara);
+	float t = salpicadura_tamano * mix(0.6, 1.4, azar(semilla, 3));
+	float ancho = max(t, 2.0 * dist * metros_pixel);
+	float alfa = min(opacidad * 1.6, 1.0) * t / ancho;
+	alfa *= 1.0 - smoothstep(0.7, 1.0, length(xz - camara.xz) / (0.5 * caja.x));
+	color = vec4(mix(color_a, color_b, azar(semilla, 4)) * (luz + vec3(brillo)), alfa);
+	if (azar(semilla, 5) < 0.5) {
+		centro.y += 0.015 + 0.002 * dist;
+		return centro + vec3(esquina.x, 0.0, esquina.y) * ancho * 2.0;
+	}
+	return centro + derecha * esquina.x * ancho * 1.5 + vec3(0.0, (esquina.y + 0.5) * ancho, 0.0);
+}
+
+vec4 salpicadura_color(vec4 color, vec2 esquina, float vida, int semilla) {
+	float a = 0.0;
+	if (azar(semilla, 5) < 0.5) { // anillo que se abre
+		float r = length(esquina) * 2.0;
+		a = (1.0 - smoothstep(0.0, 0.16, abs(r - mix(0.1, 0.84, sqrt(vida))))) * 0.7;
+	} else { // gotas en parábola
+		vec2 p = vec2(esquina.x * 2.0, esquina.y + 0.5);
+		for (int i = 0; i < 5; i++) {
+			float lado = (float(i) - 2.0) * 0.4 + (azar(semilla, 6 + i) - 0.5) * 0.3;
+			float alto = mix(0.35, 0.85, azar(semilla, 11 + (i % 4)));
+			vec2 gota = vec2(lado * vida, 4.0 * alto * vida * (1.0 - vida));
+			a = max(a, 1.0 - smoothstep(0.03, 0.10, length((p - gota) * vec2(1.5, 1.0))));
+		}
+	}
+	return vec4(color.rgb, clamp(color.a * a * (1.0 - vida * vida), 0.0, 1.0));
 }

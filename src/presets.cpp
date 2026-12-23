@@ -8,7 +8,7 @@ Capa capaDe(int forma) {
     case Gota:
         c.nombre = "Lluvia";
         c.densidad = 9000; c.area = 30; c.altura = 18; c.velocidad = 17; c.tamano = 0.012f;
-        c.estiramiento = 45; c.opacidad = 0.45f; c.influencia_viento = 0.7f;
+        c.estiramiento = 45; c.opacidad = 0.45f; c.influencia_viento = 0.7f; c.salpicaduras = 2500;
         c.color_a = {0.80f, 0.87f, 0.95f}; c.color_b = {0.62f, 0.72f, 0.85f};
         break;
     case Disco:
@@ -24,6 +24,7 @@ Capa capaDe(int forma) {
     case Granizo:
         c.densidad = 2500; c.area = 26; c.velocidad = 22; c.tamano = 0.05f; c.suavidad = 0.15f;
         c.estiramiento = 1.6f; c.influencia_viento = 0.4f; c.opacidad = 0.95f;
+        c.salpicaduras = 900; c.salpicadura_tamano = 0.2f; c.salpicadura_duracion = 0.45f;
         c.color_a = {0.93f, 0.96f, 1}; c.color_b = {0.75f, 0.82f, 0.90f};
         break;
     case Hoja:
@@ -36,12 +37,12 @@ Capa capaDe(int forma) {
         c.nombre = "Destellos";
         c.densidad = 500; c.area = 24; c.altura = 10; c.velocidad = -0.15f; c.tamano = 0.12f; c.vaiven = 0.8f;
         c.vaiven_frecuencia = 0.5f; c.influencia_viento = 0.1f; c.brillo = 2.5f; c.parpadeo = 0.9f;
-        c.aditivo = true; c.opacidad = 1; c.color_a = {1, 0.84f, 0.35f}; c.color_b = {0.85f, 0.65f, 0.15f};
+        c.aditivo = true; c.choca = false; c.opacidad = 1; c.color_a = {1, 0.84f, 0.35f}; c.color_b = {0.85f, 0.65f, 0.15f};
         break;
     case Humo:
         c.nombre = "Polvo";
         c.densidad = 350; c.area = 45; c.altura = 12; c.velocidad = 0; c.tamano = 5; c.suavidad = 1;
-        c.giro = 0.15f; c.opacidad = 0.16f; c.color_a = {0.80f, 0.78f, 0.75f}; c.color_b = {0.65f, 0.63f, 0.60f};
+        c.giro = 0.15f; c.choca = false; c.opacidad = 0.16f; c.color_a = {0.80f, 0.78f, 0.75f}; c.color_b = {0.65f, 0.63f, 0.60f};
         break;
     }
     return c;
@@ -65,7 +66,7 @@ static std::vector<Preset> crear() {
         c.sol_energia = 0.45f; c.sol_tamano = 0; c.ambiente_energia = 0.6f;
         c.niebla_color = {0.66f, 0.70f, 0.74f}; c.niebla_densidad = 0.012f; c.niebla_cielo = 0.6f;
         Capa l = capaDe(Gota);
-        l.densidad = 5000; l.velocidad = 11; l.estiramiento = 25; l.opacidad = 0.35f;
+        l.densidad = 5000; l.velocidad = 11; l.salpicaduras = 1200; l.salpicadura_tamano = 0.07f; l.estiramiento = 25; l.opacidad = 0.35f;
         c.capas = {l};
     }
     {
@@ -78,7 +79,7 @@ static std::vector<Preset> crear() {
         c.niebla_color = {0.25f, 0.28f, 0.33f}; c.niebla_densidad = 0.018f; c.niebla_cielo = 0.5f;
         c.viento_fuerza = 11; c.rafagas = 0.6f; c.rayos_activos = true;
         Capa l = capaDe(Gota);
-        l.nombre = "Aguacero"; l.densidad = 20000; l.velocidad = 24; l.estiramiento = 60; l.opacidad = 0.5f; l.brillo = 0.12f;
+        l.nombre = "Aguacero"; l.densidad = 20000; l.velocidad = 24; l.salpicaduras = 6000; l.salpicadura_tamano = 0.14f; l.estiramiento = 60; l.opacidad = 0.5f; l.brillo = 0.12f;
         Capa h = capaDe(Humo);
         h.nombre = "Cortina de agua"; h.densidad = 160; h.velocidad = 5; h.opacidad = 0.10f; h.tamano = 7;
         h.color_a = {0.60f, 0.66f, 0.74f}; h.color_b = {0.50f, 0.56f, 0.64f};

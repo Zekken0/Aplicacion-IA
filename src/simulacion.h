@@ -8,7 +8,7 @@ struct Vec3 { float x = 0, y = 0, z = 0; };
 
 struct EstadoCapa {
     Vec3 desplazamiento, velocidad;
-    float vaiven = 0, giro = 0, parpadeo = 0;
+    float vaiven = 0, giro = 0, parpadeo = 0, salpicadura = 0;
 };
 
 struct Simulacion {

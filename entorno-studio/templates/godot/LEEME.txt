@@ -1,18 +1,37 @@
-ENTORNO PARA GODOT 4 (hecho y probado con 4.5)
+ENTORNO PARA GODOT 4 (probado con 4.5)
 
 Probarlo ya:   en Godot, Importar > elige el project.godot de esta carpeta y pulsa F5.
+               Botón derecho para mirar, WASD + Q/E para moverte. Baja con Q para meterte en el agua.
 En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que quedar en res://entorno).
 
-  entorno/cielo.tscn             arrástralo a tu escena: cielo, nubes, sol, niebla y luz ambiente.
-                                 Si ya tienes un WorldEnvironment, ponle entorno/cielo_environment.tres.
-                                 Gira el nodo "Sol" para cambiar la hora del día.
+  entorno/cielo.tscn    arrástralo a tu escena: cielo, nubes, sol, niebla y luz ambiente.
+                        Si ya tienes un WorldEnvironment, ponle entorno/cielo_environment.tres.
+                        Gira el nodo "Sol" para cambiar la hora del día.
+                        Las nubes se mueven solas y su sombra recorre el suelo (nodo "SombraNubes").
   entorno/superficie_material.tres   arrástralo a cualquier objeto.
-  entorno/agua.tscn              terreno + agua + bruma + física. ¿Ya tienes tu propia montaña?
-                                 Borra el nodo "Terreno" (o importa su relieve en Entorno Studio
-                                 antes de crear el río, para que encaje).
+  entorno/agua.tscn     agua completa. Cambia "Tamano" y "Profundidad" en el inspector.
+                        Todos los ajustes están en el material del nodo "Superficie".
 
-FÍSICA: cualquier RigidBody3D que toque el agua flota y lo lleva la corriente.
-Para tu personaje: get_node("Agua/Fisica").corriente_en(global_position)
+LAGOS, RÍOS Y OTRAS FORMAS
+  Hunde el agua en tu terreno: la orilla y la espuma se calculan solas donde toca con algo.
+  Para una forma propia, pon tu malla en "Malla" (con bastantes divisiones, para las olas) y
+  sube "flow_speed" en el material si quieres corriente.
 
-RENDIMIENTO: si el cielo va lento, baja "cloud_steps" en su material (16 va bien) o usa
-cielo_panorama.hdr con un PanoramaSkyMaterial: es una foto fija y no cuesta nada.
+FÍSICA
+  Cualquier RigidBody3D flota y lo lleva la corriente. Desde código:
+     agua.altura_en(punto)   agua.corriente()   agua.esta_dentro(punto)   agua.salpicar(punto)
+  Si cambias las olas por código, llama a agua.leer_olas().
+  Si duplicas el agua con otro estilo, haz únicos sus tres materiales (Superficie, Gotas y BajoElAgua).
+
+RENDIMIENTO
+  Cielo: baja "cloud_steps" (16 va bien) o usa cielo_panorama.hdr con un PanoramaSkyMaterial.
+  Sombra de las nubes: oculta el nodo SombraNubes si no la necesitas.
+  Agua: sube "Detalle" (malla más gruesa) y pon caustic_dispersion a 0.
+
+SALPICADURAS
+  Todo RigidBody3D o CharacterBody3D que caiga dentro del agua levanta gotas, anillos y espuma él solo,
+  y deja ondas pequeñas al moverse. Para provocarlas por código (lluvia, disparos, remos...):
+      $Agua.salpicar(posicion, 0.3)      # 0.02 = ondita, 0.3 = salto, 0.8 = golpe fuerte
+  En agua_material.tres y salpicadura_material.tres están las gotas, las burbujas y el vaivén de la orilla.
+  Los ajustes de esos dos materiales y de bajo_el_agua_material.tres deben coincidir: lo más cómodo es
+  cambiarlos en Entorno Studio y volver a exportar.

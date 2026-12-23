@@ -1,26 +1,42 @@
 shader_type sky;
-render_mode use_half_res_pass;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+render_mode use_half_res_pass;   // nubes a media resolución: mucho más rápido (no disponible en Compatibility)
+#endif
 // Generado por Entorno Studio. Va en un ShaderMaterial dentro de un recurso Sky.
 
 // Si está activo, el sol del cielo sigue a la primera DirectionalLight3D: gira la luz y cambia la hora.
 uniform bool follow_light = true;
 uniform int cloud_steps : hint_range(8, 96) = 28;
 @UNIFORMS@
+uniform sampler2D ruido_nubes : filter_linear, repeat_disable;
+vec4 cloud_tap(vec2 uv) {
+	return textureLod(ruido_nubes, uv, 0.0);
+}
 @CODE@
 void sky() {
 	vec3 sun = dir_from_angles(sun_elevation, sun_azimuth);
 	if (follow_light && LIGHT0_ENABLED) {
 		sun = LIGHT0_DIRECTION;
 	}
+	vec3 dir = sky_pixel_dir(EYEDIR);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec4 nubes = sky_clouds(dir, sun, TIME, sky_pixel > 0.5 ? 0.5 : dither_at(FRAGCOORD.xy), AT_CUBEMAP_PASS ? 10 : cloud_steps);
+	vec3 c = sky_back(dir, sun, TIME);
+	if (!AT_CUBEMAP_PASS) {
+		c += sky_discs(dir, sun);
+	}
+	COLOR = sky_finish(c * (1.0 - nubes.a) + nubes.rgb);
+#else
 	if (AT_HALF_RES_PASS) {
-		vec4 c = sky_clouds(EYEDIR, sun, TIME, hash21(FRAGCOORD.xy), cloud_steps);
+		vec4 c = sky_clouds(dir, sun, TIME, sky_pixel > 0.5 ? 0.5 : dither_at(FRAGCOORD.xy), cloud_steps);
 		COLOR = c.rgb;
 		ALPHA = c.a;
 	} else {
-		vec3 c = sky_background(EYEDIR, sun, TIME);
+		vec3 c = sky_back(dir, sun, TIME);
 		if (!AT_CUBEMAP_PASS) {
-			c += sky_discs(EYEDIR, sun);
+			c += sky_discs(dir, sun);
 		}
-		COLOR = c * (1.0 - HALF_RES_COLOR.a) + HALF_RES_COLOR.rgb;
+		COLOR = sky_finish(c * (1.0 - HALF_RES_COLOR.a) + HALF_RES_COLOR.rgb);
 	}
+#endif
 }

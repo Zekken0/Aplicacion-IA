@@ -17,6 +17,7 @@ struct Param {
 struct Preset {
 	std::string name;
 	std::vector<std::pair<std::string, std::vector<float>>> values;
+	bool stylized = false;          // solo para agruparlos en la interfaz
 };
 
 struct ParamSet {
@@ -27,6 +28,7 @@ struct ParamSet {
 	Param& at(const std::string& key);
 	const Param& at(const std::string& key) const;
 	float f(const std::string& key) const { return at(key).v[0]; }
+	void markStylized(std::initializer_list<const char*> names) { for (auto n : names) for (auto& p : presets) if (p.name == n) p.stylized = true; }
 	void reset();
 	void apply(const Preset& p);       // vuelve a los valores por defecto y aplica el preset
 	bool apply(const std::string& name);

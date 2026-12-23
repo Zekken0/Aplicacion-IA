@@ -1,6 +1,5 @@
 #pragma once
 #include "params.h"
-#include "water_sim.h"
-// Proyecto .entorno: cabecera de texto (clave = valores) + terreno y agua en binario.
-void saveProject(const std::string& path, const std::vector<ParamSet*>& sets, const WaterSim& sim, float snowLine);
-void loadProject(const std::string& path, const std::vector<ParamSet*>& sets, WaterSim& sim, float& snowLine);
+// Proyecto .entorno: texto con una linea "herramienta.clave valores" por parametro.
+void saveProject(const std::string& path, const std::vector<ParamSet*>& sets);
+void loadProject(const std::string& path, const std::vector<ParamSet*>& sets);

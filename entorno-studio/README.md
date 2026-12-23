@@ -1,0 +1,49 @@
+# Entorno Studio
+
+Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **materiales** y **agua** y llevarlos a tu motor de videojuegos.
+
+| Sección | Qué hace |
+|---|---|
+| Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. Estilos realistas y estilizados. |
+| Shaders | Materiales de realista a dibujo animado, con cada ajuste explicado al pasar el ratón. Admite tus modelos `.obj`. |
+| Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. |
+| Exportar | Godot 4, Unity y Unreal. |
+
+## Uso
+
+Abre `EntornoStudio.exe`: no necesita instalación. Requiere una tarjeta gráfica con OpenGL 3.3.
+
+En **Agua**, haz clic en la superficie para golpearla o pulsa *Soltar objetos*.
+
+### Llevarlo a Godot
+
+1. En *Exportar*, elige una carpeta y pulsa el botón.
+2. Abre la carpeta `godot` como proyecto para ver la demo, o copia `godot/entorno` a la raíz de tu proyecto (`res://entorno`).
+3. Arrastra `cielo.tscn` y `agua.tscn` a tu escena. El `LEEME.txt` exportado explica el resto.
+
+## Qué incluye cada exportación
+
+| | Godot 4 | Unity | Unreal |
+|---|---|---|---|
+| Cielo | Animado | Animado | Imagen HDR |
+| Material | Sí | Sí | Lista de valores |
+| Agua | Completa, con física | Superficie: sin refracción, gotas, física ni vista submarina | Lista de valores |
+| Sombra de las nubes | Sí | No | No |
+
+Godot se ha probado con la versión 4.5.1 en los modos Forward+ y Compatibility. Los shaders de Unity solo se han comprobado con un compilador HLSL, no dentro de Unity.
+
+## Compilar
+
+Con Visual Studio 2022 (componente de C++) o cualquier compilador C++17 y CMake:
+
+```
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release
+```
+
+Desde Linux para Windows: añade `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw.cmake` (necesita `mingw-w64`).
+
+## Código de terceros
+
+En `third_party`: GLFW (zlib), Dear ImGui (MIT) y stb (dominio público / MIT). Tipografía DejaVu Sans, con su licencia en `assets`.

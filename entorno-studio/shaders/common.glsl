@@ -49,3 +49,5 @@ float fbm3(vec3 p) {
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 float sat1(float x) { return clamp(x, 0.0, 1.0); }
 vec3 gray3(float x) { return vec3(x, x, x); }
+// Tramado regular: al promediar pixeles vecinos desaparece
+float dither_at(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }

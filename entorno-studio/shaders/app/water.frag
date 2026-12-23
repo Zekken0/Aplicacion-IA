@@ -1,21 +1,43 @@
 //@use water light
-in vec3 v_world, v_nrm; in vec4 v_flow; out vec4 color;
-uniform float u_showFlow;
+in vec2 v_rest; in vec3 v_world; out vec4 color;
+uniform sampler2D u_scene, u_sceneDepth; uniform mat4 u_vp, u_invVP;
+vec3 world_at(vec2 uv) { vec4 p = u_invVP * vec4(vec3(uv, texture(u_sceneDepth, uv).r) * 2.0 - 1.0, 1.0); return p.xyz / p.w; }
 void main() {
-	if (v_flow.w <= 0.004) discard;
-	vec3 n = normalize(v_nrm), v = normalize(u_eye - v_world);
-	vec3 nn = water_normal(v_world, n, v_flow.xy, v_flow.w, u_time);
-	vec3 r = reflect(-v, nn); r.y = abs(r.y);
-	float sh = shadow_at(v_world, n);
-	color = water_shade(v_world, n, v, u_sun, u_light * sh, ambient_light(nn), env(r, water_roughness * 6.0) * u_ambient, nn, v_flow.xy, v_flow.z, v_flow.w, u_time);
-	color.rgb = mix(apply_fog(color.rgb / max(color.a, 0.001), v_world) * color.a, color.rgb, 0.0);
-	if (u_showFlow > 0.5) {
-		// flechas de corriente
-		float sp = length(v_flow.xy);
-		vec2 d = v_flow.xy / max(sp, 0.001), cell = fract(v_world.xz / 1.6) - 0.5;
-		float along = dot(cell, d), side = abs(dot(cell, vec2(-d.y, d.x)));
-		float arrow = step(side, along < 0.1 ? 0.05 : max(0.32 - along, 0.0) * 0.7) * step(-0.35, along) * step(0.03, sp);
-		vec3 heat = mix(vec3(0.05, 0.2, 0.9), mix(vec3(0.1, 0.9, 0.3), vec3(1.0, 0.2, 0.05), smoothstep(1.0, 3.5, sp)), smoothstep(0.0, 1.0, sp));
-		color = vec4(mix(heat * 0.5, vec3(1.0), arrow), 0.9); color.rgb *= color.a;
+	vec2 screen = gl_FragCoord.xy / vec2(textureSize(u_scene, 0)), p = water_pixel(v_rest), flow = water_flow_dir() * flow_speed;
+	vec3 v = normalize(u_eye - v_world), l = u_sun;
+	float dist = length(u_eye - v_world);
+	vec3 wn = water_wave_normal(p, u_time);
+	if (low_poly > 0.001) { vec3 f = normalize(cross(dFdx(v_world), dFdy(v_world))); wn = normalize(mix(wn, f.y < 0.0 ? -f : f, low_poly)); }
+	wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.85 * smoothstep(40.0, 260.0, dist)));
+	vec3 n = water_normal(p, wn, flow, u_time, smoothstep(8.0, 90.0, dist));
+	bool below = !gl_FrontFacing;
+	float crest = (v_world.y) / max(wave_height * 0.5, 0.05);
+	vec2 bend = (mat3(u_vp) * vec3(n.x, 0.0, n.z)).xy * refraction * 0.09 / (1.0 + dist * 0.08);
+	vec3 amb = ambient_light(vec3(0.0, 1.0, 0.0));
+	if (below) {
+		float tir = water_mirror_below(n, v);
+		vec3 up = texture(u_scene, clamp(screen + bend * 2.0, 0.001, 0.999)).rgb;
+		vec3 deep = under_color * (u_light * max(l.y, 0.0) * 0.35 + amb * 0.6);
+		color = vec4(mix(up + u_light * water_glint(-n, reflect(l, n), v) * 0.2, deep * (0.8 + 0.5 * n.x), tir), 1.0);
+		return;
 	}
+	vec3 hit0 = world_at(screen);
+	vec2 uv = clamp(screen + bend * smoothstep(0.0, 1.0, v_world.y - hit0.y), 0.001, 0.999);
+	vec3 hit = world_at(uv);
+	if (hit.y > v_world.y || length(hit - u_eye) < dist) { uv = screen; hit = hit0; }   // no refractar lo que esta delante
+	float path = min(length(hit - v_world), 200.0), depth = max(v_world.y - hit.y, 0.0), depth0 = max(v_world.y - hit0.y, 0.0);
+	float sh = shadow_at(v_world, vec3(0.0, 1.0, 0.0));
+	vec3 trans = water_transmit(path);
+	vec3 caus = water_caustics(hit, l, depth, u_time);
+	vec3 refr = texture(u_scene, uv).rgb * (vec3(1.0) + caus) * trans;
+	vec3 sunlit = u_light * sh * (0.35 + 0.65 * max(dot(n, l), 0.0));
+	vec3 body = water_body(depth) * (sunlit * 0.45 + amb * 0.75) * (1.0 - luma(trans));
+	body += shallow_color * u_light * water_backlight(l, v, crest) * 0.5;
+	vec3 r = reflect(-v, n); r.y = abs(r.y);
+	float fr = clamp(water_fresnel(dot(n, v)) * reflection, 0.0, 1.0);
+	vec3 c = mix(refr + body, env(r, water_roughness * 6.0) * u_ambient, fr) + u_light * sh * water_glint(n, l, v);
+	float foam = water_foam(p, flow, depth0, crest, u_time, smoothstep(7.0, 28.0, dist));
+	c = mix(c, foam_color * (sunlit * 0.8 + amb), foam);
+	c += glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + 0.06);
+	color = vec4(apply_fog(c, v_world), 1.0);
 }

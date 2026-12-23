@@ -2,6 +2,7 @@
 // Matematicas minimas: vectores y matrices 4x4 (columna-mayor, como OpenGL).
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 constexpr float kPi = 3.14159265358979f;
 
@@ -49,4 +50,16 @@ inline Mat4 operator*(const Mat4& a, const Mat4& b) {
 		for (int k = 0; k < 4; k++) r.m[c * 4 + i] += a.m[k * 4 + i] * b.m[c * 4 + k];
 	}
 	return r;
+}
+inline Mat4 inverse(const Mat4& a) {   // Gauss-Jordan con pivote
+	double m[4][8]{};
+	for (int r = 0; r < 4; r++) { for (int c = 0; c < 4; c++) m[r][c] = a.m[c * 4 + r]; m[r][4 + r] = 1; }
+	for (int i = 0; i < 4; i++) {
+		int p = i; for (int r = i + 1; r < 4; r++) if (std::fabs(m[r][i]) > std::fabs(m[p][i])) p = r;
+		std::swap(m[i], m[p]);
+		double d = m[i][i]; for (double& v : m[i]) v /= d;
+		for (int r = 0; r < 4; r++) if (r != i) { double k = m[r][i]; for (int c = 0; c < 8; c++) m[r][c] -= k * m[i][c]; }
+	}
+	Mat4 o; for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) o.m[c * 4 + r] = (float)m[r][4 + c];
+	return o;
 }

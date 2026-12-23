@@ -15,6 +15,7 @@ set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(third_party/glfw EXCLUDE_FROM_ALL)
+find_package(Threads REQUIRED)
 
 file(GLOB_RECURSE EMBED RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS shaders/* templates/*)
 list(APPEND EMBED assets/DejaVuSans.ttf)
@@ -25,10 +26,10 @@ add_custom_command(OUTPUT ${EMBED_CPP}
 
 set(IMGUI third_party/imgui)
 add_executable(EntornoStudio WIN32
-	src/main.cpp src/params.cpp src/water_sim.cpp src/gl.cpp src/meshes.cpp src/renderer.cpp src/exporter.cpp src/project.cpp src/dialogs.cpp ${EMBED_CPP} third_party/glfw/deps/glad_gl.c
+	src/main.cpp src/params.cpp src/water_physics.cpp src/gl.cpp src/cloud_noise.cpp src/meshes.cpp src/renderer.cpp src/exporter.cpp src/project.cpp src/dialogs.cpp ${EMBED_CPP} third_party/glfw/deps/glad_gl.c
 	${IMGUI}/imgui.cpp ${IMGUI}/imgui_draw.cpp ${IMGUI}/imgui_tables.cpp ${IMGUI}/imgui_widgets.cpp ${IMGUI}/backends/imgui_impl_glfw.cpp ${IMGUI}/backends/imgui_impl_opengl3.cpp)
 target_include_directories(EntornoStudio PRIVATE src ${IMGUI} third_party/stb third_party/glfw/deps)
-target_link_libraries(EntornoStudio PRIVATE glfw)
+target_link_libraries(EntornoStudio PRIVATE glfw Threads::Threads)
 if(WIN32)
 	target_link_libraries(EntornoStudio PRIVATE opengl32 comdlg32 shell32 ole32)
 	if(MINGW)
@@ -39,7 +40,5 @@ else()
 endif()
 
 enable_testing()
-add_executable(test_sim tests/test_sim.cpp src/water_sim.cpp)
-foreach(k RANGE 3)
-	add_test(NAME simulacion_${k} COMMAND test_sim ${k})
-endforeach()
+add_executable(test_water tests/test_water.cpp src/water_physics.cpp src/params.cpp src/project.cpp)
+add_test(NAME agua COMMAND test_water)

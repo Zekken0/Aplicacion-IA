@@ -1,29 +1,10 @@
 using UnityEditor;
 using UnityEngine;
 
-/// Menú "Entorno > Montar escena": crea los materiales y coloca cielo, sol, terreno y agua.
-public class MontarEntorno : AssetPostprocessor
+/// Menú "Entorno > Montar escena": crea los materiales y coloca cielo, sol y agua.
+public static class MontarEntorno
 {
     const string Raiz = "Assets/Entorno/";
-
-    // El mapa de corriente son datos, no una foto: sin sRGB ni compresión
-    void OnPreprocessTexture()
-    {
-        var t = (TextureImporter)assetImporter;
-        if (assetPath == Raiz + "agua_corriente.png")
-        {
-            t.sRGBTexture = false;
-            t.mipmapEnabled = false;
-            t.alphaIsTransparency = false;
-            t.wrapMode = TextureWrapMode.Clamp;
-            t.textureCompression = TextureImporterCompression.Uncompressed;
-        }
-        else if (assetPath == Raiz + "cielo_panorama.hdr")
-        {
-            t.wrapModeU = TextureWrapMode.Repeat;
-            t.wrapModeV = TextureWrapMode.Clamp;
-        }
-    }
 
     static Material Crear(string nombre)
     {
@@ -37,19 +18,45 @@ public class MontarEntorno : AssetPostprocessor
         return mat;
     }
 
-    static GameObject Colocar(string obj, Material mat)
+    static Mesh Plano(float lado, int n)
     {
-        var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(Raiz + obj + ".obj"));
-        go.name = obj;
-        foreach (var r in go.GetComponentsInChildren<MeshRenderer>()) r.sharedMaterial = mat;
-        Undo.RegisterCreatedObjectUndo(go, "Montar entorno");
-        return go;
+        var ruta = Raiz + "PlanoAgua.asset";
+        var malla = AssetDatabase.LoadAssetAtPath<Mesh>(ruta);
+        if (malla != null) return malla;
+        var v = new Vector3[(n + 1) * (n + 1)];
+        var t = new int[n * n * 6];
+        for (int z = 0, i = 0; z <= n; z++)
+            for (int x = 0; x <= n; x++, i++)
+                v[i] = new Vector3((x / (float)n - 0.5f) * lado, 0, (z / (float)n - 0.5f) * lado);
+        for (int z = 0, k = 0; z < n; z++)
+            for (int x = 0; x < n; x++)
+            {
+                int a = z * (n + 1) + x, b = a + n + 1;
+                t[k++] = a; t[k++] = b; t[k++] = a + 1;
+                t[k++] = a + 1; t[k++] = b; t[k++] = b + 1;
+            }
+        malla = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, vertices = v, triangles = t };
+        malla.RecalculateNormals();
+        malla.bounds = new Bounds(Vector3.zero, new Vector3(lado, 10, lado));
+        AssetDatabase.CreateAsset(malla, ruta);
+        return malla;
     }
 
     [MenuItem("Entorno/Montar escena")]
     static void Montar()
     {
-        RenderSettings.skybox = Crear("Cielo");
+        // El ruido de las nubes son datos: sin sRGB, mipmaps ni compresión
+        var ruta = Raiz + "ruido_nubes.png";
+        var imp = (TextureImporter)AssetImporter.GetAtPath(ruta);
+        imp.sRGBTexture = false;
+        imp.mipmapEnabled = false;
+        imp.wrapMode = TextureWrapMode.Clamp;
+        imp.npotScale = TextureImporterNPOTScale.None;
+        imp.textureCompression = TextureImporterCompression.Uncompressed;
+        imp.SaveAndReimport();
+        var cielo = Crear("Cielo");
+        cielo.SetTexture("_Ruido", AssetDatabase.LoadAssetAtPath<Texture2D>(ruta));
+        RenderSettings.skybox = cielo;
         Crear("Superficie");
 
         var luz = RenderSettings.sun;
@@ -68,14 +75,10 @@ public class MontarEntorno : AssetPostprocessor
         sol.cielo = AssetDatabase.LoadAssetAtPath<Texture2D>(Raiz + "cielo_panorama.hdr");
         sol.ambiente = @AMBIENT@f;
 
-        var corriente = AssetDatabase.LoadAssetAtPath<Texture2D>(Raiz + "agua_corriente.png");
-        var agua = Crear("Agua");
-        agua.SetTexture("_Corriente", corriente);
-        var terreno = Crear("Terreno");
-        terreno.SetTexture("_Corriente", corriente);
-        Colocar("agua", agua);
-        foreach (var f in Colocar("terreno", terreno).GetComponentsInChildren<MeshFilter>())
-            f.gameObject.AddComponent<MeshCollider>();
+        var agua = new GameObject("Agua", typeof(MeshFilter), typeof(MeshRenderer));
+        agua.GetComponent<MeshFilter>().sharedMesh = Plano(60, 200);
+        agua.GetComponent<MeshRenderer>().sharedMaterial = Crear("Agua");
+        Undo.RegisterCreatedObjectUndo(agua, "Montar entorno");
         AssetDatabase.SaveAssets();
     }
 }

@@ -56,23 +56,36 @@ ParamSet makeSkyParams() {
 	b.f("sky_stylize", "Realista → pintado", 0, 0, 1, "0 usa física real; 1 usa los tres colores de abajo.");
 	b.c("zenith_color", "Color arriba", 0.16f, 0.42f, 0.86f, "Color en lo más alto del cielo.");
 	b.c("horizon_color", "Color en el horizonte", 0.66f, 0.86f, 0.97f, "Color a ras de suelo.");
+	b.f("sky_steps", "Tonos (cartel)", 0, 0, 16, "0 = degradado suave. 4-8 = franjas de color planas, como un póster o un cómic.");
+	b.f("sky_pixel", "Pixelado", 0, 0, 12, "0 = sin píxeles. 3-8 = cielo retro.");
 	b.c("sunset_color", "Color del atardecer", 1, 0.5f, 0.25f, "Aparece cuando el sol está bajo.");
+	b.c("side_color", "Segundo color, a un lado", 0.55f, 0.35f, 0.68f, "Tiñe un lado del horizonte: por ejemplo morado a la izquierda y turquesa a la derecha.");
+	b.f("side_amount", "Fuerza del segundo color", 0, 0, 1, "");
+	b.f("side_direction", "Lado del segundo color (°)", -70, -180, 180, "Hacia dónde queda ese color.");
 	b.g("Nubes");
 	b.f("cloud_cover", "Cantidad", 0.5f, 0, 1, "0 = despejado, 1 = cubierto.");
 	b.f("cloud_density", "Densidad", 1, 0.05f, 4, "Lo opacas que son.");
-	b.f("cloud_scale", "Tamaño", 1.8f, 0.4f, 8, "Tamaño de cada nube.");
-	b.f("cloud_height", "Altura (km)", 1.6f, 0.4f, 6, "Altura de la base.");
-	b.f("cloud_thickness", "Grosor (km)", 1.5f, 0.2f, 5, "Cuánto crecen hacia arriba.");
-	b.f("cloud_softness", "Suavidad", 0.25f, 0, 1, "0 = bordes definidos, 1 = difusas como niebla.");
+	b.f("cloud_scale", "Tamaño", 2.4f, 0.4f, 8, "Tamaño de cada nube.");
+	b.f("cloud_height", "Altura (km)", 1.2f, 0.4f, 6, "Altura de la base.");
+	b.f("cloud_thickness", "Grosor (km)", 2.4f, 0.2f, 8, "Cuánto crecen hacia arriba.");
+	b.f("cloud_softness", "Suavidad", 0.15f, 0, 1, "0 = bordes definidos, 1 = difusas como niebla.");
 	b.f("cloud_detail", "Detalle", 0.7f, 0, 1.5f, "Rizos pequeños en los bordes.");
 	b.f("cloud_bands", "Bandas de dibujo", 0, 0, 6, "0 = luz suave. Con 2-4 la sombra va a escalones, como en el anime.");
 	b.f("cloud_silver", "Borde brillante", 1, 0, 4, "Brillo del contorno cuando el sol queda detrás.");
 	b.c("cloud_color", "Color", 1, 1, 1, "Color de la nube iluminada.");
 	b.c("cloud_shadow_color", "Color de la sombra", 0.55f, 0.65f, 0.8f, "Color de la parte de abajo.");
+	b.f("cloud_clearing", "Cielo abierto encima (km)", 0, 0, 30, "Deja un claro sobre la cámara para que las nubes se levanten a lo lejos.");
+	b.f("cloud_flat", "Aplastadas", 0, 0, 1, "0 = torres altas de algodón, 1 = capa baja y plana.");
+	b.f("puffs_amount", "Nubecitas altas", 0, 0, 1, "Copos pequeños a gran altura. Son los que se encienden al atardecer.");
+	b.f("puffs_scale", "Tamaño de las nubecitas", 1, 0.3f, 4, "");
 	b.f("cirrus_amount", "Nubes altas (cirros)", 0.25f, 0, 1, "Velos finos a gran altura.");
-	b.f("cloud_speed", "Viento", 1, 0, 20, "Velocidad de las nubes.");
+	b.g("Movimiento y sombras");
+	b.f("cloud_speed", "Viento", 1, 0, 20, "Velocidad a la que pasan las nubes.");
 	b.f("cloud_direction", "Dirección del viento (°)", 60, -180, 180, "Hacia dónde se mueven.");
-	b.i("cloud_steps", "Calidad", 28, 8, 96, "Pasos por píxel. Más = mejor y más lento. 16-32 va bien para juegos.").shader = false;
+	b.f("cloud_evolve", "Cambio de forma", 1, 0, 10, "Las nubes crecen y se deshacen mientras pasan. 0 = solo se desplazan.");
+	b.f("cloud_shadow", "Sombra de las nubes", 0.75f, 0, 1, "Cuando una nube tapa el sol, oscurece el suelo y el agua por donde pasa.");
+	b.f("cloud_shadow_zoom", "Sombras más pequeñas", 30, 1, 100, "1 = tamaño real (una nube cubre cientos de metros). Más alto = manchas pequeñas, para mapas pequeños.");
+	b.i("cloud_steps", "Calidad", 40, 8, 96, "Pasos por píxel. Más = mejor y más lento. 24-40 va bien para juegos.").shader = false;
 	b.g("Noche");
 	b.c("night_color", "Color de la noche", 0.1f, 0.16f, 0.34f, "Tono del cielo sin sol.");
 	b.f("star_brightness", "Brillo de estrellas", 1, 0, 6, "");
@@ -91,15 +104,25 @@ ParamSet makeSkyParams() {
 	b.f("ambient_energy", "Luz ambiente", 1, 0, 4, "Luz que llega a las sombras desde el cielo.").shader = false;
 	b.f("exposure", "Exposición", 1, 0.1f, 6, "Como el diafragma de una cámara: aclara u oscurece todo.").shader = false;
 
+	const std::vector<float> none{0};
 	b.s.presets = {
-		{"Día despejado", {{"cloud_cover", {0.28f}}, {"sun_elevation", {48}}}},
-		{"Nubes de verano", {}},
-		{"Atardecer", {{"sun_elevation", {4}}, {"sun_azimuth", {12}}, {"mie", {1.8f}}, {"cloud_cover", {0.42f}}, {"cirrus_amount", {0.6f}}, {"exposure", {1.7f}}, {"haze_color", {0.95f, 0.62f, 0.42f}}, {"haze_amount", {0.12f}}, {"light_energy", {3.4f}}, {"cloud_shadow_color", {0.5f, 0.45f, 0.6f}}}},
-		{"Tormenta", {{"cloud_cover", {0.85f}}, {"cloud_density", {2}}, {"cloud_thickness", {2.6f}}, {"cloud_height", {1}}, {"cloud_scale", {3.4f}}, {"sky_saturation", {0.35f}}, {"sun_intensity", {10}}, {"light_energy", {0.7f}}, {"cloud_color", {0.8f, 0.83f, 0.88f}}, {"cloud_shadow_color", {0.52f, 0.56f, 0.62f}}, {"haze_amount", {0.55f}}, {"haze_color", {0.5f, 0.54f, 0.6f}}, {"fog_density", {0.006f}}, {"cloud_speed", {5}}}},
-		{"Noche estrellada", {{"sun_elevation", {-18}}, {"cloud_cover", {0.18f}}, {"cirrus_amount", {0.05f}}, {"exposure", {2.6f}}, {"star_density", {0.75f}}, {"star_brightness", {2}}, {"milky_way", {2.4f}}, {"light_energy", {1.4f}}}},
-		{"Anime", {{"sky_stylize", {1}}, {"sun_size", {4}}, {"cloud_cover", {0.5f}}, {"cloud_bands", {3}}, {"cloud_softness", {0.05f}}, {"cloud_detail", {0.45f}}, {"cloud_scale", {2.8f}}, {"cloud_thickness", {2.4f}}, {"cloud_shadow_color", {0.62f, 0.74f, 0.95f}}, {"cirrus_amount", {0.35f}}, {"haze_amount", {0.1f}}, {"zenith_color", {0.12f, 0.4f, 0.9f}}}},
-		{"Planeta alienígena", {{"sky_stylize", {0.85f}}, {"zenith_color", {0.25f, 0.1f, 0.42f}}, {"horizon_color", {0.95f, 0.55f, 0.6f}}, {"sunset_color", {0.3f, 0.95f, 0.8f}}, {"sun_elevation", {14}}, {"sun_size", {7}}, {"sun_color", {1, 0.75f, 0.7f}}, {"moon_size", {16}}, {"moon_elevation", {28}}, {"moon_azimuth", {-28}}, {"cloud_color", {1, 0.82f, 0.9f}}, {"cloud_shadow_color", {0.5f, 0.35f, 0.65f}}, {"cloud_cover", {0.35f}}, {"haze_color", {0.9f, 0.55f, 0.6f}}}},
+		{"Día despejado", {{"cloud_cover", {0.3f}}, {"cloud_thickness", {1.4f}}, {"sun_elevation", {48}}}},
+		{"Nubes de verano", {{"cloud_cover", {0.46f}}}},
+		{"Azul profundo", {{"sky_stylize", {1}}, {"zenith_color", {0, 0.3f, 0.6f}}, {"horizon_color", {0.12f, 0.52f, 0.72f}}, {"cloud_cover", {0.42f}}, {"cloud_color", {1, 0.98f, 0.95f}}, {"cloud_shadow_color", {0.56f, 0.64f, 0.78f}}, {"cirrus_amount", {0.08f}}, {"haze_amount", {0.05f}}, {"haze_color", {0.45f, 0.68f, 0.8f}}, {"cloud_detail", {0.95f}}, {"sun_elevation", {42}}}},
+		{"Cúmulos gigantes", {{"cloud_clearing", {9}}, {"sky_stylize", {1}}, {"zenith_color", {0, 0.46f, 0.82f}}, {"horizon_color", {0.36f, 0.7f, 0.92f}}, {"cloud_cover", {0.6f}}, {"cloud_thickness", {5.5f}}, {"cloud_scale", {3.6f}}, {"cloud_color", {1, 0.97f, 0.9f}}, {"cloud_shadow_color", {0.62f, 0.68f, 0.85f}}, {"cirrus_amount", none}, {"haze_amount", {0.1f}}, {"haze_color", {0.55f, 0.74f, 0.9f}}, {"sun_elevation", {30}}}},
+		{"Algodón pastel", {{"cloud_clearing", {8}}, {"sky_stylize", {1}}, {"zenith_color", {0.3f, 0.62f, 0.78f}}, {"horizon_color", {0.5f, 0.62f, 0.82f}}, {"side_color", {0.78f, 0.6f, 0.84f}}, {"side_amount", {0.6f}}, {"cloud_cover", {0.6f}}, {"cloud_thickness", {4.5f}}, {"cloud_scale", {3}}, {"cloud_color", {1, 0.9f, 0.86f}}, {"cloud_shadow_color", {0.72f, 0.64f, 0.88f}}, {"sunset_color", {0.85f, 0.6f, 0.8f}}, {"sun_color", {1, 0.88f, 0.84f}}, {"sun_elevation", {20}}, {"sun_azimuth", {-105}}, {"cirrus_amount", {0.7f}}, {"haze_amount", {0.22f}}, {"haze_color", {0.72f, 0.58f, 0.82f}}, {"light_energy", {2.2f}}}},
+		{"Turquesa y rosa", {{"sky_stylize", {1}}, {"zenith_color", {0, 0.55f, 0.66f}}, {"horizon_color", {0.2f, 0.7f, 0.78f}}, {"cloud_cover", {0.58f}}, {"cloud_thickness", {1.3f}}, {"cloud_flat", {0.4f}}, {"cloud_color", {1, 0.87f, 0.86f}}, {"cloud_shadow_color", {0.86f, 0.72f, 0.75f}}, {"cirrus_amount", none}, {"haze_amount", {0.1f}}, {"haze_color", {0.9f, 0.8f, 0.82f}}, {"sun_elevation", {55}}, {"cloud_detail", {1}}}},
+		{"Atardecer", {{"sun_elevation", {4}}, {"sun_azimuth", {12}}, {"mie", {1.8f}}, {"cloud_cover", {0.42f}}, {"cirrus_amount", {0.35f}}, {"exposure", {1.7f}}, {"haze_color", {0.95f, 0.62f, 0.42f}}, {"haze_amount", {0.12f}}, {"light_energy", {3.4f}}, {"cloud_shadow_color", {0.5f, 0.45f, 0.6f}}}},
+		{"Ocaso de fuego", {{"sky_stylize", {0.9f}}, {"zenith_color", {0, 0.52f, 0.78f}}, {"horizon_color", {0.5f, 0.75f, 0.85f}}, {"sunset_color", {1, 0.6f, 0.3f}}, {"sun_elevation", {5}}, {"sun_azimuth", {25}}, {"sun_color", {1, 0.78f, 0.5f}}, {"puffs_amount", {0.62f}}, {"cloud_cover", {0.42f}}, {"cloud_thickness", {1.3f}}, {"cloud_flat", {0.5f}}, {"cloud_softness", {0.4f}}, {"cloud_color", {0.75f, 0.6f, 0.55f}}, {"cloud_shadow_color", {0.3f, 0.36f, 0.47f}}, {"cloud_height", {0.9f}}, {"cirrus_amount", {0.3f}}, {"haze_amount", {0.12f}}, {"haze_color", {0.95f, 0.65f, 0.42f}}, {"exposure", {1.25f}}, {"light_energy", {3}}}},
+		{"Tormenta", {{"cirrus_amount", none}, {"cloud_cover", {0.7f}}, {"cloud_density", {1.6f}}, {"cloud_thickness", {3}}, {"cloud_height", {0.9f}}, {"cloud_scale", {4}}, {"cloud_softness", {0.3f}}, {"sky_saturation", {0.35f}}, {"sun_intensity", {10}}, {"light_energy", {1.2f}}, {"cloud_color", {0.8f, 0.83f, 0.88f}}, {"cloud_shadow_color", {0.56f, 0.6f, 0.67f}}, {"haze_amount", {0.55f}}, {"haze_color", {0.5f, 0.54f, 0.6f}}, {"fog_density", {0.006f}}, {"cloud_speed", {5}}}},
+		{"Noche estrellada", {{"sun_elevation", {-18}}, {"cloud_cover", {0.3f}}, {"cirrus_amount", {0.05f}}, {"exposure", {2.2f}}, {"star_density", {0.75f}}, {"star_brightness", {2}}, {"milky_way", {2.4f}}, {"light_energy", {1.6f}}}},
+		{"Anime", {{"cloud_clearing", {7}}, {"sky_stylize", {1}}, {"sun_size", {4}}, {"cloud_cover", {0.55f}}, {"cloud_bands", {3}}, {"cloud_softness", {0.02f}}, {"cloud_detail", {0.6f}}, {"cloud_scale", {3.2f}}, {"cloud_thickness", {4.5f}}, {"cloud_shadow_color", {0.62f, 0.74f, 0.95f}}, {"cirrus_amount", {0.2f}}, {"haze_amount", {0.1f}}, {"zenith_color", {0.08f, 0.36f, 0.88f}}}},
+		{"Cartel", {{"sky_stylize", {1}}, {"sky_steps", {6}}, {"zenith_color", {0.05f, 0.35f, 0.62f}}, {"horizon_color", {0.98f, 0.8f, 0.55f}}, {"sun_size", {9}}, {"sun_azimuth", {15}}, {"sun_elevation", {14}}, {"cloud_cover", {0.5f}}, {"cloud_bands", {2}}, {"cloud_softness", {0.02f}}, {"cloud_detail", {0.45f}}, {"cloud_clearing", {5}}, {"cirrus_amount", none}, {"haze_amount", {0.05f}}, {"cloud_shadow_color", {0.75f, 0.5f, 0.52f}}, {"sun_color", {1, 0.9f, 0.7f}}}},
+		{"Pixel retro", {{"sky_stylize", {1}}, {"sky_pixel", {5}}, {"sky_steps", {9}}, {"zenith_color", {0.16f, 0.4f, 0.85f}}, {"horizon_color", {0.6f, 0.86f, 0.95f}}, {"cloud_cover", {0.5f}}, {"cloud_bands", {3}}, {"cloud_softness", {0.02f}}, {"cloud_detail", {0.5f}}, {"cirrus_amount", none}, {"cloud_clearing", {5}}, {"cloud_shadow_color", {0.6f, 0.72f, 0.95f}}, {"sun_size", {6}}}},
+		{"Acuarela", {{"sky_stylize", {1}}, {"zenith_color", {0.42f, 0.6f, 0.82f}}, {"horizon_color", {0.97f, 0.88f, 0.8f}}, {"cloud_softness", {0.85f}}, {"cloud_detail", {1.2f}}, {"cloud_cover", {0.55f}}, {"cloud_density", {0.5f}}, {"cloud_shadow_color", {0.7f, 0.68f, 0.85f}}, {"side_color", {0.95f, 0.65f, 0.65f}}, {"side_amount", {0.4f}}, {"puffs_amount", {0.45f}}, {"haze_amount", {0.35f}}, {"haze_color", {0.97f, 0.88f, 0.82f}}, {"cloud_clearing", {4}}}},
+		{"Planeta alienígena", {{"sky_stylize", {0.85f}}, {"zenith_color", {0.25f, 0.1f, 0.42f}}, {"horizon_color", {0.95f, 0.55f, 0.6f}}, {"sunset_color", {0.3f, 0.95f, 0.8f}}, {"sun_elevation", {14}}, {"sun_size", {7}}, {"sun_color", {1, 0.75f, 0.7f}}, {"moon_size", {16}}, {"moon_elevation", {28}}, {"moon_azimuth", {-28}}, {"cloud_color", {1, 0.82f, 0.9f}}, {"cloud_shadow_color", {0.5f, 0.35f, 0.65f}}, {"cloud_cover", {0.4f}}, {"haze_color", {0.9f, 0.55f, 0.6f}}}},
 	};
+	b.s.markStylized({"Algodón pastel", "Turquesa y rosa", "Anime", "Cartel", "Pixel retro", "Acuarela", "Planeta alienígena"});
 	return b.s;
 }
 
@@ -158,50 +181,79 @@ ParamSet makeSurfaceParams() {
 		{"Hoja / planta", {{"base_color", {0.3f, 0.5f, 0.14f}}, {"second_color", {0.16f, 0.34f, 0.1f}}, {"through_strength", {1.6f}}, {"through_color", {0.65f, 0.85f, 0.2f}}, {"light_wrap", {0.4f}}, {"wind_strength", {0.35f}}, {"surface_roughness", {0.55f}}}},
 		{"Holograma", {{"stylize", {0.3f}}, {"base_color", {0.02f, 0.06f, 0.1f}}, {"second_color", {0.05f, 0.4f, 0.6f}}, {"pattern_type", {2}}, {"pattern_scale", {9}}, {"pattern_warp", {0}}, {"pattern_contrast", {3}}, {"rim_strength", {2.5f}}, {"rim_color", {0.2f, 0.85f, 1}}, {"emission_strength", {1.2f}}, {"emission_color", {0.1f, 0.7f, 1}}, {"emission_pulse", {0.4f}}, {"bump_strength", {0}}}},
 	};
+	b.s.markStylized({"Dibujo animado", "Pintado a mano", "Holograma"});
 	return b.s;
 }
 
 ParamSet makeWaterParams() {
 	Builder b; b.s.id = "agua";
-	b.g("Color");
-	b.c("shallow_color", "Poco profunda", 0.27f, 0.6f, 0.58f, "Color del agua en la orilla.");
-	b.c("deep_color", "Profunda", 0.03f, 0.2f, 0.27f, "Color en el centro del lago.");
-	b.f("clarity", "Transparencia (m)", 1.6f, 0.1f, 12, "Hasta cuántos metros se ve el fondo.");
-	b.f("reflection", "Reflejo del cielo", 1, 0, 1.5f, "Cuánto refleja al mirarla de lado.");
-	b.f("refraction", "Refracción", 0.35f, 0, 1.5f, "Cuánto deforma lo que hay debajo (se ve en Godot).");
-	b.f("water_roughness", "Rugosidad", 0.12f, 0.01f, 1, "0 = espejo.");
-	b.f("sun_glints", "Destellos del sol", 1, 0, 4, "");
+	b.g("Color y transparencia");
+	b.c("shallow_color", "Color en lo poco profundo", 0.25f, 0.62f, 0.62f, "Tono del agua cuando hay poco fondo.");
+	b.c("deep_color", "Color en lo profundo", 0.02f, 0.2f, 0.32f, "Tono donde ya no se ve el fondo.");
+	b.f("clarity", "Transparencia (m)", 5, 0.1f, 30, "Cuántos metros de agua atraviesa la luz. 0,3 = barro, 5 = lago, 20 = piscina.");
+	b.f("color_depth", "Paso a color profundo (m)", 3.5f, 0.2f, 20, "A qué profundidad cambia del primer color al segundo.");
+	b.f("refraction", "Refracción", 0.5f, 0, 2, "Cuánto se deforma lo que está debajo.");
+	b.f("reflection", "Reflejo", 1, 0, 1.5f, "Cuánto refleja el cielo, sobre todo mirando de lado.");
+	b.f("water_roughness", "Rugosidad", 0.05f, 0.01f, 1, "0 = espejo perfecto.");
+	b.f("sun_glints", "Destellos del sol", 1, 0, 4, "Brillos del sol en la superficie.");
+	b.f("wave_glow", "Luz a través de la ola", 0.5f, 0, 3, "Las crestas se iluminan cuando el sol queda detrás.");
 	b.g("Estilo");
-	b.f("water_stylize", "Realista → dibujo", 0, 0, 1, "1 = espuma de bordes nítidos y profundidad por escalones.");
-	b.f("depth_steps", "Escalones de profundidad", 3, 1, 8, "Solo en modo dibujo.").type = Param::Int;
-	b.g("Corriente y ondas");
-	b.f("flow_speed", "Velocidad de la corriente", 1, 0, 4, "Multiplica la velocidad que calculó la simulación.");
-	b.f("ripple_strength", "Fuerza de las ondas", 1, 0, 4, "Rizado pequeño de la superficie.");
-	b.f("ripple_scale", "Escala de las ondas", 1.4f, 0.2f, 6, "Más alto = ondas más pequeñas.");
-	b.f("wave_height", "Oleaje (m)", 0.05f, 0, 0.8f, "Altura de las olas donde hay profundidad (lagos).");
-	b.f("wave_length", "Distancia entre olas (m)", 7, 1, 40, "");
-	b.f("wave_speed", "Velocidad de las olas", 1.4f, 0, 6, "");
+	b.f("water_stylize", "Realista → dibujo", 0, 0, 1, "0 = agua real. 1 = colores planos, espuma nítida y brillos recortados.");
+	b.f("depth_steps", "Escalones de color", 3, 1, 8, "Franjas de color según la profundidad (solo en modo dibujo).").type = Param::Int;
+	b.f("low_poly", "Caras planas (low poly)", 0, 0, 1, "Superficie a triángulos, estilo low poly.");
+	b.f("pixel_size", "Tamaño de píxel (m)", 0, 0, 0.5f, "Más de 0 = agua pixelada, estilo retro.");
+	b.f("glow_strength", "Brillo propio", 0, 0, 6, "Agua mágica: la espuma y las líneas de luz brillan solas.");
+	b.c("glow_color", "Color del brillo", 0.2f, 0.95f, 1, "");
+	b.g("Olas");
+	b.f("wave_height", "Altura (m)", 0.35f, 0, 4, "Altura de las olas grandes. 0 = agua quieta.");
+	b.f("wave_length", "Distancia entre olas (m)", 9, 1, 80, "Olas largas = mar abierto. Cortas = viento sobre un lago.");
+	b.f("wave_direction", "Dirección (°)", 25, -180, 180, "Hacia dónde avanzan.");
+	b.f("wave_spread", "Desorden", 0.55f, 0, 1, "0 = todas en la misma dirección, 1 = mar revuelto.");
+	b.f("wave_choppiness", "Crestas afiladas", 0.7f, 0, 1, "0 = redondas, 1 = picudas.");
+	b.f("wave_speed", "Velocidad", 1, 0, 3, "1 = la velocidad que tendrían en la realidad.");
+	b.g("Ondas y corriente");
+	b.f("ripple_strength", "Fuerza de las ondas", 0.8f, 0, 4, "Rizado pequeño de la superficie.");
+	b.f("ripple_scale", "Escala de las ondas", 1.5f, 0.2f, 8, "Más alto = ondas más pequeñas.");
+	b.f("flow_speed", "Corriente (m/s)", 0.15f, 0, 5, "0 = lago, 1-3 = río. Arrastra las ondas, la espuma y los objetos.");
+	b.f("flow_direction", "Dirección de la corriente (°)", 60, -180, 180, "");
 	b.g("Espuma");
-	b.c("foam_color", "Color", 0.93f, 0.97f, 1, "");
-	b.f("foam_amount", "Cantidad", 1, 0, 3, "Espuma donde el agua choca o se acelera.");
-	b.f("foam_scale", "Escala", 1.6f, 0.2f, 6, "");
-	b.f("shore_foam", "Espuma en la orilla (m)", 0.18f, 0, 1.5f, "Profundidad hasta la que llega la espuma de la orilla.");
-	b.g("Cascada");
-	b.f("fall_slope", "Inclinación mínima", 0.2f, 0.02f, 0.8f, "A partir de qué pendiente el agua se dibuja como cascada.");
-	b.f("fall_speed", "Velocidad de caída", 3, 0, 10, "");
-	b.f("fall_foam", "Blancura", 0.62f, 0, 1, "Cuánta espuma lleva la cascada.");
-	b.f("mist_amount", "Bruma de agua", 1, 0, 3, "Partículas al pie de la cascada.").shader = false;
-	b.g("Física en el juego");
-	b.f("buoyancy", "Flotación", 1.6f, 0, 5, "1 = el objeto queda justo sumergido; más = flota más alto.").shader = false;
-	b.f("current_force", "Arrastre de la corriente", 2, 0, 10, "Con qué fuerza la corriente se lleva los objetos.").shader = false;
+	b.c("foam_color", "Color", 0.95f, 0.98f, 1, "");
+	b.f("shore_foam", "En orillas y objetos (m)", 0.5f, 0, 3, "Profundidad hasta la que aparece espuma alrededor de lo que toca el agua.");
+	b.f("crest_foam", "En las crestas", 0.15f, 0, 1, "Borreguillos blancos en lo alto de las olas.");
+	b.f("foam_scale", "Escala", 1.3f, 0.2f, 6, "Más alto = espuma y burbujas más pequeñas.");
+	b.f("foam_bubbles", "Burbujas", 0.6f, 0, 1, "Burbujitas que se forman y estallan en la orilla, en las crestas y donde cae algo.");
+	b.f("shore_wash", "Vaivén en la orilla", 0.6f, 0, 1, "La espuma avanza y se retira, como cuando rompe una ola pequeña.");
+	b.g("Salpicaduras");
+	b.f("splash", "Ondas al caer algo", 0.12f, 0, 0.6f, "Tamaño de los anillos que se abren cuando algo toca o cae al agua.").shader = false;
+	b.f("splash_drops", "Gotas", 0.85f, 0, 1, "Cuántas gotas saltan. 0 = solo ondas. Cuanto más fuerte es el golpe, más gotas.");
+	b.f("splash_height", "Altura de las gotas", 1, 0, 3, "Lo alto que salta el agua.");
+	b.g("Luz en el fondo (cáusticas)");
+	b.f("caustic_strength", "Fuerza", 1.1f, 0, 5, "Líneas de luz que bailan en el fondo, como en una piscina.");
+	b.f("caustic_scale", "Escala", 0.75f, 0.1f, 4, "Más alto = red más fina.");
+	b.f("caustic_speed", "Velocidad", 1, 0, 4, "");
+	b.f("caustic_dispersion", "Arcoíris", 0.35f, 0, 2, "Separa los colores en los bordes de la luz.");
+	b.g("Bajo el agua");
+	b.c("under_color", "Color", 0.08f, 0.42f, 0.52f, "Color que lo envuelve todo cuando la cámara está dentro.");
+	b.f("under_visibility", "Visibilidad (m)", 16, 1, 80, "Hasta dónde se ve buceando.");
+	b.f("ray_strength", "Rayos de luz", 1, 0, 4, "Haces de sol que bajan desde la superficie.");
+	b.f("under_distort", "Ondulación de la vista", 0.35f, 0, 2, "La imagen se mueve un poco, como al abrir los ojos bajo el agua.");
+	b.g("Física");
+	b.f("buoyancy", "Flotación", 2, 0, 5, "1 = queda sumergido justo; 2 = medio cuerpo fuera; menos de 1 = se hunde.").shader = false;
+	b.f("water_drag", "Resistencia", 1.5f, 0, 8, "Cuánto frena el agua a lo que se mueve dentro. Alto = agua espesa.").shader = false;
 
 	b.s.presets = {
-		{"Río de montaña", {}},
-		{"Lago cristalino", {{"clarity", {5}}, {"shallow_color", {0.42f, 0.8f, 0.76f}}, {"deep_color", {0.02f, 0.3f, 0.42f}}, {"ripple_strength", {0.5f}}, {"water_roughness", {0.05f}}, {"wave_height", {0.03f}}}},
-		{"Tropical", {{"clarity", {3.5f}}, {"shallow_color", {0.35f, 0.92f, 0.85f}}, {"deep_color", {0, 0.36f, 0.62f}}, {"foam_amount", {1.3f}}}},
-		{"Dibujo / Zelda", {{"water_stylize", {1}}, {"shallow_color", {0.35f, 0.85f, 0.95f}}, {"deep_color", {0.08f, 0.42f, 0.78f}}, {"clarity", {1}}, {"foam_amount", {0.8f}}, {"shore_foam", {0.1f}}, {"foam_scale", {1}}, {"reflection", {0.45f}}, {"fall_foam", {0.55f}}, {"foam_color", {1, 1, 1}}}},
-		{"Pantano", {{"clarity", {0.35f}}, {"shallow_color", {0.3f, 0.32f, 0.14f}}, {"deep_color", {0.1f, 0.12f, 0.05f}}, {"ripple_strength", {0.3f}}, {"foam_amount", {0.4f}}, {"flow_speed", {0.5f}}, {"reflection", {0.7f}}, {"foam_color", {0.75f, 0.76f, 0.6f}}}},
-		{"Río embravecido", {{"foam_amount", {2.2f}}, {"ripple_strength", {2.2f}}, {"flow_speed", {1.6f}}, {"fall_foam", {0.85f}}, {"fall_speed", {5}}, {"clarity", {0.9f}}, {"mist_amount", {2}}}},
+		{"Lago", {}},
+		{"Mar abierto", {{"shallow_color", {0.1f, 0.42f, 0.48f}}, {"deep_color", {0.01f, 0.1f, 0.2f}}, {"wave_height", {1.5f}}, {"wave_length", {24}}, {"crest_foam", {0.45f}}, {"clarity", {4}}, {"wave_glow", {1.1f}}, {"wave_choppiness", {0.95f}}, {"under_color", {0.03f, 0.28f, 0.42f}}}},
+		{"Playa tropical", {{"shallow_color", {0.4f, 0.93f, 0.86f}}, {"deep_color", {0, 0.4f, 0.62f}}, {"clarity", {13}}, {"color_depth", {4.5f}}, {"wave_height", {0.25f}}, {"caustic_strength", {1.8f}}, {"under_color", {0.08f, 0.62f, 0.72f}}, {"under_visibility", {30}}, {"shore_foam", {0.55f}}}},
+		{"Piscina", {{"foam_bubbles", {0.25f}}, {"shallow_color", {0.55f, 0.9f, 0.96f}}, {"deep_color", {0.1f, 0.6f, 0.82f}}, {"clarity", {25}}, {"color_depth", {9}}, {"wave_height", {0.03f}}, {"wave_length", {3}}, {"ripple_strength", {0.7f}}, {"shore_foam", {0}}, {"crest_foam", {0}}, {"flow_speed", {0}}, {"caustic_strength", {2.4f}}, {"under_color", {0.25f, 0.72f, 0.88f}}, {"under_visibility", {45}}}},
+		{"Río", {{"flow_speed", {1.8f}}, {"wave_height", {0.1f}}, {"wave_length", {3.5f}}, {"ripple_strength", {1.8f}}, {"clarity", {2.5f}}, {"shallow_color", {0.32f, 0.52f, 0.42f}}, {"deep_color", {0.06f, 0.2f, 0.2f}}, {"shore_foam", {0.6f}}, {"under_color", {0.16f, 0.4f, 0.36f}}, {"under_visibility", {9}}}},
+		{"Pantano", {{"clarity", {0.6f}}, {"color_depth", {0.8f}}, {"shallow_color", {0.33f, 0.36f, 0.15f}}, {"deep_color", {0.1f, 0.13f, 0.05f}}, {"wave_height", {0.02f}}, {"ripple_strength", {0.25f}}, {"flow_speed", {0.03f}}, {"shore_foam", {0.15f}}, {"foam_color", {0.72f, 0.75f, 0.55f}}, {"caustic_strength", {0.2f}}, {"under_color", {0.24f, 0.3f, 0.1f}}, {"under_visibility", {4}}, {"water_drag", {3}}}},
+		{"Aventura (dibujo)", {{"water_stylize", {1}}, {"shallow_color", {0.36f, 0.88f, 0.95f}}, {"deep_color", {0.07f, 0.42f, 0.8f}}, {"clarity", {5}}, {"wave_height", {0.22f}}, {"shore_foam", {0.7f}}, {"crest_foam", {0.25f}}, {"foam_scale", {0.9f}}, {"foam_color", {1, 1, 1}}, {"ripple_strength", {0.35f}}, {"caustic_strength", {0.7f}}, {"caustic_scale", {0.5f}}, {"under_color", {0.1f, 0.55f, 0.85f}}, {"under_visibility", {24}}}},
+		{"Anime", {{"water_stylize", {0.6f}}, {"shallow_color", {0.42f, 0.86f, 0.9f}}, {"deep_color", {0.08f, 0.32f, 0.72f}}, {"depth_steps", {5}}, {"clarity", {8}}, {"wave_height", {0.3f}}, {"sun_glints", {2.4f}}, {"ripple_strength", {0.9f}}, {"shore_foam", {0.5f}}, {"caustic_strength", {1.5f}}, {"under_color", {0.12f, 0.48f, 0.82f}}, {"under_visibility", {26}}}},
+		{"Low poly", {{"foam_bubbles", {0}}, {"low_poly", {1}}, {"water_stylize", {0.35f}}, {"wave_height", {0.6f}}, {"wave_length", {8}}, {"ripple_strength", {0}}, {"shallow_color", {0.3f, 0.78f, 0.82f}}, {"deep_color", {0.08f, 0.34f, 0.6f}}, {"crest_foam", {0}}, {"clarity", {4}}, {"water_roughness", {0.25f}}}},
+		{"Pixel art", {{"pixel_size", {0.14f}}, {"water_stylize", {1}}, {"depth_steps", {4}}, {"shallow_color", {0.36f, 0.78f, 0.86f}}, {"deep_color", {0.14f, 0.3f, 0.62f}}, {"wave_height", {0.08f}}, {"ripple_strength", {0.5f}}, {"shore_foam", {0.6f}}, {"foam_scale", {0.8f}}, {"caustic_strength", {0.9f}}}},
+		{"Mágica", {{"glow_strength", {2.2f}}, {"water_stylize", {0.5f}}, {"shallow_color", {0.35f, 0.3f, 0.8f}}, {"deep_color", {0.12f, 0.04f, 0.34f}}, {"clarity", {4}}, {"caustic_strength", {2.2f}}, {"caustic_dispersion", {1.4f}}, {"wave_height", {0.12f}}, {"under_color", {0.28f, 0.14f, 0.7f}}, {"foam_color", {0.75f, 0.9f, 1}}}},
 	};
+	b.s.markStylized({"Aventura (dibujo)", "Anime", "Low poly", "Pixel art", "Mágica"});
 	return b.s;
 }

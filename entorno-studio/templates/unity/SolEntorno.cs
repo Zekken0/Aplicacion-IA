@@ -10,6 +10,7 @@ public class SolEntorno : MonoBehaviour
     void Update()
     {
         var luz = GetComponent<Light>();
+        if (Camera.main != null) Camera.main.depthTextureMode |= DepthTextureMode.Depth;
         Shader.SetGlobalVector("_EntornoSolDir", -transform.forward);
         Shader.SetGlobalVector("_EntornoSolColor", (Vector4)(luz.color.linear * luz.intensity));
         Shader.SetGlobalFloat("_EntornoAmbiente", ambiente);

@@ -1,8 +1,5 @@
 Shader "Entorno/Agua" {
 	Properties {
-		_Corriente ("Mapa de corriente", 2D) = "gray" {}
-		flow_max ("Velocidad maxima", Float) = @FLOW_MAX@
-		depth_max ("Profundidad maxima", Float) = @DEPTH_MAX@
 @PROPERTIES@
 	}
 	SubShader {
@@ -16,33 +13,48 @@ Shader "Entorno/Agua" {
 			#pragma target 3.5
 			#include "UnityCG.cginc"
 			#include "Comun.cginc"
-			sampler2D _Corriente;
-			float flow_max, depth_max;
+			sampler2D _CameraDepthTexture;
+			float4 drops[16];
 @UNIFORMS@
 @CODE@
 			#include "Luz.cginc"
-			float4 readFlow(float4 t) { return float4((t.rg * 255.0 - 128.0) / 127.0 * flow_max, t.b, t.a * t.a * depth_max); }
-			struct v2f { float4 pos : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float2 uv : TEXCOORD2; float3 view : TEXCOORD3; };
-			// Unity invierte X al importar el OBJ: aquí se deshace para usar las mismas fórmulas
+			// Unity usa el eje X al revés que Entorno Studio
 			float3 flipX(float3 v) { return float3(-v.x, v.y, v.z); }
+			struct v2f { float4 pos : SV_POSITION; float3 rest : TEXCOORD0; float3 world : TEXCOORD1; float4 screen : TEXCOORD2; };
 			v2f vert(appdata_base v) {
 				v2f o;
-				o.p = flipX(v.vertex.xyz); o.n = flipX(v.normal); o.uv = v.texcoord.xy;
-				float d = readFlow(tex2Dlod(_Corriente, float4(o.uv, 0.0, 0.0))).w;
-				float4 q = float4(v.vertex.xyz, 1.0);
-				q.y += water_wave(o.p.xz, d, _Time.y);
-				o.view = flipX(mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1.0)).xyz - q.xyz);
-				o.pos = UnityObjectToClipPos(q);
+				o.rest = flipX(mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)).xyz);
+				o.world = o.rest + water_displace(o.rest.xz, _Time.y);
+				o.pos = mul(UNITY_MATRIX_VP, float4(flipX(o.world), 1.0));
+				o.screen = ComputeScreenPos(o.pos);
+				o.screen.z = -mul(UNITY_MATRIX_V, float4(flipX(o.world), 1.0)).z;
 				return o;
 			}
 			float4 frag(v2f i) : SV_Target {
-				float4 f = readFlow(tex2D(_Corriente, i.uv));
-				clip(f.w - 0.004);
-				float3 n = normalize(i.n), v = normalize(i.view);
-				float3 l = flipX(normalize(mul((float3x3)unity_WorldToObject, _EntornoSolDir.xyz)));
-				float3 nn = water_normal(i.p, n, f.xy, f.w, _Time.y);
-				float3 r = reflect(-v, nn); r.y = abs(r.y);
-				return water_shade(i.p, n, v, l, _EntornoSolColor.rgb, ambiente(nn), cielo(r, water_roughness * 8.0) * _EntornoAmbiente, nn, f.xy, f.z, f.w, _Time.y);
+				float time = _Time.y;
+				float2 p = water_pixel(i.rest.xz), flow = water_flow_dir() * flow_speed;
+				float3 eye = flipX(_WorldSpaceCameraPos), v = normalize(eye - i.world), l = flipX(_EntornoSolDir.xyz), sun = _EntornoSolColor.rgb;
+				float dist = length(eye - i.world);
+				float3 wn = water_wave_normal(p, time);
+				float3 f = normalize(cross(ddx(i.world), ddy(i.world)));
+				wn = normalize(lerp(wn, f.y < 0.0 ? -f : f, low_poly));
+				float3 n = water_normal(p, wn, flow, time, smoothstep(8.0, 90.0, dist));
+				// punto del fondo que se ve a través del agua
+				float eyeDepth = LinearEyeDepth(tex2D(_CameraDepthTexture, i.screen.xy / i.screen.w).r);
+				float3 hit = eye - v * dist * eyeDepth / max(i.screen.z, 0.001);
+				float path = clamp(length(hit - i.world), 0.0, 200.0), depth = max(i.world.y - hit.y, 0.0);
+				float crest = (i.world.y - i.rest.y) / max(wave_height * 0.5, 0.05);
+				float3 trans = water_transmit(path), caus = water_caustics(hit, l, depth, time), amb = ambiente(float3(0.0, 1.0, 0.0));
+				float3 sunlit = sun * (0.35 + 0.65 * max(dot(n, l), 0.0));
+				float opac = 1.0 - luma(trans);
+				float3 body = water_body(depth) * (sunlit * 0.45 + amb * 0.75) * opac + shallow_color * sun * water_backlight(l, v, crest) * 0.5;
+				body += caus * trans * sun * 0.12;
+				float3 r = reflect(-v, n); r.y = abs(r.y);
+				float fr = clamp(water_fresnel(dot(n, v)) * reflection, 0.0, 1.0);
+				float3 c = lerp(body, cielo(r, water_roughness * 8.0) * _EntornoAmbiente, fr) + sun * water_glint(n, l, v);
+				float foam = water_foam(p, flow, depth, crest, time, smoothstep(7.0, 28.0, dist));
+				c = lerp(c, foam_color * (sunlit * 0.8 + amb), foam) + glow_color * glow_strength * (foam * 0.7 + luma(caus) * 0.35 * luma(trans) + 0.06);
+				return float4(c, lerp(lerp(opac, 1.0, fr), 1.0, foam));
 			}
 			ENDCG
 		}

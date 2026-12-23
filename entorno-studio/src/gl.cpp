@@ -36,9 +36,10 @@ static GLuint compile(GLenum type, const std::string& file, const std::vector<co
 		for (auto& n : names) if (uses(n[0])) {
 			for (auto* s : sets) if (s->id == n[1]) for (auto& p : s->items) if (p.shader)
 				src += std::string("uniform ") + (p.type == Param::Color ? "vec3 " : "float ") + p.key + ";\n";
+			if (n[1] == std::string("cielo")) src += "uniform sampler2D cloud_noise;\nvec4 cloud_tap(vec2 uv) { return textureLod(cloud_noise, uv, 0.0); }\n";
+			if (n[1] == std::string("agua")) src += "uniform vec4 drops[16];\n";
 			src += embeddedText(std::string("shaders/") + n[0] + "_core.glsl");
 		}
-		if (uses("terrain")) src += "uniform float snow_line;\n" + embeddedText("shaders/terrain_core.glsl");
 		if (uses("light")) src += embeddedText("shaders/app/lighting.glsl");
 	}
 	src += body;
@@ -61,7 +62,7 @@ Program loadProgram(const std::string& vert, const std::string& frag, const std:
 void Target::resize(int nw, int nh, GLenum format, bool withDepth, bool mips) {
 	nw = std::max(nw, 1); nh = std::max(nh, 1);
 	if (fbo && nw == w && nh == h) return;
-	if (!fbo) { glGenFramebuffers(1, &fbo); glGenTextures(1, &tex); if (withDepth) glGenRenderbuffers(1, &depth); }
+	if (!fbo) { glGenFramebuffers(1, &fbo); glGenTextures(1, &tex); if (withDepth) glGenTextures(1, &depth); }
 	w = nw; h = nh;
 	glBindTexture(GL_TEXTURE_2D, tex);
 	bool ldr = format == GL_RGBA8;
@@ -73,9 +74,11 @@ void Target::resize(int nw, int nh, GLenum format, bool withDepth, bool mips) {
 	glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, tex, 0);
 	if (withDepth) {
-		glBindRenderbuffer(GL_RENDERBUFFER, depth);
-		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
-		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
+		glBindTexture(GL_TEXTURE_2D, depth);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+		for (GLenum f : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_2D, f, GL_NEAREST);
+		for (GLenum f : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, f, GL_CLAMP_TO_EDGE);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depth, 0);
 	}
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) throw std::runtime_error("La tarjeta grafica no admite el formato de imagen necesario");
 }

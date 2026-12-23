@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-/// Menú "Entorno > Montar escena": crea los materiales y coloca cielo, sol y agua.
+/// Menú "Entorno > Montar escena": crea los materiales y coloca lo que se haya exportado.
 public static class MontarEntorno
 {
     const string Raiz = "Assets/Entorno/";
@@ -42,8 +42,7 @@ public static class MontarEntorno
         return malla;
     }
 
-    [MenuItem("Entorno/Montar escena")]
-    static void Montar()
+    static void PonerCielo()
     {
         // El ruido de las nubes son datos: sin sRGB, mipmaps ni compresión
         var ruta = Raiz + "ruido_nubes.png";
@@ -57,24 +56,40 @@ public static class MontarEntorno
         var cielo = Crear("Cielo");
         cielo.SetTexture("_Ruido", AssetDatabase.LoadAssetAtPath<Texture2D>(ruta));
         RenderSettings.skybox = cielo;
-        Crear("Superficie");
+    }
 
+    [MenuItem("Entorno/Montar escena")]
+    static void Montar()
+    {
+        bool hayCielo = Shader.Find("Entorno/Cielo") != null;
+        if (hayCielo) PonerCielo();
+        if (Shader.Find("Entorno/Superficie") != null) Crear("Superficie");
         var luz = RenderSettings.sun;
         if (luz == null)
         {
             luz = new GameObject("Sol").AddComponent<Light>();
             luz.type = LightType.Directional;
             RenderSettings.sun = luz;
+            hayCielo = true;
         }
-        luz.transform.rotation = Quaternion.LookRotation(new Vector3(@LIGHT_FORWARD@));
-        luz.color = new Color(@LIGHT_COLOR@);
-        luz.intensity = @LIGHT_ENERGY@f;
-        luz.shadows = LightShadows.Soft;
+        // Sin cielo exportado se respeta la luz que ya tenga la escena
+        if (hayCielo)
+        {
+            luz.transform.rotation = Quaternion.LookRotation(new Vector3(@LIGHT_FORWARD@));
+            luz.color = new Color(@LIGHT_COLOR@);
+            luz.intensity = @LIGHT_ENERGY@f;
+            luz.shadows = LightShadows.Soft;
+        }
         var sol = luz.GetComponent<SolEntorno>();
         if (sol == null) sol = luz.gameObject.AddComponent<SolEntorno>();
         sol.cielo = AssetDatabase.LoadAssetAtPath<Texture2D>(Raiz + "cielo_panorama.hdr");
         sol.ambiente = @AMBIENT@f;
 
+        if (Shader.Find("Entorno/Agua") == null)
+        {
+            AssetDatabase.SaveAssets();
+            return;
+        }
         var agua = new GameObject("Agua", typeof(MeshFilter), typeof(MeshRenderer));
         agua.GetComponent<MeshFilter>().sharedMesh = Plano(60, 200);
         agua.GetComponent<MeshRenderer>().sharedMaterial = Crear("Agua");

@@ -1,12 +1,17 @@
 ENTORNO PARA UNITY (Built-in y URP; en HDRP no funciona)
 
 1. Copia la carpeta "Entorno" dentro de "Assets" (tiene que quedar en Assets/Entorno).
-2. En el menú de arriba: Entorno > Montar escena. Coloca cielo, sol y agua.
+2. En el menú de arriba: Entorno > Montar escena. Coloca lo que hayas exportado.
+   Si no hay cielo, respeta el tuyo y tu luz. cielo_panorama.hdr se usa para los reflejos.
 3. Usa espacio de color Lineal (Project Settings > Player > Color Space).
+{{agua}}
 4. En URP activa "Depth Texture" en el URP Asset: el agua lo usa para la orilla y el color.
 
+{{fin}}
+{{material}}
 Para tus objetos: arrastra el material "Superficie".
 
+{{fin}}
 AVISO: los shaders se han comprobado con un compilador de HLSL, pero esta exportación no se ha
 probado dentro de Unity. De momento no trae refracción, vista bajo el agua, física ni sombras
 recibidas: eso solo está hecho para Godot.

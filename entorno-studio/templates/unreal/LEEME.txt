@@ -1,13 +1,16 @@
 ENTORNO PARA UNREAL ENGINE 5 (montaje a mano; no se ha probado dentro de Unreal)
 
 Unreal no lee shaders en texto como Godot o Unity: sus materiales se montan con nodos.
-Aquí van el cielo ya calculado y los valores que necesitas.
+Aquí van los valores que necesitas, en los ficheros valores_*.txt.
 
+{{cielo}}
 CIELO
   Importa cielo_panorama.hdr y activa el plugin "HDRI Backdrop", o pon un SkyLight con
   "SLS Specified Cubemap" usando esa imagen.
   Luz direccional:  pitch @PITCH@, yaw @YAW@ · color lineal @LIN@ · intensidad @ENERGY@ (relativa)
 
+{{fin}}
+{{agua}}
 AGUA
   Activa el plugin "Water" y usa Water Body Lake / River / Ocean. En su material:
      Color de dispersión  orilla @SHALLOW@  ·  profundo @DEEP@   (lineales)
@@ -15,4 +18,8 @@ AGUA
      Olas                 altura @WAVE_H@ m, longitud @WAVE_L@ m, dirección @WAVE_D@ grados
      Bajo el agua         color @UNDER@, visibilidad @VIS@ m
 
-  Todos los demás valores están en valores.txt.
+{{fin}}
+{{material}}
+MATERIAL
+  Crea un material y copia los valores de valores_material.txt en Base Color, Roughness, Metallic...
+{{fin}}

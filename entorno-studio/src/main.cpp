@@ -211,14 +211,16 @@ void App::ui(int w, int h) {
 		paramsUi(surf);
 	} else if (tool == WaterTool) waterUi();
 	else {
+		ImGui::SeparatorText("Qué exportar"); ImGui::Checkbox("Cielo", &exp.sky); tip("Cielo, nubes, sol, niebla y sombra de las nubes"); ImGui::Checkbox("Shader (material)", &exp.surface); tip("El material de la sección Shaders, para tus objetos"); ImGui::Checkbox("Agua", &exp.water); tip("Agua con olas, física, salpicaduras y vista bajo el agua");
 		ImGui::SeparatorText("Motores"); ImGui::Checkbox("Godot 4", &exp.godot); tip("Escenas listas para arrastrar, con física y vista bajo el agua"); ImGui::Checkbox("Unity", &exp.unity); tip("Shaders, modelos y un menú que monta la escena"); ImGui::Checkbox("Unreal Engine 5", &exp.unreal); tip("Imagen 360 del cielo y los valores para montar los materiales");
-		ImGui::SeparatorText("Imagen 360 del cielo"); int k = exp.panorama == 1024 ? 0 : exp.panorama == 2048 ? 1 : 2; const char* res[] = {"1024 × 512", "2048 × 1024", "4096 × 2048"}; ImGui::SetNextItemWidth(-1); if (ImGui::Combo("##res", &k, res, 3)) exp.panorama = 1024 << k;
+		ImGui::SeparatorText("Imagen 360 del cielo"); ImGui::BeginDisabled(!exp.sky && !exp.unity); int k = exp.panorama == 1024 ? 0 : exp.panorama == 2048 ? 1 : 2; const char* res[] = {"1024 × 512", "2048 × 1024", "4096 × 2048"}; ImGui::SetNextItemWidth(-1); if (ImGui::Combo("##res", &k, res, 3)) exp.panorama = 1024 << k;
+		ImGui::EndDisabled();
 		ImGui::SeparatorText("Carpeta"); ImGui::SetNextItemWidth(-1); ImGui::InputText("##dir", exportDir, sizeof exportDir);
 		if (haveDialogs()) { if (ImGui::Button("Elegir…")) { auto p = pickFolderDialog("Carpeta donde exportar"); if (!p.empty()) snprintf(exportDir, sizeof exportDir, "%s", p.c_str()); } ImGui::SameLine(); if (ImGui::Button("Abrir carpeta")) showFolder(exportDir); }
-		ImGui::Spacing(); ImGui::BeginDisabled(!exportDir[0] || !(exp.godot || exp.unity || exp.unreal));
+		ImGui::Spacing(); ImGui::BeginDisabled(!exportDir[0] || !(exp.godot || exp.unity || exp.unreal) || !(exp.sky || exp.surface || exp.water));
 		if (ImGui::Button("Exportar", {-1, 38})) later("Exportando…", [this] { doExport(); });
 		ImGui::EndDisabled(); ImGui::Spacing();
-		ImGui::TextWrapped("Se exporta el cielo, el material y el agua tal como están ahora. Los archivos con el mismo nombre se sustituyen.\n\nEn Godot: Importar, elige el project.godot de la carpeta \"godot\" y pulsa F5. Para usarlo en tu juego, copia la carpeta \"entorno\" a la raíz de tu proyecto.");
+		ImGui::TextWrapped("Marca solo lo que quieras llevarte: cada parte funciona por separado. Se exporta tal como está ahora y sustituye los archivos con el mismo nombre. Lo que ya hubiera en la carpeta y no marques se conserva; si quieres una sola cosa, elige una carpeta vacía.\n\nEn Godot: Importar, elige el project.godot de la carpeta \"godot\" y pulsa F5. Para usarlo en tu juego, copia la carpeta \"entorno\" a la raíz de tu proyecto.");
 	}
 	ImGui::PopItemWidth(); ImGui::End();
 
@@ -239,11 +241,11 @@ static void savePng(const std::string& p, int w, int h, const std::vector<unsign
 
 static int run(int argc, char** argv) {
 	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--forma 0-4] [--vista 0-4] [--salpicar segundos]
-	//                             --exportar carpeta       y opcionalmente un proyecto .entorno
-	std::string shot, out, exportTo, project; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
+	//                             --exportar carpeta [--solo cielo,material,agua]       y opcionalmente un proyecto .entorno
+	std::string shot, out, exportTo, project, only; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i]; auto next = [&] { if (++i >= argc) throw std::runtime_error("Falta un valor después de " + a); return std::string(argv[i]); };
-		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next();
+		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
 		else if (a == "--vista") look = std::stoi(next()); else if (a == "--forma") shape = std::stoi(next());
 		else if (a == "--tiempo") when = std::stof(next()); else if (a == "--salpicar") hit = std::stof(next()); else if (a == "--zoom") zoom = std::stof(next()); else if (a == "--giro") yaw = std::stof(next()); else if (a == "--inclinacion") pitch = std::stof(next());
 		else project = a;
@@ -283,6 +285,7 @@ static int run(int argc, char** argv) {
 				std::vector<unsigned char> px(W * H * 3), fl(px.size()); glPixelStorei(GL_PACK_ALIGNMENT, 1); glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glReadPixels(0, 0, W, H, GL_RGB, GL_UNSIGNED_BYTE, px.data()); for (int y = 0; y < H; y++) std::memcpy(&fl[y * W * 3], &px[(H - 1 - y) * W * 3], W * 3); savePng(out, W, H, fl);
 			} else { View v = app.view(1100, 640); app.renderer.render(v, app.sky, app.surf, app.water); savePng(out, v.w, v.h, app.renderer.readOutput()); }
 		}
+		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); }
 		if (!exportTo.empty()) { snprintf(app.exportDir, sizeof app.exportDir, "%s", exportTo.c_str()); app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1; }
 	} else {
 		double last = glfwGetTime();

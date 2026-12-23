@@ -17,7 +17,7 @@ En **Agua**, haz clic en la superficie para golpearla o pulsa *Soltar objetos*.
 
 ### Llevarlo a Godot
 
-1. En *Exportar*, elige una carpeta y pulsa el botón.
+1. En *Exportar*, marca lo que quieras (cielo, shader, agua o varios), elige una carpeta y pulsa el botón.
 2. Abre la carpeta `godot` como proyecto para ver la demo, o copia `godot/entorno` a la raíz de tu proyecto (`res://entorno`).
 3. Arrastra `cielo.tscn` y `agua.tscn` a tu escena. El `LEEME.txt` exportado explica el resto.
 

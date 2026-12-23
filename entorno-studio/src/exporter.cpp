@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
@@ -33,6 +34,18 @@ std::string fill(const std::string& file, const Tokens& t) {
 		while ((p = s.find(key, p)) != std::string::npos) { s.replace(p, key.size(), v); p += v.size(); }
 	}
 	return s;
+}
+// Quita del texto los bloques {{a+b}} ... {{fin}} si no esta presente ninguna de las partes nombradas
+std::string sections(const std::string& text, bool sky, bool surface, bool water) {
+	std::string o, line; bool keep = true; std::istringstream in(text);
+	while (std::getline(in, line)) {
+		if (line.rfind("{{", 0) == 0) {
+			auto has = [&](const char* k) { return line.find(k) != std::string::npos; };
+			keep = has("fin") || (has("cielo") && sky) || (has("material") && surface) || (has("agua") && water); continue;
+		}
+		if (keep) o += line + "\n";
+	}
+	return o;
 }
 std::string code(const char* core) { return embeddedText("shaders/common.glsl") + embeddedText(std::string("shaders/") + core + "_core.glsl"); }
 
@@ -75,21 +88,24 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 	float energy = std::max({sun.light.x, sun.light.y, sun.light.z, 1e-4f});
 	Vec3 lin = sun.light * (1 / energy), srgb{linearToSrgb(lin.x), linearToSrgb(lin.y), linearToSrgb(lin.z)};
 	bool day = sky.f("sun_elevation") > -2.8f;
-	Vec3 amb = renderer.ambient(sky);
+	Vec3 amb = o.water ? renderer.ambient(sky) : Vec3{};
 
 	// --- Datos comunes ---
+	std::string hdr, noise;
+	if (o.sky || o.unity) {   // en Unity los materiales reflejan esta imagen
 	auto px = renderer.panorama(sky, o.panorama, o.panorama / 2, o.time, true);
 	for (float& v : px) v = clampf(v, 0, 60);
-	std::string hdr; stbi_write_hdr_to_func(toString, &hdr, o.panorama, o.panorama / 2, 3, px.data());
+	stbi_write_hdr_to_func(toString, &hdr, o.panorama, o.panorama / 2, 3, px.data());
 
-	std::string noise; stbi_write_png_to_func(toString, &noise, kCloudAtlasW, kCloudAtlasH, 4, cloudNoiseAtlas().data(), kCloudAtlasW * 4);
+	}
+	if (o.sky) stbi_write_png_to_func(toString, &noise, kCloudAtlasW, kCloudAtlasH, 4, cloudNoiseAtlas().data(), kCloudAtlasW * 4);
 
 	if (o.godot) {
 		fs::path g = root / "godot", e = g / "entorno";
+		auto script = [&](const char* f) { save(e / f, embeddedText(std::string("templates/godot/") + f)); };
+		if (o.sky) {
+		script("sombra_nubes.gd");
 		save(e / "cielo.gdshader", fill("godot/cielo.gdshader", {{"FAST", sky.f("cloud_hd") > 0.5f ? "0" : "1"}, {"UNIFORMS", godotUniforms(sky)}, {"CODE", code("sky")}}));
-		save(e / "superficie.gdshader", fill("godot/superficie.gdshader", {{"UNIFORMS", godotUniforms(surf)}, {"CODE", code("surface")}}));
-		for (const char* f : {"sombra_nubes.gd", "agua.gd", "fondo_demo.gd", "camara_libre.gd"}) save(e / f, embeddedText(std::string("templates/godot/") + f));
-		save(g / "LEEME.txt", embeddedText("templates/godot/LEEME.txt"));
 		save(e / "cielo_panorama.hdr", hdr); save(e / "ruido_nubes.png", noise);
 
 		const Param& haze = sky.at("haze_color");
@@ -104,7 +120,10 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		Vec3 zz = sun.dir, xx = normalize(cross(std::fabs(zz.y) > 0.99f ? Vec3{0, 0, 1} : Vec3{0, 1, 0}, zz)), yy = cross(zz, xx);
 		save(e / "cielo.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"Environment\" path=\"res://entorno/cielo_environment.tres\" id=\"1\"]\n[ext_resource type=\"Material\" path=\"res://entorno/sombra_nubes_material.tres\" id=\"2\"]\n[ext_resource type=\"Script\" path=\"res://entorno/sombra_nubes.gd\" id=\"3\"]\n\n[sub_resource type=\"QuadMesh\" id=\"pantalla\"]\nsize = Vector2(2, 2)\n\n[node name=\"Cielo\" type=\"Node3D\"]\n\n[node name=\"WorldEnvironment\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = ExtResource(\"1\")\n\n"
 			"[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\ntransform = Transform3D(" + list({xx.x, yy.x, zz.x, xx.y, yy.y, zz.y, xx.z, yy.z, zz.z, 0, 50, 0}) + ")\nlight_color = Color(" + list({srgb.x, srgb.y, srgb.z, 1}) + ")\nlight_energy = " + num(energy) + "\nshadow_enabled = true\ndirectional_shadow_max_distance = 200.0\n\n[node name=\"SombraNubes\" type=\"MeshInstance3D\" parent=\".\" node_paths=PackedStringArray(\"sol\")]\nvisible = " + (day && sky.f("cloud_shadow") > 0 ? "true" : "false") + "\nmaterial_override = ExtResource(\"2\")\ncast_shadow = 0\nextra_cull_margin = 16384.0\nmesh = SubResource(\"pantalla\")\nscript = ExtResource(\"3\")\nsol = NodePath(\"../Sol\")\n");
+		}
 
+		if (o.surface) {
+		save(e / "superficie.gdshader", fill("godot/superficie.gdshader", {{"UNIFORMS", godotUniforms(surf)}, {"CODE", code("surface")}}));
 		bool outline = surf.f("outline_width") > 0; const Param& oc = surf.at("outline_color");
 		if (outline) save(e / "contorno.gdshader", embeddedText("templates/godot/contorno.gdshader"));
 		save(e / "superficie_material.tres", std::string("[gd_resource type=\"ShaderMaterial\" format=3]\n\n[ext_resource type=\"Shader\" path=\"res://entorno/superficie.gdshader\" id=\"1\"]\n") +
@@ -115,7 +134,10 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		save(e / "aventura_textura.gdshader", embeddedText("templates/godot/aventura_textura.gdshader"));
 		save(e / "aventura_textura_material.tres", "[gd_resource type=\"ShaderMaterial\" format=3]\n\n[ext_resource type=\"Shader\" path=\"res://entorno/aventura_textura.gdshader\" id=\"1\"]\n\n[sub_resource type=\"FastNoiseLite\" id=\"n\"]\nfrequency = 0.012\n\n[sub_resource type=\"NoiseTexture2D\" id=\"t\"]\nseamless = true\nas_normal_map = true\nbump_strength = 24.0\nnoise = SubResource(\"n\")\n\n[resource]\nshader = ExtResource(\"1\")\nshader_parameter/normal_map = SubResource(\"t\")\n"
 			"shader_parameter/shadow_color = " + col("shadow_color") + "shader_parameter/rimlight_color = " + col("rim_color") + "shader_parameter/rimlight_strength = " + num(surf.f("rim_strength")) + "\nshader_parameter/shadow_size = " + num(surf.f("shadow_size")) + "\nshader_parameter/view_light = " + num(surf.f("view_light")) + "\nshader_parameter/brush_amount = " + num(surf.f("brush_strength")) + "\n");
+		}
 
+		if (o.water) {
+		script("agua.gd");
 		Tokens wt{{"UNIFORMS", godotUniforms(water)}, {"CODE", code("water")}, {"SUN_DIR", list({sun.dir.x, sun.dir.y, sun.dir.z})}, {"SUN_LIGHT", list({sun.light.x, sun.light.y, sun.light.z})}, {"AMBIENT", list({amb.x, amb.y, amb.z})}};
 		for (std::string n : {"agua", "bajo_el_agua", "salpicadura"}) {
 			save(e / (n + ".gdshader"), fill("godot/" + n + ".gdshader", wt));
@@ -125,41 +147,63 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		save(e / "agua.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://entorno/agua.gd\" id=\"1\"]\n[ext_resource type=\"Material\" path=\"res://entorno/agua_material.tres\" id=\"2\"]\n[ext_resource type=\"Material\" path=\"res://entorno/bajo_el_agua_material.tres\" id=\"3\"]\n[ext_resource type=\"Material\" path=\"res://entorno/salpicadura_material.tres\" id=\"4\"]\n\n[sub_resource type=\"QuadMesh\" id=\"pantalla\"]\nsize = Vector2(2, 2)\n\n"
 			"[node name=\"Agua\" type=\"Area3D\"]\nscript = ExtResource(\"1\")\ndetalle = " + num(detail) + "\nflotacion = " + num(water.f("buoyancy")) + "\nresistencia = " + num(water.f("water_drag")) + "\nsalpicadura = " + num(water.f("splash")) +
 			"\n\n[node name=\"Superficie\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"2\")\ncast_shadow = 0\nextra_cull_margin = " + num(water.f("wave_height") + 1) + "\n\n[node name=\"Zona\" type=\"CollisionShape3D\" parent=\".\"]\n\n[node name=\"Gotas\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"4\")\ncast_shadow = 0\nextra_cull_margin = 5.0\n\n[node name=\"BajoElAgua\" type=\"MeshInstance3D\" parent=\".\"]\nvisible = false\nmaterial_override = ExtResource(\"3\")\ncast_shadow = 0\nextra_cull_margin = 16384.0\nmesh = SubResource(\"pantalla\")\n");
+		}
 
-		// Escena de demostracion
-		Vec3 at{0, -0.4f, -4}, eye{3, 3.6f, 8}, cz = normalize(eye - at), cx = normalize(cross({0, 1, 0}, cz)), cy = cross(cz, cx);
-		std::string balls; const char* shapes[] = {"esfera", "caja"}; const float at2[][2] = {{0, -3}, {-2.5f, -5}, {2.5f, -7}, {1, -10}};
-		for (int k = 0; k < 4; k++) { std::string id = std::to_string(k + 1), sh = shapes[k % 2]; balls += "\n[node name=\"Objeto" + id + "\" type=\"RigidBody3D\" parent=\".\"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, " + list({at2[k][0], 3.f + k, at2[k][1]}) + ")\n\n[node name=\"Forma\" type=\"CollisionShape3D\" parent=\"Objeto" + id + "\"]\nshape = SubResource(\"f_" + sh + "\")\n\n[node name=\"Malla\" type=\"MeshInstance3D\" parent=\"Objeto" + id + "\"]\nmesh = SubResource(\"m_" + sh + "\")\nmaterial_override = ExtResource(\"3\")\n"; }
-		save(e / "demo.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"PackedScene\" path=\"res://entorno/cielo.tscn\" id=\"1\"]\n[ext_resource type=\"PackedScene\" path=\"res://entorno/agua.tscn\" id=\"2\"]\n[ext_resource type=\"Material\" path=\"res://entorno/superficie_material.tres\" id=\"3\"]\n[ext_resource type=\"Script\" path=\"res://entorno/camara_libre.gd\" id=\"4\"]\n[ext_resource type=\"Script\" path=\"res://entorno/fondo_demo.gd\" id=\"5\"]\n\n"
-			"[sub_resource type=\"SphereShape3D\" id=\"f_esfera\"]\n\n[sub_resource type=\"SphereMesh\" id=\"m_esfera\"]\n\n[sub_resource type=\"BoxShape3D\" id=\"f_caja\"]\n\n[sub_resource type=\"BoxMesh\" id=\"m_caja\"]\n\n[sub_resource type=\"StandardMaterial3D\" id=\"arena\"]\nalbedo_color = Color(0.81, 0.74, 0.62, 1)\n\n"
-			"[node name=\"Demo\" type=\"Node3D\"]\n\n[node name=\"Cielo\" parent=\".\" instance=ExtResource(\"1\")]\n\n[node name=\"Fondo\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = SubResource(\"arena\")\nscript = ExtResource(\"5\")\n\n[node name=\"Agua\" parent=\".\" instance=ExtResource(\"2\")]\n\n"
-			"[node name=\"Camara\" type=\"Camera3D\" parent=\".\"]\ntransform = Transform3D(" + list({cx.x, cy.x, cz.x, cx.y, cy.y, cz.y, cx.z, cy.z, cz.z, eye.x, eye.y, eye.z}) + ")\nscript = ExtResource(\"4\")\nfov = 58.0\nfar = 2000.0\n" + balls);
+		// Escena de demostracion con lo que haya en la carpeta, tambien de exportaciones anteriores
+		script("camara_libre.gd");
+		const bool hasSky = fs::exists(e / "cielo.tscn"), hasSurf = fs::exists(e / "superficie_material.tres"), hasWater = fs::exists(e / "agua.tscn");
+		if (hasWater) script("fondo_demo.gd");
+		save(g / "LEEME.txt", sections(embeddedText("templates/godot/LEEME.txt"), hasSky, hasSurf, hasWater));
+		Vec3 at{0, hasWater ? -0.4f : 0.6f, hasWater ? -4.f : -3.f}, eye{3, 3.6f, 8}, cz = normalize(eye - at), cx = normalize(cross({0, 1, 0}, cz)), cy = cross(cz, cx);
+		std::string objects; const char* shapes[] = {"esfera", "caja"}; const float at2[][2] = {{0, -3}, {-2.5f, -5}, {2.5f, -7}, {1, -10}};
+		for (int k = 0; k < 4; k++) {
+			std::string id = std::to_string(k + 1), sh = shapes[k % 2];
+			objects += "\n[node name=\"Objeto" + id + "\" type=\"RigidBody3D\" parent=\".\"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, " + list({at2[k][0], hasWater ? 3.f + k : 0.5f, at2[k][1]}) + ")\n" + (hasWater ? "" : "freeze = true\n") +
+				"\n[node name=\"Forma\" type=\"CollisionShape3D\" parent=\"Objeto" + id + "\"]\nshape = SubResource(\"f_" + sh + "\")\n\n[node name=\"Malla\" type=\"MeshInstance3D\" parent=\"Objeto" + id + "\"]\nmesh = SubResource(\"m_" + sh + "\")\nmaterial_override = " + (hasSurf ? "ExtResource(\"3\")" : "SubResource(\"liso\")") + "\n";
+		}
+		std::string demo = "[gd_scene format=3]\n\n";
+		if (hasSky) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/cielo.tscn\" id=\"1\"]\n";
+		if (hasWater) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/agua.tscn\" id=\"2\"]\n[ext_resource type=\"Script\" path=\"res://entorno/fondo_demo.gd\" id=\"5\"]\n";
+		if (hasSurf) demo += "[ext_resource type=\"Material\" path=\"res://entorno/superficie_material.tres\" id=\"3\"]\n";
+		demo += "[ext_resource type=\"Script\" path=\"res://entorno/camara_libre.gd\" id=\"4\"]\n\n"
+			"[sub_resource type=\"SphereShape3D\" id=\"f_esfera\"]\n\n[sub_resource type=\"SphereMesh\" id=\"m_esfera\"]\n\n[sub_resource type=\"BoxShape3D\" id=\"f_caja\"]\n\n[sub_resource type=\"BoxMesh\" id=\"m_caja\"]\n\n[sub_resource type=\"StandardMaterial3D\" id=\"arena\"]\nalbedo_color = Color(" + std::string(hasWater ? "0.81, 0.74, 0.62" : "0.36, 0.4, 0.33") + ", 1)\n\n";
+		if (!hasSurf) demo += "[sub_resource type=\"StandardMaterial3D\" id=\"liso\"]\nalbedo_color = Color(0.75, 0.42, 0.3, 1)\n\n";
+		if (!hasWater) demo += "[sub_resource type=\"PlaneMesh\" id=\"suelo\"]\nsize = Vector2(200, 200)\n\n";
+		if (!hasSky) demo += "[sub_resource type=\"ProceduralSkyMaterial\" id=\"azul\"]\n\n[sub_resource type=\"Sky\" id=\"cielo\"]\nsky_material = SubResource(\"azul\")\n\n[sub_resource type=\"Environment\" id=\"aire\"]\nbackground_mode = 2\nsky = SubResource(\"cielo\")\ntonemap_mode = 3\ntonemap_white = 16.0\n\n";
+		demo += "[node name=\"Demo\" type=\"Node3D\"]\n\n";
+		if (hasSky) demo += "[node name=\"Cielo\" parent=\".\" instance=ExtResource(\"1\")]\n\n";
+		else demo += "[node name=\"Aire\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"aire\")\n\n[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\ntransform = Transform3D(0.7, -0.4, 0.59, 0, 0.83, 0.56, -0.71, -0.39, 0.58, 0, 50, 0)\nlight_energy = 1.0\nshadow_enabled = true\n\n";
+		demo += std::string("[node name=\"Fondo\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = SubResource(\"arena\")\n") + (hasWater ? "script = ExtResource(\"5\")\n\n[node name=\"Agua\" parent=\".\" instance=ExtResource(\"2\")]\n\n" : "mesh = SubResource(\"suelo\")\n\n");
+		save(e / "demo.tscn", demo + "[node name=\"Camara\" type=\"Camera3D\" parent=\".\"]\ntransform = Transform3D(" + list({cx.x, cy.x, cz.x, cx.y, cy.y, cz.y, cx.z, cy.z, cz.z, eye.x, eye.y, eye.z}) + ")\nscript = ExtResource(\"4\")\nfov = 58.0\nfar = 2000.0\n" + objects);
 		save(g / "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Entorno exportado\"\nrun/main_scene=\"res://entorno/demo.tscn\"\nconfig/features=PackedStringArray(\"4.3\", \"Forward Plus\")\n");
 	}
 
 	if (o.unity) {
 		fs::path u = root / "unity", e = u / "Entorno";
 		save(e / "Comun.cginc", embeddedText("templates/unity/Comun.cginc")); save(e / "Luz.cginc", embeddedText("templates/unity/Luz.cginc"));
-		save(e / "Cielo.shader", fill("unity/Cielo.shader", {{"PROPERTIES", unityProps(sky)}, {"UNIFORMS", unityUniforms(sky)}, {"CODE", code("sky")}, {"STEPS", std::to_string((int)sky.f("cloud_steps"))}}));
+		if (o.sky) save(e / "Cielo.shader", fill("unity/Cielo.shader", {{"PROPERTIES", unityProps(sky)}, {"UNIFORMS", unityUniforms(sky)}, {"CODE", code("sky")}, {"STEPS", std::to_string((int)sky.f("cloud_steps"))}}));
+		if (o.surface) {
 		const Param& oc = surf.at("outline_color");
 		// ForwardBase lo dibuja Built-in y UniversalForward lo dibuja URP
 		std::string pass; if (surf.f("outline_width") > 0) for (const char* m : {"ForwardBase", "UniversalForward"}) pass += fill("unity/Contorno.txt", {{"LIGHTMODE", m}});
 		save(e / "Superficie.shader", fill("unity/Superficie.shader", {{"PROPERTIES", unityProps(surf)}, {"UNIFORMS", unityUniforms(surf)}, {"CODE", code("surface")}, {"OUTLINE_WIDTH", num(surf.f("outline_width"))}, {"OUTLINE_COLOR", "(" + list({oc.v[0], oc.v[1], oc.v[2], 1}) + ")"}, {"OUTLINE_PASS", pass}}));
-		save(e / "Agua.shader", fill("unity/Agua.shader", {{"PROPERTIES", unityProps(water)}, {"UNIFORMS", unityUniforms(water)}, {"CODE", code("water")}}));
+		}
+		if (o.water) save(e / "Agua.shader", fill("unity/Agua.shader", {{"PROPERTIES", unityProps(water)}, {"UNIFORMS", unityUniforms(water)}, {"CODE", code("water")}}));
 		save(e / "SolEntorno.cs", embeddedText("templates/unity/SolEntorno.cs"));
 		auto fl = [](std::initializer_list<float> v) { std::string s; for (float x : v) s += (s.empty() ? "" : ", ") + num(x) + "f"; return s; };
-		save(e / "Editor" / "MontarEntorno.cs", fill("unity/MontarEntorno.cs", {{"LIGHT_FORWARD", fl({sun.dir.x, -sun.dir.y, -sun.dir.z})}, {"LIGHT_COLOR", fl({srgb.x, srgb.y, srgb.z})}, {"LIGHT_ENERGY", num(energy)}, {"AMBIENT", num(sky.f("ambient_energy"))}}));
-		save(e / "cielo_panorama.hdr", hdr); save(e / "ruido_nubes.png", noise);
-		save(u / "LEEME.txt", embeddedText("templates/unity/LEEME.txt"));
+		// sin cielo nuevo se respetan el sol y la imagen de una exportacion anterior
+		if (o.sky || !fs::exists(e / "Editor" / "MontarEntorno.cs")) save(e / "Editor" / "MontarEntorno.cs", fill("unity/MontarEntorno.cs", {{"LIGHT_FORWARD", fl({sun.dir.x, -sun.dir.y, -sun.dir.z})}, {"LIGHT_COLOR", fl({srgb.x, srgb.y, srgb.z})}, {"LIGHT_ENERGY", num(energy)}, {"AMBIENT", num(sky.f("ambient_energy"))}}));
+		if (o.sky || !fs::exists(e / "cielo_panorama.hdr")) save(e / "cielo_panorama.hdr", hdr);
+		if (o.sky) save(e / "ruido_nubes.png", noise);
+		save(u / "LEEME.txt", sections(embeddedText("templates/unity/LEEME.txt"), fs::exists(e / "Cielo.shader"), fs::exists(e / "Superficie.shader"), fs::exists(e / "Agua.shader")));
 	}
 
 	if (o.unreal) {
-		fs::path u = root / "unreal"; save(u / "cielo_panorama.hdr", hdr);
+		fs::path u = root / "unreal"; if (o.sky) save(u / "cielo_panorama.hdr", hdr);
 		auto rgb = [&](const Param& p) { return "(" + list({srgbToLinear(p.v[0]), srgbToLinear(p.v[1]), srgbToLinear(p.v[2])}) + ")"; };
-		std::string all;
-		for (auto* s : {&sky, &surf, &water}) { all += "== " + s->id + " ==\n"; for (auto& p : s->items) all += p.group + " / " + p.label + ": " + (p.type == Param::Color ? rgb(p) + " lineal" : p.type == Param::Choice ? p.choices[(int)p.v[0]] : num(p.v[0])) + "\n"; all += "\n"; }
-		save(u / "valores.txt", all);
-		save(u / "LEEME.txt", fill("unreal/LEEME.txt", {{"PITCH", num(-std::asin(sun.dir.y) * 180 / kPi)}, {"YAW", num(std::atan2(-sun.dir.z, -sun.dir.x) * 180 / kPi)}, {"LIN", "(" + list({lin.x, lin.y, lin.z}) + ")"}, {"ENERGY", num(energy)},
-			{"SHALLOW", rgb(water.at("shallow_color"))}, {"DEEP", rgb(water.at("deep_color"))}, {"UNDER", rgb(water.at("under_color"))}, {"VIS", num(water.f("under_visibility"))}, {"CLARITY", num(water.f("clarity"))}, {"WAVE_H", num(water.f("wave_height"))}, {"WAVE_L", num(water.f("wave_length"))}, {"WAVE_D", num(water.f("wave_direction"))}}));
+		auto values = [&](bool on, const ParamSet& s, const char* file) { if (!on) return; std::string all; for (auto& p : s.items) all += p.group + " / " + p.label + ": " + (p.type == Param::Color ? rgb(p) + " lineal" : p.type == Param::Choice ? p.choices[(int)p.v[0]] : num(p.v[0])) + "\n"; save(u / file, all); };
+		values(o.sky, sky, "valores_cielo.txt"); values(o.surface, surf, "valores_material.txt"); values(o.water, water, "valores_agua.txt");
+		save(u / "LEEME.txt", sections(fill("unreal/LEEME.txt", {{"PITCH", num(-std::asin(sun.dir.y) * 180 / kPi)}, {"YAW", num(std::atan2(-sun.dir.z, -sun.dir.x) * 180 / kPi)}, {"LIN", "(" + list({lin.x, lin.y, lin.z}) + ")"}, {"ENERGY", num(energy)},
+			{"SHALLOW", rgb(water.at("shallow_color"))}, {"DEEP", rgb(water.at("deep_color"))}, {"UNDER", rgb(water.at("under_color"))}, {"VIS", num(water.f("under_visibility"))}, {"CLARITY", num(water.f("clarity"))}, {"WAVE_H", num(water.f("wave_height"))}, {"WAVE_L", num(water.f("wave_length"))}, {"WAVE_D", num(water.f("wave_direction"))}}), fs::exists(u / "valores_cielo.txt"), fs::exists(u / "valores_material.txt"), fs::exists(u / "valores_agua.txt")));
 	}
 }

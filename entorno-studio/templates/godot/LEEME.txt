@@ -1,20 +1,30 @@
 ENTORNO PARA GODOT 4 (probado con 4.5)
 
 Probarlo ya:   en Godot, Importar > elige el project.godot de esta carpeta y pulsa F5.
-               Botón derecho para mirar, WASD + Q/E para moverte. Baja con Q para meterte en el agua.
+               Botón derecho para mirar, WASD + Q/E para moverte.
+{{agua}}
+               Baja con Q para meterte en el agua.
+{{fin}}
 En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que quedar en res://entorno).
 
+{{cielo}}
   entorno/cielo.tscn    arrástralo a tu escena: cielo, nubes, sol, niebla y luz ambiente.
                         Si ya tienes un WorldEnvironment, ponle entorno/cielo_environment.tres.
                         Gira el nodo "Sol" para cambiar la hora del día.
                         Las nubes se mueven solas y su sombra recorre el suelo (nodo "SombraNubes").
+{{fin}}
+{{material}}
   entorno/superficie_material.tres   arrástralo a cualquier objeto.
   entorno/aventura_textura_material.tres   para modelos con textura: sombra a pinceladas estilo aventura.
                         Pon la textura de tu modelo en "Albedo Texture". Usa el color de sombra, el borde
                         y las pinceladas que hayas elegido en Entorno Studio.
+{{fin}}
+{{agua}}
   entorno/agua.tscn     agua completa. Cambia "Tamano" y "Profundidad" en el inspector.
                         Todos los ajustes están en el material del nodo "Superficie".
 
+{{fin}}
+{{agua}}
 LAGOS, RÍOS Y OTRAS FORMAS
   Hunde el agua en tu terreno: la orilla y la espuma se calculan solas donde toca con algo.
   Para una forma propia, pon tu malla en "Malla" (con bastantes divisiones, para las olas) y
@@ -26,11 +36,20 @@ FÍSICA
   Si cambias las olas por código, llama a agua.leer_olas().
   Si duplicas el agua con otro estilo, haz únicos sus tres materiales (Superficie, Gotas y BajoElAgua).
 
+{{fin}}
+{{cielo+agua}}
+
 RENDIMIENTO
+{{fin}}
+{{cielo}}
   Cielo: en cielo.gdshader pon NUBES_RAPIDAS a 1 (nubes a media resolución), baja "cloud_steps" (16 va bien) o usa cielo_panorama.hdr con un PanoramaSkyMaterial.
   Sombra de las nubes: oculta el nodo SombraNubes si no la necesitas.
+{{fin}}
+{{agua}}
   Agua: sube "Detalle" (malla más gruesa) y pon caustic_dispersion a 0.
 
+{{fin}}
+{{agua}}
 SALPICADURAS
   Todo RigidBody3D o CharacterBody3D que caiga dentro del agua levanta gotas, anillos y espuma él solo,
   y deja ondas pequeñas al moverse. Para provocarlas por código (lluvia, disparos, remos...):
@@ -39,6 +58,10 @@ SALPICADURAS
   Los ajustes de esos dos materiales y de bajo_el_agua_material.tres deben coincidir: lo más cómodo es
   cambiarlos en Entorno Studio y volver a exportar.
 
+{{fin}}
+{{material}}
+
 CRÉDITOS
   aventura_textura.gdshader está basado en "BoTW Toon Shader" de NekotoArts, publicado como CC0:
   https://godotshaders.com/?p=2834
+{{fin}}

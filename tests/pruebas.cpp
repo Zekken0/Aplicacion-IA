@@ -1,5 +1,8 @@
 // Pruebas del núcleo (sin ventana): guardado, carga y exportación.
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -8,6 +11,7 @@
 #include "clima.h"
 #include "exportador.h"
 #include "recursos.h"
+#include "sonido.h"
 
 namespace fs = std::filesystem;
 static int fallos = 0;
@@ -61,6 +65,23 @@ int main() {
     COMPROBAR(nombreArchivo("con") == "clima_con");
     COMPROBAR(nombreArchivo("雨") != nombreArchivo("雪"));
 
+    // Sonidos: sin saturar, con señal y con bucles que empalman sin chasquido.
+    COMPROBAR(sonidos().size() == size_t(kBucles + kTruenosCerca + kTruenosLejos));
+    for (auto& s : sonidos()) {
+        int pico = 0;
+        double salto = 0;
+        const size_t c = size_t(s.canales);
+        for (size_t i = 0; i < s.muestras.size(); ++i) {
+            pico = std::max(pico, std::abs(int(s.muestras[i])));
+            if (i >= c) salto = std::max(salto, std::abs(double(s.muestras[i]) - s.muestras[i - c]));
+        }
+        COMPROBAR(pico > 3000 && pico < 32760);
+        if (s.bucle) COMPROBAR(std::abs(double(s.muestras[0]) - s.muestras[s.muestras.size() - c]) < salto * 0.8);
+        COMPROBAR(aWav(s).size() == s.muestras.size() * 2 + (s.bucle ? 112 : 44));
+    }
+    COMPROBAR(buscarPreset("tormenta")->clima.sonido_lluvia > 0.5f && buscarPreset("tormenta")->clima.sonido_truenos > 0);
+    COMPROBAR(buscarPreset("despejado")->clima.sonido_lluvia == 0);
+
     EnGodot clima{recurso("clima.gd")}, capa{recurso("clima_capa.gd")};
     visitarClima(presets()[0].clima, clima);
     const Capa porDefecto;
@@ -84,7 +105,7 @@ int main() {
     COMPROBAR(t.find("[node name=\"Aguacero 2\"") != std::string::npos);
     COMPROBAR(t.find("rayos_activos = true") != std::string::npos);
     for (auto& f : r.archivos) COMPROBAR(fs::file_size(fs::u8path(f)) > 0);
-    const auto s = godot.exportar(c, raiz.u8string(), {false, false, false});
+    const auto s = godot.exportar(c, raiz.u8string(), {false, false, false, false});
     COMPROBAR(s.demo.empty() && leer(raiz / "climas" / "mi_tormenta_1_2.tscn").find("WorldEnvironment") == std::string::npos);
 
     const std::string ruta = (raiz / fs::u8path("año.clima")).u8string();

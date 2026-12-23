@@ -139,7 +139,7 @@ int main(int argc, char** argv) try {
         glfwGetWindowContentScale(ventana, &ex, &ey);
 #endif
         ui.estilo(std::clamp(ex, 1.0f, 4.0f));
-        ui.iniciar();
+        ui.iniciar(captura.empty());
         if (p) ui.usar(p->clima);
         if (!archivo.empty()) ui.abrirRuta(archivo);
         if (!captura.empty()) ui.preparar(3, rayo, capa, pestana);

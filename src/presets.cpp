@@ -285,6 +285,7 @@ std::vector<Preset> crear() {
       Capa m = capaDe(Gota); m.nombre = "Estrellas fugaces"; m.densidad = 28; m.area = 150; m.altura = 75; m.velocidad = 20; m.influencia_viento = 1; m.tamano = 0.11f; m.estiramiento = 100; m.suavidad = 0.9f; m.opacidad = 1; m.brillo = 5; m.aditivo = true; m.salpicaduras = 0; m.parpadeo = 1; m.parpadeo_frecuencia = 0.9f; m.color_a = {1, 0.95f, 0.8f}; m.color_b = {0.7f, 0.85f, 1}; c.capas = {m}; }
     { Clima& c = nuevo("infierno", "Infierno"); c.cielo_arriba = {0.16f, 0.02f, 0.01f}; c.cielo_horizonte = {0.92f, 0.28f, 0.05f}; c.cielo_suelo = {0.20f, 0.04f, 0.02f}; c.nubes_cobertura = 0.8f; c.nubes_detalle = 0.62f; c.nubes_color_luz = {0.85f, 0.26f, 0.07f}; c.nubes_color_sombra = {0.12f, 0.02f, 0.02f}; c.sol_tamano = 0; c.sol_color = {1, 0.4f, 0.15f}; c.sol_energia = 0.7f; c.sol_elevacion = 15; c.ambiente_color = {1, 0.42f, 0.25f}; c.ambiente_energia = 0.45f; niebla(c, {0.52f, 0.12f, 0.03f}, 0.024f, 0.45f); viento(c, 3, 0.6f);
       Capa b = tenida(capaDe(Destello), "Brasas", {1, 0.60f, 0.15f}, {1, 0.22f, 0.04f}); b.densidad = 2600; b.velocidad = -2.4f; b.tamano = 0.08f; b.brillo = 4; b.influencia_viento = 0.7f; c.capas = {b, bruma("Humo", 170, 0.2f, {0.35f, 0.16f, 0.12f}, {0.14f, 0.07f, 0.06f})}; }
+    for (auto& p : r) sonidoAutomatico(p.clima);
     return r;
 }
 

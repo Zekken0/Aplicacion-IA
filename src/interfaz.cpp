@@ -298,6 +298,11 @@ void Interfaz::cuadro(float dt) {
     archivos();
     miniaturas();
     sim_.avanzar(clima_, pausa_ ? 0 : dt);
+    if (audio_) {
+        audio_->actualizar(clima_, std::hypot(sim_.viento.x, sim_.viento.z), !sonido_ || pausa_);
+        if (sim_.rayos != rayosOidos_ && sonido_) audio_->trueno(clima_.sonido_truenos * clima_.sonido_volumen * clima_.intensidad);
+        rayosOidos_ = sim_.rayos;
+    }
 
     const ImGuiViewport* v = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(v->WorkPos);
@@ -305,7 +310,7 @@ void Interfaz::cuadro(float dt) {
     ImGui::Begin("principal", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
     atajos();
     barra();
-    const float izq = 232 * e_, der = std::min(420 * e_, v->WorkSize.x * 0.4f), hueco = ImGui::GetStyle().ItemSpacing.x;
+    const float izq = 232 * e_, der = std::min(490 * e_, v->WorkSize.x * 0.4f), hueco = ImGui::GetStyle().ItemSpacing.x;
     ImGui::BeginChild("climas", {izq, 0}, ImGuiChildFlags_Borders);
     panelClimas();
     ImGui::EndChild();
@@ -447,6 +452,13 @@ void Interfaz::panelVista(float dt) {
     ImGui::SameLine();
     ImGui::Checkbox("Escenario", &escenario_);
     ImGui::SetItemTooltip("Suelo y árboles de referencia. No se exportan con el clima");
+    ImGui::SameLine();
+    const bool hayAudio = !audio_ || audio_->disponible();
+    ImGui::BeginDisabled(!hayAudio);
+    ImGui::Checkbox("Sonido", &sonido_);
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("%s", hayAudio ? "Escuchar el clima. Cada sonido se ajusta en la pestaña Sonido" : "No se ha encontrado ninguna salida de sonido en este equipo");
     ImGui::SameLine(0, 16 * e_);
     ImGui::AlignTextToFramePadding();
     ImGui::TextColored(kOro, "Intensidad");
@@ -458,7 +470,7 @@ void Interfaz::panelVista(float dt) {
 
 void Interfaz::panelAjustes() {
     const float medio = ImGui::GetStyle().FramePadding.y;
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {5 * e_, medio});
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {4 * e_, medio});
     ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, {3 * e_, 4 * e_});
     const bool barra = ImGui::BeginTabBar("secciones", ImGuiTabBarFlags_FittingPolicyScroll);
     ImGui::PopStyleVar(2);
@@ -466,7 +478,7 @@ void Interfaz::panelAjustes() {
     auto pestana = [&](const char* n, int i) {
         const bool elegir = pestana_ == i;
         if (elegir) pestana_ = -1;
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {5 * e_, medio});
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {4 * e_, medio});
         const bool abierta = ImGui::BeginTabItem(n, nullptr, elegir ? ImGuiTabItemFlags_SetSelected : 0);
         ImGui::PopStyleVar();
         return abierta;
@@ -482,6 +494,11 @@ void Interfaz::panelAjustes() {
             ImGui::BeginChild("contenido", {0, 0}, 0);
             Controles v{ImGui::GetContentRegionAvail().x};
             visitarSeccion(clima_, static_cast<Seccion>(i), v);
+            if (static_cast<Seccion>(i) == Seccion::Sonido) {
+                ImGui::Dummy({0, 6 * e_});
+                if (ImGui::Button("Ajustar al clima", {-1, 0})) sonidoAutomatico(clima_);
+                ImGui::SetItemTooltip("Elige los sonidos según las capas, el viento y los rayos que tengas puestos");
+            }
             ImGui::EndChild();
             ImGui::EndTabItem();
         }
@@ -609,6 +626,8 @@ void Interfaz::dialogoExportar() {
     ImGui::SetItemTooltip("Desmárcalo si tu escena ya tiene un WorldEnvironment: Godot solo admite uno");
     ImGui::Checkbox("Incluir sol y luz de los rayos", &opciones_.luces);
     ImGui::SetItemTooltip("Desmárcalo si tu escena ya tiene su propia luz direccional");
+    ImGui::Checkbox("Incluir sonidos", &opciones_.sonido);
+    ImGui::SetItemTooltip("Lluvia, viento, truenos... Ocupan unos 16 MB, compartidos por todos tus climas");
     ImGui::Checkbox("Crear también una escena de prueba", &opciones_.demo);
     ImGui::SetItemTooltip("Suelo, árboles y cámara para ver el clima al momento con F6");
     ImGui::Dummy({0, 6 * e_});

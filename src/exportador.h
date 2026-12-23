@@ -9,6 +9,7 @@ struct OpcionesExportacion {
     bool cielo = true;   // incluir WorldEnvironment (cielo, niebla y ajuste de imagen)
     bool luces = true;   // incluir sol y luz de los rayos
     bool demo = true;    // incluir una escena de prueba
+    bool sonido = true;  // incluir los WAV y el nodo que los reproduce
 };
 
 struct ResultadoExportacion {

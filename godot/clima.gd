@@ -6,7 +6,7 @@ extends Node3D
 ##   $Tormenta.aparecer(4.0)       # entra poco a poco, en 4 segundos
 ##   $Tormenta.desaparecer(4.0)
 ##   $Tormenta.intensidad = 0.5
-##   $Tormenta.rayo.connect(func(azimut): $Trueno.play())
+##   $Tormenta/Sonido.interior = 1.0   # apaga el sonido al entrar en una casa
 
 ## Se emite con cada rayo. azimut: dirección en radianes (0 = +Z, PI/2 = +X).
 signal rayo(azimut: float)
@@ -77,6 +77,27 @@ const PIXELES_MAPA := 512
 @export_color_no_alpha var nieve_color := Color(0.93, 0.95, 1.0)
 @export_range(0.0, 1.0, 0.01) var humedad := 0.0
 @export_range(0.0, 1.0, 0.01) var charcos := 0.0
+@export_group("Sonido")
+## Volumen general.
+@export_range(0.0, 1.0, 0.01) var sonido_volumen := 1.0
+## De llovizna a aguacero.
+@export_range(0.0, 1.0, 0.01) var sonido_lluvia := 0.0
+## Sigue las ráfagas del clima.
+@export_range(0.0, 1.0, 0.01) var sonido_viento := 0.0
+## Suenan después de cada rayo, según lo lejos que caiga.
+@export_range(0.0, 1.0, 0.01) var sonido_truenos := 0.0
+## Golpes de hielo contra el suelo.
+@export_range(0.0, 1.0, 0.01) var sonido_granizo := 0.0
+## Roce de arena o nieve arrastrada por el viento.
+@export_range(0.0, 1.0, 0.01) var sonido_arena := 0.0
+## Crepitar de brasas.
+@export_range(0.0, 1.0, 0.01) var sonido_fuego := 0.0
+## Ambiente nocturno.
+@export_range(0.0, 1.0, 0.01) var sonido_grillos := 0.0
+## Ambiente diurno.
+@export_range(0.0, 1.0, 0.01) var sonido_pajaros := 0.0
+## Rugido grave de tornados y huracanes.
+@export_range(0.0, 1.0, 0.01) var sonido_estruendo := 0.0
 @export_group("Imagen")
 @export_range(0.1, 4.0, 0.01) var exposicion := 1.0
 @export_range(0.2, 2.0, 0.01) var brillo_imagen := 1.0

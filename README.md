@@ -12,6 +12,7 @@ Por ahora exporta a **Godot 4.2 o posterior** (probado con 4.3); Unity y Unreal 
   densidad, velocidad, viento, vaivén, tamaño, colores, brillo, parpadeo...
 - Cubrir el suelo de nieve, mojarlo y llenarlo de charcos, sin tocar los materiales de tu juego.
 - Ajustar cielo, nubes, estrellas, luna, aurora, arcoíris, tornado, sol, niebla, viento con ráfagas, rayos e imagen final.
+- Escucharlo: lluvia, viento que sigue las ráfagas, truenos, granizo, arena, fuego, grillos, pájaros y estruendo.
 - Verlo en tiempo real, deshacer/rehacer y guardar en archivos `.clima` (JSON).
 
 ![Catálogo de climas](docs/catalogo.jpg)
@@ -26,7 +27,8 @@ Por ahora exporta a **Godot 4.2 o posterior** (probado con 4.3); Unity y Unreal 
 $Tormenta.aparecer(4.0)      # entra poco a poco
 $Tormenta.desaparecer(4.0)
 $Tormenta.intensidad = 0.5
-$Tormenta.rayo.connect(func(azimut): $Trueno.play())
+$Tormenta.rayo.connect(func(azimut): print("¡Rayo!"))
+$Tormenta/Sonido.interior = 1.0  # apaga el sonido al entrar en una casa
 $Tormenta.viento             # viento actual, para mover árboles o banderas
 ```
 
@@ -42,6 +44,14 @@ mallas visibles, sin colisionadores. En el nodo del clima puedes ajustar:
 
 Las partículas usan la capa de render 20: no la quites del `cull_mask` de tu cámara ni pongas en ella tus objetos.
 
+### Sonido
+
+El nodo `Sonido` del clima lee los volúmenes del grupo **Sonido** y suena al ejecutar el juego, no en el editor. Usa un bus
+de audio propio, `Clima`, para que puedas darle su control de volumen. El trueno llega después del rayo, según lo lejos que
+caiga. Los sonidos están sintetizados por ClimaForge (`src/sonido.cpp`), sin grabaciones de terceros, y ocupan unos 16 MB
+en total, compartidos por todos los climas. Para usar los tuyos, cambia las rutas de `sonido.gd`: al volver a
+exportar se restaura el contenido de `climas/_base`.
+
 ### Limitaciones actuales
 
 - El choque mira la escena desde arriba: con viento fuerte, la lluvia inclinada no entra por los lados de un techo.
@@ -53,8 +63,8 @@ Las partículas usan la capa de render 20: no la quites del `cull_mask` de tu c�
 
 ## Compilar
 
-Hace falta CMake 3.20+, un compilador de C++17 e internet la primera vez (descarga GLFW, Dear ImGui, nlohmann/json y
-portable-file-dialogs).
+Hace falta CMake 3.20+, un compilador de C++17 e internet la primera vez (descarga GLFW, Dear ImGui, nlohmann/json,
+portable-file-dialogs y miniaudio).
 
 ```bash
 cmake -B build
@@ -76,5 +86,6 @@ También funciona sin ventana: `ClimaForge mi.clima --exportar ruta/al/proyecto`
 | `src/presets.cpp` | Climas de partida |
 | `src/exportador.*` | Exportadores; aquí se añadirán Unity y Unreal |
 | `src/simulacion.*`, `src/vista.*` | Movimiento y vista previa OpenGL |
+| `src/sonido.*`, `src/audio.*` | Síntesis de los sonidos y su reproducción en la vista previa |
 | `src/interfaz.*` | Interfaz |
 | `godot/` | Scripts y shaders que se exportan. Los `*_comun.gdshaderinc` los usa también la vista previa |

@@ -2,6 +2,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include "audio.h"
 #include "clima.h"
 #include "exportador.h"
 #include "simulacion.h"
@@ -14,7 +15,10 @@ public:
     Interfaz();
     ~Interfaz();
     void estilo(float escala);          // colores, fuentes y tamaños; una vez, al empezar
-    void iniciar() { vista_.iniciar(); }
+    void iniciar(bool conSonido) {
+        vista_.iniciar();
+        if (conSonido) audio_ = std::make_unique<Audio>();
+    }
     void terminar();
     void cuadro(float dt);              // dibuja un fotograma completo
     void abrirRuta(const std::string& ruta);
@@ -50,6 +54,9 @@ private:
     Clima clima_;
     Simulacion sim_;
     Vista vista_;
+    std::unique_ptr<Audio> audio_;      // vacío en las capturas automáticas
+    bool sonido_ = true;
+    int rayosOidos_ = 0;
     void miniaturas();
     Vista vistaMini_;                   // aparte, para no cambiar el tamaño de la principal
     std::vector<unsigned> minis_;

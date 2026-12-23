@@ -66,14 +66,17 @@ struct Clima {
     // Suelo
     float nieve_suelo = 0, humedad = 0, charcos = 0;
     Color nieve_color{0.93f, 0.95f, 1};
+    // Sonido
+    float sonido_volumen = 1;
+    float sonido_lluvia = 0, sonido_viento = 0, sonido_truenos = 0, sonido_granizo = 0, sonido_arena = 0, sonido_fuego = 0, sonido_grillos = 0, sonido_pajaros = 0, sonido_estruendo = 0;
     // Imagen
     float exposicion = 1, brillo_imagen = 1, contraste = 1, saturacion = 1;
 
     std::vector<Capa> capas;
 };
 
-enum class Seccion { Cielo, Luz, Niebla, Viento, Rayos, Suelo, Imagen };
-inline constexpr std::array<const char*, 7> kSecciones = {"Cielo", "Luz", "Niebla", "Viento", "Rayos", "Suelo", "Imagen"};
+enum class Seccion { Cielo, Luz, Niebla, Viento, Rayos, Suelo, Sonido, Imagen };
+inline constexpr std::array<const char*, 8> kSecciones = {"Cielo", "Luz", "Niebla", "Viento", "Rayos", "Suelo", "Sonido", "Imagen"};
 
 // Un visitante implementa: grupo, real, entero, logico, color, opcion.
 // `log` pide un control logarítmico (rangos muy amplios).
@@ -187,6 +190,19 @@ void visitarSeccion(C& c, Seccion s, V& v) {
         v.real("humedad", "Mojado", c.humedad, 0, 1, "Oscurece las superficies y refleja el cielo");
         v.real("charcos", "Charcos", c.charcos, 0, 1, "Zonas encharcadas (necesita Mojado)");
         break;
+    case Seccion::Sonido:
+        v.grupo("Sonido");
+        v.real("sonido_volumen", "Volumen", c.sonido_volumen, 0, 1, "Volumen general");
+        v.real("sonido_lluvia", "Lluvia", c.sonido_lluvia, 0, 1, "De llovizna a aguacero");
+        v.real("sonido_viento", "Viento", c.sonido_viento, 0, 1, "Sigue las ráfagas del clima");
+        v.real("sonido_truenos", "Truenos", c.sonido_truenos, 0, 1, "Suenan después de cada rayo, según lo lejos que caiga");
+        v.real("sonido_granizo", "Granizo", c.sonido_granizo, 0, 1, "Golpes de hielo contra el suelo");
+        v.real("sonido_arena", "Arena y nieve", c.sonido_arena, 0, 1, "Roce de arena o nieve arrastrada por el viento");
+        v.real("sonido_fuego", "Fuego", c.sonido_fuego, 0, 1, "Crepitar de brasas");
+        v.real("sonido_grillos", "Grillos", c.sonido_grillos, 0, 1, "Ambiente nocturno");
+        v.real("sonido_pajaros", "Pájaros", c.sonido_pajaros, 0, 1, "Ambiente diurno");
+        v.real("sonido_estruendo", "Estruendo", c.sonido_estruendo, 0, 1, "Rugido grave de tornados y huracanes");
+        break;
     case Seccion::Imagen:
         v.grupo("Ajuste de imagen");
         v.real("exposicion", "Exposición", c.exposicion, 0.1f, 4, "Luz total de la imagen");
@@ -209,6 +225,8 @@ const std::vector<Preset>& presets();
 const Preset* buscarPreset(const std::string& id);
 // Capa nueva con valores razonables para cada forma.
 Capa capaDe(int forma);
+// Elige los sonidos que corresponden a las capas, el viento y los rayos del clima.
+void sonidoAutomatico(Clima& c);
 
 // --- Archivos (.clima, JSON). Las rutas van en UTF-8. ---
 std::string aJson(const Clima& c);

@@ -20,12 +20,13 @@ set(FETCHCONTENT_QUIET OFF)
 FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
 FetchContent_Declare(glfw URL https://github.com/glfw/glfw/archive/refs/tags/3.4.tar.gz)
 FetchContent_Declare(imgui URL https://github.com/ocornut/imgui/archive/refs/tags/v1.91.5.tar.gz)
+FetchContent_Declare(miniaudio URL https://github.com/mackron/miniaudio/archive/refs/tags/0.11.21.tar.gz SOURCE_SUBDIR solo-cabecera)
 FetchContent_Declare(pfd URL https://github.com/samhocevar/portable-file-dialogs/archive/refs/tags/0.1.0.tar.gz)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(json glfw imgui pfd)
+FetchContent_MakeAvailable(json glfw imgui pfd miniaudio)
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
 
@@ -38,7 +39,7 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/recursos.cpp
   DEPENDS ${RECURSOS} cmake/embeber.cmake VERBATIM)
 
 # Núcleo sin interfaz
-add_library(nucleo STATIC src/clima.cpp src/presets.cpp src/exportador.cpp src/simulacion.cpp ${CMAKE_BINARY_DIR}/recursos.cpp)
+add_library(nucleo STATIC src/clima.cpp src/presets.cpp src/exportador.cpp src/simulacion.cpp src/sonido.cpp ${CMAKE_BINARY_DIR}/recursos.cpp)
 target_include_directories(nucleo PUBLIC src)
 target_link_libraries(nucleo PRIVATE nlohmann_json::nlohmann_json)
 
@@ -49,9 +50,9 @@ add_library(imgui STATIC
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends ${imgui_SOURCE_DIR}/misc/cpp)
 target_link_libraries(imgui PUBLIC glfw OpenGL::GL)
 
-add_executable(ClimaForge src/main.cpp src/interfaz.cpp src/vista.cpp)
-target_include_directories(ClimaForge PRIVATE ${glfw_SOURCE_DIR}/deps ${pfd_SOURCE_DIR})
-target_link_libraries(ClimaForge PRIVATE nucleo imgui Threads::Threads)
+add_executable(ClimaForge src/main.cpp src/interfaz.cpp src/vista.cpp src/audio.cpp)
+target_include_directories(ClimaForge PRIVATE ${glfw_SOURCE_DIR}/deps ${pfd_SOURCE_DIR} ${miniaudio_SOURCE_DIR})
+target_link_libraries(ClimaForge PRIVATE nucleo imgui Threads::Threads ${CMAKE_DL_LIBS})
 if(WIN32)
   # Sin consola negra detrás de la ventana
   if(MSVC)

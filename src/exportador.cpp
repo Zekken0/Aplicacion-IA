@@ -3,11 +3,13 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <locale>
 #include <set>
 #include <sstream>
 #include <stdexcept>
 #include "recursos.h"
+#include "sonido.h"
 
 namespace fs = std::filesystem;
 
@@ -107,6 +109,19 @@ public:
         const std::string id = nombreArchivo(c.nombre);
         r.escena = "res://climas/" + id + ".tscn";
         poner(climas / (id + ".tscn"), escena(c, op));
+        if (op.sonido) {
+            poner(base / "sonido.gd", recurso("sonido.gd"));
+            fs::create_directories(base / "sonidos", e);
+            if (e) throw std::runtime_error("No se pudo crear " + (base / "sonidos").u8string());
+            for (auto& s : sonidos()) {
+                const fs::path p = base / "sonidos" / (s.nombre + ".wav");
+                const std::string wav = aWav(s);
+                // Si no han cambiado no se tocan, para que Godot no los vuelva a importar.
+                std::ifstream f(p, std::ios::binary);
+                if (f && std::string(std::istreambuf_iterator<char>(f), {}) == wav) r.archivos.push_back(p.u8string());
+                else poner(p, wav);
+            }
+        }
         if (op.demo) {
             poner(base / "demo.gd", recurso("demo.gd"));
             r.demo = "res://climas/" + id + "_demo.tscn";
@@ -121,7 +136,8 @@ private:
         o.imbue(std::locale::classic());
         o << "[gd_scene load_steps=3 format=3]\n\n"
              "[ext_resource type=\"Script\" path=\"res://climas/_base/clima.gd\" id=\"1\"]\n"
-             "[ext_resource type=\"Script\" path=\"res://climas/_base/clima_capa.gd\" id=\"2\"]\n\n"
+             "[ext_resource type=\"Script\" path=\"res://climas/_base/clima_capa.gd\" id=\"2\"]\n"
+          << (op.sonido ? "[ext_resource type=\"Script\" path=\"res://climas/_base/sonido.gd\" id=\"3\"]\n\n" : "\n")
           << "[node name=" << cadena(nombreNodo(c.nombre, "Clima")) << " type=\"Node3D\"]\nscript = ExtResource(\"1\")\n";
         EscritorTscn v{o};
         visitarClima(c, v);
@@ -130,7 +146,8 @@ private:
         if (op.luces)
             o << "\n[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\nsky_mode = 1\n"
                  "\n[node name=\"LuzRayo\" type=\"DirectionalLight3D\" parent=\".\"]\nvisible = false\nsky_mode = 1\n";
-        usados = {"Entorno", "Sol", "LuzRayo"};
+        if (op.sonido) o << "\n[node name=\"Sonido\" type=\"Node\" parent=\".\"]\nscript = ExtResource(\"3\")\n";
+        usados = {"Entorno", "Sol", "LuzRayo", "Sonido"};
         for (auto& capa : c.capas) {
             const std::string b = nombreNodo(capa.nombre, "Capa");
             std::string n = b;

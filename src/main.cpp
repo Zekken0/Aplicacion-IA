@@ -22,6 +22,7 @@ static const char* kAyuda =
     "  --preset ID          empezar con un clima de partida\n"
     "  --exportar CARPETA   exportar al proyecto de Godot, sin abrir ventana\n"
     "  --captura ARCHIVO    guardar una captura PNG de la ventana y salir\n"
+    "  --catalogo ARCHIVO   guardar una lámina PNG con todos los climas y salir\n"
     "    --rayo --capa N --pestana N --tamano ANCHOxALTO\n";
 
 static void fatal(const std::string& t) {
@@ -42,8 +43,34 @@ static void capturar(GLFWwindow* v, const std::string& ruta) {
     if (!stbi_write_png(ruta.c_str(), w, h, 4, px.data(), w * 4)) throw std::runtime_error("No se pudo escribir " + ruta);
 }
 
+// Lámina con todos los climas de partida, en filas de cinco.
+static void catalogo(const std::string& ruta) {
+    const int w = 480, h = 300, columnas = 5, n = int(presets().size()), filas = (n + columnas - 1) / columnas;
+    std::vector<unsigned char> lamina(size_t(w * columnas) * size_t(h * filas) * 3);
+    Vista vista;
+    vista.iniciar();
+    for (int i = 0; i < n; ++i) {
+        const Clima& c = presets()[size_t(i)].clima;
+        Simulacion s;
+        for (int k = 0; k < 60; ++k) s.avanzar(c, 0.05f);
+        if (c.rayos_activos) s.lanzarRayo(3.3f, 23);
+        s.avanzar(c, 0.02f);
+        Camara cam;
+        cam.inclinacion = 0.12f;
+        vista.dibujar(c, s, cam, w, h, true);
+        const auto px = vista.leer();
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                for (int k = 0; k < 3; ++k)
+                    lamina[(size_t(i / columnas * h + h - 1 - y) * size_t(w * columnas) + size_t(i % columnas * w + x)) * 3 + size_t(k)] = px[(size_t(y) * size_t(w) + size_t(x)) * 4 + size_t(k)];
+    }
+    vista.terminar();
+    stbi_flip_vertically_on_write(0);
+    if (!stbi_write_png(ruta.c_str(), w * columnas, h * filas, 3, lamina.data(), w * columnas * 3)) throw std::runtime_error("No se pudo escribir " + ruta);
+}
+
 int main(int argc, char** argv) try {
-    std::string archivo, preset, proyecto, captura;
+    std::string archivo, preset, proyecto, captura, lamina;
     bool rayo = false;
     int capa = 0, pestana = 0, ancho = 1440, alto = 860;
 #ifdef _WIN32
@@ -61,6 +88,7 @@ int main(int argc, char** argv) try {
         if (a == "--preset") preset = valor();
         else if (a == "--exportar") proyecto = valor();
         else if (a == "--captura") captura = valor();
+        else if (a == "--catalogo") lamina = valor();
         else if (a == "--rayo") rayo = true;
         else if (a == "--capa") capa = std::atoi(valor().c_str());
         else if (a == "--pestana") pestana = std::atoi(valor().c_str());
@@ -92,6 +120,12 @@ int main(int argc, char** argv) try {
     glfwMakeContextCurrent(ventana);
     glfwSwapInterval(1);
     if (!gladLoadGL(glfwGetProcAddress)) throw std::runtime_error("No se pudo cargar OpenGL.");
+
+    if (!lamina.empty()) {
+        catalogo(lamina);
+        glfwTerminate();
+        return 0;
+    }
 
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
@@ -141,7 +175,7 @@ int main(int argc, char** argv) try {
             glClearColor(0, 0, 0, 1);
             glClear(GL_COLOR_BUFFER_BIT);
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-            if (!captura.empty() && cuadro == 3) {
+            if (!captura.empty() && cuadro == int(presets().size()) + 3) {
                 capturar(ventana, captura);
                 break;
             }

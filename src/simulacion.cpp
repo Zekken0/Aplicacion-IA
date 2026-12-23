@@ -35,6 +35,8 @@ void Simulacion::avanzar(const Clima& c, float dt) {
     nubesX = modulo(nubesX - viento.x * c.nubes_velocidad * 0.008f * dt, 256);
     nubesY = modulo(nubesY - viento.z * c.nubes_velocidad * 0.008f * dt, 256);
 
+    faseCielo = modulo(faseCielo + dt * 0.1f, 256);
+
     // Rayos
     tiempoRayo_ += dt;
     if (c.rayos_activos && c.intensidad > 0) {
@@ -59,6 +61,10 @@ void Simulacion::avanzar(const Clima& c, float dt) {
     const Vec3 a = aLineal(c.ambiente_color), b = aLineal(c.sol_color), r = aLineal(c.rayos_color);
     auto suma = [&](float x, float y, float z) { return x * c.ambiente_energia + y * energiaSol * 0.5f + z * destello * 0.3f; };
     luz = {suma(a.x, b.x, r.x), suma(a.y, b.y, r.y), suma(a.z, b.z, r.z)};
+
+    auto mezcla = [](Vec3 x, Vec3 y, float t) { return Vec3{x.x + (y.x - x.x) * t, x.y + (y.y - x.y) * t, x.z + (y.z - x.z) * t}; };
+    reflejoBajo = mezcla(aLineal(c.cielo_horizonte), aLineal(c.niebla_color), c.niebla_activa ? c.niebla_cielo * c.intensidad : 0);
+    reflejoAlto = mezcla(aLineal(c.cielo_arriba), mezcla(aLineal(c.nubes_color_luz), aLineal(c.nubes_color_sombra), 0.5f), c.nubes_cobertura * c.nubes_opacidad);
 
     // Partículas
     capas.resize(c.capas.size());

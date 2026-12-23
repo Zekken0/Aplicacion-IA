@@ -26,8 +26,6 @@ uniform float fase_parpadeo;
 uniform vec3 luz;              // luz del clima
 uniform float fase_salpicadura;
 uniform float salpicadura_tamano;
-uniform sampler2D mapa_alturas; // ver alturas.gdshaderinc
-uniform vec4 mapa;              // centro x, centro z, medida (0 = sin choques), altura base
 
 const float VUELTA = 6.28318530718;
 
@@ -37,16 +35,6 @@ float azar(int id, int canal) {
 	x = ((x >> ((x >> 28u) + 4u)) ^ x) * 277803737u;
 	x = (x >> 22u) ^ x;
 	return float(x >> 8u) / 16777216.0;
-}
-
-// Altura de lo más alto que hay en ese punto; muy baja si no hay mapa.
-float altura_en(vec2 xz) {
-	vec2 uv = (xz - mapa.xy) / max(mapa.z, 0.001) + 0.5;
-	if (mapa.z <= 0.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0) {
-		return -1000000.0;
-	}
-	ivec2 celda = ivec2(uv * vec2(textureSize(mapa_alturas, 0)));
-	return mapa.w + decodificar_altura(texelFetch(mapa_alturas, celda, 0).rgb) * ALTURAS_RANGO;
 }
 
 // Centro de la partícula en el mundo.
@@ -136,6 +124,21 @@ vec4 particula_color(vec4 color, vec2 esquina, int id) {
 		sombra = mix(0.65, 1.0, smoothstep(0.0, 0.06, nervio));
 	} else if (forma == 5) { // destello
 		a = (exp(-r * r * mix(14.0, 3.0, suavidad)) + 0.8 * exp(-r * r * 60.0)) * (1.0 - smoothstep(0.7, 1.0, r));
+	} else if (forma == 7) { // pétalo
+		vec2 q = vec2(p.x, p.y * 0.9 - 0.05);
+		float media = 0.72 * sqrt(max(1.0 - q.y * q.y, 0.0)) * (0.62 + 0.38 * q.y);
+		float muesca = smoothstep(0.0, 0.14, length(vec2(q.x * 0.8, q.y - 1.0)) - 0.12);
+		a = (1.0 - smoothstep(media - 0.12 * suavidad - 0.02, media + 0.01, abs(q.x))) * muesca;
+		sombra = mix(0.78, 1.08, smoothstep(-1.0, 0.8, q.y)) - 0.10 * (1.0 - smoothstep(0.0, 0.08, abs(q.x)));
+	} else if (forma == 8) { // escombro: fragmento irregular
+		float ang = atan(p.y, p.x) / VUELTA + 0.5;
+		float lados = 5.0 + floor(azar(id, 20) * 3.0);
+		float i = floor(ang * lados);
+		float r0 = 0.45 + 0.5 * azar(id * 31 + int(i), 21);
+		float r1 = 0.45 + 0.5 * azar(id * 31 + int(mod(i + 1.0, lados)), 21);
+		float limite = mix(r0, r1, fract(ang * lados));
+		a = 1.0 - smoothstep(limite - 0.25 * suavidad - 0.02, limite, r);
+		sombra = 0.6 + 0.4 * azar(id * 31 + int(i), 22);
 	} else { // humo o polvo
 		float n = 0.65 * ruido_puff(p * 1.7 + 8.0, id) + 0.35 * ruido_puff(p * 3.9 + 8.0, id + 5);
 		a = (1.0 - smoothstep(1.0 - suavidad, 1.0, r)) * smoothstep(0.15, 0.85, n + 0.35 * (1.0 - r));

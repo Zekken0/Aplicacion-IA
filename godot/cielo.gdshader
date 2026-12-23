@@ -1,5 +1,6 @@
 shader_type sky;
 
+#include "ruido.gdshaderinc"
 #include "cielo_comun.gdshaderinc"
 #include "salida.gdshaderinc"
 

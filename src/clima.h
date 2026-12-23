@@ -11,10 +11,10 @@
 
 struct Color { float r = 1, g = 1, b = 1; };
 
-inline constexpr std::array<const char*, 7> kFormas = {
-    "Gota", "Disco", "Copo de nieve", "Granizo", "Hoja", "Destello", "Humo / polvo"};
+inline constexpr std::array<const char*, 9> kFormas = {
+    "Gota", "Disco", "Copo de nieve", "Granizo", "Hoja", "Destello", "Humo / polvo", "Pétalo", "Escombro"};
 
-enum Forma { Gota, Disco, Copo, Granizo, Hoja, Destello, Humo };
+enum Forma { Gota, Disco, Copo, Granizo, Hoja, Destello, Humo, Petalo, Escombro };
 
 struct Capa {
     std::string nombre = "Capa";
@@ -42,7 +42,11 @@ struct Clima {
     float nubes_cobertura = 0.35f, nubes_opacidad = 0.9f, nubes_suavidad = 0.25f, nubes_escala = 1.2f;
     float nubes_detalle = 0.5f, nubes_velocidad = 1;
     Color nubes_color_luz{1, 1, 1}, nubes_color_sombra{0.62f, 0.67f, 0.74f};
+    float cirros = 0, arcoiris = 0, aurora = 0;
+    Color aurora_color_a{0.2f, 0.95f, 0.55f}, aurora_color_b{0.55f, 0.25f, 0.9f};
+    float tornado = 0, tornado_azimut = 180;
     // Luz
+    bool luna = false;
     Color sol_color{1, 0.95f, 0.85f};
     float sol_energia = 1, sol_elevacion = 45, sol_azimut = 215, sol_tamano = 1, sol_halo = 0.4f;
     bool sol_sombras = true;
@@ -59,14 +63,17 @@ struct Clima {
     float rayos_por_minuto = 8, rayos_energia = 3, rayos_duracion = 0.35f;
     Color rayos_color{0.78f, 0.84f, 1};
     bool rayos_visibles = true;
+    // Suelo
+    float nieve_suelo = 0, humedad = 0, charcos = 0;
+    Color nieve_color{0.93f, 0.95f, 1};
     // Imagen
     float exposicion = 1, brillo_imagen = 1, contraste = 1, saturacion = 1;
 
     std::vector<Capa> capas;
 };
 
-enum class Seccion { Cielo, Luz, Niebla, Viento, Rayos, Imagen };
-inline constexpr std::array<const char*, 6> kSecciones = {"Cielo", "Luz", "Niebla", "Viento", "Rayos", "Imagen"};
+enum class Seccion { Cielo, Luz, Niebla, Viento, Rayos, Suelo, Imagen };
+inline constexpr std::array<const char*, 7> kSecciones = {"Cielo", "Luz", "Niebla", "Viento", "Rayos", "Suelo", "Imagen"};
 
 // Un visitante implementa: grupo, real, entero, logico, color, opcion.
 // `log` pide un control logarítmico (rangos muy amplios).
@@ -123,9 +130,18 @@ void visitarSeccion(C& c, Seccion s, V& v) {
         v.real("nubes_velocidad", "Velocidad", c.nubes_velocidad, 0, 10, "Multiplica el arrastre del viento sobre las nubes");
         v.color("nubes_color_luz", "Zona iluminada", c.nubes_color_luz, "Color de la parte iluminada");
         v.color("nubes_color_sombra", "Zona en sombra", c.nubes_color_sombra, "Color de la parte oscura");
+        v.real("cirros", "Cirros", c.cirros, 0, 1, "Hebras finas de hielo, por encima de las demás nubes");
+        v.grupo("Fenómenos");
+        v.real("arcoiris", "Arcoíris", c.arcoiris, 0, 1.5f, "Sale en el lado opuesto al sol; necesita el sol bajo (menos de 40 grados)");
+        v.real("aurora", "Aurora", c.aurora, 0, 3, "Brillo de la aurora boreal");
+        v.color("aurora_color_a", "Aurora, base", c.aurora_color_a, "Color de la parte baja de las cortinas");
+        v.color("aurora_color_b", "Aurora, punta", c.aurora_color_b, "Color de la parte alta de las cortinas");
+        v.real("tornado", "Tornado", c.tornado, 0, 1.5f, "Grosor del embudo en el horizonte. Con 0 no hay tornado");
+        v.real("tornado_azimut", "Dirección tornado", c.tornado_azimut, 0, 360, "En qué punto del horizonte está, en grados");
         break;
     case Seccion::Luz:
         v.grupo("Sol / luna");
+        v.logico("luna", "Es la luna", c.luna, "Dibuja la luna en vez del sol");
         v.color("sol_color", "Color", c.sol_color, "Color de la luz principal");
         v.real("sol_energia", "Energía", c.sol_energia, 0, 6, "Fuerza de la luz principal");
         v.real("sol_elevacion", "Elevación", c.sol_elevacion, -10, 90, "Altura sobre el horizonte, en grados");
@@ -163,6 +179,14 @@ void visitarSeccion(C& c, Seccion s, V& v) {
         v.color("rayos_color", "Color", c.rayos_color, "Color del destello");
         v.logico("rayos_visibles", "Dibujar el rayo", c.rayos_visibles, "Sin marcar, solo se ve el resplandor");
         break;
+    case Seccion::Suelo:
+        v.grupo("Nieve acumulada");
+        v.real("nieve_suelo", "Cantidad", c.nieve_suelo, 0, 1, "Cubre suelo, tejados y árboles, pero no lo que está bajo techo");
+        v.color("nieve_color", "Color", c.nieve_color, "También sirve para ceniza o arena");
+        v.grupo("Agua");
+        v.real("humedad", "Mojado", c.humedad, 0, 1, "Oscurece las superficies y refleja el cielo");
+        v.real("charcos", "Charcos", c.charcos, 0, 1, "Zonas encharcadas (necesita Mojado)");
+        break;
     case Seccion::Imagen:
         v.grupo("Ajuste de imagen");
         v.real("exposicion", "Exposición", c.exposicion, 0.1f, 4, "Luz total de la imagen");
@@ -175,12 +199,12 @@ void visitarSeccion(C& c, Seccion s, V& v) {
 
 template <class C, class V>
 void visitarClima(C& c, V& v) {
-    v.real("intensidad", "Intensidad", c.intensidad, 0, 1, "Intensidad global: partículas, niebla y rayos");
+    v.real("intensidad", "Intensidad", c.intensidad, 0, 1, "Intensidad global: partículas, niebla, rayos, nieve y agua del suelo");
     for (size_t i = 0; i < kSecciones.size(); ++i) visitarSeccion(c, static_cast<Seccion>(i), v);
 }
 
 // --- Climas de partida ---
-struct Preset { const char* id; Clima clima; };
+struct Preset { const char* id; const char* categoria; Clima clima; };  // agrupados por categoría
 const std::vector<Preset>& presets();
 const Preset* buscarPreset(const std::string& id);
 // Capa nueva con valores razonables para cada forma.

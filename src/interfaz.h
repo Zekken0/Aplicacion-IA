@@ -15,7 +15,7 @@ public:
     ~Interfaz();
     void estilo(float escala);          // colores, fuentes y tamaños; una vez, al empezar
     void iniciar() { vista_.iniciar(); }
-    void terminar() { vista_.terminar(); }
+    void terminar();
     void cuadro(float dt);              // dibuja un fotograma completo
     void abrirRuta(const std::string& ruta);
     void soltarArchivo(const std::string& ruta) { siSeguro([this, ruta] { abrirRuta(ruta); }); }
@@ -50,6 +50,10 @@ private:
     Clima clima_;
     Simulacion sim_;
     Vista vista_;
+    void miniaturas();
+    Vista vistaMini_;                   // aparte, para no cambiar el tamaño de la principal
+    std::vector<unsigned> minis_;
+    std::string filtro_;
     Camara camara_;
     int capa_ = 0, pestana_ = -1;
     bool pausa_ = false, escenario_ = true, cerrar_ = false;

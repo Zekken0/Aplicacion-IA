@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <stdexcept>
 #include "clima.h"
 #include "exportador.h"
@@ -40,6 +41,12 @@ int main() {
     for (auto& p : presets()) COMPROBAR(aJson(desdeJson(aJson(p.clima))) == aJson(p.clima));
     for (int f = 0; f < int(kFormas.size()); ++f) COMPROBAR(capaDe(f).forma == f);
 
+    std::set<std::string> ids, archivos;
+    for (auto& p : presets()) {
+        COMPROBAR(ids.insert(p.id).second);
+        COMPROBAR(archivos.insert(nombreArchivo(p.clima.nombre)).second);
+    }
+
     // Archivos dañados o ajenos.
     COMPROBAR(lanza([] { desdeJson("esto no es json"); }));
     COMPROBAR(lanza([] { desdeJson("{\"otra\": 1}"); }));
@@ -47,7 +54,7 @@ int main() {
         "capas":[5,{"densidad":-3,"forma":99,"tamano":1e300}]})");
     COMPROBAR(raro.viento_fuerza == 40);
     COMPROBAR(raro.nubes_escala == Clima{}.nubes_escala);
-    COMPROBAR(raro.capas.size() == 1 && raro.capas[0].densidad == 0 && raro.capas[0].forma == 6 && raro.capas[0].tamano == 12);
+    COMPROBAR(raro.capas.size() == 1 && raro.capas[0].densidad == 0 && raro.capas[0].forma == int(kFormas.size()) - 1 && raro.capas[0].tamano == 12);
 
     COMPROBAR(nombreArchivo("Otoño ventoso") == "otono_ventoso");
     COMPROBAR(nombreArchivo("  ../ÁRBOL: 2 ") == "arbol_2");

@@ -7,11 +7,14 @@ Por ahora exporta a **Godot 4.2 o posterior** (probado con 4.3); Unity y Unreal 
 
 ## Qué puedes hacer
 
-- Partir de 11 climas: despejado, llovizna, tormenta, granizada, nevada, ventisca, niebla, arena, otoño, ceniza y noche dorada.
-- Combinar todas las **capas de partículas** que quieras (gotas, discos, copos, granizo, hojas, destellos, humo), con
+- Partir de **68 climas** con buscador y miniaturas: cielo, noche, lluvia, tormentas, nieve y hielo, niebla, polvo y humo, viento y estaciones, y fantasía.
+- Combinar todas las **capas de partículas** que quieras (gotas, discos, copos, granizo, hojas, pétalos, escombros, destellos, humo), con
   densidad, velocidad, viento, vaivén, tamaño, colores, brillo, parpadeo...
-- Ajustar cielo, nubes, estrellas, sol, niebla, viento con ráfagas, rayos e imagen final.
+- Cubrir el suelo de nieve, mojarlo y llenarlo de charcos, sin tocar los materiales de tu juego.
+- Ajustar cielo, nubes, estrellas, luna, aurora, arcoíris, tornado, sol, niebla, viento con ráfagas, rayos e imagen final.
 - Verlo en tiempo real, deshacer/rehacer y guardar en archivos `.clima` (JSON).
+
+![Catálogo de climas](docs/catalogo.jpg)
 
 ## Usarlo en Godot
 
@@ -43,6 +46,8 @@ Las partículas usan la capa de render 20: no la quites del `cull_mask` de tu c�
 
 - El choque mira la escena desde arriba: con viento fuerte, la lluvia inclinada no entra por los lados de un techo.
 - Las superficies transparentes (cristal, agua) no paran la lluvia.
+- La nieve y el agua del suelo se pintan sobre todo lo que mire hacia arriba, también personajes.
+- El tornado es un fondo en el horizonte: no se puede llegar hasta él.
 - Son climas para escenas 3D.
 - En el renderizador *Compatibilidad*, Godot ilumina los objetos con sombras algo más claros que en la vista previa.
 

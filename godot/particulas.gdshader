@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, skip_vertex_transform, shadows_disabled, fog_disabled;
 
 #include "alturas.gdshaderinc"
+#include "mapa.gdshaderinc"
 #include "particulas_comun.gdshaderinc"
 #include "salida.gdshaderinc"
 

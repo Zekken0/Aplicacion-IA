@@ -12,11 +12,12 @@ extends Node3D
 signal rayo(azimut: float)
 
 const SOMBREADOR_CIELO := preload("cielo.gdshader")
+const SOMBREADOR_SUPERFICIE := preload("superficie.gdshader")
 const SOMBREADOR_MAPA := preload("mapa_alturas.gdshader")
 const RANGO_MAPA := 200.0 # igual que ALTURAS_RANGO en alturas.gdshaderinc
 const PIXELES_MAPA := 512
 
-## Intensidad global: partículas, niebla y rayos.
+## Intensidad global: partículas, niebla, rayos, nieve y agua del suelo.
 @export_range(0.0, 1.0, 0.01) var intensidad := 1.0
 @export_group("Cielo")
 @export_color_no_alpha var cielo_arriba := Color(0.16, 0.36, 0.68)
@@ -31,7 +32,16 @@ const PIXELES_MAPA := 512
 @export_range(0.0, 10.0, 0.01) var nubes_velocidad := 1.0
 @export_color_no_alpha var nubes_color_luz := Color.WHITE
 @export_color_no_alpha var nubes_color_sombra := Color(0.62, 0.67, 0.74)
+@export_range(0.0, 1.0, 0.01) var cirros := 0.0
+@export_range(0.0, 1.5, 0.01) var arcoiris := 0.0
+@export_range(0.0, 3.0, 0.01) var aurora := 0.0
+@export_color_no_alpha var aurora_color_a := Color(0.2, 0.95, 0.55)
+@export_color_no_alpha var aurora_color_b := Color(0.55, 0.25, 0.9)
+@export_range(0.0, 1.5, 0.01) var tornado := 0.0
+@export_range(0.0, 360.0, 0.1) var tornado_azimut := 180.0
 @export_group("Luz")
+## Dibuja la luna en vez del sol.
+@export var luna := false
 @export_color_no_alpha var sol_color := Color(1.0, 0.95, 0.85)
 @export_range(0.0, 6.0, 0.01) var sol_energia := 1.0
 @export_range(-10.0, 90.0, 0.1) var sol_elevacion := 45.0
@@ -61,6 +71,12 @@ const PIXELES_MAPA := 512
 @export_range(0.1, 2.0, 0.01) var rayos_duracion := 0.35
 @export_color_no_alpha var rayos_color := Color(0.78, 0.84, 1.0)
 @export var rayos_visibles := true
+@export_group("Suelo")
+## Nieve acumulada sobre lo que mira hacia arriba. No cae bajo techo.
+@export_range(0.0, 1.0, 0.01) var nieve_suelo := 0.0
+@export_color_no_alpha var nieve_color := Color(0.93, 0.95, 1.0)
+@export_range(0.0, 1.0, 0.01) var humedad := 0.0
+@export_range(0.0, 1.0, 0.01) var charcos := 0.0
 @export_group("Imagen")
 @export_range(0.1, 4.0, 0.01) var exposicion := 1.0
 @export_range(0.2, 2.0, 0.01) var brillo_imagen := 1.0
@@ -81,6 +97,8 @@ var _cielo: ShaderMaterial
 var _sol: DirectionalLight3D
 var _luz_rayo: DirectionalLight3D
 var _nubes := Vector2.ZERO
+var _fase_cielo := 0.0
+var _superficie: MeshInstance3D
 var _fase_rafagas := 0.0
 var _tiempo_rayo := 1e9
 var _proximo_rayo := 2.0
@@ -151,6 +169,8 @@ func _process(delta: float) -> void:
 	_nubes -= Vector2(viento.x, viento.z) * nubes_velocidad * 0.008 * delta
 	_nubes = _nubes.posmod(256.0)
 
+	_fase_cielo = fposmod(_fase_cielo + delta * 0.1, 256.0)
+
 	var destello := _avanzar_rayos(delta)
 	var sol := _direccion(sol_azimut, sol_elevacion)
 	var energia_sol := sol_energia * smoothstep(-0.05, 0.1, sol.y)
@@ -172,6 +192,7 @@ func _process(delta: float) -> void:
 	var luz := _lineal(ambiente_color) * ambiente_energia + _lineal(sol_color) * energia_sol * 0.5 \
 			+ _lineal(rayos_color) * destello * 0.3
 	_actualizar_mapa(delta)
+	_actualizar_superficie(sol, energia_sol, destello)
 	var alturas: Texture2D = _vista_mapa.get_texture() if _vista_mapa else null
 	for hijo in get_children():
 		if hijo.has_method("actualizar"):
@@ -184,6 +205,8 @@ func _actualizar_mapa(delta: float) -> void:
 	for hijo in get_children():
 		if "choca" in hijo and hijo.choca and hijo.activa:
 			area = maxf(area, hijo.area)
+	if nieve_suelo > 0.0 or humedad > 0.0:
+		area = maxf(area, 40.0)
 	var camara := _camara_activa()
 	if area <= 0.0 or intensidad <= 0.0 or camara == null:
 		_mapa = Vector4.ZERO
@@ -206,6 +229,50 @@ func _actualizar_mapa(delta: float) -> void:
 	_camara_mapa.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(_mapa.x, _mapa.w + RANGO_MAPA, _mapa.y))
 	_material_mapa.set_shader_parameter("medida", medida)
 	_vista_mapa.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+# Nieve, humedad y charcos: una pasada sobre la imagen que no toca los materiales de la escena.
+func _actualizar_superficie(sol: Vector3, energia_sol: float, destello: float) -> void:
+	var activa := intensidad > 0.0 and (nieve_suelo > 0.0 or humedad > 0.0)
+	if _superficie == null:
+		if not activa:
+			return
+		_superficie = MeshInstance3D.new()
+		_superficie.mesh = QuadMesh.new()
+		_superficie.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+		_superficie.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_superficie.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		_superficie.layers = 1 << 19
+		var nuevo := ShaderMaterial.new()
+		nuevo.shader = SOMBREADOR_SUPERFICIE
+		nuevo.render_priority = -128 # antes que partículas y transparencias
+		nuevo.set_shader_parameter("salida_srgb", RenderingServer.get_rendering_device() == null)
+		_superficie.material_override = nuevo
+		add_child(_superficie, false, Node.INTERNAL_MODE_BACK)
+	_superficie.visible = activa
+	if not activa:
+		return
+	var m: ShaderMaterial = _superficie.material_override
+	var niebla := intensidad if niebla_activa else 0.0
+	var color_niebla := _lineal(niebla_color)
+	var nubes := (_lineal(nubes_color_luz) + _lineal(nubes_color_sombra)) * 0.5
+	m.set_shader_parameter("sol", sol)
+	m.set_shader_parameter("luz_sol", _lineal(sol_color) * energia_sol)
+	m.set_shader_parameter("rayo", _direccion(rad_to_deg(_azimut_rayo), 50.0))
+	m.set_shader_parameter("luz_rayo", _lineal(rayos_color) * destello)
+	m.set_shader_parameter("luz_ambiente", _lineal(ambiente_color) * ambiente_energia)
+	m.set_shader_parameter("niebla", color_niebla)
+	m.set_shader_parameter("densidad", niebla_densidad * niebla)
+	m.set_shader_parameter("altura", niebla_altura)
+	m.set_shader_parameter("densidad_altura", niebla_densidad_altura * niebla)
+	m.set_shader_parameter("nieve_suelo", nieve_suelo * intensidad)
+	m.set_shader_parameter("nieve_color", _lineal(nieve_color))
+	m.set_shader_parameter("humedad", humedad * intensidad)
+	m.set_shader_parameter("charcos", charcos * intensidad)
+	m.set_shader_parameter("reflejo_bajo", _lineal(cielo_horizonte).lerp(color_niebla, niebla_cielo * niebla))
+	m.set_shader_parameter("reflejo_alto", _lineal(cielo_arriba).lerp(nubes, nubes_cobertura * nubes_opacidad))
+	m.set_shader_parameter("mapa", _mapa)
+	m.set_shader_parameter("mapa_alturas", _vista_mapa.get_texture() if _vista_mapa else null)
 
 
 func _camara_activa() -> Camera3D:
@@ -271,6 +338,7 @@ func _actualizar_entorno(sol: Vector3, destello: float) -> void:
 	_entorno.adjustment_brightness = brillo_imagen
 	_entorno.adjustment_contrast = contraste
 	_entorno.adjustment_saturation = saturacion
+	_cielo.set_shader_parameter("fase_cielo", _fase_cielo)
 	_cielo.set_shader_parameter("nubes_desplazamiento", _nubes)
 	_cielo.set_shader_parameter("sol_direccion", sol)
 	_cielo.set_shader_parameter("niebla_cielo", niebla_cielo * intensidad if niebla_activa else 0.0)
@@ -280,6 +348,7 @@ func _actualizar_entorno(sol: Vector3, destello: float) -> void:
 	_cielo.set_shader_parameter("rayo_visible", 1.0 if rayos_visibles else 0.0)
 	for p in ["cielo_arriba", "cielo_horizonte", "cielo_suelo", "estrellas", "nubes_cobertura", "nubes_opacidad",
 			"nubes_suavidad", "nubes_escala", "nubes_detalle", "nubes_color_luz", "nubes_color_sombra",
+			"cirros", "arcoiris", "aurora", "aurora_color_a", "aurora_color_b", "tornado", "tornado_azimut", "luna",
 			"sol_color", "sol_tamano", "sol_halo", "niebla_color", "rayos_color"]:
 		var valor = get(p)
 		_cielo.set_shader_parameter(p, _lineal(valor) if valor is Color else valor)

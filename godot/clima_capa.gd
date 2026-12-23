@@ -9,7 +9,7 @@ const SOMBREADOR_ADITIVO := preload("particulas_aditivas.gdshader")
 
 @export_group("General")
 @export var activa := true
-@export_enum("Gota", "Disco", "Copo de nieve", "Granizo", "Hoja", "Destello", "Humo / polvo") var forma := 0
+@export_enum("Gota", "Disco", "Copo de nieve", "Granizo", "Hoja", "Destello", "Humo / polvo", "Pétalo", "Escombro") var forma := 0
 ## Número de partículas alrededor de la cámara.
 @export_range(0, 60000, 1, "or_greater") var densidad := 3000
 @export_range(4.0, 150.0, 0.1, "or_greater") var area := 30.0

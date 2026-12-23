@@ -14,7 +14,8 @@ struct EstadoCapa {
 struct Simulacion {
     std::vector<EstadoCapa> capas;
     Vec3 viento, sol, luz;       // luz: la que reciben las partículas, en lineal
-    float energiaSol = 0;
+    Vec3 reflejoBajo, reflejoAlto;  // lo que se ve reflejado en el agua del suelo
+    float energiaSol = 0, faseCielo = 0;
     float nubesX = 0, nubesY = 0;
     float destello = 0, rayoAzimut = 0, rayoSemilla = 0;
 

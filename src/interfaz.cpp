@@ -266,8 +266,37 @@ void Interfaz::atajos() {
 
 // --- Paneles ---
 
+// Texto sin mayúsculas ni acentos, para buscar.
+static bool contiene(const std::string& texto, const std::string& busca) {
+    return busca.empty() || ("_" + nombreArchivo(texto)).find(nombreArchivo(busca)) != std::string::npos;
+}
+
+// Una miniatura por fotograma: la ventana aparece al instante y se van completando.
+void Interfaz::miniaturas() {
+    if (minis_.size() >= presets().size()) return;
+    if (minis_.empty()) vistaMini_.iniciar();
+    const Clima& c = presets()[minis_.size()].clima;
+    Simulacion s;
+    for (int i = 0; i < 40; ++i) s.avanzar(c, 0.05f);
+    if (c.rayos_activos) s.lanzarRayo(3.2f, 23);
+    s.avanzar(c, 0.02f);
+    Camara cam;
+    cam.inclinacion = 0.16f;
+    cam.campo = 38;
+    vistaMini_.dibujar(c, s, cam, int(210 * e_), int(58 * e_), true);
+    minis_.push_back(vistaMini_.copiar());
+    if (minis_.size() == presets().size()) vistaMini_.terminar();
+}
+
+void Interfaz::terminar() {
+    vista_.terminar();
+    if (!minis_.empty() && minis_.size() < presets().size()) vistaMini_.terminar();
+    for (unsigned t : minis_) Vista::soltarTextura(t);
+}
+
 void Interfaz::cuadro(float dt) {
     archivos();
+    miniaturas();
     sim_.avanzar(clima_, pausa_ ? 0 : dt);
 
     const ImGuiViewport* v = ImGui::GetMainViewport();
@@ -276,7 +305,7 @@ void Interfaz::cuadro(float dt) {
     ImGui::Begin("principal", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
     atajos();
     barra();
-    const float izq = 205 * e_, der = std::min(385 * e_, v->WorkSize.x * 0.4f), hueco = ImGui::GetStyle().ItemSpacing.x;
+    const float izq = 232 * e_, der = std::min(420 * e_, v->WorkSize.x * 0.4f), hueco = ImGui::GetStyle().ItemSpacing.x;
     ImGui::BeginChild("climas", {izq, 0}, ImGuiChildFlags_Borders);
     panelClimas();
     ImGui::EndChild();
@@ -335,26 +364,42 @@ void Interfaz::barra() {
 
 void Interfaz::panelClimas() {
     ImGui::TextColored(kOro, "Punto de partida");
-    ImGui::PushFont(pequena_);
-    ImGui::PushStyleColor(ImGuiCol_Text, kTenue);
-    ImGui::TextWrapped("Elige uno y cámbialo a tu gusto. Puedes volver con Deshacer.");
-    ImGui::PopStyleColor();
-    ImGui::PopFont();
-    ImGui::Dummy({0, 3 * e_});
+    ImGui::SetNextItemWidth(-1);
+    ImGui::InputTextWithHint("##buscar", ("Buscar entre " + std::to_string(presets().size()) + " climas").c_str(), &filtro_);
+    ImGui::SetItemTooltip("Elige uno y cámbialo a tu gusto. Puedes volver atrás con Deshacer");
+    ImGui::BeginChild("lista");
+    const char* categoria = nullptr;
+    bool abierta = false, alguno = false;
     ImDrawList* d = ImGui::GetWindowDrawList();
-    for (auto& p : presets()) {
+    for (size_t i = 0; i < presets().size(); ++i) {
+        const Preset& p = presets()[i];
         const Clima& c = p.clima;
+        if (!contiene(c.nombre, filtro_) && !contiene(p.categoria, filtro_)) continue;
+        alguno = true;
+        if (p.categoria != categoria) {
+            categoria = p.categoria;
+            ImGui::PushStyleColor(ImGuiCol_Text, kOro);
+            abierta = ImGui::CollapsingHeader(categoria, ImGuiTreeNodeFlags_DefaultOpen);
+            ImGui::PopStyleColor();
+        }
+        if (!abierta) continue;
         ImGui::PushID(p.id);
-        const ImVec2 a = ImGui::GetCursorScreenPos(), tam{ImGui::GetContentRegionAvail().x, 46 * e_}, b{a.x + tam.x, a.y + tam.y};
+        const ImVec2 a = ImGui::GetCursorScreenPos(), tam{ImGui::GetContentRegionAvail().x, 56 * e_}, b{a.x + tam.x, a.y + tam.y};
         if (ImGui::InvisibleButton("p", tam)) usar(c);
-        // Miniatura: degradado con los colores del propio clima.
-        const ImU32 arriba = u32(vec(c.cielo_arriba)), abajo = u32(vec(c.cielo_horizonte));
-        d->AddRectFilledMultiColor(a, b, arriba, arriba, abajo, abajo);
-        d->AddRectFilledMultiColor(a, b, IM_COL32(0, 0, 0, 190), IM_COL32(0, 0, 0, 40), IM_COL32(0, 0, 0, 40), IM_COL32(0, 0, 0, 190));
+        if (i < minis_.size()) {
+            d->AddImage(ImTextureID(minis_[i]), a, b, {0, 1}, {1, 0});
+        } else {
+            const ImU32 arriba = u32(vec(c.cielo_arriba)), abajo = u32(vec(c.cielo_horizonte));
+            d->AddRectFilledMultiColor(a, b, arriba, arriba, abajo, abajo);
+        }
+        const ImVec2 franja{a.x, b.y - 24 * e_};
+        d->AddRectFilledMultiColor(franja, b, IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 215), IM_COL32(0, 0, 0, 215));
         d->AddRect(a, b, u32(ImGui::IsItemHovered() || ImGui::IsItemFocused() ? kOroClaro : alfa(kOro, 0.25f)), 0, 0, e_);
-        d->AddText({a.x + 10 * e_, a.y + (tam.y - ImGui::GetFontSize()) / 2}, IM_COL32(255, 250, 235, 255), c.nombre.c_str());
+        d->AddText({a.x + 8 * e_, b.y - ImGui::GetFontSize() - 4 * e_}, IM_COL32(255, 250, 235, 255), c.nombre.c_str());
         ImGui::PopID();
     }
+    if (!alguno) ImGui::TextColored(kTenue, "Sin resultados");
+    ImGui::EndChild();
 }
 
 void Interfaz::panelVista(float dt) {

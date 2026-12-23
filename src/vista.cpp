@@ -65,17 +65,16 @@ out vec3 mundo, n, a;
 void main() { mundo = posicion; n = normal; a = albedo; gl_Position = vp * vec4(posicion, 1.0); })";
 
 // Misma iluminación difusa y mismas fórmulas de niebla que Godot.
-const char* kEscenaFs = R"(#version 330 core
+const char* kEscenaFs = R"(
 in vec3 mundo, n, a;
 out vec4 salida;
-uniform vec3 camara, sol, luz_sol, rayo, luz_rayo, luz_ambiente, niebla;
-uniform float densidad, altura, densidad_altura;
+uniform vec3 camara;
 void main() {
     vec3 q = normalize(n);
     vec3 c = a * (luz_ambiente + luz_sol * max(dot(q, sol), 0.0) + luz_rayo * max(dot(q, rayo), 0.0));
-    float f = 1.0 - exp(-distance(mundo, camara) * densidad);
-    f = max(f, 1.0 - exp(min(0.0, (mundo.y - altura) * densidad_altura)));
-    salida = vec4(mix(c, niebla, f), 1.0);
+    c = mix(c, niebla, cantidad_niebla(mundo, camara));
+    vec4 s = superficie_color(mundo, q, camara);
+    salida = vec4(c * (1.0 - s.a) + s.rgb, 1.0);
 })";
 
 const char* kParticulasVs = R"(
@@ -237,9 +236,10 @@ Vista::Programa Vista::compilar(const std::string& vs, const std::string& fs, co
 
 void Vista::iniciar() {
     const std::string alturas = compartido("alturas.gdshaderinc");
-    const std::string part = alturas + recurso("particulas_comun.gdshaderinc");
-    cielo_ = compilar(kPantallaVs, compartido("cielo_comun.gdshaderinc") + kCieloFs, "cielo");
-    escena_ = compilar(kEscenaVs, kEscenaFs, "escena");
+    const std::string mapa = recurso("mapa.gdshaderinc");
+    const std::string part = alturas + mapa + recurso("particulas_comun.gdshaderinc");
+    cielo_ = compilar(kPantallaVs, compartido("ruido.gdshaderinc") + recurso("cielo_comun.gdshaderinc") + kCieloFs, "cielo");
+    escena_ = compilar(kEscenaVs, compartido("ruido.gdshaderinc") + recurso("alturas.gdshaderinc") + mapa + recurso("superficie_comun.gdshaderinc") + kEscenaFs, "escena");
     particulas_ = compilar(part + kParticulasVs, part + kParticulasFs, "particulas");
     salpicaduras_ = compilar(part + kSalpicadurasVs, part + kSalpicadurasFs, "salpicaduras");
     mapa_ = compilar(alturas + kMapaVs, alturas + kMapaFs, "mapa");
@@ -294,6 +294,7 @@ float Vista::dibujarMapa(const Clima& c, const Camara& cam) {
     float area = 0;
     for (auto& k : c.capas)
         if (k.activa && k.choca) area = std::max(area, k.area);
+    if (c.nieve_suelo > 0 || c.humedad > 0) area = std::max(area, 40.0f);
     if (area <= 0) return 0;
     const float medida = area + 4;
     glBindFramebuffer(GL_FRAMEBUFFER, fboMapa_);
@@ -366,6 +367,29 @@ void Vista::redimensionar(int ancho, int alto) {
     textura(fboFinal_, final_tex_, GL_RGBA8);
 }
 
+std::vector<unsigned char> Vista::leer() const {
+    std::vector<unsigned char> px(size_t(ancho_) * size_t(alto_) * 4);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fboFinal_);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, ancho_, alto_, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    return px;
+}
+
+void Vista::soltarTextura(unsigned t) { glDeleteTextures(1, &t); }
+
+unsigned Vista::copiar() const {
+    unsigned t = 0;
+    glGenTextures(1, &t);
+    glBindTexture(GL_TEXTURE_2D, t);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fboFinal_);
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 0, 0, ancho_, alto_, 0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    return t;
+}
+
 unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, int ancho, int alto, bool escenario) {
     ancho = std::max(ancho, 1);
     alto = std::max(alto, 1);
@@ -413,6 +437,15 @@ unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, 
     glUniform1f(k["sol_tamano"], c.sol_tamano);
     glUniform1f(k["sol_halo"], c.sol_halo);
     glUniform1f(k["niebla_cielo"], c.niebla_activa ? c.niebla_cielo * c.intensidad : 0);
+    col(k["aurora_color_a"], c.aurora_color_a);
+    col(k["aurora_color_b"], c.aurora_color_b);
+    glUniform1f(k["cirros"], c.cirros);
+    glUniform1f(k["arcoiris"], c.arcoiris);
+    glUniform1f(k["aurora"], c.aurora);
+    glUniform1f(k["tornado"], c.tornado);
+    glUniform1f(k["tornado_azimut"], c.tornado_azimut);
+    glUniform1f(k["fase_cielo"], s.faseCielo);
+    glUniform1i(k["luna"], c.luna);
     glUniform1f(k["destello"], s.destello);
     glUniform1f(k["rayo_azimut"], s.rayoAzimut);
     glUniform1f(k["rayo_semilla"], s.rayoSemilla);
@@ -437,6 +470,16 @@ unsigned Vista::dibujar(const Clima& c, const Simulacion& s, const Camara& cam, 
         glUniform1f(p["densidad"], c.niebla_densidad * n);
         glUniform1f(p["altura"], c.niebla_altura);
         glUniform1f(p["densidad_altura"], c.niebla_densidad_altura * n);
+        glUniform1f(p["nieve_suelo"], c.nieve_suelo * c.intensidad);
+        col(p["nieve_color"], c.nieve_color);
+        glUniform1f(p["humedad"], c.humedad * c.intensidad);
+        glUniform1f(p["charcos"], c.charcos * c.intensidad);
+        v3(p["reflejo_bajo"], s.reflejoBajo);
+        v3(p["reflejo_alto"], s.reflejoAlto);
+        glUniform4f(p["mapa"], cam.ojo.x, cam.ojo.z, medidaMapa, cam.ojo.y - kRangoMapa / 2);
+        glUniform1i(p["mapa_alturas"], 0);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texMapa_);
         glBindVertexArray(vaoEscena_);
         glDrawArrays(GL_TRIANGLES, 0, vertices_);
     }

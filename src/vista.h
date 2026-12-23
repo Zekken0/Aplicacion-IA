@@ -2,6 +2,7 @@
 #pragma once
 #include <map>
 #include <string>
+#include <vector>
 #include "clima.h"
 #include "simulacion.h"
 
@@ -19,6 +20,10 @@ public:
     void terminar();
     // Devuelve la textura con la imagen final.
     unsigned dibujar(const Clima& c, const Simulacion& s, const Camara& cam, int ancho, int alto, bool escenario);
+    // Textura nueva con la última imagen dibujada; la libera quien la pide.
+    unsigned copiar() const;
+    std::vector<unsigned char> leer() const;  // última imagen, RGBA de abajo arriba
+    static void soltarTextura(unsigned t);
 
 private:
     struct Programa {

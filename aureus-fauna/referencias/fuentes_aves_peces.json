@@ -1,0 +1,1955 @@
+[
+ {
+  "archivo": "aves/ave_Aquila_chrysaetos_1.jpg",
+  "grupo": "ave",
+  "especie": "Aquila chrysaetos",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/130644086"
+ },
+ {
+  "archivo": "aves/ave_Aquila_chrysaetos_2.jpg",
+  "grupo": "ave",
+  "especie": "Aquila chrysaetos",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Richard Littauer, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/69174683"
+ },
+ {
+  "archivo": "aves/ave_Aquila_chrysaetos_3.jpg",
+  "grupo": "ave",
+  "especie": "Aquila chrysaetos canadensis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Brooke J., some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/346314808"
+ },
+ {
+  "archivo": "aves/ave_Aquila_chrysaetos_s0.png",
+  "grupo": "ave",
+  "especie": "Aquila chrysaetos",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Patricia Holroyd",
+  "url": "https://www.phylopic.org/images/20f92e20-e65b-4efd-b40f-b3aa8fde6011"
+ },
+ {
+  "archivo": "aves/ave_Aquila_chrysaetos_s1.png",
+  "grupo": "ave",
+  "especie": "Aquila chrysaetos",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/7779e472-9159-4219-8e8e-68197bb73557"
+ },
+ {
+  "archivo": "aves/ave_Harpia_harpyja_0.jpg",
+  "grupo": "ave",
+  "especie": "Harpia harpyja",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Christoph Moning, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/250038602"
+ },
+ {
+  "archivo": "aves/ave_Harpia_harpyja_1.jpg",
+  "grupo": "ave",
+  "especie": "Harpia harpyja",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Aitor, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/27325317"
+ },
+ {
+  "archivo": "aves/ave_Harpia_harpyja_3.jpg",
+  "grupo": "ave",
+  "especie": "Harpia harpyja",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/349306253"
+ },
+ {
+  "archivo": "aves/ave_Falco_peregrinus_2.jpg",
+  "grupo": "ave",
+  "especie": "Falco peregrinus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Andrea Poggi, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/107502796"
+ },
+ {
+  "archivo": "aves/ave_Falco_peregrinus_3.jpg",
+  "grupo": "ave",
+  "especie": "Falco peregrinus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Shirley Zundell, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/12075369"
+ },
+ {
+  "archivo": "aves/ave_Falco_peregrinus_s0.png",
+  "grupo": "ave",
+  "especie": "Falco peregrinus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/2a94bd08-2911-4173-a6b8-11ec42594b77"
+ },
+ {
+  "archivo": "aves/ave_Falco_peregrinus_s1.png",
+  "grupo": "ave",
+  "especie": "Falco peregrinus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/b961c530-3960-4b4c-89d8-33b48ffaeb9b"
+ },
+ {
+  "archivo": "aves/ave_Vultur_gryphus_0.jpg",
+  "grupo": "ave",
+  "especie": "Vultur gryphus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Sebastian Serna Muñoz, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/18386019"
+ },
+ {
+  "archivo": "aves/ave_Vultur_gryphus_2.jpg",
+  "grupo": "ave",
+  "especie": "Vultur gryphus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Frank Dietze, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/382338173"
+ },
+ {
+  "archivo": "aves/ave_Vultur_gryphus_3.jpg",
+  "grupo": "ave",
+  "especie": "Vultur gryphus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Viktor, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/331849161"
+ },
+ {
+  "archivo": "aves/ave_Vultur_gryphus_s0.png",
+  "grupo": "ave",
+  "especie": "Vultur gryphus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Edwin Price",
+  "url": "https://www.phylopic.org/images/48485311-3d09-426d-a6fe-250e1dff9975"
+ },
+ {
+  "archivo": "aves/ave_Vultur_gryphus_s1.png",
+  "grupo": "ave",
+  "especie": "Vultur gryphus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/688f6667-961e-4903-bde2-220b3b2b898e"
+ },
+ {
+  "archivo": "aves/ave_Bubo_bubo_0.jpg",
+  "grupo": "ave",
+  "especie": "Bubo virginianus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/153342747"
+ },
+ {
+  "archivo": "aves/ave_Bubo_bubo_s0.png",
+  "grupo": "ave",
+  "especie": "Bubo bubo",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "the von Wright brothers",
+  "url": "https://www.phylopic.org/images/d7d457c1-4c08-4e7e-9af4-f537020c2775"
+ },
+ {
+  "archivo": "aves/ave_Tyto_alba_0.jpg",
+  "grupo": "ave",
+  "especie": "Tyto alba",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Andrew Bazdyrev, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/41933118"
+ },
+ {
+  "archivo": "aves/ave_Tyto_alba_s0.png",
+  "grupo": "ave",
+  "especie": "Tyto alba",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "Alyssa",
+  "url": "https://www.phylopic.org/images/89ffe48f-32da-430c-bd83-2dce5d5936be"
+ },
+ {
+  "archivo": "aves/ave_Tyto_alba_s1.png",
+  "grupo": "ave",
+  "especie": "Tyto alba",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Ferran Sayol",
+  "url": "https://www.phylopic.org/images/5672d2a9-8f5f-449c-a6dd-ba4ebe3f768b"
+ },
+ {
+  "archivo": "aves/ave_Diomedea_exulans_0.jpg",
+  "grupo": "ave",
+  "especie": "Diomedea amsterdamensis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Flavien Saboureau, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/191613772"
+ },
+ {
+  "archivo": "aves/ave_Diomedea_exulans_2.jpg",
+  "grupo": "ave",
+  "especie": "Diomedea exulans",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) eloise kerroux, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/281029033"
+ },
+ {
+  "archivo": "aves/ave_Diomedea_exulans_3.jpg",
+  "grupo": "ave",
+  "especie": "Diomedea antipodensis gibsoni",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) David Rankin, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/363550154"
+ },
+ {
+  "archivo": "aves/ave_Diomedea_exulans_s0.png",
+  "grupo": "ave",
+  "especie": "Diomedea exulans",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Alexandre Vong",
+  "url": "https://www.phylopic.org/images/d1e7e88d-20fb-4d4c-8a3e-b3417c392291"
+ },
+ {
+  "archivo": "aves/ave_Larus_argentatus_2.jpg",
+  "grupo": "ave",
+  "especie": "Larus argentatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Priya Sandhu, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/263424409"
+ },
+ {
+  "archivo": "aves/ave_Larus_argentatus_s0.png",
+  "grupo": "ave",
+  "especie": "Larus argentatus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/1e45eae7-b1eb-4a08-9e1f-4f34f2fb7710"
+ },
+ {
+  "archivo": "aves/ave_Larus_argentatus_s2.png",
+  "grupo": "ave",
+  "especie": "Larus argentatus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/3.0/",
+  "atribucion": "Rebecca Groom",
+  "url": "https://www.phylopic.org/images/966db6c3-7719-400d-af61-a2d671b293b8"
+ },
+ {
+  "archivo": "aves/ave_Pelecanus_occidentalis_0.jpg",
+  "grupo": "ave",
+  "especie": "Pelecanus occidentalis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Laura Gaudette, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/198025775"
+ },
+ {
+  "archivo": "aves/ave_Pelecanus_occidentalis_2.jpg",
+  "grupo": "ave",
+  "especie": "Pelecanus occidentalis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Don Loarie, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/95313474"
+ },
+ {
+  "archivo": "aves/ave_Pelecanus_occidentalis_3.jpg",
+  "grupo": "ave",
+  "especie": "Pelecanus occidentalis urinator",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) ajott, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/48366017"
+ },
+ {
+  "archivo": "aves/ave_Pelecanus_occidentalis_s0.png",
+  "grupo": "ave",
+  "especie": "Pelecanus occidentalis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/06ef4ac4-6118-4caf-87d5-108a699dd43f"
+ },
+ {
+  "archivo": "aves/ave_Pelecanus_occidentalis_s1.png",
+  "grupo": "ave",
+  "especie": "Pelecanus occidentalis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/4378dd85-c3c7-4cc6-a751-b902e9801cef"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_0.jpg",
+  "grupo": "ave",
+  "especie": "Fregata magnificens rothschildi",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Megan Massa, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/95645162"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_1.jpg",
+  "grupo": "ave",
+  "especie": "Fregata magnificens",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/258500351"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_2.jpg",
+  "grupo": "ave",
+  "especie": "Fregata magnificens",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Aaron Liston, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/326183859"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_3.jpg",
+  "grupo": "ave",
+  "especie": "Fregata magnificens",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/262657239"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_s0.png",
+  "grupo": "ave",
+  "especie": "Fregata magnificens",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Antonio Medina",
+  "url": "https://www.phylopic.org/images/44dcfdfc-6879-42ef-ae02-8df23a174efd"
+ },
+ {
+  "archivo": "aves/ave_Fregata_magnificens_s1.png",
+  "grupo": "ave",
+  "especie": "Fregata magnificens",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/b22701ca-d000-4ca4-aa96-b497b15f6f83"
+ },
+ {
+  "archivo": "aves/ave_Phoenicopterus_roseus_0.jpg",
+  "grupo": "ave",
+  "especie": "Phoenicopterus roseus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) SteveM4560, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/313297928"
+ },
+ {
+  "archivo": "aves/ave_Phoenicopterus_roseus_1.jpg",
+  "grupo": "ave",
+  "especie": "Phoenicopterus roseus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/198991178"
+ },
+ {
+  "archivo": "aves/ave_Phoenicopterus_roseus_3.jpg",
+  "grupo": "ave",
+  "especie": "Phoenicopterus roseus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/185812778"
+ },
+ {
+  "archivo": "aves/ave_Phoenicopterus_roseus_s0.png",
+  "grupo": "ave",
+  "especie": "Phoenicopterus roseus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Ferran Sayol",
+  "url": "https://www.phylopic.org/images/a1244226-f2c2-41dc-b113-f1c6545958ce"
+ },
+ {
+  "archivo": "aves/ave_Ardea_herodias_0.jpg",
+  "grupo": "ave",
+  "especie": "Ardea herodias",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) mostbittern, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/81811771"
+ },
+ {
+  "archivo": "aves/ave_Ardea_herodias_1.jpg",
+  "grupo": "ave",
+  "especie": "Ardea alba × herodias",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) ecovore, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/105335485"
+ },
+ {
+  "archivo": "aves/ave_Ardea_herodias_3.jpg",
+  "grupo": "ave",
+  "especie": "Ardea herodias",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/113159870"
+ },
+ {
+  "archivo": "aves/ave_Ardea_herodias_s0.png",
+  "grupo": "ave",
+  "especie": "Ardea herodias",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/ef8228ef-8738-4110-927c-3ab6b9c03b0e"
+ },
+ {
+  "archivo": "aves/ave_Anas_platyrhynchos_1.jpg",
+  "grupo": "ave",
+  "especie": "Anas platyrhynchos domesticus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Michel Langeveld, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/71710579"
+ },
+ {
+  "archivo": "aves/ave_Anas_platyrhynchos_s0.png",
+  "grupo": "ave",
+  "especie": "Anas platyrhynchos",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/f562234a-9b05-439c-aad5-0ea83ed4c553"
+ },
+ {
+  "archivo": "aves/ave_Anas_platyrhynchos_s1.png",
+  "grupo": "ave",
+  "especie": "Anas platyrhynchos",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/97f833ff-fcd8-4113-8948-721c75372462"
+ },
+ {
+  "archivo": "aves/ave_Cygnus_olor_0.jpg",
+  "grupo": "ave",
+  "especie": "Cygnus cygnus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Austin 0201, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/9600979"
+ },
+ {
+  "archivo": "aves/ave_Cygnus_olor_s0.png",
+  "grupo": "ave",
+  "especie": "Cygnus olor",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/0f9d6b91-1a7c-4743-a6d8-64391c25a95c"
+ },
+ {
+  "archivo": "aves/ave_Cygnus_olor_s1.png",
+  "grupo": "ave",
+  "especie": "Cygnus olor",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/197883f7-80d0-4d27-b1a0-c3c5d7d8dfa3"
+ },
+ {
+  "archivo": "aves/ave_Aptenodytes_patagonicus_0.jpg",
+  "grupo": "ave",
+  "especie": "Aptenodytes patagonicus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Ryan F. Mandelbaum, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/260030407"
+ },
+ {
+  "archivo": "aves/ave_Aptenodytes_patagonicus_3.jpg",
+  "grupo": "ave",
+  "especie": "Aptenodytes patagonicus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/161303276"
+ },
+ {
+  "archivo": "aves/ave_Aptenodytes_patagonicus_s0.png",
+  "grupo": "ave",
+  "especie": "Aptenodytes patagonicus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Edwin Price",
+  "url": "https://www.phylopic.org/images/bd302d4d-59a5-4359-a661-3e82242f5d0d"
+ },
+ {
+  "archivo": "aves/ave_Aptenodytes_patagonicus_s1.png",
+  "grupo": "ave",
+  "especie": "Aptenodytes patagonicus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Alexandre Vong",
+  "url": "https://www.phylopic.org/images/4c20cc68-1acd-4c5a-adfe-86a61609748b"
+ },
+ {
+  "archivo": "aves/ave_Columba_livia_s0.png",
+  "grupo": "ave",
+  "especie": "Columba livia",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Amy Beauvois",
+  "url": "https://www.phylopic.org/images/310b4994-af54-4d7b-93ac-27bbf80f7706"
+ },
+ {
+  "archivo": "aves/ave_Columba_livia_s1.png",
+  "grupo": "ave",
+  "especie": "Columba livia",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/39d1dc9d-520d-4a53-bff2-f47aeebca709"
+ },
+ {
+  "archivo": "aves/ave_Ara_macao_0.jpg",
+  "grupo": "ave",
+  "especie": "Ara macao",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/326791432"
+ },
+ {
+  "archivo": "aves/ave_Ara_macao_1.jpg",
+  "grupo": "ave",
+  "especie": "Ara macao",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Matt Muir, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/33998742"
+ },
+ {
+  "archivo": "aves/ave_Ara_macao_2.jpg",
+  "grupo": "ave",
+  "especie": "Ara macao",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Cricket Raspet, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/223409469"
+ },
+ {
+  "archivo": "aves/ave_Ara_macao_3.jpg",
+  "grupo": "ave",
+  "especie": "Ara macao",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Luis G Restrepo, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/254918218"
+ },
+ {
+  "archivo": "aves/ave_Ara_macao_s0.png",
+  "grupo": "ave",
+  "especie": "Ara macao",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Myriam_Ramirez",
+  "url": "https://www.phylopic.org/images/0d19238f-25ca-42a5-a1e2-d108defb75f1"
+ },
+ {
+  "archivo": "aves/ave_Ramphastos_sulfuratus_0.jpg",
+  "grupo": "ave",
+  "especie": "Ramphastos sulfuratus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) John Matthew Erickson, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/249346686"
+ },
+ {
+  "archivo": "aves/ave_Ramphastos_sulfuratus_3.jpg",
+  "grupo": "ave",
+  "especie": "Ramphastos sulfuratus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Aitor, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/49276606"
+ },
+ {
+  "archivo": "aves/ave_Ramphastos_sulfuratus_s0.png",
+  "grupo": "ave",
+  "especie": "Ramphastos sulfuratus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Gabriela Palomo-Munoz",
+  "url": "https://www.phylopic.org/images/a1e2db79-b0c2-4f32-b41e-cd2a4057c131"
+ },
+ {
+  "archivo": "aves/ave_Ramphastos_sulfuratus_s1.png",
+  "grupo": "ave",
+  "especie": "Ramphastos sulfuratus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Gabriela Palomo-Munoz",
+  "url": "https://www.phylopic.org/images/120d7c61-8a1d-46f3-9124-352dd5e32050"
+ },
+ {
+  "archivo": "aves/ave_Paradisaea_raggiana_0.jpg",
+  "grupo": "ave",
+  "especie": "Paradisaea raggiana",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Abby Darrah, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/319445764"
+ },
+ {
+  "archivo": "aves/ave_Paradisaea_raggiana_1.jpg",
+  "grupo": "ave",
+  "especie": "Paradisaea raggiana",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/313689521"
+ },
+ {
+  "archivo": "aves/ave_Paradisaea_raggiana_2.jpg",
+  "grupo": "ave",
+  "especie": "Paradisaea raggiana",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Jim Moore (Maryland), some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/225244679"
+ },
+ {
+  "archivo": "aves/ave_Paradisaea_raggiana_3.jpg",
+  "grupo": "ave",
+  "especie": "Paradisaea raggiana",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Sandra Keller, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/303595697"
+ },
+ {
+  "archivo": "aves/ave_Archilochus_colubris_0.jpg",
+  "grupo": "ave",
+  "especie": "Archilochus colubris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Blake Ross, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/139913607"
+ },
+ {
+  "archivo": "aves/ave_Archilochus_colubris_3.jpg",
+  "grupo": "ave",
+  "especie": "Archilochus colubris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Nick Block, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/28541375"
+ },
+ {
+  "archivo": "aves/ave_Archilochus_colubris_s0.png",
+  "grupo": "ave",
+  "especie": "Archilochus colubris",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/9348ef0e-0b67-46de-b77e-298ad929ff4f"
+ },
+ {
+  "archivo": "aves/ave_Archilochus_colubris_s1.png",
+  "grupo": "ave",
+  "especie": "Archilochus colubris",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/618b6a9d-6aa6-4316-bf25-2a7a3f788e88"
+ },
+ {
+  "archivo": "aves/ave_Apus_apus_0.jpg",
+  "grupo": "ave",
+  "especie": "Apus apus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Константин Селивёрстов, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/163450373"
+ },
+ {
+  "archivo": "aves/ave_Apus_apus_1.jpg",
+  "grupo": "ave",
+  "especie": "Apus pallidus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Janne Teivonen, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/122321204"
+ },
+ {
+  "archivo": "aves/ave_Apus_apus_s0.png",
+  "grupo": "ave",
+  "especie": "Apus apus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/0ca96de2-83a1-4f3c-b20d-8b0df1dd6960"
+ },
+ {
+  "archivo": "aves/ave_Apus_apus_s1.png",
+  "grupo": "ave",
+  "especie": "Apus apus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Ferran Sayol",
+  "url": "https://www.phylopic.org/images/3e6b9118-7aff-4b64-8c95-38b2ee49d922"
+ },
+ {
+  "archivo": "aves/ave_Hirundo_rustica_0.jpg",
+  "grupo": "ave",
+  "especie": "Hirundo rustica",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Diego González Dopico, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/239048645"
+ },
+ {
+  "archivo": "aves/ave_Hirundo_rustica_3.jpg",
+  "grupo": "ave",
+  "especie": "Hirundo rustica rustica",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Donald Davesne, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/348326294"
+ },
+ {
+  "archivo": "aves/ave_Hirundo_rustica_s0.png",
+  "grupo": "ave",
+  "especie": "Hirundo rustica",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/26c55043-54c5-4d88-9478-1f2073fe5e71"
+ },
+ {
+  "archivo": "aves/ave_Hirundo_rustica_s1.png",
+  "grupo": "ave",
+  "especie": "Hirundo rustica",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/092135f1-8faa-4474-89ef-dba54a48c667"
+ },
+ {
+  "archivo": "aves/ave_Corvus_corax_0.jpg",
+  "grupo": "ave",
+  "especie": "Corvus corax",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) cello caruso-turiello, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/257775413"
+ },
+ {
+  "archivo": "aves/ave_Corvus_corax_s0.png",
+  "grupo": "ave",
+  "especie": "Corvus corax",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/b4e2e9ef-2b55-4c5e-99b5-5b0db859f59b"
+ },
+ {
+  "archivo": "aves/ave_Corvus_corax_s1.png",
+  "grupo": "ave",
+  "especie": "Corvus corax",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/73ae2599-c13c-45a9-811d-5c75ef7c8037"
+ },
+ {
+  "archivo": "aves/ave_Passer_domesticus_3.jpg",
+  "grupo": "ave",
+  "especie": "Passer domesticus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Esteban Poveda, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/83153529"
+ },
+ {
+  "archivo": "aves/ave_Passer_domesticus_s0.png",
+  "grupo": "ave",
+  "especie": "Passer domesticus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/fedd07d0-dc2c-48eb-8d43-8f30c15fc0c7"
+ },
+ {
+  "archivo": "aves/ave_Passer_domesticus_s1.png",
+  "grupo": "ave",
+  "especie": "Passer domesticus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/a7c18cef-c5d8-4cf9-95b3-83c166ac8259"
+ },
+ {
+  "archivo": "aves/ave_Pavo_cristatus_0.jpg",
+  "grupo": "ave",
+  "especie": "Pavo cristatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Parth Kansara, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/176588709"
+ },
+ {
+  "archivo": "aves/ave_Pavo_cristatus_1.jpg",
+  "grupo": "ave",
+  "especie": "Pavo cristatus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/51322771"
+ },
+ {
+  "archivo": "aves/ave_Pavo_cristatus_2.jpg",
+  "grupo": "ave",
+  "especie": "Pavo cristatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Brooke J., some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/226862836"
+ },
+ {
+  "archivo": "aves/ave_Pavo_cristatus_3.jpg",
+  "grupo": "ave",
+  "especie": "Pavo cristatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Afsar Nayakkan, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/182017396"
+ },
+ {
+  "archivo": "aves/ave_Struthio_camelus_0.jpg",
+  "grupo": "ave",
+  "especie": "Struthio camelus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Andrew Allen, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/35215841"
+ },
+ {
+  "archivo": "aves/ave_Struthio_camelus_2.jpg",
+  "grupo": "ave",
+  "especie": "Struthio camelus australis",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/61012743"
+ },
+ {
+  "archivo": "aves/ave_Struthio_camelus_3.jpg",
+  "grupo": "ave",
+  "especie": "Struthio camelus massaicus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Jan Ebr &amp; Ivana Ebrová, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/112650969"
+ },
+ {
+  "archivo": "aves/ave_Alcedo_atthis_0.jpg",
+  "grupo": "ave",
+  "especie": "Alcedo atthis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Alexis Lours, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/98375354"
+ },
+ {
+  "archivo": "aves/ave_Alcedo_atthis_1.jpg",
+  "grupo": "ave",
+  "especie": "Alcedo atthis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) SteveM4560, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/197233516"
+ },
+ {
+  "archivo": "aves/ave_Alcedo_atthis_3.jpg",
+  "grupo": "ave",
+  "especie": "Alcedo atthis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) SteveM4560, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/182911525"
+ },
+ {
+  "archivo": "aves/ave_Alcedo_atthis_s0.png",
+  "grupo": "ave",
+  "especie": "Alcedo atthis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Margot Michaud",
+  "url": "https://www.phylopic.org/images/75458c84-36a3-4182-879b-105b1ccbc849"
+ },
+ {
+  "archivo": "aves/ave_Alcedo_atthis_s1.png",
+  "grupo": "ave",
+  "especie": "Alcedo atthis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Steven Traver",
+  "url": "https://www.phylopic.org/images/632580ed-9bf0-4e01-b3b6-3cf31fcf417e"
+ },
+ {
+  "archivo": "aves/ave_Dryocopus_pileatus_2.jpg",
+  "grupo": "ave",
+  "especie": "Dryocopus pileatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Joe Brewer, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/279638557"
+ },
+ {
+  "archivo": "aves/ave_Dryocopus_pileatus_s0.png",
+  "grupo": "ave",
+  "especie": "Dryocopus pileatus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/b4aa54ef-23fb-4098-9802-c4fbf666c112"
+ },
+ {
+  "archivo": "aves/ave_Dryocopus_pileatus_s1.png",
+  "grupo": "ave",
+  "especie": "Dryocopus pileatus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/b8883a4e-6cf6-4068-93b0-c2f132a20fbb"
+ },
+ {
+  "archivo": "peces/pez_Thunnus_albacares_0.jpg",
+  "grupo": "pez",
+  "especie": "Thunnus albacares",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Michel Frisch, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/39110541"
+ },
+ {
+  "archivo": "peces/pez_Thunnus_albacares_1.jpg",
+  "grupo": "pez",
+  "especie": "Thunnus albacares",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) luluchouette, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/179547360"
+ },
+ {
+  "archivo": "peces/pez_Thunnus_albacares_2.jpg",
+  "grupo": "pez",
+  "especie": "Thunnus albacares",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Konshau Duman, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/247557015"
+ },
+ {
+  "archivo": "peces/pez_Thunnus_albacares_s0.png",
+  "grupo": "pez",
+  "especie": "Thunnus albacares",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/47bb7c53-4c69-4805-b067-5e7ac1d75ef9"
+ },
+ {
+  "archivo": "peces/pez_Thunnus_albacares_s1.png",
+  "grupo": "pez",
+  "especie": "Thunnus albacares",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "T. Michael Keesey",
+  "url": "https://www.phylopic.org/images/f4503c9f-35df-4a0d-a6ca-c66c87d68274"
+ },
+ {
+  "archivo": "peces/pez_Istiophorus_platypterus_0.jpg",
+  "grupo": "pez",
+  "especie": "Istiophorus platypterus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) harrier, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/128905528"
+ },
+ {
+  "archivo": "peces/pez_Istiophorus_platypterus_1.jpg",
+  "grupo": "pez",
+  "especie": "Istiophorus platypterus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) cstobie, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/18807631"
+ },
+ {
+  "archivo": "peces/pez_Coryphaena_hippurus_1.jpg",
+  "grupo": "pez",
+  "especie": "Coryphaena hippurus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/408323439"
+ },
+ {
+  "archivo": "peces/pez_Coryphaena_hippurus_2.jpg",
+  "grupo": "pez",
+  "especie": "Coryphaena hippurus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/106358212"
+ },
+ {
+  "archivo": "peces/pez_Coryphaena_hippurus_s0.png",
+  "grupo": "pez",
+  "especie": "Coryphaena hippurus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Richard Winterbottom (vectorized by Russell Engelman)",
+  "url": "https://www.phylopic.org/images/3641b536-643e-41db-9f34-a1e406276f4a"
+ },
+ {
+  "archivo": "peces/pez_Sphyraena_barracuda_0.jpg",
+  "grupo": "pez",
+  "especie": "Sphyraena barracuda",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Pauline Walsh Jacobson, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/145114415"
+ },
+ {
+  "archivo": "peces/pez_Sphyraena_barracuda_1.jpg",
+  "grupo": "pez",
+  "especie": "Sphyraena barracuda",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Quinn, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/256927949"
+ },
+ {
+  "archivo": "peces/pez_Sphyraena_barracuda_s0.png",
+  "grupo": "pez",
+  "especie": "Sphyraena barracuda",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "John Hlavin",
+  "url": "https://www.phylopic.org/images/b89902e1-4130-442a-9d70-a7bd34d1e658"
+ },
+ {
+  "archivo": "peces/pez_Sphyraena_barracuda_s1.png",
+  "grupo": "pez",
+  "especie": "Sphyraena barracuda",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Rosenthal Harry",
+  "url": "https://www.phylopic.org/images/38033ddf-3fec-491b-b258-f46ec0814811"
+ },
+ {
+  "archivo": "peces/pez_Scomber_scombrus_0.jpg",
+  "grupo": "pez",
+  "especie": "Scomber scombrus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Julien Renoult, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/7496873"
+ },
+ {
+  "archivo": "peces/pez_Scomber_scombrus_2.jpg",
+  "grupo": "pez",
+  "especie": "Scomber scombrus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Jonathan Layman, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/14903947"
+ },
+ {
+  "archivo": "peces/pez_Scomber_scombrus_3.jpg",
+  "grupo": "pez",
+  "especie": "Scomber scombrus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) James-LaFontaine, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/217525252"
+ },
+ {
+  "archivo": "peces/pez_Scomber_scombrus_s0.png",
+  "grupo": "pez",
+  "especie": "Scomber scombrus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Chris Forbes",
+  "url": "https://www.phylopic.org/images/9613dd3a-5fcd-4bab-863c-7ec5d54f4cfe"
+ },
+ {
+  "archivo": "peces/pez_Scomber_scombrus_s1.png",
+  "grupo": "pez",
+  "especie": "Scomber scombrus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Russell Engelman (modified from Goode 1884)",
+  "url": "https://www.phylopic.org/images/dd2a069a-709d-43e3-badc-ca789abb12af"
+ },
+ {
+  "archivo": "peces/pez_Salmo_salar_0.jpg",
+  "grupo": "pez",
+  "especie": "Salmo salar",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/335123407"
+ },
+ {
+  "archivo": "peces/pez_Salmo_salar_1.jpg",
+  "grupo": "pez",
+  "especie": "Salmo salar",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Ben Rushbrooke, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/130235548"
+ },
+ {
+  "archivo": "peces/pez_Salmo_salar_s0.png",
+  "grupo": "pez",
+  "especie": "Salmo salar",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Caleb M. Gordon",
+  "url": "https://www.phylopic.org/images/fc67139b-d051-4169-a095-9a8395877b8c"
+ },
+ {
+  "archivo": "peces/pez_Salmo_salar_s1.png",
+  "grupo": "pez",
+  "especie": "Salmo salar",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Domino Joyce",
+  "url": "https://www.phylopic.org/images/f6c6590d-8aa1-4d08-a25f-e6c90727c071"
+ },
+ {
+  "archivo": "peces/pez_Oncorhynchus_mykiss_1.jpg",
+  "grupo": "pez",
+  "especie": "Oncorhynchus mykiss × Salvelinus fontinalis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) stanley8m, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/141243063"
+ },
+ {
+  "archivo": "peces/pez_Oncorhynchus_mykiss_3.jpg",
+  "grupo": "pez",
+  "especie": "Oncorhynchus mykiss",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) zebedeugalinha, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/258886020"
+ },
+ {
+  "archivo": "peces/pez_Oncorhynchus_mykiss_s0.png",
+  "grupo": "pez",
+  "especie": "Oncorhynchus mykiss",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Melo-Ortiz O.E. and Prada-Pedreros S",
+  "url": "https://www.phylopic.org/images/418b89e2-0617-4e65-acb4-75e37919960d"
+ },
+ {
+  "archivo": "peces/pez_Oncorhynchus_mykiss_s1.png",
+  "grupo": "pez",
+  "especie": "Oncorhynchus mykiss",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Margot Michaud",
+  "url": "https://www.phylopic.org/images/1df5b970-3302-4e5b-8df1-a3d9fb5744d3"
+ },
+ {
+  "archivo": "peces/pez_Cyprinus_carpio_2.jpg",
+  "grupo": "pez",
+  "especie": "Cyprinus carpio",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Quinn, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/248242693"
+ },
+ {
+  "archivo": "peces/pez_Cyprinus_carpio_s0.png",
+  "grupo": "pez",
+  "especie": "Cyprinus carpio",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "USFWS",
+  "url": "https://www.phylopic.org/images/df329ba6-7ffb-4066-a03c-6673f7890ff3"
+ },
+ {
+  "archivo": "peces/pez_Cyprinus_carpio_s1.png",
+  "grupo": "pez",
+  "especie": "Cyprinus carpio",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Ann Holmes",
+  "url": "https://www.phylopic.org/images/c9bcaf55-17bd-43ba-8cd3-678924b316e2"
+ },
+ {
+  "archivo": "peces/pez_Carassius_auratus_3.jpg",
+  "grupo": "pez",
+  "especie": "Carassius auratus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/143996864"
+ },
+ {
+  "archivo": "peces/pez_Carassius_auratus_s0.png",
+  "grupo": "pez",
+  "especie": "Carassius auratus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Fidji Berio",
+  "url": "https://www.phylopic.org/images/abcb9d2c-db21-4b63-b8e7-b770b11ad288"
+ },
+ {
+  "archivo": "peces/pez_Carassius_auratus_s1.png",
+  "grupo": "pez",
+  "especie": "Carassius auratus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andrew Hoadley",
+  "url": "https://www.phylopic.org/images/de187ba5-0498-4d2e-a688-70245c354c5f"
+ },
+ {
+  "archivo": "peces/pez_Esox_lucius_s0.png",
+  "grupo": "pez",
+  "especie": "Esox lucius",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "Ando",
+  "url": "https://www.phylopic.org/images/f1b65f8b-967e-4902-8ae3-03675d5daf45"
+ },
+ {
+  "archivo": "peces/pez_Esox_lucius_s1.png",
+  "grupo": "pez",
+  "especie": "Esox lucius",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Russell Engelman",
+  "url": "https://www.phylopic.org/images/e8173d95-0261-4984-a5c2-5111f213e1d4"
+ },
+ {
+  "archivo": "peces/pez_Micropterus_salmoides_0.jpg",
+  "grupo": "pez",
+  "especie": "Micropterus salmoides",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Nick Tobler (Cowturtle), some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/190142449"
+ },
+ {
+  "archivo": "peces/pez_Micropterus_salmoides_2.jpg",
+  "grupo": "pez",
+  "especie": "Micropterus salmoides",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Joshua Johnson, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/321523671"
+ },
+ {
+  "archivo": "peces/pez_Micropterus_salmoides_s0.png",
+  "grupo": "pez",
+  "especie": "Micropterus salmoides",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Carlos Cano-Barbacil",
+  "url": "https://www.phylopic.org/images/172f60da-2129-4d3d-b680-686cff376d24"
+ },
+ {
+  "archivo": "peces/pez_Perca_fluviatilis_3.jpg",
+  "grupo": "pez",
+  "especie": "Perca fluviatilis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Antti Leväsaari, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/225569757"
+ },
+ {
+  "archivo": "peces/pez_Perca_fluviatilis_s0.png",
+  "grupo": "pez",
+  "especie": "Perca fluviatilis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "Ando",
+  "url": "https://www.phylopic.org/images/bbc78f09-18e1-4e4d-9e77-c6f9daee33c1"
+ },
+ {
+  "archivo": "peces/pez_Perca_fluviatilis_s1.png",
+  "grupo": "pez",
+  "especie": "Perca fluviatilis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Gilles San Martin",
+  "url": "https://www.phylopic.org/images/1c06074b-62c6-4066-8ed2-1ab127e45709"
+ },
+ {
+  "archivo": "peces/pez_Pygocentrus_nattereri_2.jpg",
+  "grupo": "pez",
+  "especie": "Pygocentrus nattereri",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Renato Brito, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/320327591"
+ },
+ {
+  "archivo": "peces/pez_Pygocentrus_nattereri_3.jpg",
+  "grupo": "pez",
+  "especie": "Pygocentrus nattereri",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Renato Brito, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/331835246"
+ },
+ {
+  "archivo": "peces/pez_Pterophyllum_scalare_s0.png",
+  "grupo": "pez",
+  "especie": "Pterophyllum scalare",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/9ece62f9-a922-40ff-a0dd-1cc4fa40a565"
+ },
+ {
+  "archivo": "peces/pez_Amphiprion_ocellaris_2.jpg",
+  "grupo": "pez",
+  "especie": "Amphiprion ocellaris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Petr Knotek, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/186386610"
+ },
+ {
+  "archivo": "peces/pez_Amphiprion_ocellaris_3.jpg",
+  "grupo": "pez",
+  "especie": "Amphiprion ocellaris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Gregor Bailar, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/421129790"
+ },
+ {
+  "archivo": "peces/pez_Amphiprion_ocellaris_s0.png",
+  "grupo": "pez",
+  "especie": "Amphiprion ocellaris",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Kamil S. Jaron",
+  "url": "https://www.phylopic.org/images/b7ef52c0-e6a1-4914-b37f-f1a87fe435dc"
+ },
+ {
+  "archivo": "peces/pez_Pomacanthus_imperator_1.jpg",
+  "grupo": "pez",
+  "especie": "Pomacanthus imperator",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Daniel Eisenhauer, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/419860797"
+ },
+ {
+  "archivo": "peces/pez_Pomacanthus_imperator_2.jpg",
+  "grupo": "pez",
+  "especie": "Pomacanthus imperator",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Debra Baker, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/404611712"
+ },
+ {
+  "archivo": "peces/pez_Pomacanthus_imperator_3.jpg",
+  "grupo": "pez",
+  "especie": "Pomacanthus imperator",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/235686517"
+ },
+ {
+  "archivo": "peces/pez_Pomacanthus_imperator_s0.png",
+  "grupo": "pez",
+  "especie": "Pomacanthus imperator",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "perevolotsky",
+  "url": "https://www.phylopic.org/images/4bdff04b-64ca-4830-8265-d44c54d53f70"
+ },
+ {
+  "archivo": "peces/pez_Paracanthurus_hepatus_0.jpg",
+  "grupo": "pez",
+  "especie": "Paracanthurus hepatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Jim Moore (Maryland), some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/252027005"
+ },
+ {
+  "archivo": "peces/pez_Paracanthurus_hepatus_2.jpg",
+  "grupo": "pez",
+  "especie": "Paracanthurus hepatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) João D'Andretta, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/67256932"
+ },
+ {
+  "archivo": "peces/pez_Paracanthurus_hepatus_3.jpg",
+  "grupo": "pez",
+  "especie": "Paracanthurus hepatus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Peter Crowcroft, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/419973165"
+ },
+ {
+  "archivo": "peces/pez_Zebrasoma_flavescens_2.jpg",
+  "grupo": "pez",
+  "especie": "Zebrasoma scopas × flavescens",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dan Schofield, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/73375166"
+ },
+ {
+  "archivo": "peces/pez_Zebrasoma_flavescens_3.jpg",
+  "grupo": "pez",
+  "especie": "Zebrasoma flavescens",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Robin White, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/256741698"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_0.jpg",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/70091643"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_1.jpg",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dan Schofield, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/246321896"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_2.jpg",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Pierre Pericard, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/293654008"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_3.jpg",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dan Schofield, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/246322968"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_s0.png",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/ce8b864d-36cc-4fa3-a6f5-1d07a75c9a10"
+ },
+ {
+  "archivo": "peces/pez_Pterois_volitans_s1.png",
+  "grupo": "pez",
+  "especie": "Pterois volitans",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/6c1bd650-faf2-4242-ae8d-ec9faa635a0a"
+ },
+ {
+  "archivo": "peces/pez_Hippocampus_kuda_0.jpg",
+  "grupo": "pez",
+  "especie": "Hippocampus kuda",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Doreen, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/126604759"
+ },
+ {
+  "archivo": "peces/pez_Hippocampus_kuda_2.jpg",
+  "grupo": "pez",
+  "especie": "Hippocampus kuda",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Robin White, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/258050052"
+ },
+ {
+  "archivo": "peces/pez_Hippocampus_kuda_3.jpg",
+  "grupo": "pez",
+  "especie": "Hippocampus kuda",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dominik Maximilián Ramík, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/109345696"
+ },
+ {
+  "archivo": "peces/pez_Balistoides_conspicillum_0.jpg",
+  "grupo": "pez",
+  "especie": "Balistoides conspicillum",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Debra Baker, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/343907518"
+ },
+ {
+  "archivo": "peces/pez_Balistoides_conspicillum_1.jpg",
+  "grupo": "pez",
+  "especie": "Balistoides conspicillum",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Piotr Lukasik, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/258453874"
+ },
+ {
+  "archivo": "peces/pez_Diodon_hystrix_1.jpg",
+  "grupo": "pez",
+  "especie": "Diodon hystrix",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/241550632"
+ },
+ {
+  "archivo": "peces/pez_Diodon_hystrix_s0.png",
+  "grupo": "pez",
+  "especie": "Diodon hystrix",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Emily Troyer",
+  "url": "https://www.phylopic.org/images/0280aad8-01b8-4cdd-a574-fcb71bba5df8"
+ },
+ {
+  "archivo": "peces/pez_Ostracion_cubicum_0.jpg",
+  "grupo": "pez",
+  "especie": "Ostracion cubicum",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/259519679"
+ },
+ {
+  "archivo": "peces/pez_Ostracion_cubicum_2.jpg",
+  "grupo": "pez",
+  "especie": "Ostracion cubicum",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Jan Ebr &amp; Ivana Ebrová, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/338908198"
+ },
+ {
+  "archivo": "peces/pez_Ostracion_cubicum_3.jpg",
+  "grupo": "pez",
+  "especie": "Ostracion cubicum",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Juraj Ahel, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/143284068"
+ },
+ {
+  "archivo": "peces/pez_Mola_mola_1.jpg",
+  "grupo": "pez",
+  "especie": "Mola alexandrini",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) tunicatedreamz, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/285267449"
+ },
+ {
+  "archivo": "peces/pez_Mola_mola_s0.png",
+  "grupo": "pez",
+  "especie": "Mola mola",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Caleb Gordon",
+  "url": "https://www.phylopic.org/images/d9cac44e-06e8-4658-abdb-5ee9b9cfc812"
+ },
+ {
+  "archivo": "peces/pez_Mola_mola_s1.png",
+  "grupo": "pez",
+  "especie": "Mola mola",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Emily Troyer",
+  "url": "https://www.phylopic.org/images/66c4cdeb-29a2-42cf-bcfe-e8bb8295fbea"
+ },
+ {
+  "archivo": "peces/pez_Gymnothorax_javanicus_2.jpg",
+  "grupo": "pez",
+  "especie": "Gymnothorax javanicus",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/137249022"
+ },
+ {
+  "archivo": "peces/pez_Gymnothorax_javanicus_3.jpg",
+  "grupo": "pez",
+  "especie": "Gymnothorax javanicus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Sockrosma, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/146001790"
+ },
+ {
+  "archivo": "peces/pez_Anguilla_anguilla_0.jpg",
+  "grupo": "pez",
+  "especie": "Anguilla anguilla",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Fraser Higgins, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/348503085"
+ },
+ {
+  "archivo": "peces/pez_Anguilla_anguilla_3.jpg",
+  "grupo": "pez",
+  "especie": "Anguilla reinhardtii",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Thomas Mesaglio, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/65388295"
+ },
+ {
+  "archivo": "peces/pez_Anguilla_anguilla_s0.png",
+  "grupo": "pez",
+  "especie": "Anguilla anguilla",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "atribucion": "Ando",
+  "url": "https://www.phylopic.org/images/a3104d25-d759-46c5-b01a-f7103ede445f"
+ },
+ {
+  "archivo": "peces/pez_Anguilla_anguilla_s1.png",
+  "grupo": "pez",
+  "especie": "Anguilla anguilla",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Ingo Braasch",
+  "url": "https://www.phylopic.org/images/9ce911e2-a8fa-47a2-afe9-ca18d71be30f"
+ },
+ {
+  "archivo": "peces/pez_Lutjanus_campechanus_1.jpg",
+  "grupo": "pez",
+  "especie": "Lutjanus campechanus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Tia Offner, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/137097908"
+ },
+ {
+  "archivo": "peces/pez_Lutjanus_campechanus_2.jpg",
+  "grupo": "pez",
+  "especie": "Lutjanus campechanus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Joseph McPhail, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/50570290"
+ },
+ {
+  "archivo": "peces/pez_Silurus_glanis_3.jpg",
+  "grupo": "pez",
+  "especie": "Silurus glanis",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Gonzalo Ganda Álvarez, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/393278796"
+ },
+ {
+  "archivo": "peces/pez_Silurus_glanis_s0.png",
+  "grupo": "pez",
+  "especie": "Silurus glanis",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Carlos Cano-Barbacil",
+  "url": "https://www.phylopic.org/images/7cb387d7-9b23-4e5c-a007-2d938339cb8a"
+ },
+ {
+  "archivo": "peces/pez_Gadus_morhua_2.jpg",
+  "grupo": "pez",
+  "especie": "Gadus morhua",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Julien Savoie, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/321138403"
+ },
+ {
+  "archivo": "peces/pez_Gadus_morhua_s0.png",
+  "grupo": "pez",
+  "especie": "Gadus morhua",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Alexandra Hahn",
+  "url": "https://www.phylopic.org/images/483fe84e-23fb-4098-8cbf-9ba2d7e6b779"
+ },
+ {
+  "archivo": "peces/pez_Gadus_morhua_s1.png",
+  "grupo": "pez",
+  "especie": "Gadus morhua",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Nathan Hermann",
+  "url": "https://www.phylopic.org/images/c93f7d19-849d-4b84-beb1-ff624fc098e0"
+ },
+ {
+  "archivo": "peces/pez_Arapaima_gigas_3.jpg",
+  "grupo": "pez",
+  "especie": "Arapaima gigas",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Vincent A. Vos, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/25458532"
+ },
+ {
+  "archivo": "peces/pez_Arapaima_gigas_s0.png",
+  "grupo": "pez",
+  "especie": "Arapaima gigas",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Andy Wilson",
+  "url": "https://www.phylopic.org/images/dd5aa97d-9abe-42b2-8e35-59bd0c506569"
+ },
+ {
+  "archivo": "peces/pez_Prionace_glauca_2.jpg",
+  "grupo": "pez",
+  "especie": "Prionace glauca",
+  "tipo": "foto",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/295177147"
+ },
+ {
+  "archivo": "peces/pez_Prionace_glauca_s0.png",
+  "grupo": "pez",
+  "especie": "Prionace glauca",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Fidji Berio",
+  "url": "https://www.phylopic.org/images/1df40b67-6182-4938-8940-6d33f0b0db27"
+ },
+ {
+  "archivo": "peces/pez_Prionace_glauca_s1.png",
+  "grupo": "pez",
+  "especie": "Prionace glauca",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Jimmy Bernot",
+  "url": "https://www.phylopic.org/images/931e8984-50a5-4039-8fb9-296a46efb96c"
+ },
+ {
+  "archivo": "peces/pez_Carcharodon_carcharias_1.jpg",
+  "grupo": "pez",
+  "especie": "Carcharodon carcharias",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) biodiversitygr, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/19703019"
+ },
+ {
+  "archivo": "peces/pez_Carcharodon_carcharias_3.jpg",
+  "grupo": "pez",
+  "especie": "Carcharodon carcharias",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Michel Frisch, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/66241741"
+ },
+ {
+  "archivo": "peces/pez_Carcharodon_carcharias_s0.png",
+  "grupo": "pez",
+  "especie": "Carcharodon carcharias",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/00f208a3-887d-4ae8-838c-2124f53b9fc1"
+ },
+ {
+  "archivo": "peces/pez_Carcharodon_carcharias_s1.png",
+  "grupo": "pez",
+  "especie": "Carcharodon carcharias",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/licenses/by/4.0/",
+  "atribucion": "Russell Engelman",
+  "url": "https://www.phylopic.org/images/c50d0750-bd34-4c16-a6d9-d4e46d2b1d48"
+ },
+ {
+  "archivo": "peces/pez_Sphyrna_lewini_0.jpg",
+  "grupo": "pez",
+  "especie": "Sphyrna lewini",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) coenobita, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/20507192"
+ },
+ {
+  "archivo": "peces/pez_Sphyrna_lewini_2.jpg",
+  "grupo": "pez",
+  "especie": "Sphyrna lewini",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) coenobita, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/19164555"
+ },
+ {
+  "archivo": "peces/pez_Sphyrna_lewini_s0.png",
+  "grupo": "pez",
+  "especie": "Sphyrna lewini",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/5d6f65dd-4c32-47c1-ba2e-5ae5c62958dd"
+ },
+ {
+  "archivo": "peces/pez_Rhincodon_typus_0.jpg",
+  "grupo": "pez",
+  "especie": "Rhincodon typus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Daniel Benák, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/134590116"
+ },
+ {
+  "archivo": "peces/pez_Rhincodon_typus_s0.png",
+  "grupo": "pez",
+  "especie": "Rhincodon typus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/fc816f8b-005d-4414-b962-1b99ed5129fe"
+ },
+ {
+  "archivo": "peces/pez_Rhincodon_typus_s1.png",
+  "grupo": "pez",
+  "especie": "Rhincodon typus",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Christoph Schomburg",
+  "url": "https://www.phylopic.org/images/07a435aa-0db6-4054-8854-2db3010c8162"
+ },
+ {
+  "archivo": "peces/pez_Mobula_birostris_0.jpg",
+  "grupo": "pez",
+  "especie": "Mobula birostris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Victor E. Chocho, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/328321068"
+ },
+ {
+  "archivo": "peces/pez_Mobula_birostris_1.jpg",
+  "grupo": "pez",
+  "especie": "Mobula birostris",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Bill Levine, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/134735334"
+ },
+ {
+  "archivo": "peces/pez_Mobula_birostris_s0.png",
+  "grupo": "pez",
+  "especie": "Mobula birostris",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/0c459848-4b59-46ce-b5aa-ff0aa265c07f"
+ },
+ {
+  "archivo": "peces/pez_Mobula_birostris_s1.png",
+  "grupo": "pez",
+  "especie": "Mobula birostris",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Margot Michaud",
+  "url": "https://www.phylopic.org/images/f3fa5012-3c60-4d0d-9f78-ffdeef367411"
+ },
+ {
+  "archivo": "peces/pez_Aetobatus_narinari_2.jpg",
+  "grupo": "pez",
+  "especie": "Aetobatus narinari",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Susan Aide, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/139050259"
+ },
+ {
+  "archivo": "peces/pez_Aetobatus_narinari_3.jpg",
+  "grupo": "pez",
+  "especie": "Aetobatus narinari",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dan Schofield, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/346009842"
+ },
+ {
+  "archivo": "peces/pez_Aetobatus_narinari_s0.png",
+  "grupo": "pez",
+  "especie": "Aetobatus narinari",
+  "tipo": "silueta",
+  "licencia": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "atribucion": "Guillaume Dera",
+  "url": "https://www.phylopic.org/images/861bb4f2-c397-4030-8c97-29d3c8ee6f94"
+ },
+ {
+  "archivo": "peces/pez_Hypanus_americanus_1.jpg",
+  "grupo": "pez",
+  "especie": "Hypanus americanus",
+  "tipo": "foto",
+  "licencia": "cc-by",
+  "atribucion": "(c) Isaac Chacón, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/130196402"
+ }
+]

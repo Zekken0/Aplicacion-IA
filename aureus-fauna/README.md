@@ -11,3 +11,7 @@
 
     bob eval --render lobo.png lobo_aureo.pipe
     bob eval --set anim=1 --out lobo.glb lobo_aureo.pipe
+
+## Aves y peces
+
+Investigación, medidas y referencias en [GUIA_AVES_PECES.md](GUIA_AVES_PECES.md).

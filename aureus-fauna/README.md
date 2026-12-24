@@ -18,7 +18,7 @@ Investigación, medidas y referencias en [GUIA_AVES_PECES.md](GUIA_AVES_PECES.md
 
 ## Modelos hechos
 
-69 especies en `modelos/<id>.glb`, con esqueleto y animaciones. La lista completa está en `modelos/catalogo.json` y las miniaturas (capturas del visor) en `modelos/mini/`.
+118 animales en `modelos/<id>.glb`, con esqueleto y animaciones. La lista completa está en `modelos/catalogo.json` y las miniaturas (capturas del visor) en `modelos/mini/`.
 
 **Aves (27):** Águila real (*Aquila chrysaetos*), Águila arpía (*Harpia harpyja*), Halcón peregrino (*Falco peregrinus*), Cóndor andino (*Vultur gryphus*), Búho real (*Bubo bubo*), Lechuza común (*Tyto alba*), Albatros errante (*Diomedea exulans*), Gaviota argéntea (*Larus argentatus*), Pelícano pardo (*Pelecanus occidentalis*), Fragata (*Fregata magnificens*), Flamenco (*Phoenicopterus roseus*), Garza azulada (*Ardea herodias*), Ánade real (*Anas platyrhynchos*), Cisne (*Cygnus olor*), Pingüino rey (*Aptenodytes patagonicus*), Paloma bravía (*Columba livia*), Guacamayo rojo (*Ara macao*), Tucán pico iris (*Ramphastos sulfuratus*), Ave del paraíso (*Paradisaea raggiana*), Colibrí garganta rubí (*Archilochus colubris*), Vencejo común (*Apus apus*), Golondrina (*Hirundo rustica*), Cuervo (*Corvus corax*), Gorrión común (*Passer domesticus*), Pavo real (*Pavo cristatus*), Martín pescador (*Alcedo atthis*), Picamaderos norteamericano (*Dryocopus pileatus*).
 
@@ -28,13 +28,35 @@ Investigación, medidas y referencias en [GUIA_AVES_PECES.md](GUIA_AVES_PECES.md
 
 **Rayas (3):** Mantarraya gigante (*Mobula birostris*), Raya águila (*Aetobatus narinari*), Raya látigo (*Hypanus americanus*).
 
-Las aves tienen `planear` y `aletear`; los peces y el pingüino, `nadar`. El plumaje usa textura con recorte transparente, que bob v1.3 no representa.
+**Terrestres y más aves (49):** ver la tabla de créditos.
+
+Las aves generadas tienen `planear` y `aletear`; los peces y el pingüino, `nadar`. El plumaje usa textura con recorte transparente, que bob v1.3 no representa.
 
 `visor.html` los muestra en 3D. Necesita internet (three.js) y un servidor local:
 
     python -m http.server --directory aureus-fauna
 
 y abrir `http://localhost:8000/visor.html`.
+
+## Créditos y licencias
+
+49 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.
+
+| Modelo original | Autor | Licencia | Animales que salen de él |
+|---|---|---|---|
+| [Eurasian Robin ( Free download )](https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57) | [Nestaeric](https://sketchfab.com/Nestaeric) | CC-BY-4.0 | Petirrojo europeo, Azulejo gorjicanelo, Mirlo común, Canario |
+| [GOOSE - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-NC-4.0 | Ganso común, Ganso doméstico, Ganso de Canadá, Cisne mudo |
+| [Gray Wolf (Northwestern Wolf) Rigged, Animated](https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b) | [Animal Animator](https://sketchfab.com/animalanimator) | CC-BY-4.0 | Lobo gris, Lobo ártico, Lobo negro, Coyote, Zorro rojo, Zorro ártico |
+| [Animated-cow](https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70) | [emptypen2477](https://sketchfab.com/emptypen2477) | CC-BY-4.0 | Vaca, Vaca frisona, Toro angus, Vaca jersey, Ternero |
+| [Chital Deer Animal 3d model free](https://sketchfab.com/3d-models/chital-deer-animal-3d-model-free-12c72c7048c44a428092442b2f8b0713) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Chital hembra, Chital macho, Cervatillo, Corzo hembra |
+| [Low poly Realistic Woolly Ram 3d model free](https://sketchfab.com/3d-models/low-poly-realistic-woolly-ram-3d-model-free-519b1325eb774a7fbe3402e207093759) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Carnero, Muflón, Carnero blanco, Carnero negro |
+| [Low poly Realistic Rat 3d model free](https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Rata parda, Rata blanca, Ratón gris |
+| [Realistic Animated Elk 3D Model](https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-4.0 | Uapití, Ciervo rojo, Cierva, Venado de cola blanca, Alce, Reno |
+| [PolarBear - Stylized 3D Model](https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b) | [AnimalMesh 3D](https://sketchfab.com/AnimalMesh) | CC-BY-NC-4.0 | Oso polar, Oso pardo, Oso negro, Panda gigante, Osezno pardo |
+| [Crocodile - Stylized 3D Model](https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1) | [AnimalMesh 3D](https://sketchfab.com/AnimalMesh) | CC-BY-NC-4.0 | Aligátor americano, Cocodrilo del Nilo, Aligátor blanco |
+| [Frog Jump](https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f) | [Rukh3D](https://sketchfab.com/rukh3d) | CC-BY-4.0 | Rana verde, Rana de ojos rojos, Rana dardo azul, Rana dardo dorada, Rana bermeja |
+
+CC-BY-4.0 permite uso comercial nombrando al autor. **CC-BY-NC-4.0 no permite uso comercial**, y eso alcanza a sus variantes (12 animales). La app lo avisa al exportar y escribe `CREDITOS.txt` junto a los modelos.
 
 ## Aplicación de escritorio
 
@@ -48,11 +70,11 @@ y abrir `http://localhost:8000/visor.html`.
 
 Para incluir animales nuevos basta con que estén en `modelos/`, en `catalogo.json` y en `modelos/mini/`, y volver a construir.
 
-**Godot 4.** Escribe `aureus_fauna/<id>.tscn` (animal ya animado) y `aureus_fauna/modelos/<id>.glb`. Las animaciones van en bucle. Los colores por vértice se guardan en sRGB y `importar.gd` lo indica al importar, para que Forward+ y Compatibility se vean igual. La carpeta debe quedar en la raíz del proyecto. No se sobrescriben los `.tscn` que ya existan.
+**Godot 4.** Escribe `aureus_fauna/<id>.tscn` (animal ya animado) y `aureus_fauna/modelos/<id>.glb`. Las animaciones van en bucle, salvo las de una sola vez (campo `una` del catálogo: atacar, morir, saltar…). Los colores por vértice se guardan en sRGB y `importar.gd` lo indica al importar, para que Forward+ y Compatibility se vean igual. La carpeta debe quedar en la raíz del proyecto. No se sobrescriben los `.tscn` que ya existan.
 
 **Unity 2020.3 o posterior.** Escribe `Assets/AureusFauna/Modelos/<id>.glb` y un script de editor que crea un prefab animado por modelo en `Assets/AureusFauna/Prefabs`. Necesita glTFast (`com.unity.cloud.gltfast` 6.2.0); la app puede añadirlo a `Packages/manifest.json` y deja una copia `.copia`.
 
-Probado: importación de las 69 especies en Godot 4.3, dibujo de seis en Forward+ y Compatibility, e instalación silenciosa en Wine. El script de Unity solo está compilado contra las librerías de Unity 2021.1; falta abrirlo en un Unity real. El programa instalado falta abrirlo en un Windows real.
+Probado: importación de todos los animales en Godot 4.3, dibujo de seis en Forward+ y Compatibility, e instalación silenciosa en Wine. El script de Unity solo está compilado contra las librerías de Unity 2021.1; falta abrirlo en un Unity real. El programa instalado falta abrirlo en un Windows real.
 
 ## Generador
 
@@ -66,6 +88,12 @@ Coincidencia con la silueta de referencia (área común / área total): atún 0,
 En las demás especies no se ha medido esa coincidencia. Las aves toman pico, ala, cola y peso de `datos/aves_avonet.csv`, con ajustes a mano en algunas; las formas de los peces están hechas a ojo, con las medidas y fotos como guía.
 
 Son estimaciones, no medidas: la envergadura, el tronco y el cuello de las aves, la posición de las articulaciones del ala, los ángulos del aleteo y los colores (elegidos a partir de fotos).
+
+Modelos importados: `importar.py` lee los GLB originales (no incluidos; se descargan de la tabla de créditos y se guardan como `<id>.glb` en una carpeta), `adaptar.py` pone esqueleto y movimientos al chital, los carneros y la rata, y `variantes.py` crea los demás animales a partir de ellos. `glb.py` es el lector y escritor común.
+
+    python aureus-fauna/generador/importar.py carpeta_originales
+    python aureus-fauna/generador/adaptar.py carpeta_originales
+    python aureus-fauna/generador/variantes.py [ids]
 
 ## Estilos
 

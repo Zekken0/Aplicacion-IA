@@ -10,6 +10,9 @@ namespace AureusFauna
     public class AureusFaunaImportador : AssetPostprocessor
     {
         const string Modelos = "/AureusFauna/Modelos/";
+        // Movimientos que se reproducen una sola vez. El resto va en bucle.
+        static readonly string[] UnaVez = { "alerta", "atacar", "aterrizar", "bostezar", "coletazo", "despegar", "echarse", "embestir", "herido", "levantarse", "morder", "morir", "saltar", "zarpazo" };
+        static readonly string[] Inicio = { "caminar", "aletear", "nadar", "reposo" };
 
         static void OnPostprocessAllAssets(string[] nuevos, string[] borrados, string[] movidos, string[] antes)
         {
@@ -55,11 +58,25 @@ namespace AureusFauna
 
             var control = AnimatorController.CreateAnimatorControllerAtPath($"{raiz}/Animadores/{id}.controller");
             var estados = control.layers[0].stateMachine;
-            foreach (var clip in AssetDatabase.LoadAllAssetsAtPath(ruta).OfType<AnimationClip>())
+            var mejor = Inicio.Length;
+            foreach (var original in AssetDatabase.LoadAllAssetsAtPath(ruta).OfType<AnimationClip>())
             {
+                var clip = original;
+                if (UnaVez.Contains(original.name))
+                {
+                    // El clip importado es de solo lectura: se guarda una copia sin bucle dentro del animador.
+                    clip = Object.Instantiate(original);
+                    clip.name = original.name;
+                    clip.wrapMode = WrapMode.Once;
+                    var ajustes = AnimationUtility.GetAnimationClipSettings(clip);
+                    ajustes.loopTime = false;
+                    AnimationUtility.SetAnimationClipSettings(clip, ajustes);
+                    AssetDatabase.AddObjectToAsset(clip, control);
+                }
                 var estado = estados.AddState(clip.name);
                 estado.motion = clip;
-                if (clip.name == "aletear" || clip.name == "nadar") estados.defaultState = estado;
+                var orden = System.Array.IndexOf(Inicio, clip.name);
+                if (orden >= 0 && orden < mejor) { mejor = orden; estados.defaultState = estado; }
             }
 
             var copia = (GameObject)PrefabUtility.InstantiatePrefab(modelo);

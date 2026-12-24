@@ -57,7 +57,7 @@ app.whenReady().then(() => {
   protocol.handle('fauna', servir);
   ventana = new BrowserWindow({ width: 1360, height: 840, minWidth: 420, minHeight: 560, backgroundColor: '#07202f', autoHideMenuBar: true, icon: path.join(__dirname, 'icono.png'), webPreferences: { preload: path.join(__dirname, 'preload.cjs') } });
   if (EMPAQUETADA) ventana.removeMenu();
-  ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  ventana.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/sketchfab\.com\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   ventana.webContents.on('will-navigate', e => e.preventDefault());
   ventana.loadURL('fauna://app/visor.html');
 });

@@ -55,6 +55,16 @@ const escena = (id, ruta, clip) => `[gd_scene load_steps=2 format=3]
 autoplay = "${clip}"
 `;
 
+// Las licencias CC-BY y CC-BY-NC obligan a nombrar al autor. Se listan todos los modelos que haya en la carpeta.
+function creditos(cat, dm, destino) {
+  const L = cat.filter(x => x.credito && fs.existsSync(path.join(dm, x.id + '.glb'))); if (!L.length) return false;
+  const linea = c => `"${c.titulo}", de ${c.autor} (${c.perfil})\n    ${c.fuente}\n    Licencia ${c.licencia}: https://creativecommons.org/licenses/${/NC/.test(c.licencia) ? 'by-nc' : 'by'}/4.0/`;
+  const bloque = x => `${x.nombre} (${x.id}.glb)\n    ${linea(x.credito)}\n    ${x.credito.variante ? 'Cambios: forma, colores, escala y animaciones adaptadas por Aureus Fauna.' : 'Cambios: escala, orientación, nombres de las animaciones y optimización por Aureus Fauna.'}${(x.credito.ademas || []).map(c => `\n    También (${c.parte}): ${linea(c)}`).join('')}`;
+  const nc = L.filter(x => /NC/.test(x.credito.licencia)), si = L.filter(x => !nc.includes(x));
+  fs.writeFileSync(path.join(destino, 'CREDITOS.txt'), ['Aureus Fauna: créditos de los modelos\n\nIncluye estos créditos en tu juego.', nc.length && 'SIN USO COMERCIAL (CC-BY-NC): no los uses en un juego que se venda, lleve anuncios o gane dinero.\n\n' + nc.map(bloque).join('\n\n'), si.length && 'USO LIBRE CON CRÉDITO (CC-BY)\n\n' + si.map(bloque).join('\n\n')].filter(Boolean).join('\n\n\n') + '\n');
+  return true;
+}
+
 async function exportar({ modelos, motor, ids, carpeta, paquete = true, avance = () => {} }) {
   if (!['godot', 'unity'].includes(motor)) throw new Error('Elige Godot o Unity.');
   if (!carpeta || !fs.existsSync(carpeta)) throw new Error('Elige primero la carpeta del proyecto.');
@@ -68,7 +78,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, avance =
   let k = 0;
   for (const x of lista) {
     const b = editarGLB(await fs.promises.readFile(path.join(modelos, x.id + '.glb')), (j, bin) => {
-      if (motor === 'godot') { for (const a of j.animations) a.name += '-loop'; coloresSRGB(j, bin); }
+      if (motor === 'godot') { for (const a of j.animations) if (!x.una?.includes(a.name)) a.name += '-loop'; coloresSRGB(j, bin); }
       j.asset.generator = 'Aureus Fauna';
     });
     await fs.promises.writeFile(path.join(dm, x.id + '.glb'), b);
@@ -87,6 +97,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, avance =
       }
     } else notas.push('falta-gltfast');
   }
-  return { destino, motor, cuantos: lista.length, proyecto: !!otro, notas };
+  const cr = creditos(cat, dm, destino);
+  return { destino, creditos: cr, motor, cuantos: lista.length, proyecto: !!otro, notas };
 }
 module.exports = { exportar, detectar, editarGLB };

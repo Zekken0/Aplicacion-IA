@@ -17,6 +17,15 @@ test('Unity: añade glTFast una vez, con copia, y respeta lo que había', async 
   assert.deepEqual((await exportar({ modelos, motor: 'unity', ids: ['atun'], carpeta: c })).notas, []); assert.ok(fs.existsSync(path.join(c, 'Assets/AureusFauna/Modelos/atun.glb')));
   await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: c }), /proyecto de Unity/);
 });
+test('terrestres: bucles, una sola vez y créditos', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const r = await exportar({ modelos, motor: 'godot', ids: ['panda', 'chital'], carpeta: c }), d = path.join(c, 'aureus_fauna'), n = json(fs.readFileSync(path.join(d, 'modelos/chital.glb'))).animations.map(a => a.name);
+  assert.ok(n.includes('caminar-loop') && n.includes('morir') && !n.includes('morir-loop')); assert.ok(r.creditos); const t = fs.readFileSync(path.join(d, 'CREDITOS.txt'), 'utf8'); assert.match(t, /SIN USO COMERCIAL[\s\S]*Panda[\s\S]*USO LIBRE[\s\S]*Chital[\s\S]*esqueleto y animaciones/);
+  assert.match(fs.readFileSync(path.join(d, 'panda.tscn'), 'utf8'), /autoplay = "caminar"/);
+});
+test('el catálogo es coherente: archivos, clips, créditos y movimientos de una vez', () => {
+  const cs = fs.readFileSync(path.resolve(import.meta.dirname, '../plantillas/AureusFaunaImportador.cs'), 'utf8'); assert.equal(new Set(cat.map(x => x.id)).size, cat.length);
+  for (const x of cat) { const j = json(fs.readFileSync(path.join(modelos, x.id + '.glb'))); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); assert.ok(fs.existsSync(path.join(modelos, 'mini', x.id + '.webp')), x.id); assert.ok(!x.una?.includes(x.clips.at(-1)), x.id); for (const u of x.una || []) assert.ok(cs.includes(`"${u}"`), u); if (x.eje) assert.match(x.credito.licencia, /^CC-BY/); }
+});
 test('errores claros', async () => {
   await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: null }), /carpeta/); await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['nada'], carpeta: tmp() }), /animales/);
 });

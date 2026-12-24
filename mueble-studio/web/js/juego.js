@@ -77,7 +77,7 @@ export function itemColliders(it) {
 }
 export function houseColliders(p, o) {
   const out = [], add = (L, k) => out.push(...L.map(s => ({ s, k }))), move = (it, x, y, z) => { for (const { s } of itemColliders(it)) add(placed([s], it.rot, it.x + x, it.y + y).map(q => ({ ...q, at: [q.at[0], q.at[1], q.at[2] + it.z + z] })), 'objeto'); };
-  for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
+  for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo|pilares|monticulos)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
   if (o.jardin) { const F = []; buildPlot(p, F); add(F, 'cerca'); const Q = hoyos(p, DEF, 16), { w, d } = p.house.plot; add(p.house.relief ? buildPlot(p)[0].solids : Q.length ? [...region([[-w / 2, -d / 2, w / 2, d / 2]], Q.map(q => q.caja)).strips().map(([a, b, x, y]) => box(x - a, y - b, .1, (a + x) / 2, (b + y) / 2, -.1)), ...Q.flatMap(q => relleno(q, .1, -.1))] : [box(w, d, .1, 0, 0, -.1)], p.house.relief ? 'relieve' : 'terreno'); }
   for (const r of p.rooms) for (const i of r.items) if (o.muebles || DEF[i.type].stair) move(i, r.x, r.y, base(p, r.level)); if (o.jardin) for (const i of p.yard) if (DEF[i.type].mount !== 'tejado') move(i, 0, 0, 0);
   return out;

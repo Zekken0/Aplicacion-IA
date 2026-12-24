@@ -56,9 +56,9 @@ test('regiones: huecos y descomposición', () => {
   const R = region([[0, 0, 4, 4]], [[1, 1, 2, 2]]), A = R.loops().map(area); assert.equal(A.reduce((a, b) => a + b), 15); assert.equal(R.strips().reduce((s, r) => s + (r[2] - r[0]) * (r[3] - r[1]), 0), 15);
   const X = region([[0, 0, 1, 1], [1, 1, 2, 2]]).loops(); assert.equal(X.length, 2);
 });
-test('generador: 144 casas sin choques, repetibles y cerradas', () => {
+test('generador: casas de todos los estilos sin choques, repetibles y cerradas', () => {
   for (const estilo in EPOCAS) for (const tam of TAMANOS) for (const plantas of [1, 2, 3]) for (let semilla = 1; semilla <= 4; semilla++) {
-    const o = { estilo, tam, plantas, semilla }, raw = generate(o), p = normalizeProject(raw), what = JSON.stringify(o); assert.equal(clashes(p).size, 0, what); assert.equal(collisions(p.yard).size, 0, what); assert.ok(!p.yard.some(i => hitsHouse(p, i)), what); for (const r of p.rooms) { assert.equal(collisions(r.items).size, 0, what); assert.ok(r.items.length, what); }
+    const o = { estilo, tam, plantas, semilla }, raw = generate(o), p = normalizeProject(raw), what = JSON.stringify(o); assert.equal(clashes(p).size, 0, what); assert.equal(collisions(p.yard).size, 0, what); assert.ok(!p.yard.some(i => hitsHouse(p, i)), what); for (const r of p.rooms) { assert.equal(collisions(r.items).size, 0, what); assert.ok(r.items.length || EPOCAS[estilo].ruina, what); }
     assert.equal(levels(p), plantas); if (semilla === 1) { assert.deepEqual(generate(o), raw, 'misma semilla, misma casa'); if (tam !== 'Mediana') closed(housePipe(p), what); }
   }
 });

@@ -3,8 +3,11 @@
 import { box as B, skin, poly, placed } from './solids.js';
 import { seq } from './casa.js';
 import { arco, marco, cuerpo } from './castillo.js';
+import { esquinas, mitad, orden } from './formas.js';
+import { region } from './rects.js';
+import { VANOS, dibujaVano, esPuerta, seTocan } from './vanos.js';
 
-const RAD = Math.PI / 180, ANCHO = 1.05, CORTE = 1.05, PISO = .22; // PISO: grueso del suelo de abajo, por encima del césped del patio. // CORTE: lo que se ve de los muros al mirar una planta desde arriba
+const RAD = Math.PI / 180, ANCHO = 1.05, CORTE = 1.05; export const PISO = .22; // PISO: grueso del suelo de abajo, por encima del césped del patio. // CORTE: lo que se ve de los muros al mirar una planta desde arriba
 /** Perfil de muro recortado a una altura. */
 const hasta = (P, z) => { const i = P.findIndex(q => q[1] >= z); if (i < 1) return P; const [r0, a] = P[i - 1], [r1, b] = P[i]; return [...P.slice(0, i), [r0 + (r1 - r0) * (z - a) / (b - a), z]]; };
 /** Medidas del interior de una torre de radio r; null si no cabe. */
@@ -15,15 +18,17 @@ export function planBloque(w, d, z, t) { const iw = w - 2 * t, id = d - 2 * t; i
 // ------------------------------------------------------------ planta redonda o poligonal
 const vuelta = (N, a) => { if (N > 8) return 1; const s = 360 / N, q = ((a + 90 + s / 2) % s + s) % s - s / 2; return 1 / Math.cos(q * RAD); };
 function angulos(N, a, b) { const s = 360 / N, k0 = -90 - (N > 8 ? 0 : 180 / N), L = [a]; for (let k = Math.ceil((a - k0) / s + 1e-6); k0 + k * s < b - 1e-6; k++) L.push(k0 + k * s); return [...L, b]; }
-/** Trozo de muro entre dos ángulos. ro: radio de fuera abajo y arriba. ja, jb: medio ancho del hueco en cada extremo, con jambas paralelas. */
-function sector(N, [r0, r1], ri, z0, z1, a, b, ja = 0, jb = 0, za = 0) {
-  const lim = j => j ? Math.asin(Math.min(.99, j / ri)) / RAD + 2 : 0, A = angulos(N, a, b).filter((g, i, L) => !i || i === L.length - 1 || (g - a > lim(ja) + .5 && b - g > lim(jb) + .5)), pt = (r, g, z, j, s) => { if (j) { const c = s * RAD, y = N > 8 ? Math.sqrt(Math.max(.01, r * r - j * j)) : r, k = g ? 1 : -1, x = k * j; return [Math.cos(c) * y - Math.sin(c) * x, Math.sin(c) * y + Math.cos(c) * x, z]; } const f = r * vuelta(N, g); return [Math.cos(g * RAD) * f, Math.sin(g * RAD) * f, z]; };
-  let l = 0; const S = [], R = A.map((g, i) => { if (i) l += (g - A[i - 1]) * RAD * r0; S.push(l); const j = i === 0 ? ja : i === A.length - 1 ? jb : 0, q = i === 0 ? 1 : 0, c = i === 0 ? a : b, dz = za * i / (A.length - 1); return [pt(r0, j ? q : g, z0 + dz, j, c), pt(ri, j ? q : g, z0 + dz, j, c), pt(ri, j ? q : g, z1 + dz, j, c), pt(r1, j ? q : g, z1 + dz, j, c)]; }); return { ...skin(R), s: S };
+/** Trozo de muro entre dos ángulos. ro: radio de fuera abajo y arriba. ja, jb: distancia de cada jamba al eje de su hueco, si la hay; son paralelas a él. */
+function sector(N, [r0, r1], ri, z0, z1, a, b, ja = null, jb = null, za = 0) {
+  const giro = (j, k) => j === null ? 0 : (N > 8 ? Math.asin(Math.max(-.99, Math.min(.99, j / ri))) : Math.atan2(j, ri)) / RAD + (N > 8 ? k : 0), ea = a + giro(ja, 2), eb = b + giro(jb, -2), I = angulos(N, Math.min(a, ea), Math.max(b, eb)).slice(1, -1), A = [a, ...I.filter(g => g > ea + (N > 8 ? .5 : .05) && g < eb - (N > 8 ? .5 : .05)), b], pt = (r, g, z, j, s) => { if (j !== null) { const c = s * RAD, y = N > 8 ? Math.sqrt(Math.max(.01, r * r - j * j)) : r, x = j; return [Math.cos(c) * y - Math.sin(c) * x, Math.sin(c) * y + Math.cos(c) * x, z]; } const f = r * vuelta(N, g); return [Math.cos(g * RAD) * f, Math.sin(g * RAD) * f, z]; };
+  let l = 0; const S = [], R = A.map((g, i) => { if (i) l += (g - A[i - 1]) * RAD * r0; S.push(l); const j = i === 0 ? ja : i === A.length - 1 ? jb : null, c = i === 0 ? a : b, dz = za * i / (A.length - 1); return [pt(r0, g, z0 + dz, j, c), pt(ri, g, z0 + dz, j, c), pt(ri, g, z1 + dz, j, c), pt(r1, g, z1 + dz, j, c)]; }); return { ...skin(R), s: S };
 }
-/** Muro completo entre dos alturas, con huecos en los ángulos dados: [ángulo, medio ancho]. */
+/** Huecos en orden de giro, con el ángulo real de su centro: [ángulo, medio ancho, distancia al eje, centro]. */
+const enOrden = (H, ri) => H.map(([a, j, x = 0]) => { const e = a + Math.atan2(x, ri) / RAD, g = ((e + 90) % 360 + 360) % 360 - 90; return [a + g - e, j, x, g]; }).sort((p, q) => p[3] - q[3]);
+/** Muro completo entre dos alturas, con huecos en los ángulos dados: [ángulo, medio ancho, distancia al eje]. */
 export function anillo(N, ro, ri, z0, z1, huecos = []) {
   if (!huecos.length) return [sector(N, ro, ri, z0, z1, -45, 135), sector(N, ro, ri, z0, z1, 135, 315)];
-  const H = huecos.map(([a, j]) => [((a + 90) % 360 + 360) % 360 - 90, j]).sort((p, q) => p[0] - q[0]); return H.map(([a, j], i) => { const [b, k] = i + 1 < H.length ? H[i + 1] : [H[0][0] + 360, H[0][1]]; return sector(N, ro, ri, z0, z1, a, b, j, k); });
+  const H = enOrden(huecos, ri); return H.map(([a, j, x], i) => { const [b, k, u] = i + 1 < H.length ? H[i + 1] : [H[0][0] + 360, H[0][1], H[0][2]]; return sector(N, ro, ri, z0, z1, a, b, x + j, u - k); });
 }
 /** Rincones de piedra que convierten un hueco recto en arco apuntado. */
 const boca = (w, h, z0, y, fondo) => { const A = arco(w, h, z0), n = (A.length - 1) / 2, L = A.slice(1, n + 1), T = z0 + h + .03, X = w / 2 + .03, M = [[-X, L[0][1]], ...L, [0, T], [-X, T]]; return [poly(M, fondo, y), poly(M.map(([x, z]) => [-x, z]).reverse(), fondo, y)]; };
@@ -34,22 +39,26 @@ function ventana(o, tipo, k) {
 }
 const medio = (tipo, k) => tipo === 'Saeteras' ? .09 * k : .425 * k, alto = (tipo, k) => tipo === 'Saeteras' ? 1.5 * k : 2.1 * k;
 
-/** Torre hueca. pie: [radio, altura]…; azotea: se sale a la terraza de arriba. vanos: [ángulo, altura] */
-export function torreHueca(o, { N, r, pie, z1, tipo, vanos, k, azotea, plan, corte = null }) {
-  const { rin, nf, H, w, alto: hp, paso } = plan, P = hasta([...pie, [r, z1 + (azotea ? .05 : 0)]], corte === null ? Infinity : corte * H + CORTE), filas = new Map(); for (const [a, z] of vanos) if (corte === null || Math.floor(z / H) < corte) { if (!filas.has(z)) filas.set(z, []); filas.get(z).push(a); }
-  const hv = alto(tipo, k), cortes = new Set([hp]); for (const z of filas.keys()) { cortes.add(z - hv / 2); cortes.add(z + hv / 2); } const Z = [...cortes].sort((a, b) => a - b);
+/** Torre hueca. pie: [radio, altura]…; azotea: se sale a la terraza de arriba. vanos: [ángulo, altura]; propios: los puestos a mano, que mandan sobre los demás. */
+export function torreHueca(o, { N, r, pie, z1, tipo, vanos: todos, k, azotea, plan, corte = null, propios = [], p }) {
+  const { rin, nf, H, w, alto: hp, paso } = plan, mia = !propios.some(v => esPuerta(v) && !v.z), hv0 = alto(tipo, k), vanos = todos.filter(([a, z]) => !propios.some(v => seTocan('ctorre', p, v, { a: ((a + 180) % 360 + 360) % 360 - 180, u: 0, z: z - hv0 / 2, w: 2 * medio(tipo, k), h: hv0 }))), H0 = propios.filter(v => corte === null || Math.floor(v.z / H + .01) < corte || esPuerta(v) && Math.floor(v.z / H + .01) === corte), P = hasta([...pie, [r, z1 + (azotea ? .05 : 0)]], corte === null ? Infinity : corte * H + CORTE), filas = new Map(); for (const [a, z] of vanos) if (corte === null || Math.floor(z / H) < corte) { if (!filas.has(z)) filas.set(z, []); filas.get(z).push(a); }
+  const hv = hv0, cortes = new Set(mia ? [hp] : []); for (const v of H0) { if (v.z) cortes.add(v.z); cortes.add(v.z + v.h); } for (const z of filas.keys()) { cortes.add(z - hv / 2); cortes.add(z + hv / 2); } const Z = [...cortes].sort((a, b) => a - b).filter((z, i, L) => !i || z - L[i - 1] > .003);
   for (let i = 0; i + 1 < P.length; i++) { const [ra, a] = P[i], [rb, b] = P[i + 1], R = z => ra + (rb - ra) * (z - a) / (b - a), L = [a, ...Z.filter(z => z > a + .04 && z < b - .04), b];
-    for (let j = 0; j + 1 < L.length; j++) { const u = L[j], v = L[j + 1], m = (u + v) / 2, G = m < hp ? [[-90, w / 2]] : []; for (const [z, A] of filas) if (Math.abs(m - z) < hv / 2) for (const g of A) if (!(m < hp && Math.abs(g + 90) < 40)) G.push([g, medio(tipo, k)]); o.add('muro', anillo(N, [R(u), R(v)], rin, u, v, G)); } }
+    for (let j = 0; j + 1 < L.length; j++) { const u = L[j], v = L[j + 1], m = (u + v) / 2, G = [...(m < hp && mia ? [[-90, w / 2]] : []), ...H0.filter(q => m > q.z && m < q.z + q.h).map(q => [q.a, q.w / 2, q.u])]; for (const [z, A] of filas) if (Math.abs(m - z) < hv / 2) for (const g of A) if (!(mia && m < hp && Math.abs(g + 90) < 40)) G.push([g, medio(tipo, k)]); o.add('muro', anillo(N, [R(u), R(v)], rin, u, v, G)); } }
   const ro = pie[0][0], y = -Math.sqrt(N > 8 ? ro * ro - w * w / 4 : ro * ro) - .04;
-  if (corte !== 0) o.add('muro', boca(w, hp, 0, -r + .1, plan.t * .7)); if (corte !== 0) o.add('sillar', marco(w, hp, 0, .22, Math.max(.4, ro - r + .3), y)); if (corte !== 0) hoja(o, w, hp, -rin - .02);
-  if (tipo !== 'Saeteras') for (const [a, z] of vanos) { if (corte !== null && Math.floor(z / H) >= corte) continue; if (z - hv / 2 < hp && Math.abs(a + 90) < 40) continue; const q = o.nueva(), c = (N > 8 ? Math.sqrt(r * r - medio(tipo, k) ** 2) : r); q.add('muro', boca(medio(tipo, k) * 2, hv, -hv / 2, .01, plan.t * .8)); ventana(q, tipo, k); o.pon(q, a + 90, Math.cos(a * RAD) * c, Math.sin(a * RAD) * c, z); }
+  if (corte !== 0 && mia) { o.add('muro', boca(w, hp, 0, -r + .1, plan.t * .7)); o.add('sillar', marco(w, hp, 0, .22, Math.max(.4, ro - r + .3), y)); hoja(o, w, hp, -rin - .02); }
+  for (const v of H0) { if (corte !== null && Math.floor(v.z / H + .01) >= corte) continue; const R = v.z || !esPuerta(v) ? r : ro, c = N > 8 ? Math.sqrt(R * R - v.w * v.w / 4) : R, q = o.nueva(), a = v.a * RAD; rincones(q, v, R - r + .02, plan.t * .8); dibujaVano(q, v, { t: plan.t + R - r }); if (!v.z && esPuerta(v)) q.add('suelo', B(v.w - .02, plan.t + .3 + R - r, PISO - .01, 0, (plan.t + R - r) / 2, 0)); o.pon(q, v.a + 90, Math.cos(a) * c - Math.sin(a) * v.u, Math.sin(a) * c + Math.cos(a) * v.u, v.z); }
+  if (tipo !== 'Saeteras') for (const [a, z] of vanos) { if (corte !== null && Math.floor(z / H) >= corte) continue; if (mia && z - hv / 2 < hp && Math.abs(a + 90) < 40) continue; const q = o.nueva(), c = (N > 8 ? Math.sqrt(r * r - medio(tipo, k) ** 2) : r); q.add('muro', boca(medio(tipo, k) * 2, hv, -hv / 2, .01, plan.t * .8)); ventana(q, tipo, k); o.pon(q, a + 90, Math.cos(a * RAD) * c, Math.sin(a * RAD) * c, z); }
   // plantas y escalera pegada al muro
   const rc = rin - paso, n = Math.ceil(H / .21), giro = Math.min(285, n * .29 / (rin - paso / 2) / RAD), a0 = -38, ah = a0 + giro * .4, a1 = a0 + giro, tope = corte ?? Infinity, tramos = Math.min(tope, nf - (azotea ? 0 : 1));
-  o.add('suelo', B(w - .02, plan.t + .3, PISO - .01, 0, -rin - plan.t / 2 + .1, 0), cuerpo(N, [[rin + .02, 0], [rin + .02, PISO]]));
-  for (let i = 0; i < 12; i++) { const a = -75 + i * 30; if (i < 11) o.choque.push(sector(24, [r, r], rin, 0, z1, a, a + 30)); else { const g = Math.asin(w / 2 / rin) / RAD; for (const [u, v] of [[-105, -90 - g], [-90 + g, -75]]) if (v > u + .5) o.choque.push(sector(24, [r, r], rin, 0, z1, u, v)); o.choque.push(sector(24, [r, r], rin, hp, z1, -90 - g, -90 + g)); } }
+  if (mia) o.add('suelo', B(w - .02, plan.t + .3, PISO - .01, 0, -rin - plan.t / 2 + .1, 0)); o.add('suelo', cuerpo(N, [[rin + .02, 0], [rin + .02, PISO]]));
+  const D = [...(mia ? [{ a: -90, u: 0, z: 0, w, h: hp }] : []), ...propios.filter(esPuerta)], ZD = [...new Set([0, z1, ...D.flatMap(v => [v.z, v.z + v.h])])].sort((a, b) => a - b);
+  for (let i = 0; i + 1 < ZD.length; i++) { const u = ZD[i], v = ZD[i + 1], A = enOrden(D.filter(q => q.z < (u + v) / 2 && q.z + q.h > (u + v) / 2).map(q => [q.a, q.w / 2, q.u]), rin); if (v - u < .02) continue; const pieza = (a, b) => { const n = Math.ceil((b - a) / 30 - .01); for (let j = 0; j < n; j++) o.choque.push(sector(24, [r, r], rin, u, v, a + (b - a) * j / n, a + (b - a) * (j + 1) / n)); }; if (!A.length) pieza(-90, 270); A.forEach(([a, j, x], i) => { const [b, k, s] = i + 1 < A.length ? A[i + 1] : [A[0][0] + 360, A[0][1], A[0][2]], e = a + Math.atan2(x + j, rin) / RAD, f = b + Math.atan2(s - k, rin) / RAD; if (f > e + .5) pieza(e, f); }); }
   for (let f = 0; f < tramos; f++) { const z = f * H + (f ? 0 : .02); for (let i = 0; i < n; i++) { const u = a0 + giro * i / n, v = a0 + giro * (i + 1) / n + .3, t = f * H + H * (i + 1) / n; o.add('sillar', sector(N, [rin + .03, rin + .03], rc, Math.max(z, t - .42), t, u, v)); } const m = Math.ceil(giro / 30); for (let i = 0; i < m; i++) { const z = f * H + H * i / m; if (!i && !f) o.choque.push(cuerpo(12, [[rin, 0], [rin, PISO]])); o.choque.push(sector(24, [rin, rin], rc, z - .25, z + .04, a0 + giro * i / m, a0 + giro * (i + 1) / m, 0, 0, H / m)); } }
   for (let f = 1; f <= Math.min(tope, nf - (azotea ? 0 : 1)); f++) { const z = f * H, mat = f === nf ? 'suelo' : 'madera'; o.add(mat, cuerpo(N, [[rc + .06, z - .235], [rc + .06, z - .004]]), sector(N, [rin + .03, rin + .03], rc, z - .24, z, a1, ah + 360)); o.choque.push(cuerpo(12, [[rc, z - .24], [rc, z]])); const T = ah + 360 - a1, m = Math.ceil(T / 40); for (let i = 0; i < m; i++) o.choque.push(sector(24, [rin, rin], rc, z - .24, z, a1 + T * i / m, a1 + T * (i + 1) / m)); }
 }
+/** Esquinas de piedra que dan su forma a un hueco cortado en rectángulo. */
+const rincones = (q, v, y, fondo) => q.add('muro', esquinas(VANOS[v.tipo][2], v.w, v.h).map(P => poly(P, fondo, y)));
 /** Hoja de madera abierta hacia dentro, junto a la jamba. */
 function hoja(o, w, h, y) { const g = placed([poly(arco(w * .96, h * .98), .08, 0)], 78, 0, 0), c = Math.cos(78 * RAD), s = Math.sin(78 * RAD); o.add('madera', placed(g, 0, -w / 2 + c * w * .48 + .1, y + .06 + s * w * .48)); }
 
@@ -57,24 +66,27 @@ function hoja(o, w, h, y) { const g = placed([poly(arco(w * .96, h * .98), .08, 
 /** Media pared a un lado de un hueco; juntas forman el muro sin tapar nada. */
 function pared(L, z0, z1, t, H) {
   if (!H.length) return [B(L, t, z1 - z0, 0, t / 2, z0)]; const out = []; H.sort((a, b) => a.u - b.u);
-  H.forEach((q, i) => { const mid = (p, n) => (p.u + p.w / 2 + n.u - n.w / 2) / 2, xa = i ? mid(H[i - 1], q) : -L / 2, xb = i + 1 < H.length ? mid(q, H[i + 1]) : L / 2, a = q.w / 2, T = q.z + q.h, C = q.punta ? arco(q.w, q.h, q.z) : [[-a, q.z], [-a, T], [0, T], [a, T], [a, q.z]], m = (C.length - 1) / 2, pie = q.z <= z0 + .001, izq = C.slice(0, m + 1), der = C.slice(m);
-    out.push(poly([[xa, z0], ...(pie ? [] : [[q.u, z0], [q.u, q.z]]), ...izq.map(([x, z]) => [q.u + x, z]), [q.u, z1], [xa, z1]], t, 0), poly([[xb, z0], [xb, z1], [q.u, z1], ...der.map(([x, z]) => [q.u + x, z]), ...(pie ? [] : [[q.u, q.z], [q.u, z0]])], t, 0)); });
+  H.forEach((q, i) => { const mid = (p, n) => (p.u + p.w / 2 + n.u - n.w / 2) / 2, xa = i ? mid(H[i - 1], q) : -L / 2, xb = i + 1 < H.length ? mid(q, H[i + 1]) : L / 2, a = q.w / 2, T = q.z + q.h, M = q.forma && mitad(q.forma, q.w, q.h).map(([x, z]) => [x, z + q.z]), C = M ? [...M.slice(0, -1).map(([x, z]) => [-x, z]), ...M.slice().reverse()] : q.punta ? arco(q.w, q.h, q.z) : [[-a, q.z], [-a, T], [0, T], [a, T], [a, q.z]], m = (C.length - 1) / 2, pie = q.z <= z0 + .001, izq = C.slice(0, m + 1), der = C.slice(m);
+    out.push(...[[[xa, z0], ...(pie ? [] : [[q.u, z0], [q.u, q.z]]), ...izq.map(([x, z]) => [q.u + x, z]), [q.u, z1], [xa, z1]], [[xb, z0], [xb, z1], [q.u, z1], ...der.map(([x, z]) => [q.u + x, z]), ...(pie ? [] : [[q.u, q.z], [q.u, z0]])]].map(P => poly(q.forma ? orden(P) : P, t, 0))); });
   return out;
 }
 /** Edificio hueco de base w × d y muros hasta z. */
-export function bloque(o, { w, d, z, tipo, k, sep, azotea, puerta, lado = 0, plan, abiertas, corte = null }) {
-  const { t, iw, id, nf, H, alto: hp, largo } = plan, kk = Math.min(k, (H - 1.6) / 2.1), tope = corte ?? Infinity, sube = Math.min(tope, nf - (azotea ? 0 : 1)), cara = [0, 1, 3][lado] ?? 0;
+export function bloque(o, { w, d, z, tipo, k, sep, azotea, puerta: con0, lado = 0, plan, abiertas, corte = null, propios = [] }) {
+  const puerta = con0 && !propios.some(v => esPuerta(v) && !v.z), deCara = c => propios.filter(v => Math.abs(v.a - (c === 3 ? 180 : c * 90 - 90)) < 1), { t, iw, id, nf, H, alto: hp, largo } = plan, kk = Math.min(k, (H - 1.6) / 2.1), tope = corte ?? Infinity, sube = Math.min(tope, nf - (azotea ? 0 : 1)), cara = [0, 1, 3][lado] ?? 0;
   for (let c = 0; c < 4; c++) for (let f = 0; f < Math.min(nf, tope + 1); f++) {
     const L = c % 2 ? d - 2 * t : w, D = c % 2 ? w : d, a = -90 + c * 90, n = Math.max(1, Math.round((L - 1.4) / sep)), q = o.nueva(), za = f * H, hv = alto(tipo, kk), zv = za + Math.min(1.05, H - .4 - hv), G = [], conPuerta = puerta && c === cara && !f;
-    if (f === tope) { if (conPuerta) for (const s of [-1, 1]) q.add('muro', B((L - plan.w) / 2, t, CORTE, s * (L + plan.w) / 4, t / 2, za)); else q.add('muro', B(L, t, CORTE, 0, t / 2, za)); o.pon(q, a + 90, Math.cos(a * RAD) * D / 2, Math.sin(a * RAD) * D / 2); continue; }
-    if (tipo !== 'Sin ventanas' && kk > .25) for (let i = 0; i < n; i++) { const u = (i + .5 - n / 2) * (L - 1) / n; if (conPuerta && Math.abs(u) < plan.w / 2 + medio(tipo, kk) + .45) continue; if (abiertas) G.push({ u, w: medio(tipo, kk) * 2, h: hv, z: zv, punta: tipo !== 'Saeteras' }); const v = o.nueva(); if (abiertas) ventana(v, tipo, kk); else o.pintada(v, tipo, kk); q.pon(v, 0, u, 0, zv + hv / 2); }
+    const mios = deCara(c).filter(v => Math.floor(v.z / H + .01) === f), P0 = [...(conPuerta ? [{ u: 0, w: plan.w, z: za, h: hp }] : []), ...mios.filter(esPuerta)];
+    if (f === tope) { for (const [a, b, e, g] of region([[-L / 2, 0, L / 2, CORTE]], P0.map(v => [v.u - v.w / 2, -1, v.u + v.w / 2, 9])).strips()) q.add('muro', B(e - a, t, g - b, (a + e) / 2, t / 2, za + b)); o.pon(q, a + 90, Math.cos(a * RAD) * D / 2, Math.sin(a * RAD) * D / 2); continue; }
+    if (tipo !== 'Sin ventanas' && kk > .25) for (let i = 0; i < n; i++) { const u = (i + .5 - n / 2) * (L - 1) / n; if (conPuerta && Math.abs(u) < plan.w / 2 + medio(tipo, kk) + .45 || mios.some(v => Math.abs(v.u - u) < v.w / 2 + medio(tipo, kk) + .3)) continue; o.autos.push({ a, u, z: zv, w: 2 * medio(tipo, kk), h: hv, tipo }); if (abiertas) G.push({ u, w: medio(tipo, kk) * 2, h: hv, z: zv, punta: tipo !== 'Saeteras' }); const v = o.nueva(); if (abiertas) ventana(v, tipo, kk); else o.pintada(v, tipo, kk); q.pon(v, 0, u, 0, zv + hv / 2); }
     if (conPuerta) { G.push({ u: 0, w: plan.w, h: hp, z: 0, punta: true }); q.add('sillar', marco(plan.w, hp, 0, .28, .45, -.2)); hoja(q, plan.w, hp, t); }
+    for (const v of mios) { if (conPuerta && Math.abs(v.u) < (plan.w + v.w) / 2 + .1) continue; const s = o.nueva(); G.push({ u: v.u, w: v.w, h: v.h, z: v.z, forma: VANOS[v.tipo][2] }); dibujaVano(s, v, { t }); if (!v.z && esPuerta(v)) s.add('suelo', B(v.w - .02, t + .1, PISO - .01, 0, t / 2, 0)); q.pon(s, 0, v.u, 0, v.z); }
     q.add('muro', pared(L, za, za + H + (azotea && f === nf - 1 ? .05 : 0), t, G)); o.pon(q, a + 90, Math.cos(a * RAD) * D / 2, Math.sin(a * RAD) * D / 2);
   }
   // zócalo y volúmenes de choque: por caras, con el hueco de la puerta en la suya
   const hz = Math.min(.9, H * .2), C = o.choque; for (let c = 0; c < 4; c++) {
-    const lat = c % 2, L = lat ? d + .34 : w + .1, D = (lat ? w : d) / 2, Lm = lat ? d : w, a = -90 + c * 90, con = puerta && c === cara, alza = hz - (lat ? .02 : 0), dw = plan.w / 2 + .35, q = o.nueva(), m = [];
-    if (con) { q.add('muro', ...[-1, 1].map(s => B(L / 2 - dw, .26, alza, s * (L / 2 + dw) / 2, -.07, 0))); m.push(...[-1, 1].map(s => B((Lm - plan.w) / 2, t, z, s * (Lm + plan.w) / 4, t / 2, 0)), B(plan.w, t, z - hp, 0, t / 2, hp)); } else { q.add('muro', B(L, .26, alza, 0, -.07, 0)); m.push(B(Lm, t, z, 0, t / 2, 0)); }
+    const lat = c % 2, L = lat ? d + .34 : w + .1, D = (lat ? w : d) / 2, Lm = lat ? d : w, a = -90 + c * 90, alza = hz - (lat ? .02 : 0), q = o.nueva(), P = [...(puerta && c === cara ? [{ u: 0, w: plan.w, z: 0, h: hp }] : []), ...deCara(c).filter(esPuerta)], caja = ([x0, z0, x1, z1], g, y) => B(x1 - x0, g, z1 - z0, (x0 + x1) / 2, y, z0);
+    q.add('muro', region([[-L / 2, 0, L / 2, alza]], P.filter(v => v.z < hz).map(v => [v.u - v.w / 2 - .35, -1, v.u + v.w / 2 + .35, 9])).strips().map(s => caja(s, .26, -.07)));
+    const m = region([[-Lm / 2, 0, Lm / 2, z]], P.map(v => [v.u - v.w / 2, v.z, v.u + v.w / 2, v.z + v.h])).strips().map(s => caja(s, t, t / 2));
     o.pon(q, a + 90, Math.cos(a * RAD) * D, Math.sin(a * RAD) * D); C.push(...placed(m, a + 90, Math.cos(a * RAD) * D, Math.sin(a * RAD) * D));
   }
   if (puerta) { const a = cara * Math.PI / 2 - Math.PI / 2, D = (cara % 2 ? w : d) / 2; o.pon(Object.assign(o.nueva(), { g: { suelo: [B(plan.w - .02, t + .1, PISO - .01, 0, t / 2, 0)] } }), a / RAD + 90, Math.cos(a) * D, Math.sin(a) * D); }

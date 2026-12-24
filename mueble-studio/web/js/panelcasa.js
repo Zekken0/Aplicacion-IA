@@ -6,6 +6,8 @@ import { normalizeHouse, ROOFS, LOWS, GROUNDS, SIDES, DECOS, ZONES, MAX_LEVELS, 
 import { FENCES } from './exterior.js';
 import { ESTADOS, MUSGOS } from './superficies.js';
 import { ROOMS } from './presets.js';
+import { PORTADAS, tarjeta } from './portadas.js';
+import { abrirSeccion } from './paleta.js';
 import { EPOCAS, TAMANOS, nombre, generate, restyle } from './generador.js';
 
 export const levelName = l => l ? `Planta ${l}` : 'Planta baja';
@@ -58,12 +60,16 @@ export function housePanels(ui) {
   // ------------------------------------------------------------ generador y estilos
   const G = { estilo: 'Medieval', tam: 'Mediana', plantas: 2, estado: '', semilla: 1 + Math.floor(Math.random() * 9999) }, seed = el('input', { type: 'number', id: 'g-semilla', min: 1, max: 999999, value: G.semilla });
   const choose = (id, label, opts, k) => { const s = el('select', { id }, ...opts.map(([v, t]) => el('option', { value: v }, t))); s.value = G[k]; s.onchange = () => { G[k] = k === 'plantas' ? +s.value : s.value; }; return el('div', { className: 'campo lin' }, el('label', { htmlFor: id }, label), s); };
-  const make = next => { G.semilla = next ? 1 + Math.floor(Math.random() * 9999) : Math.min(999999, Math.max(1, Math.round(+seed.value) || 1)); seed.value = G.semilla; ui.fresh(generate(G)); note(`Casa ${nombre(G.estilo)} con semilla ${G.semilla}. La anterior vuelve con Deshacer`, true, 4000); };
-  const gen = el('details', { id: 'generador', className: 'tex', open: true }, el('summary', {}, 'Generar una casa'), choose('g-estilo', 'Estilo', Object.keys(EPOCAS).map(k => [k, k]), 'estilo'), choose('g-tam', 'Tamaño', TAMANOS.map(k => [k, k]), 'tam'), choose('g-plantas', 'Plantas', [[1, '1'], [2, '2'], [3, '3']], 'plantas'), choose('g-estado', 'Estado', [['', 'Del estilo'], ...ESTADOS.map((n, i) => [String(i), n])], 'estado'),
+  const make = next => { G.semilla = next ? 1 + Math.floor(Math.random() * 9999) : Math.min(999999, Math.max(1, Math.round(+seed.value) || 1)); seed.value = G.semilla; ui.fresh(generate(G)); note(`${EPOCAS[G.estilo].grupo ? G.estilo : `Casa ${nombre(G.estilo)}`}, con semilla ${G.semilla}. La anterior vuelve con Deshacer`, true, 4000); };
+  const estilos = el('div', { id: 'g-estilos' }), pinta = () => estilos.replaceChildren(...[['Casas', 'casa'], ['De montaña', 'montana']].flatMap(([t, g]) => [el('h3', {}, t), el('div', { className: 'cartas' }, ...PORTADAS.filter(p => p.grupo === g && !p.fija).map(p => tarjeta(p, () => estilo(p.id), G.estilo === p.id)))]));
+  /** Marca un estilo, con el tamaño y las plantas que le van. */
+  function estilo(k) { G.estilo = k; const E = EPOCAS[k]; if (E.plantas) { G.plantas = E.plantas; G.tam = E.tam || 'Mediana'; } const a = $('g-plantas'), b = $('g-tam'); if (a) { a.value = G.plantas; b.value = G.tam; } pinta(); }
+  pinta();
+  const gen = el('details', { id: 'generador', className: 'tex', open: true }, el('summary', {}, 'Generar una casa'), estilos, choose('g-tam', 'Tamaño', TAMANOS.map(k => [k, k]), 'tam'), choose('g-plantas', 'Plantas', [[1, '1'], [2, '2'], [3, '3']], 'plantas'), choose('g-estado', 'Estado', [['', 'Del estilo'], ...ESTADOS.map((n, i) => [String(i), n])], 'estado'),
     el('div', { className: 'campo' }, el('label', { htmlFor: 'g-semilla' }, 'Semilla'), el('span', { className: 'n' }, seed)), el('div', { className: 'fila' }, button('Generar otra', () => make(true), { className: 'pri' }), button('Usar semilla', () => make(false), { title: 'La misma semilla da siempre la misma casa' })),
     el('div', { className: 'fila' }, button('Aplicar el estilo a mi casa', () => { ui.fresh(restyle(P(), G.estilo)); note(`Estilo ${G.estilo.toLowerCase()} aplicado`, true, 3000); }, { title: 'Conserva el plano y los muebles' })));
   const build = el('div', { id: 'construir' }, gen, el('h2', {}, 'Añadir habitación'), el('div', { className: 'chips' }, ...Object.keys(ROOMS).map(k => button(k, () => addRoom(k)))),
-    el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })));
+    el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); abrirSeccion('Cerca'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })));
 
   // ------------------------------------------------------------ ajustes
   const mat = (k, label, kind) => { const v = P().house.m[k]; return colorSelect('c-' + k, label, matGroups, v.id, v.color, id => { upd(h => { h.m[k] = h.m[k].t ? { ...h.m[k], id } : { id, color: MATERIAL[id].color }; }); return P().house.m[k].color; }, c => upd(h => { h.m[k] = { ...h.m[k], color: c }; }), { get: () => P().house.m[k].t, redraw: draw, kind, size: 1, set: t => upd(h => { const q = h.m[k]; h.m[k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }) }); };
@@ -77,10 +83,10 @@ export function housePanels(ui) {
   }
   function draw() {
     const p = P(), h = p.house, f = h.fence, r = studio.picked(), many = levels(p) > 1, L = p.rooms.reduce((s, q) => s + q.room.w * q.room.d, 0);
-    const gates = f.gates.map((g, i) => { const len = g.side === 's' || g.side === 'n' ? h.plot.w : h.plot.d, big = g.tipo === 'Portón', u = (fn, again) => upd(x => fn(x.fence.gates[i]), again); return el('div', { className: 'hueco' }, selField(`g${i}-t`, 'Tipo', [['Puerta', 'Puerta de paso'], ['Portón', 'Portón para el coche']], g.tipo, v => u(q => { q.tipo = v; delete q.w; }, true)), selField(`g${i}-s`, 'Lado', Object.entries(SIDES), g.side, v => u(q => { q.side = v; }, true)),
+    const gates = f.gates.map((g, i) => { const len = g.side === 's' || g.side === 'n' ? h.plot.w : h.plot.d, big = g.tipo === 'Portón', u = (fn, again) => upd(x => fn(x.fence.gates[i]), again); return el('div', { className: 'hueco' }, selField(`g${i}-t`, 'Tipo', [['Puerta', 'Puerta de paso'], ['Portón', 'Portón ancho']], g.tipo, v => u(q => { q.tipo = v; delete q.w; }, true)), selField(`g${i}-s`, 'Lado', Object.entries(SIDES), g.side, v => u(q => { q.side = v; }, true)),
       numField(`g${i}-p`, 'Posición', m(-len / 2 + 1, len / 2 - 1), g.pos, v => u(q => { q.pos = v; })), numField(`g${i}-w`, 'Ancho', m(.8, big ? 6 : 1.8), g.w, v => u(q => { q.w = v; })), button('Quitar', () => { upd(x => x.fence.gates.splice(i, 1), true); commit(); }, { className: 'quitar' })); });
     $('sala').replaceChildren(...(r ? roomBox(r) : [el('div', { className: 'tit' }, el('b', {}, 'Casa'), el('span', {}, `${L.toFixed(0)} m² · ${p.rooms.length} hab.`)), el('p', { className: 'vacio' }, 'Pulsa una habitación para cambiarla. Elige una planta para moverlas arrastrando; con doble clic se abre.')]),
-      el('h2', {}, 'Tejado'), selField('c-tejado', 'Forma', ROOFS, h.roof.tipo, v => upd(x => { x.roof.tipo = v; }, true)),
+      el('h2', {}, 'Tejado'), selField('c-forma-tejado', 'Forma', ROOFS, h.roof.tipo, v => upd(x => { x.roof.tipo = v; }, true)),
       ...(['Plano', 'Sin tejado'].includes(h.roof.tipo) ? [] : [numField('c-incl', 'Inclinación', { min: 5, max: 55, step: 1, unit: '°' }, h.roof.pitch, v => upd(x => { x.roof.pitch = v; })), numField('c-alero', 'Alero', m(0, 1.2), h.roof.alero, v => upd(x => { x.roof.alero = v; })), boolField('c-giro', 'Girar la cumbrera', h.roof.giro, v => upd(x => { x.roof.giro = v; }))]),
       ...(many ? [selField('c-bajo', 'Sobre plantas bajas', LOWS, h.roof.bajo, v => upd(x => { x.roof.bajo = v; }))] : []), mat('tejado', 'Material del tejado', 'pared'),
       el('h2', {}, 'Fachada'), mat('fachada', 'Paredes de fuera', 'pared'), boolField('c-dosfach', 'Planta baja distinta', !!h.m.bajo, v => upd(x => { if (v) x.m.bajo = { id: 'piedra', color: MATERIAL.piedra.color }; else delete x.m.bajo; }, true)), ...(h.m.bajo ? [mat('bajo', 'Paredes de la planta baja', 'piedra')] : []), mat('zocalo', 'Zócalo', 'piedra'), mat('marcos', 'Marcos de puertas y ventanas', 'madera'),
@@ -99,5 +105,5 @@ export function housePanels(ui) {
     const p = P(), out = []; for (let l = 0; l < levels(p); l++) { if (levels(p) > 1) out.push(el('li', { className: 'planta' }, levelName(l))); for (const r of p.rooms.filter(q => q.level === l)) { const bad = studio.lost?.has(r.id); out.push(el('li', { className: bad ? 'mal' : '' }, el('button', { onclick: () => ui.pickRoom(r.id), ondblclick: () => ui.openRoom(r.id), 'aria-current': r.id === studio.roomSel }, r.name, el('small', {}, bad ? 'se pisa' : `${(r.room.w * r.room.d).toFixed(1).replace('.', ',')} m²`)))); } }
     return out;
   }
-  return { build, draw, drawLevels, rows, removeRoom };
+  return { build, draw, drawLevels, rows, removeRoom, estilo };
 }

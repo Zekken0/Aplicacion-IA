@@ -24,7 +24,9 @@ import { Paseo } from './paseo.js';
 const V3 = THREE.Vector3;
 const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
 
+import { Huecos } from './colocahuecos.js';
 export class Studio {
+  hueco = null; poner = null; huecos = new Huecos(this);
   constructor(canvas, labels, on) {
     Object.assign(this, { canvas, labels, on, mode: 'room', view: '3d', items: new Map(), sel: null, project: null, snap: true, scope: 'room', level: null, roomSel: null });
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -79,7 +81,7 @@ export class Studio {
     const all = this.shown(), ids = new Set(all.map(i => i.id));
     for (const [id, g] of this.items) if (!ids.has(id)) { this.drop(g); this.items.delete(id); }
     for (const it of all) this.syncItem(it);
-    this.refresh(); if (reframe) this.frameView(false);
+    if (this.hueco && !this.huecos.get()) this.hueco = null; this.refresh(); if (reframe) this.frameView(false);
   }
   /** Objetos que hay que tener construidos: los de la habitación abierta o los de toda la casa. */
   shown() { const p = this.project; return this.scope === 'castle' ? p.castle.items : this.scope === 'kit' ? p.kit.items : this.scope === 'yard' ? [...p.rooms.flatMap(r => r.items), ...p.yard] : p.items; }
@@ -194,7 +196,7 @@ export class Studio {
   }
   /** Punto del plano de la planta en la que se está colocando. */
   floorPoint(e, n) { this.aim(e); const q = this.ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), -n * this.project.kit.h), new V3()); return q && { x: q.x, y: -q.z }; }
-  setBrush(b) { this.brush = b; this.ghost = null; this.controls.mouseButtons.RIGHT = b ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; if (this.mode === 'kit') this.refresh(); }
+  setBrush(b) { if (b) this.poner = this.sombra = null; this.brush = b; this.ghost = null; this.controls.mouseButtons.RIGHT = b ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; if (this.mode === 'kit') this.refresh(); }
   refreshHouse() {
     const p = this.project; settleAll(p); this.syncHouse(); this.room.visible = this.pad.visible = false; this.house.visible = this.plot.visible = true; this.poseHouse();
     const k = Math.max(p.house.plot.w, p.house.plot.d) * .62; this.shine([-k * .75, k * 1.7, k * 1.05]); const sc = this.sun.shadow.camera;
@@ -220,9 +222,9 @@ export class Studio {
     const q = this.ray.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3()); return q && { x: q.x, y: -q.z, z: 0 };
   }
   orbitRight(on) { this.controls.mouseButtons.RIGHT = on ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; }
-  setSculpt(b) { this.pincel = b; this.cursor = null; this.orbitRight(!!b); this.canvas.style.cursor = ''; this.drawHelpers(); this.invalidate(); }
+  setSculpt(b) { if (b) this.poner = this.sombra = null; this.pincel = b; this.cursor = null; this.orbitRight(!!b); this.canvas.style.cursor = ''; this.drawHelpers(); this.invalidate(); }
   carve(q, nivel) { const h = this.project.house, r = sculpt(h.plot, h.relief, q.x, q.y, this.pincel, nivel); if (r.some(Boolean)) h.relief = r; else delete h.relief; this.refresh(); }
-  startDraw() { this.dibujo = { pts: [], at: null }; this.orbitRight(true); this.drawHelpers(); this.invalidate(); }
+  startDraw() { this.poner = this.sombra = null; this.dibujo = { pts: [], at: null }; this.orbitRight(true); this.drawHelpers(); this.invalidate(); }
   drawPoint(e) {
     const q = this.groundPoint(e), D = this.dibujo, b = this.bounds(); if (!q) return null; const g = e.shiftKey ? .01 : .25, p = [Math.min(b.w / 2, Math.max(-b.w / 2, Math.round(q.x / g) * g)), Math.min(b.d / 2, Math.max(-b.d / 2, Math.round(q.y / g) * g))], a = D.pts[0];
     if (D.pts.length > 2 && Math.hypot(q.x - a[0], q.y - a[1]) < .4) return { p: a, close: true }; return { p, z: q.z };
@@ -244,11 +246,12 @@ export class Studio {
   selectedIn(L) { return L.some(i => i.id === this.sel); }
   /** Habitación marcada en la vista de la casa. */
   picked() { return this.mode === 'house' ? this.project.rooms.find(r => r.id === this.roomSel) : null; }
-  select(id) { this.sel = id; if (id) this.roomSel = null; this.refresh(); }
-  selectRoom(id) { this.roomSel = id; this.sel = null; this.refresh(); }
+  setPoner(m) { this.poner = m; this.sombra = null; this.canvas.style.cursor = ''; this.drawHelpers(); this.invalidate(); }
+  select(id) { this.sel = id; this.hueco = null; if (id) this.roomSel = null; this.refresh(); }
+  selectRoom(id) { this.hueco = null; this.roomSel = id; this.sel = null; this.refresh(); }
   setLevel(l) { this.level = l; this.refresh(); this.frameView(true); }
   setMode(m) {
-    const was = this.scope; this.mode = m; if (m === 'item' || (m === 'house' && this.view === 'in')) this.view = '3d'; if (m !== 'item') this.scope = { house: 'yard', kit: 'kit', castle: 'castle' }[m] || 'room'; if (m !== 'kit') { this.brush = this.ghost = null; this.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN; } this.pad.position.y = 0; if (was !== this.scope) this.level = null;
+    const was = this.scope; if (m !== this.mode) this.hueco = this.poner = this.sombra = null; this.mode = m; if (m === 'item' || (m === 'house' && this.view === 'in')) this.view = '3d'; if (m !== 'item') this.scope = { house: 'yard', kit: 'kit', castle: 'castle' }[m] || 'room'; if (m !== 'kit') { this.brush = this.ghost = null; this.controls.mouseButtons.RIGHT = THREE.MOUSE.PAN; } this.pad.position.y = 0; if (was !== this.scope) this.level = null;
     const grande = m === 'castle' || m === 'item' && this.scope === 'castle', wide = grande || m === 'house' || m === 'kit'; this.camera.near = grande ? .5 : wide ? .3 : .05; this.camera.far = grande ? 900 : wide ? 400 : 80; this.controls.maxDistance = grande ? 320 : wide ? 110 : 26; this.camera.updateProjectionMatrix();
     if (was !== this.scope) this.setProject(this.project); else this.refresh(); this.frameView(true);
   }
@@ -259,6 +262,7 @@ export class Studio {
     this.tags = []; const it = this.selected();
     const line = (pts, color) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(p => new V3(...p))), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true })); l.renderOrder = 9; return l; };
     const foot = (i, color) => { const [w, d] = itemSize(i), a = w / 2 + .03, b = d / 2 + .03, y = .02, P = [[-a, y, b], [a, y, b], [a, y, -b], [-a, y, -b]]; const l = line([P[0], P[1], P[1], P[2], P[2], P[3], P[3], P[0]], color); l.position.set(i.x, i.z, -i.y); l.rotation.y = i.rot * Math.PI / 180; return l; };
+    for (const [c, color] of [[this.hueco && this.huecos.get() && { ...this.hueco, o: this.huecos.get() }, '#f0562f'], [this.sombra?.c, this.sombra?.ok ? '#0f8f6a' : '#d3222a']]) if (c) { const P = this.huecos.marco(c); if (P.length) this.helpers.add(line(P, color)); }
     if (this.mode === 'kit') { // cuadrícula de la planta, un cuadro más allá de lo construido
       const { u, h, items } = this.project.kit, B = items.length ? caja(items) : [0, 0, 0, 0], n = Math.min(14, Math.max(4, Math.ceil(Math.max(...B.slice(0, 4).map(Math.abs)) / u) + 1)), R = n * u, y = (this.level || 0) * h + .004, P = [], Q = [];
       for (let i = -n; i <= n; i++) (i ? P : Q).push([i * u, y, -R], [i * u, y, R], [-R, y, i * u], [R, y, i * u]); for (const [pts, c, o] of [[P, '#2c5c63', .32], [Q, '#0d2f36', .7]]) { const l = line(pts, c); l.material.opacity = o; l.material.depthTest = true; l.renderOrder = 0; this.helpers.add(l); }
@@ -358,8 +362,8 @@ export class Studio {
     if (this.handle.parent && this.mode !== 'item' && this.ray.intersectObject(this.handleHit)[0]) return { rotate: true, id: this.sel, point: this.handle.getWorldPosition(new V3()) };
     const house = this.mode === 'house', src = this.mode === 'kit' || this.mode === 'castle' ? this.list().map(i => this.items.get(i.id)).filter(Boolean) : house ? this.project.yard.map(i => this.items.get(i.id)).filter(Boolean) : [...this.items.values()];
     const objs = src.filter(g => g.visible).flatMap(g => g.children.filter(c => c.isMesh)); if (house) objs.push(...this.house.children);
-    const h = this.ray.intersectObjects(objs, false)[0]; if (h && h.object.parent === this.house) { const r = this.roomAt(h.point); return r && { room: r.id, point: h.point }; }
-    return h && { id: h.object.parent.userData.id, point: h.point };
+    const h = this.ray.intersectObjects(objs, false)[0]; if (h && h.object.parent === this.house) { const r = this.roomAt(h.point); return r && { room: r.id, point: h.point, d: h.distance }; }
+    return h && { id: h.object.parent.userData.id, point: h.point, d: h.distance };
   }
   roomAt({ x, y, z }) {
     const p = this.project, L = this.level ?? levels(p) - 1, at = l => p.rooms.filter(r => r.level === l && inside(grow(rect(r), .75), x, -z)).sort((a, b) => Math.max(Math.abs(x - a.x) - a.room.w / 2, Math.abs(-z - a.y) - a.room.d / 2) - Math.max(Math.abs(x - b.x) - b.room.w / 2, Math.abs(-z - b.y) - b.room.d / 2))[0];
@@ -373,7 +377,9 @@ export class Studio {
       if (this.dibujo) { const q = this.drawPoint(e); down = null; if (!q) return; if (q.close) return this.endDraw(false, true); const D = this.dibujo, l = D.pts.at(-1); if (!l || Math.hypot(l[0] - q.p[0], l[1] - q.p[1]) > .1) D.pts.push(q.p); this.drawHelpers(); this.invalidate(); return; }
       if (this.pincel && this.mode === 'house') { const q = this.groundPoint(e); this.controls.enabled = false; host.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, id: this.sel }; drag = { carve: true, q, nivel: q?.z || 0 }; const go = () => { if (!drag?.carve) return; if (drag.q) this.carve(drag.q, drag.nivel); drag.timer = setTimeout(go, 45); }; go(); return; }
       if (this.brush) { down = { x: e.clientX, y: e.clientY, id: this.sel }; drag = { paint: null }; this.controls.enabled = false; host.setPointerCapture(e.pointerId); const it = this.on.ghost(e); if (it) { drag.paint = sitio(it); drag.first = it; this.on.paint(it); } return; }
-      const h = this.pick(e); down = { x: e.clientX, y: e.clientY, id: h?.id ?? null, room: h?.room ?? null };
+      if (this.poner) { down = { x: e.clientX, y: e.clientY, id: 0, poner: true }; this.sombra = null; return; }
+      const h = this.pick(e), v = this.mode !== 'item' && !h?.nodo && !h?.rotate && this.huecos.tocado(e, h?.d); if (v) { down = { x: e.clientX, y: e.clientY, id: 0 }; this.controls.enabled = false; host.setPointerCapture(e.pointerId); this.sel = this.roomSel = null; this.hueco = { tipo: v.tipo, room: v.room, it: v.it, i: v.i }; drag = { v, moved: false }; this.refresh(); this.on.hueco(); return; }
+      down = { x: e.clientX, y: e.clientY, id: h?.id ?? null, room: h?.room ?? null };
       if (h?.room && this.level !== null) { // en el corte de planta las habitaciones se arrastran
         const r = this.project.rooms.find(q => q.id === h.room); this.controls.enabled = false; if (r.id !== this.roomSel) this.on.selectRoom(r.id); plane.set(new V3(0, 1, 0), -h.point.y); drag = { r, dx: h.point.x - r.x, dy: -h.point.z - r.y, moved: false }; host.setPointerCapture(e.pointerId); return;
       }
@@ -391,8 +397,10 @@ export class Studio {
         if (e.buttons && !drag) return; const it = this.on.ghost(e, drag?.first), k = it && sitio(it); if (drag) { if (it && k !== drag.paint) { drag.paint = k; this.on.paint(it); } return; }
         host.style.cursor = 'crosshair'; if (k !== (this.ghost && sitio(this.ghost)) || it?.rot !== this.ghost?.rot) { this.ghost = it; this.drawHelpers(); this.invalidate(); } return;
       }
+      if (this.poner) { if (e.buttons) return; const c = this.huecos.crear(this.poner, this.huecos.hit(e, true), { libre: e.shiftKey }); host.style.cursor = c ? 'copy' : 'not-allowed'; this.sombra = c && { c, ok: this.huecos.cabe(c) }; this.drawHelpers(); this.invalidate(); return; }
       if (!drag) { if (e.pointerType === 'mouse' && !e.buttons) { const h = this.pick(e); host.style.cursor = this.mode !== 'item' && h ? h.room && this.level === null ? 'pointer' : 'grab' : ''; } return; }
       if (!drag.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
+      if (drag.v) { host.style.cursor = 'grabbing'; this.huecos.mover(drag.v, e); drag.moved = drag.v.moved; return; }
       this.aim(e); if (drag.wall) return this.slide(drag, e, hit); if (!this.ray.ray.intersectPlane(plane, hit)) return;
       if (drag.nodo) { drag.moved = true; this.moveKnot(drag.it, drag.nodo, hit, e.shiftKey); return; }
       if (drag.r) { const r = drag.r, g = e.shiftKey ? .01 : .05; drag.moved = true; r.x = Math.round((hit.x - drag.dx) / g) * g; r.y = Math.round((-hit.z - drag.dy) / g) * g; if (!e.shiftKey) snapRoom(this.project, r); return this.refresh(); }
@@ -407,12 +415,14 @@ export class Studio {
       carry(it, drag.riders); this.refresh(); this.on.moving(it);
     });
     const end = e => {
-      if (!down) return; if (drag?.carve) { clearTimeout(drag.timer); drag = down = null; this.controls.enabled = true; this.on.commit(); return; } if (drag?.nodo && drag.moved) { recenter(drag.it); this.syncItem(drag.it); this.refresh(); }
+      if (!down) return; if (down.poner) { const d = down; down = null; if (e.type === 'pointerup' && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) { const c = this.huecos.crear(this.poner, this.huecos.hit(e, true), { libre: e.shiftKey }); if (c && this.huecos.cabe(c)) { this.hueco = this.huecos.poner(c); this.refresh(); this.on.hueco(); this.on.commit(); } else this.on.nocabe(!!c); } return; }
+      if (drag?.v) { const m = drag.moved; drag = down = null; this.controls.enabled = true; host.style.cursor = ''; if (m) { this.on.hueco(); this.on.commit(); } return; }
+      if (drag?.carve) { clearTimeout(drag.timer); drag = down = null; this.controls.enabled = true; this.on.commit(); return; } if (drag?.nodo && drag.moved) { recenter(drag.it); this.syncItem(drag.it); this.refresh(); }
       if (drag && 'paint' in drag) { const done = drag.paint; drag = down = null; this.controls.enabled = true; if (done) this.on.commit(); return; } const click = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4, moved = drag?.moved, id = down.id, room = down.room, r = drag?.r; drag = down = null; this.controls.enabled = true; host.style.cursor = '';
       if (moved) { if (r) this.on.roomMoved(r); this.on.commit(); } else if (click && this.mode !== 'item' && id === null && e.type === 'pointerup') { if (room) this.on.selectRoom(room); else this.on.select(null); }
     };
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
-    host.addEventListener('dblclick', e => { if (this.mode === 'item' || this.dibujo || this.pincel || this.brush) return; const h = this.pick(e); if (h?.room) this.on.openRoom(h.room); else if (h?.id) this.on.open(); });
+    host.addEventListener('dblclick', e => { if (this.mode === 'item' || this.dibujo || this.pincel || this.brush || this.poner) return; const h = this.pick(e); if (h?.room) this.on.openRoom(h.room); else if (h?.id) this.on.open(); });
   }
 
   /** Arrastra un objeto colgado por las paredes visibles. */

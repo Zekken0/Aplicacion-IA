@@ -5,6 +5,7 @@ import { PARTES } from './castillo.js';
 import { ESTILOS, TAMANOS, DETALLES, ACABADOS, MAX_CASTILLO, materiales, construir, vestirEstilo, vestir, colocar, mover } from './castillos.js';
 import { INTERIOR, cambiarInterior, amueblar, contenido, entrada, llegada, plantas, sitioDe } from './salas.js';
 import { salas } from './castillo.js';
+import { PORTADAS, tarjeta } from './portadas.js';
 import { ESTADOS, MUSGOS } from './superficies.js';
 import { juntar, separar } from './conjunto.js';
 import { HORA, light } from './luz.js';
@@ -25,11 +26,11 @@ export function castlePanels(ui) {
   }
   // ------------------------------------------------------------ bloque izquierdo
   const build = el('div', { id: 'castillo' }), seed = el('input', { type: 'number', id: 'c-semilla', min: 1, max: 999999, step: 1 }); seed.onchange = () => { C().semilla = Math.min(999999, Math.max(1, Math.round(+seed.value) || 1)); raise(false); };
-  let plan = '';
+  let plan = ''; function nuevo(k, otra = true) { vestirEstilo(C(), k); raise(otra); }
   function drawBuild() {
     const c = C(), k = JSON.stringify([c.estilo, c.tam, c.det, c.dentro, c.acabado]); seed.value = c.semilla; if (k === plan) return; plan = k;
     build.replaceChildren(el('details', { open: true }, el('summary', {}, 'Construir un castillo'),
-      selField('c-estilo', 'Estilo', Object.keys(ESTILOS), c.estilo, v => { vestirEstilo(c === C() ? c : C(), v); raise(false); }), selField('c-tam', 'Tamaño', Object.keys(TAMANOS), c.tam, v => { C().tam = v; raise(false); }),
+      el('div', { className: 'cartas', id: 'c-estilos' }, ...PORTADAS.filter(p => p.grupo === 'castillo').map(p => tarjeta(p, () => nuevo(p.id, false), p.id === c.estilo))), selField('c-tam', 'Tamaño', Object.keys(TAMANOS), c.tam, v => { C().tam = v; raise(false); }),
       selField('c-det', 'Detalle', DETALLES, c.det, v => { const q = C(); q.det = v; for (const i of q.items) if ('det' in i.p) i.p.det = v; redo(); draw(); }),
       selField('c-dentro', 'Por dentro', INTERIOR, c.dentro, v => { const q = C(); q.dentro = v; q.items = cambiarInterior(q.items, v, ui.newId, Math.random, MAX_CASTILLO - 20); studio.sel = null; if (v === 'Macizo') studio.level = null; redo(); ui.drawAll(); }),
       selField('c-acabado', 'Acabado', ACABADOS, c.acabado, v => { const q = C(); q.acabado = v; const m = materiales(q.estilo, v); for (const k in m) part(k, m[k]); draw(); if (v === 'Realista') note('Piedra, tejas y madera con fotos reales', true, 3000); }),
@@ -62,5 +63,5 @@ export function castlePanels(ui) {
     const set = l => { studio.paseo?.stop(); studio.setLevel(l); ui.drawAll(); };
     box.replaceChildren(...(on ? [button('Salir del paseo', () => studio.paseo.stop())] : [...(n ? [null, ...Array.from({ length: n }, (_, i) => n - 1 - i)].map(l => button(l === null ? 'Todo' : l ? `Planta ${l}` : 'Planta baja', () => set(l), { 'aria-pressed': studio.level === l, title: l === null ? 'El castillo entero, por fuera' : 'Las salas de esa planta, vistas desde arriba' })) : []), button('Pasear', () => { const it = studio.selected(); walk(it && salas(it).length ? it : null); }, { id: 'c-pasear', title: 'Recorrer el castillo a pie' })]));
   }
-  return { build, draw, drawLevels, add, fields, valid: raw => !!(DEF[raw.type].castillo || raw.type === 'conjunto' && raw.parts?.some(q => DEF[q.type]?.castillo)), set: () => juntar(C().items, C().estilo) };
+  return { nuevo, build, draw, drawLevels, add, fields, valid: raw => !!(DEF[raw.type].castillo || raw.type === 'conjunto' && raw.parts?.some(q => DEF[q.type]?.castillo)), set: () => juntar(C().items, C().estilo) };
 }

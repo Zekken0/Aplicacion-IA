@@ -71,7 +71,7 @@ function dims(o) {
   return [x, y, b - a];
 }
 /** Obra de hiladas: van siempre horizontales, por alta que sea la pieza. */
-export const HILADAS = new Set(['ashlar', 'brick', 'rubble', 'slate', 'rooftile']);
+export const HILADAS = new Set(['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr']);
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
 export function mergeSolids(solids, tex, tile = null) {
   const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));

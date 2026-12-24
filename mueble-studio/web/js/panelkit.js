@@ -1,4 +1,5 @@
 // Paneles del modo Piezas: levantar un edificio, pintar piezas con clics y ajustes comunes del kit.
+import { PORTADAS, tarjeta } from './portadas.js';
 import { DEF, itemSize } from './catalog.js';
 import { MATERIAL } from './materials.js';
 import { PARTES, PENDIENTES } from './modular.js';
@@ -77,7 +78,7 @@ export function kitPanels(ui) {
   function draw() {
     const k = K(), m = (min, max, step) => ({ min, max, step, unit: 'cm' });
     $('sala').replaceChildren(el('div', { className: 'tit' }, el('b', {}, 'Todas las piezas'), el('span', {}, `${k.items.length} de ${MAX_PIEZAS}`)),
-      selField('k-estilo', 'Estilo', Object.keys(ESTILOS), k.estilo, style),
+      el('div', { className: 'cartas', id: 'k-estilos' }, ...PORTADAS.filter(p => p.grupo === 'pieza').map(p => tarjeta(p, () => { style(p.id); commit(); }, p.id === k.estilo))),
       numField('k-u', 'Módulo', m(1, 4, .5), k.u, v => { resize(k, { u: Math.round(v * 2) / 2 }); redo(); }), numField('k-h', 'Altura de planta', m(2.2, 4, .1), k.h, v => { resize(k, { h: Math.round(v * 10) / 10 }); redo(); }),
       selField('k-k', 'Pendiente del tejado', Object.entries(PENDIENTES).map(([t, v]) => [v, t]), Object.values(PENDIENTES).reduce((a, b) => Math.abs(b - k.k) < Math.abs(a - k.k) ? b : a), v => { resize(k, { k: +v }); redo(); }),
       el('h2', {}, 'Materiales'),
@@ -100,5 +101,6 @@ export function kitPanels(ui) {
     const k = K(), box = $('plantas'); box.hidden = studio.mode !== 'kit'; if (box.hidden) return; const top = Math.min(PLANTAS, Math.max(altura(k), studio.level || 0));
     box.replaceChildren(...[null, ...Array.from({ length: top + 1 }, (_, i) => top - i)].map(l => button(l === null ? 'Todo' : nivel(l), () => { studio.setLevel(l); if (studio.selected() && !studio.visibleKit(studio.selected())) studio.sel = null; studio.refresh(); ui.drawAll(); }, { 'aria-pressed': studio.level === l, title: l === null ? 'Se ven todas las piezas' : 'Oculta lo que hay por encima. Las piezas nuevas caen en esta planta' })));
   }
-  return { build, draw, drawLevels, add, addSet, ghost, paint, brush, rotate, press, fields };
+  function nuevo(k) { style(k); raise(); }
+  return { nuevo, build, draw, drawLevels, add, addSet, ghost, paint, brush, rotate, press, fields };
 }

@@ -1,4 +1,6 @@
 // Paquete para motores de juego: mallas unidas por material, tres niveles de detalle, colisiones sencillas y pivote en el suelo.
+import { hoyos, relleno } from './piscina.js';
+import { region } from './rects.js';
 import { holding, surfacesReady } from './acabados.js';
 import { pesoDe, PESOS, mark, strip, Palette, textureMB } from './ligero.js';
 import * as THREE from 'three';
@@ -15,7 +17,7 @@ import { zip } from './zip.js';
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
 /** Misma forma con menos caras: sin cantos redondeados y con curvas de menos lados. */
-const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s.malla ? sparse(s, k > .45 ? 2 : 4) : s.uv ? menos(s, k > .45 ? 2 : 4) : s);
+const coarse = (L, k) => k === 1 ? L : L.map(s => s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s.malla ? s.entera ? s : sparse(s, k > .45 ? 2 : 4) : s.uv ? menos(s, k > .45 ? 2 : 4) : s);
 /** Hoja con menos tramos; siempre conserva la punta. */
 function menos(s, q) { const n = s.skin.length - 1; while (q > 1 && (n % q || n / q < 3)) q /= 2; const pick = (_, i) => i % q === 0; return { ...s, skin: s.skin.filter(pick), uv: s.uv.filter(pick) }; }
 /** Terreno con menos puntos. */
@@ -71,12 +73,12 @@ function boxes(s) {
 /** Volúmenes con los que choca el jugador. Lo colgado, lo plano y lo blando no estorba. */
 export function itemColliders(it) {
   if (it.parts) return setColliders(it, itemColliders); const d = DEF[it.type], [w, y, h] = itemSize(it); if (d.colliders) return d.colliders(it.p, it).map(s => ({ s })); if (d.stair) return buildItem(it).peldanos.map(s => ({ s })); if (d.flat || d.soft || d.mount === 'pared' || d.mount === 'techo') return [];
-  const t = it.type === 'arbol' ? w * .1 : it.type === 'pinoarbol' || it.type === 'palmera' ? w * .1 : 0; return [{ s: t ? box(t * 2, t * 2, h * .6, 0, 0, 0) : box(w, y, h, 0, 0, 0) }];
+  return [{ s: box(w, y, h, 0, 0, 0) }];
 }
 export function houseColliders(p, o) {
   const out = [], add = (L, k) => out.push(...L.map(s => ({ s, k }))), move = (it, x, y, z) => { for (const { s } of itemColliders(it)) add(placed([s], it.rot, it.x + x, it.y + y).map(q => ({ ...q, at: [q.at[0], q.at[1], q.at[2] + it.z + z] })), 'objeto'); };
   for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
-  if (o.jardin) { const F = []; buildPlot(p, F); add(F, 'cerca'); add(p.house.relief ? buildPlot(p)[0].solids : [box(p.house.plot.w, p.house.plot.d, .1, 0, 0, -.1)], p.house.relief ? 'relieve' : 'terreno'); }
+  if (o.jardin) { const F = []; buildPlot(p, F); add(F, 'cerca'); const Q = hoyos(p, DEF, 16), { w, d } = p.house.plot; add(p.house.relief ? buildPlot(p)[0].solids : Q.length ? [...region([[-w / 2, -d / 2, w / 2, d / 2]], Q.map(q => q.caja)).strips().map(([a, b, x, y]) => box(x - a, y - b, .1, (a + x) / 2, (b + y) / 2, -.1)), ...Q.flatMap(q => relleno(q, .1, -.1))] : [box(w, d, .1, 0, 0, -.1)], p.house.relief ? 'relieve' : 'terreno'); }
   for (const r of p.rooms) for (const i of r.items) if (o.muebles || DEF[i.type].stair) move(i, r.x, r.y, base(p, r.level)); if (o.jardin) for (const i of p.yard) if (DEF[i.type].mount !== 'tejado') move(i, 0, 0, 0);
   return out;
 }

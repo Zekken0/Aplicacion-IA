@@ -2,8 +2,8 @@
 // Todo encaja al repetirse. La fila 0 es la de abajo, y las alturas van en metros.
 
 /** Lado de una repetición, en metros. */
-export const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [2.8, 2.8], planks: [1.92, 1.92], tiles: [2.4, 2.4], brick: [1.92, 1.92], rubble: [3.6, 3.6], ashlar: [4.8, 4.8], siding: [4, 1.92], rooftile: [2.4, 2.4], slate: [3, 3.2], leaves: [1, 1], grass: [5, 5], thatch: [2, 2], panel: [3.2, 3.2], plaster: [3.6, 3.6], paint: [1.4, 1.4], metal: [1.4, 1.4] };
-const LARGE = new Set(['planks', 'brick', 'rubble', 'ashlar', 'siding', 'rooftile', 'slate', 'plaster', 'thatch', 'grass', 'panel', 'stone']);
+export const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [2.8, 2.8], planks: [1.92, 1.92], tiles: [2.4, 2.4], brick: [1.92, 1.92], rubble: [3.6, 3.6], ashlar: [4.8, 4.8], siding: [4, 1.92], batten: [1.92, 4], corr: [1.52, 3], rooftile: [2.4, 2.4], slate: [3, 3.2], leaves: [1, 1], grass: [5, 5], thatch: [2, 2], panel: [3.2, 3.2], plaster: [3.6, 3.6], paint: [1.4, 1.4], metal: [1.4, 1.4] };
+const LARGE = new Set(['planks', 'brick', 'rubble', 'ashlar', 'siding', 'batten', 'corr', 'rooftile', 'slate', 'plaster', 'thatch', 'grass', 'panel', 'stone']);
 export const pixels = kind => LARGE.has(kind) ? 1024 : 512;
 export const ESTADOS = ['Nuevo', 'Usado', 'Viejo', 'Abandonado'], MUSGOS = ['Nada', 'Poco', 'Bastante', 'Mucho'];
 
@@ -69,6 +69,12 @@ const KIND = {
     bricks(S, TILE.planks, 2, 12, j => sh[j], 9, (o, ex, ey, fu, fv, ID, i, x, y) => { const a = ID[i], k = g[((y + (a * 900 | 0) & M) * S) + (x + (ID[i + 1] * 900 | 0) & M)], e = Math.min(ex, ey), gap = 1 - step(.0006, .0026, e); q.L[o] = (.8 + .2 * a - .24 * k - .05 * f[o]) * (1 - .62 * gap); q.T[o] = (ID[i + 2] - .5) * 1.2 + k * .4; q.H[o] = -.0022 * (1 - step(0, .004, e)) - .0003 * k + (ID[i + 1] - .5) * .0006; q.J[o] = 1 - step(.001, .007, e); });
   },
   siding(S, q) { const g = grain(S, 3, 22), f = fbm(S, 8, 5, 4, 2); bricks(S, TILE.siding, 1, 12, 0, 3, (o, ex, ey, fu, fv, ID, i) => { q.L[o] = (.97 - .05 * g[o] - .04 * f[o]) * (1 - .5 * step(.94, 1, fv)) * (.96 + .04 * ID[i]); q.H[o] = .014 * (1 - fv) - .0004 * g[o]; q.J[o] = step(.86, 1, fv); }); },
+  batten(S, q) { // tablas verticales con tapajuntas
+    const g = grain(S, 3, 22), f = fbm(S, 5, 8, 4, 2); bricks(S, TILE.batten, 8, 1, 0, 3, (o, ex, ey, fu, fv, ID, i, x, y) => { const d = Math.abs(fu - .5) * .24, tapa = 1 - step(.019, .022, d), sombra = tapa ? 0 : 1 - step(.022, .034, d), k = g[(x * 1 | 0) * S + y]; q.L[o] = (.96 - .05 * k - .04 * f[o]) * (1 - .4 * sombra) * (.95 + .05 * ID[i]); q.H[o] = .016 * tapa - .0004 * k; q.J[o] = sombra; });
+  },
+  corr(S, q) { // chapa ondulada: las ondas bajan por el faldón
+    const f = fbm(S, 6, 6, 4, 3), n = 20; for (let y = 0, o = 0; y < S; y++) for (let x = 0; x < S; x++, o++) { const u = x / S * n * 2 * Math.PI, w = .5 + .5 * Math.cos(u), l = Math.abs((y / S * 2) % 1), solape = 1 - step(0, .004, l); q.L[o] = (.8 + .2 * w - .05 * f[o]) * (1 - .35 * solape); q.H[o] = .014 * w - .002 * solape; q.J[o] = 1 - w; }
+  },
   brick(S, q) {
     const f = fbm(S, 64, 64, 3, 6), b = fbm(S, 9, 9, 3, 8), A = new Float32Array(S * S);
     bricks(S, TILE.brick, 8, 24, .5, 12, (o, ex, ey, fu, fv, ID, i) => { const e = Math.min(ex, ey) - .005 - (f[o] - .5) * .004, s = step(0, .0035, e), a = ID[i]; A[o] = 1 - s; q.L[o] = .62 + .34 * a - .16 * (f[o] - .3) - .06 * b[o]; q.T[o] = (ID[i + 1] - .4) * 1.4; q.H[o] = s * (.006 + .002 * ID[i + 2] + f[o] * .0016) + (1 - s) * f[o] * .001; q.J[o] = 1 - step(0, .006, e); });
@@ -109,7 +115,7 @@ const KIND = {
   metal(S, q) { const f = fbm(S, 5, 5, 5, 3); for (let o = 0; o < S * S; o++) { q.L[o] = 1 - .06 * f[o]; q.J[o] = 1 - f[o]; } },
 };
 /** Cómo envejece cada acabado. */
-const AGES = { wood: 'madera', planks: 'madera', siding: 'pintado', paint: 'pintado', brick: 'piedra', rubble: 'piedra', ashlar: 'piedra', rooftile: 'piedra', slate: 'piedra', tiles: 'piedra', stone: 'piedra', marble: 'piedra', plaster: 'yeso', panel: 'panel', metal: 'metal', fabric: 'tela', leather: 'tela', leaves: 'planta', grass: 'planta', thatch: 'paja' };
+const AGES = { wood: 'madera', planks: 'madera', siding: 'pintado', batten: 'pintado', corr: 'metal', paint: 'pintado', brick: 'piedra', rubble: 'piedra', ashlar: 'piedra', rooftile: 'piedra', slate: 'piedra', tiles: 'piedra', stone: 'piedra', marble: 'piedra', plaster: 'yeso', panel: 'panel', metal: 'metal', fabric: 'tela', leather: 'tela', leaves: 'planta', grass: 'planta', thatch: 'paja' };
 const cracks = (S, n, seed, w) => { const c = cells(S, n, n, .9, 0, seed, .9), m = fbm(S, 7, 7, 2, seed + 2), f = fbm(S, 40, 40, 2, seed + 4); return (o, k) => (1 - step(w * .3, w * (.7 + 1.2 * f[o]), c.D[o])) * step(.62 - .3 * k, .72 - .3 * k, m[o]); };
 
 function age(S, kind, q, e, mo, metal) {

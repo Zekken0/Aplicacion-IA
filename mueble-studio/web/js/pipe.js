@@ -17,6 +17,7 @@ def R(n, x, y, z, w, d, p) = [(x + w * q(cos(radians(360 * i / n)), p), y + d * 
 `;
 
 function solid(o) {
+  if (o.bob) return `cut(${solid(o.bob.base)}, ${o.bob.quita.map(solid).join(', ')})`;
   let s = o.strips ? `join([${o.strips.map(([a, b, c, d]) => `box(${f(c - a + .002)},${f(d - b + .002)},${f(o.depth)},at=${vec([(a + c) / 2, (b + d) / 2, o.depth / 2])})`).join(',')}])` : o.skin ? `loft([${o.skin.map(r => `[${r.map(vec).join(',')}]`).join(', ')}])` : o.t === 'poly' ? `extrude2d([${o.pts.map(vec).join(',')}], 0, ${f(o.depth)})` : o.t === 'box'
     ? `box(${o.s.map(f).join(',')})` + (o.r > 0 ? ` | bevel(all, ${f(o.r)}, segs=2)` : '')
     : `loft([${o.rings.map(r => `R(${o.n},${r.map(f).join(',')})`).join(', ')}])`;
@@ -28,7 +29,7 @@ function pose(o) {
   if (o.at.some(Boolean)) s += ` | move(${o.at.map(f).join(',')})`;
   return s;
 }
-const joined = L => L.length === 1 ? solid(L[0]) : `join([\n    ${L.map(o => `(${solid(o)})`).join(',\n    ')}])`;
+const joined = (T, L = T.filter(o => o.bob !== false)) => L.length === 1 ? solid(L[0]) : `join([\n    ${L.map(o => `(${solid(o)})`).join(',\n    ')}])`;
 // Veta más suave que la de bob por defecto, que marca mucho las piezas verticales.
 const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .84).toString(16).padStart(2, '0')).join('');
 // Archivos de textura que necesita el script en curso; null al exportar, donde se usa el color medio.
@@ -93,7 +94,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     let body = foto ? leaves(g[k], `${prefix}${k}`) : union && g[k].length > 1 && !g[k][0].uv && g[k].length < 40 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile'].includes(surfaceOf(sel)?.kind) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[k], place ? it.rot : 0)))}`);
+    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr'].includes(surfaceOf(sel)?.kind) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[k], place ? it.rot : 0)))}`);
   }
   return out.join('\n');
 }
@@ -112,6 +113,8 @@ export function houseParts(p, level = null) {
   p.rooms.forEach(r => { if (level === null || r.level <= level) r.items.forEach(it => out.push(itemParts({ ...it, x: it.x + r.x, y: it.y + r.y, z: it.z + base(p, r.level) }, `h${r.id}_${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); });
   p.yard.forEach(it => out.push(itemParts(it, `j${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); return out.join('\n');
 }
+/** Guion de unos grupos de sólidos sueltos, para comprobarlos. */
+export const gruposPipe = G => HEAD + Object.entries(G).filter(g => g[1].length).map(([k, L]) => `${k} = ${joined(L)} | mat("yeso")`).join('\n') + '\n';
 export const housePipe = p => HEAD + houseParts(p) + '\n';
 
 /** Habitación completa. `hide`: paredes que tapan la cámara. */

@@ -15,6 +15,11 @@ import { freePanels } from './panellibre.js';
 import { separar } from './conjunto.js';
 import { MODULOS } from './modular.js';
 import { fit, pieza } from './kit.js';
+import { openingPanels } from './panelhuecos.js';
+import { retrato } from './huecos.js';
+import { elegirMaterial, plegar, cerrarPaleta } from './paleta.js';
+import { PORTADAS, GRUPOS, tarjeta } from './portadas.js';
+import { EPOCAS, generate } from './generador.js';
 import { castlePanels } from './panelcastillo.js';
 import { mover } from './castillos.js';
 import { PRESETS, CASAS } from './presets.js';
@@ -30,8 +35,9 @@ const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag)
 const press = (nodes, f) => nodes.forEach(b => b.setAttribute('aria-pressed', f(b)));
 const cm = v => Math.round(v * 100);
 
-let project, past = [], future = [], last = '', tab = 'mueble', nextId = 1;
+let project, past = [], future = [], last = '', tab = 'mueble', nextId = 1; const izq = { house: 'construir', room: 'objetos', kit: 'construir', castle: 'construir', item: 'objetos' };
 const studio = new Studio($('lienzo'), $('cotas'), {
+  hueco: () => { if (!studio.poner) { tab = 'mueble'; drawAll(); } else { drawItem(); drawList(); huecos.draw(); } }, nocabe: pared => note(pared ? 'Ahí no cabe: hay otra o falta pared' : studio.mode === 'castle' ? 'Pulsa en una torre, un muro o un palacio' : 'Pulsa en una pared', false, 2000),
   select: id => select(id), commit: () => commit(), open: () => setMode('item'),
   drawn: (pts, close) => pts ? free.drawn(pts, close) : free.press(),
   ghost: (e, first) => pieces.ghost(e, first), paint: it => pieces.paint(it),
@@ -66,7 +72,7 @@ function commit() {
 function history() { $('deshacer').disabled = !past.length; $('rehacer').disabled = !future.length; }
 function step(from, to) {
   if (!from.length) return; to.push(last); last = from.pop();
-  setProject(JSON.parse(last), { keep: true });
+  studio.hueco = null; if (tab === 'mueble' && !studio.selected()) tab = 'sala'; setProject(JSON.parse(last), { keep: true });
   autosave(fullText); history();
 }
 const replaceProject = (raw, mode = raw.rooms?.length > 1 ? 'house' : 'room') => { setProject(raw); setMode(mode); commit(); };
@@ -75,9 +81,9 @@ const home = () => studio.scope === 'castle' ? 'castle' : studio.scope === 'kit'
 function pickRoom(id) { studio.selectRoom(id); const r = studio.picked(); if (r && studio.level !== null && r.level !== studio.level) studio.setLevel(r.level); tab = 'sala'; drawAll(); }
 function openRoom(id, item = null) { project.active = id; studio.sel = item; studio.roomSel = null; if (studio.mode === 'room') studio.setProject(project, true); setMode('room'); if (item) { tab = 'mueble'; drawTabs(); } }
 
-function select(id) { if (id === null && studio.mode === 'item') return; studio.select(id); if (id) tab = 'mueble'; drawAll(); }
+function select(id) { if (id === null && studio.mode === 'item') return; studio.select(id); if (id) tab = 'mueble'; else if (tab === 'mueble') tab = 'sala'; drawAll(); }
 function setMode(m, draw = true) {
-  if (m !== studio.mode) free.stop();
+  if (m !== studio.mode) { free.stop(); huecos.parar(); cerrarPaleta(); }
   if (m === 'item' && !studio.selected()) { const L = studio.list(); if (!L.length) return note('Añade primero un objeto del catálogo', true, 2500); studio.sel = L.at(-1).id; }
   studio.paseo?.stop(); const was = studio.mode; if (m !== 'item' && ({ house: 'yard', kit: 'kit', castle: 'castle' }[m] || 'room') !== studio.scope && was !== m && !(m === 'room' && studio.selectedIn(project.items))) studio.sel = null; if (['kit', 'castle'].includes(m) && was !== m && was !== 'item') tab = 'sala'; if (m === 'house' && was === 'room') { studio.sel = null; tab = tab === 'mueble' ? 'sala' : tab; }
   studio.setMode(m); document.body.dataset.modo = m; $('modo-casa').setAttribute('aria-pressed', m === 'house'); $('modo-kit').setAttribute('aria-pressed', m === 'kit'); $('modo-castillo').setAttribute('aria-pressed', m === 'castle'); if (m !== 'item' && m !== 'castle' && $('categoria').value === 'Castillo') $('categoria').value = ''; if (m === 'castle') $('categoria').value = 'Castillo'; else if (was !== m && (m === 'house') !== ['Exterior', 'Medieval', 'Futurista'].includes($('categoria').value)) $('categoria').value = m === 'house' ? 'Exterior' : ''; drawCards(); $('modo-room').setAttribute('aria-pressed', m === 'room'); $('modo-item').setAttribute('aria-pressed', m === 'item');
@@ -95,6 +101,7 @@ function add(raw) {
   if (!free && !DEF[it.type].flat) note(yard ? 'No queda sitio libre: muévelo o amplía el terreno' : 'No queda hueco libre: muévelo o amplía la habitación', false, 3500);
 }
 function remove() {
+  if (studio.hueco) { const c = studio.hueco; studio.hueco = null; studio.huecos.quitar(c); drawAll(); return commit(); }
   const it = studio.selected(), L = studio.list(); if (!it) return studio.picked() ? panels.removeRoom() : undefined; L.splice(L.indexOf(it), 1); studio.sel = null;
   if (studio.mode === 'item') setMode(home(), false); studio.setProject(project); drawAll(); commit();
 }
@@ -132,8 +139,7 @@ function boolField(id, label, value, fn) {
 }
 function colorSelect(id, label, groups, value, color, onSel, onColor, tex) {
   const c = el('input', { type: 'color', id: id + '-c', value: color, ariaLabel: `Color de ${label.toLowerCase()}` }); c.oninput = () => onColor(c.value); c.onchange = () => commit();
-  const s = el('select', { id }, ...groups.map(([g, L]) => g ? el('optgroup', { label: g }, ...L.map(m => el('option', { value: m.id }, m.name))) : el('option', { value: L[0].id }, L[0].name))); s.value = value;
-  s.onchange = () => { c.value = onSel(s.value); commit(); };
+  const s = elegirMaterial(id, label, groups, value, v => { c.value = onSel(v); commit(); });
   return el('div', { className: 'mat' }, el('label', { htmlFor: id }, label), c, s, ...(tex ? [texField(id, label, tex)] : []));
 }
 /** Controles de la textura de una parte. tex = { get, set(t), redraw, size, kind, all? } */
@@ -154,7 +160,7 @@ const matGroups = [...new Set(MATERIALS.map(m => m.group).filter(Boolean))].map(
 // ---------------------------------------------------------------- paneles
 function heading(it) { const s = $('i-med'); if (s) s.textContent = itemSize(it).map(cm).join(' × ') + ' cm'; }
 function drawItem() {
-  const box = $('mueble'), it = studio.selected();
+  const box = $('mueble'), it = studio.selected(); if (studio.hueco && studio.huecos.get()) return huecos.fields(box);
   if (!it) return box.replaceChildren(el('p', { className: 'vacio', style: 'margin-top:18px' }, 'Selecciona un objeto en la escena o añade uno del catálogo para cambiar sus medidas y materiales.'));
   const d = DEF[it.type]; if (it.parts) return drawSet(box, it);
   box.replaceChildren(el('div', { className: 'tit' }, el('b', {}, d.name), el('span', { id: 'i-med' })),
@@ -168,7 +174,7 @@ function drawItem() {
         get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: s.natural ? 'planta' : KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
         set: t => editItem(i => { const q = i.m[s.k]; i.m[s.k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }),
         all: t => editItem(i => { for (const o of d.slots) if (!o.fixed && i.m[o.k] && MATERIAL[i.m[o.k].id].id !== 'vidrio') i.m[o.k] = { ...i.m[o.k], color: i.m[s.k].color, t: { ...t } }; }) })),
-    selField('i-desgaste', 'Desgaste', [['', d.modulo ? 'Como todas las piezas' : studio.scope === 'castle' ? 'Como el castillo' : studio.scope === 'yard' ? 'Como la casa' : 'Como el interior de la casa'], ...ESTADOS.map((n, i) => [i, n])], it.w ?? '', v => editItem(i => { if (v === '') delete i.w; else i.w = +v; })),
+    ...(studio.scope === 'castle' && studio.mode !== 'item' ? huecos.piezaFields(it) : []), el('h2', {}, 'Desgaste'), selField('i-desgaste', 'Estado', [['', d.modulo ? 'Como todas las piezas' : studio.scope === 'castle' ? 'Como el castillo' : studio.scope === 'yard' ? 'Como la casa' : 'Como el interior de la casa'], ...ESTADOS.map((n, i) => [i, n])], it.w ?? '', v => editItem(i => { if (v === '') delete i.w; else i.w = +v; })),
     el('h2', {}, 'Posición'),
     ...(d.modulo ? pieces.fields(it) : studio.scope === 'castle' ? castle.fields(it) : [d.mount === 'pared' ? numField('i-z', 'Altura desde el suelo', { min: 0, max: Math.max(.05, project.room.h - itemSize(it)[2]), step: .01, unit: 'cm' }, it.z, v => { studio.selected().z = v; studio.refresh(); })
       : numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => moveItem(studio.selected(), i => i.rot = v % 360))]));
@@ -205,27 +211,11 @@ function drawRoom() {
     el('h2', {}, 'Acabados'),
     (() => { const c = el('input', { type: 'color', id: 'r-pared', value: r.wall }); c.oninput = () => editRoom(x => x.wall = c.value); c.onchange = () => commit(); return el('div', { className: 'campo' }, el('label', { htmlFor: 'r-pared' }, 'Color de las paredes'), c); })(),
     el('div', { className: 'mat' }, texField('r-pared', 'Paredes', roomTex('wallT', 'wall', () => '#e9e2d6', 'pared'))),
-    colorSelect('r-suelo', 'Suelo', FLOORS.map(f => ['', [f]]), r.floor, r.floorColor, v => { editRoom(x => { x.floor = v; if (!x.floorT) x.floorColor = FLOOR[v].color; }); return project.room.floorColor; }, v => editRoom(x => x.floorColor = v), roomTex('floorT', 'floorColor', x => FLOOR[x.floor].color, 'suelo')),
-    el('h2', {}, 'Puertas y ventanas'),
-    el('div', { className: 'fila' }, ...['ventana', 'puerta'].map(k => el('button', { onclick: () => addOpening(k) }, `Añadir ${k}`))),
-    ...r.openings.map((o, i) => { const L = wallLength(r, o.wall), upd = f => editRoom(x => f(x.openings[i]));
-      return el('div', { className: 'hueco' }, selField(`h${i}-w`, o.kind === 'puerta' ? 'Puerta en' : 'Ventana en', Object.entries(WALLS), o.wall, v => { upd(q => q.wall = v); drawRoom(); }),
-        selField(`h${i}-e`, 'Tipo', Object.keys(STYLES[o.kind]), o.style, v => { upd(q => { q.style = v; delete q.w; delete q.color; }); drawRoom(); }),
-        numField(`h${i}-p`, 'Posición', m(-L / 2 + .15, L / 2 - .15), o.pos, v => upd(q => q.pos = v)), numField(`h${i}-a`, 'Ancho', m(.5, Math.min(STYLES[o.kind][o.style][1], L - .3)), o.w, v => upd(q => q.w = v)),
-        ...(o.kind === 'ventana' ? [boolField(`h${i}-c`, 'Contraventanas', !!o.postigos, v => { upd(q => { q.postigos = v; if (v) q.color = '#5b7a5a'; }); drawRoom(); })] : []), ...(o.postigos || o.kind === 'puerta' && !['Cristalera', 'Hueco sin puerta'].includes(o.style) ? [openingColor(i, o, upd)] : []),
-        el('button', { className: 'quitar', onclick: () => { editRoom(x => x.openings.splice(i, 1)); drawRoom(); commit(); } }, 'Quitar')); }));
+    colorSelect('r-suelo', 'Suelo', [['', FLOORS]], r.floor, r.floorColor, v => { editRoom(x => { x.floor = v; if (!x.floorT) x.floorColor = FLOOR[v].color; }); return project.room.floorColor; }, v => editRoom(x => x.floorColor = v), roomTex('floorT', 'floorColor', x => FLOOR[x.floor].color, 'suelo')),
+    el('h2', {}, 'Puertas y ventanas'), el('button', { onclick: () => { izq.room = 'huecos'; tab = matchMedia('(max-width:820px)').matches ? 'catalogo' : tab; drawAll(); }, style: 'width:100%' }, 'Poner puertas y ventanas'),
+    el('div', { className: 'filas' }, ...r.openings.map((o, i) => { const b = el('button', { onclick: () => { studio.sel = null; studio.hueco = { tipo: 'sala', room: project.active, i }; studio.refresh(); tab = 'mueble'; drawAll(); }, 'aria-current': studio.hueco?.i === i }), d = el('span', { className: 'dib' }); d.innerHTML = retrato(o.kind, o.style, o.kind === 'puerta' ? o.color : null); b.append(d, el('span', {}, o.style, el('small', {}, `${o.kind === 'puerta' ? 'Puerta' : 'Ventana'} · ${WALLS[o.wall].toLowerCase()}`))); return b; })));
 }
 const area = () => `${(project.room.w * project.room.d).toFixed(1).replace('.', ',')} m²`;
-function openingColor(i, o, upd) { const c = el('input', { type: 'color', id: `h${i}-k`, value: o.color }); c.oninput = () => upd(q => { q.color = c.value; }); c.onchange = () => commit(); return el('div', { className: 'campo' }, el('label', { htmlFor: `h${i}-k` }, o.kind === 'puerta' ? 'Color de la puerta' : 'Color de las contraventanas'), c); }
-function addOpening(kind) {
-  const r = project.room; if (r.openings.length >= 16) return note('Máximo 16 huecos', true, 2500); const near = borrowed(project, project.entry);
-  for (const wall of 'noes') for (const f of [0, -.3, .3]) {
-    const o = normalizeOpening({ wall, kind, pos: f * wallLength(r, wall) }, r, 0);
-    if (kind === 'ventana' && neighbours(project, project.entry, wall).some(q => q.a < o.pos + o.w / 2 && q.b > o.pos - o.w / 2)) continue;
-    if (![...r.openings, ...near].some(q => q.wall === wall && Math.abs(q.pos - o.pos) < (q.w + o.w) / 2 + .06)) { editRoom(x => x.openings.push(o)); drawRoom(); return commit(); }
-  }
-  note('No queda pared libre', true, 2500);
-}
 let listKey;
 function drawList() {
   if (!project) return; const yard = studio.scope === 'yard', kit = studio.scope === 'kit', L = studio.list(), key = JSON.stringify([L.map(i => [i.id, i.type, i.name, kit ? i.n : itemSize(i)]), studio.sel, [...(studio.bad || [])], yard && [studio.roomSel, [...(studio.lost || [])], project.rooms.map(r => [r.name, r.level, r.room.w, r.room.d])], project.active]); if (key === listKey) return; listKey = key;
@@ -237,7 +227,7 @@ function drawTabs() {
   document.body.dataset.tab = tab; const t = tab === 'catalogo' ? 'mueble' : tab;
   $('mueble').hidden = t !== 'mueble'; $('sala').hidden = t !== 'sala'; press($('ajustes').querySelectorAll('.seg button'), b => b.dataset.t === t); press(document.querySelectorAll('nav button'), b => b.dataset.t === tab);
 }
-function drawAll() { free.build.hidden = !['house', 'room'].includes(studio.mode); free.press(); free.hour(); const h = studio.scope === 'yard', kit = studio.scope === 'kit'; const fort = studio.scope === 'castle'; pieces.build.hidden = !kit; castle.build.hidden = !fort; $('desde-imagen').hidden = $('categoria').hidden = kit || fort && studio.level === null; if (fort && studio.level !== null && ['', 'Castillo'].includes($('categoria').value)) $('categoria').value = 'Medieval'; else if (fort && studio.level === null) $('categoria').value = 'Castillo'; drawCards(); document.querySelectorAll('[data-t=sala]').forEach(b => { b.textContent = fort ? 'Castillo' : kit ? 'Edificio' : h ? 'Casa' : 'Habitación'; }); $('v-in').hidden = studio.mode === 'house' || kit || fort; panels.build.hidden = !h; $('volver').hidden = studio.mode !== 'room'; panels.drawLevels(); if (kit) pieces.drawLevels(); if (fort) castle.drawLevels(); pieces.press(); drawItem(); drawRoom(); drawList(); drawTabs(); $('barra').hidden = !studio.selected(); $('barra').querySelector('[data-a=editar]').hidden = studio.mode === 'item'; }
+function drawAll() { drawPestanas(); free.build.hidden = !['house', 'room'].includes(studio.mode); free.press(); free.hour(); const h = studio.scope === 'yard', kit = studio.scope === 'kit'; const fort = studio.scope === 'castle'; pieces.build.hidden = !kit; castle.build.hidden = !fort; $('desde-imagen').hidden = $('categoria').hidden = kit || fort && studio.level === null; if (fort && studio.level !== null && ['', 'Castillo'].includes($('categoria').value)) $('categoria').value = 'Medieval'; else if (fort && studio.level === null) $('categoria').value = 'Castillo'; drawCards(); document.querySelectorAll('[data-t=sala]').forEach(b => { b.textContent = fort ? 'Castillo' : kit ? 'Edificio' : h ? 'Casa' : 'Habitación'; }); $('v-in').hidden = studio.mode === 'house' || kit || fort; panels.build.hidden = !h; $('volver').hidden = studio.mode !== 'room'; panels.drawLevels(); if (kit) pieces.drawLevels(); if (fort) castle.drawLevels(); pieces.press(); drawItem(); drawRoom(); drawList(); drawTabs(); $('barra').hidden = !studio.selected(); $('barra').querySelector('[data-a=editar]').hidden = studio.mode === 'item'; }
 
 // ---------------------------------------------------------------- catálogo
 const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -328,10 +318,17 @@ const panels = housePanels({ relief: () => free.relief(), $, el, studio, numFiel
   freeIn: (it, r) => { clampToRoom(it, r.room); return !r.items.some(o => overlaps(it, o)); }, replace: (raw, sel = null) => { const l = studio.level; setProject(raw, { keep: true }); studio.level = l === null ? null : Math.min(l, Math.max(...project.rooms.map(r => r.level))); studio.roomSel = sel; studio.sel = null; studio.setProject(project); drawAll(); } });
 const pieces = kitPanels({ $, el, studio, numField, selField, colorSelect, matGroups, note, commit, drawAll, drawItem, select, project: () => project, newId: () => nextId++, cards: f => cards.forEach(c => c.node.setAttribute('aria-pressed', f(c))), library: () => shelf.open(), toYard: it => { setMode('house'); add(it); studio.frameView(true); } });
 const castle = castlePanels({ $, el, studio, numField, selField, colorSelect, matGroups, note, commit, drawAll, select, project: () => project, newId: () => nextId++, library: () => shelf.open() });
+const huecos = openingPanels({ $, el, studio, numField, selField, boolField, note, commit, drawAll, drawItem: () => { drawItem(); drawList(); }, remove, libres: () => { free.stop(); if (studio.brush) pieces.brush(false); }, edit: f => editItem(f), pestana: k => { izq[studio.mode] = k; tab = tab === 'catalogo' || !matchMedia('(max-width:820px)').matches ? tab : 'catalogo'; drawAll(); } });
 const shelf = library({ $, el, studio, note, option: (...a) => option(...a), project: () => project, wear: it => itemWear(project, it)?.edad, close: () => dlg.close(), place: raw => add(raw), dialog: (t, ...k) => openDialog(t, false, ...k), deliver: (...a) => deliver(...a) });
 const free = freePanels({ $, el, studio, numField, selField, note, commit, project: () => project, newId: () => nextId++, place: it => add(it), put: it => { studio.list().push(it); studio.syncItem(it); select(it.id); commit(); }, edit: f => editItem(f), drawItem: () => drawItem(), redraw: () => drawRoom() });
-$('biblioteca').onclick = () => shelf.open(); $('biblioteca').after(free.build, pieces.build, castle.build);
-$('desde-imagen').after(panels.build);
+$('biblioteca').onclick = () => shelf.open(); $('p-construir').append(panels.build, pieces.build, castle.build, free.build); $('p-huecos').append(huecos.build); plegar($('sala')); plegar($('mueble'));
+$('pestanas').onclick = e => { const k = e.target.closest('button')?.dataset.p; if (!k) return; if (k !== 'huecos') huecos.parar(); izq[studio.mode] = k; drawPestanas(); };
+/** Pestaña del panel izquierdo; cada modo recuerda la suya. */
+function drawPestanas() {
+  const m = studio.mode, item = m === 'item', kit = studio.scope === 'kit'; if (kit && izq.kit === 'huecos') izq.kit = 'construir'; const k = item ? 'objetos' : izq[m]; $('pestanas').hidden = item;
+  for (const b of $('pestanas').children) { b.setAttribute('aria-pressed', b.dataset.p === k); if (b.dataset.p === 'huecos') b.hidden = kit; if (b.dataset.p === 'objetos') b.textContent = kit || studio.scope === 'castle' && studio.level === null ? 'Piezas' : 'Objetos'; if (b.dataset.p === 'construir') b.textContent = m === 'room' ? 'Muros' : 'Construir'; }
+  for (const q of ['construir', 'huecos', 'objetos', 'lista']) $('p-' + q).hidden = q !== k; huecos.draw();
+}
 function openDialog(title, big, ...kids) { $('d-titulo').textContent = title; dlg.classList.toggle('grande', big); $('d-cuerpo').replaceChildren(...kids); if (!dlg.open) dlg.showModal(); }
 const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'proyecto';
 const option = (b, t, fn) => el('button', { onclick: fn }, el('b', {}, b), el('span', {}, t));
@@ -402,8 +399,8 @@ $('archivo').onclick = () => {
   openDialog('Proyecto', false, el('div', { className: 'op' },
     option('Guardar', 'Un archivo para conservar o compartir', () => deliver(`${slug(project.name)}.json`, async () => ({ blob: new Blob([fullText()], { type: 'application/json' }) }), msg)),
     option('Abrir', 'Carga un proyecto guardado', () => $('abrir').click()),
-    el('h3', {}, 'Empezar desde una casa'), el('div', { className: 'fila', style: 'margin:0' }, ...[...Object.keys(CASAS), 'Terreno con una habitación'].map(k => el('button', { style: 'display:block;min-height:40px', onclick: () => { replaceProject(CASAS[k] || { name: 'Mi casa', rooms: [{ ...PRESETS['Vacía'], name: 'Habitación' }] }, 'house'); dlg.close(); } }, k))),
-    el('h3', {}, 'Empezar desde una habitación'), el('div', { className: 'fila', style: 'margin:0' }, ...Object.keys(PRESETS).map(k => el('button', { style: 'display:block;min-height:40px', onclick: () => { replaceProject(PRESETS[k]); dlg.close(); } }, k)))),
+    option('Nuevo', 'Casas, castillos, edificios por piezas o habitaciones', () => { dlg.close(); inicio(); }),
+    option('Vacío', 'Un terreno con una sola habitación', () => { replaceProject({ name: 'Mi casa', rooms: [{ ...PRESETS['Vacía'], name: 'Habitación' }] }, 'house'); dlg.close(); })),
     msg, el('p', {}, 'Los cambios se guardan solos. Si empiezas otro proyecto puedes volver con Deshacer.'));
 };
 $('abrir').onchange = async e => {
@@ -429,19 +426,35 @@ $('imagen').onclick = async () => {
 
 // ---------------------------------------------------------------- eventos
 $('deshacer').onclick = () => step(past, future); $('rehacer').onclick = () => step(future, past);
-$('modo-casa').onclick = $('volver').onclick = () => setMode('house'); $('modo-room').onclick = () => { const r = studio.picked(); if (r) openRoom(r.id); else setMode('room'); }; $('modo-item').onclick = () => setMode('item'); $('modo-kit').onclick = () => setMode('kit'); $('modo-castillo').onclick = () => setMode('castle');
+$('nuevo').onclick = () => inicio();
+$('modo-casa').onclick = $('volver').onclick = () => setMode('house'); $('modo-room').onclick = () => { const r = studio.picked(); if (r) openRoom(r.id); else setMode('room'); }; $('modo-item').onclick = () => setMode('item'); $('modo-kit').onclick = () => project.kit.items.length ? setMode('kit') : inicio('pieza'); $('modo-castillo').onclick = () => project.castle.items.length ? setMode('castle') : inicio('castillo');
 $('nombre').oninput = e => project.name = e.target.value; $('nombre').onchange = () => { project.name = project.name.trim() || 'Mi casa'; $('nombre').value = project.name; commit(); };
 $('vistas').onclick = e => { const v = e.target.dataset.v; if (!v) return; studio.frameView(true, v); press($('vistas').querySelectorAll('button'), b => b.dataset.v === v); };
 const acts = { izq: () => rotate(15), der: () => rotate(-15), dup: () => { const i = studio.selected(); if (i) add(structuredClone(i)); }, editar: () => setMode('item'), del: remove };
 $('barra').onclick = e => acts[e.target.closest('button')?.dataset.a]?.();
 document.querySelectorAll('nav button,#ajustes>.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; drawTabs(); });
+// ---------------------------------------------------------------- pantalla de inicio
+const ini = $('inicio'); let filtro = '';
+/** Tarjetas de todo lo que se puede empezar, separadas por tipo. */
+function inicio(grupo = '') {
+  filtro = grupo; const draw = () => {
+    $('ini-filtro').replaceChildren(...[['', 'Todo'], ...Object.entries(GRUPOS).map(([k, v]) => [k, v[0]])].map(([k, t]) => el('button', { onclick: () => { filtro = k; draw(); $('ini-lista').scrollTop = 0; }, 'aria-pressed': k === filtro }, t)));
+    $('ini-lista').replaceChildren(...Object.entries(GRUPOS).filter(([k]) => !filtro || k === filtro).map(([k, [t, nota]]) => el('section', {}, el('h3', {}, t, el('small', {}, nota)), el('div', { className: 'cartas' }, ...PORTADAS.filter(p => p.grupo === k).map(p => tarjeta(p, () => { ini.close(); empezar(p); }))))));
+  }; draw(); if (!ini.open) ini.showModal();
+}
+$('ini-cerrar').onclick = () => ini.close();
+function empezar(p, semilla = 1 + Math.floor(Math.random() * 9999)) {
+  if (p.grupo === 'sala') return replaceProject(PRESETS[p.id], 'room'); if (p.fija) return replaceProject(CASAS[p.id], 'house');
+  if (p.grupo === 'castillo') { if (studio.mode !== 'castle') setMode('castle'); return castle.nuevo(p.id); } if (p.grupo === 'pieza') { if (studio.mode !== 'kit') setMode('kit'); return pieces.nuevo(p.id); }
+  panels.estilo(p.id); const E = EPOCAS[p.id]; replaceProject(generate({ estilo: p.id, tam: E.tam || 'Mediana', plantas: E.plantas || 2, semilla }), 'house');
+}
 addEventListener('keydown', e => {
-  if (dlg.open || studio.paseo?.on) return; const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, typing = e.target.matches('input:not([type=range],[type=checkbox],[type=color]),select');
+  if (dlg.open || ini.open || studio.paseo?.on) return; const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, typing = e.target.matches('input:not([type=range],[type=checkbox],[type=color]),select');
   if (typing && !(ctrl && k === 's')) return;
   const go = f => { e.preventDefault(); f(); };
   if (ctrl) { if (k === 'z') go(() => e.shiftKey ? step(future, past) : step(past, future)); if (k === 'y') go(() => step(future, past)); if (k === 'd') go(acts.dup); if (k === 's') go(() => { flush(); $('archivo').click(); }); return; }
   if (k === 'enter' && studio.dibujo) return go(() => studio.endDraw(false));
-  if (k === 'delete' || k === 'backspace') go(remove); if (k === 'r') go(() => rotate(e.shiftKey ? 15 : -15)); if (k === 'escape') go(() => studio.dibujo || studio.pincel ? free.stop() : studio.brush ? pieces.brush(false) : studio.mode === 'item' ? setMode(home()) : select(null));
+  if (k === 'delete' || k === 'backspace') go(remove); if (k === 'r') go(() => rotate(e.shiftKey ? 15 : -15)); if (k === 'escape') go(() => studio.poner ? huecos.parar() : studio.dibujo || studio.pincel ? free.stop() : studio.brush ? pieces.brush(false) : studio.mode === 'item' ? setMode(home()) : select(null));
   const m = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k], it = studio.selected();
   const rm = studio.picked(); if (m && rm && e.target.type !== 'range') go(() => { const s = e.shiftKey ? .01 : .05; rm.x += m[0] * s; rm.y += m[1] * s; fitPlot(project); studio.refresh(); });
   if (m && it && studio.mode !== 'item' && e.target.type !== 'range') go(() => {
@@ -459,4 +472,4 @@ setProject(saved?.room || saved?.rooms ? saved : CASAS['Casa de una planta']); l
 studio.frameView(false); $('cargando').remove(); setMode(project.rooms.length > 1 ? 'house' : 'room'); studio.frameView(false);
 drawCards(); studio.invalidate(true);
 if (matchMedia('(max-width:820px)').matches) { tab = 'catalogo'; drawTabs(); }
-window.__studio = studio;
+window.__studio = studio; studio.empezar = (i, s) => empezar(PORTADAS[i], s); if (!saved) inicio();

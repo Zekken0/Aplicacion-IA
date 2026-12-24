@@ -1,3 +1,4 @@
+import { ajustarVanos } from './vanos.js';
 import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit } from './solids.js';
 import { CONJUNTO, normalizeSet, buildSet } from './conjunto.js';
 import { MATERIAL } from './materials.js';
@@ -356,7 +357,7 @@ export function normalizeItem(raw, id, ids) {
     else if (q.t === 'sel') p[q.k] = q.opts.includes(v) ? v : q.def;
     else p[q.k] = typeof v === 'boolean' ? v : q.def;
   }
-  def.fix?.(p);
+  def.fix?.(p); if (def.vanos && raw.p?.huecos) { const L = ajustarVanos(def.id, p, raw.p.huecos); if (L.length) p.huecos = L; }
   for (const s of def.slots) {
     const v = raw.m?.[s.k], ok = v && Object.hasOwn(MATERIAL, v.id) && !s.fixed;
     const mid = ok ? v.id : s.def;

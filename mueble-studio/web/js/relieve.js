@@ -1,5 +1,6 @@
 // Relieve del terreno: una rejilla de alturas sobre la parcela. `house.relief` guarda (N+1)² alturas en centímetros,
 // o falta si el terreno es llano. Debajo de la casa y de lo que necesita apoyo plano el suelo se allana solo.
+import { region, cross } from './rects.js';
 export const N = 40, MIN = -300, MAX = 800;
 const M = N + 1, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
@@ -25,6 +26,13 @@ export function terrainSolid({ w, d }, T) {
   const low = Math.min(...T.H) - .4, rings = [];
   for (let j = 0; j <= N; j++) { const y = j * T.dy - d / 2, top = [], bot = []; for (let i = 0; i <= N; i++) { const x = i * T.dx - w / 2; top.push([x, y, T.H[j * M + i]]); bot.push([x, y, low]); } rings.push([...top, ...bot.reverse()]); }
   return { t: 'loft', skin: rings, rings: [], malla: true, at: [0, 0, 0], rot: null };
+}
+
+/** El relieve en trozos, con las celdas que toca un agujero sustituidas por una placa llana recortada. L: [{ P, caja }]. */
+export function parches({ w, d }, T, L) {
+  const low = Math.min(...T.H) - .4, C = []; for (const q of L) { let [x0, y0, x1, y1] = q.caja, r = { c: [Math.max(0, Math.floor((x0 + w / 2) / T.dx - .01)), Math.max(0, Math.floor((y0 + d / 2) / T.dy - .01)), Math.min(N, Math.ceil((x1 + w / 2) / T.dx + .01)), Math.min(N, Math.ceil((y1 + d / 2) / T.dy + .01))], L: [q] }; for (let i = 0; i < C.length; i++) if (cross(C[i].c, r.c)) { const o = C.splice(i, 1)[0]; r = { c: [0, 1, 2, 3].map(k => Math[k < 2 ? 'min' : 'max'](o.c[k], r.c[k])), L: [...o.L, ...r.L] }; i = -1; } C.push(r); }
+  const X = i => i * T.dx - w / 2, Y = j => j * T.dy - d / 2, malla = ([a, b, c, e]) => { const rings = []; for (let j = b; j <= e; j++) { const top = [], bot = []; for (let i = a; i <= c; i++) { top.push([X(i), Y(j), T.H[j * M + i]]); bot.push([X(i), Y(j), low]); } rings.push([...top, ...bot.reverse()]); } return { t: 'loft', skin: rings, rings: [], malla: true, entera: true, at: [0, 0, 0], rot: null }; };
+  return [...region([[0, 0, N, N]], C.map(q => q.c)).strips().map(malla), ...C.map(({ c: [a, b, c, e], L }) => { const z = T.at(...L[0].c); return { t: 'poly', pts: [[X(a), Y(b)], [X(c), Y(b)], [X(c), Y(e)], [X(a), Y(e)]], depth: z - low, at: [0, 0, low], rot: null, holes: L.map(q => q.P) }; })];
 }
 
 // ------------------------------------------------------------ esculpir

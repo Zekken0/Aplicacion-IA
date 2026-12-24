@@ -1,12 +1,15 @@
 # Furniture & Home Studio
 
-Aplicación de escritorio para Windows que construye casas y crea muebles e interiores en 3D. Es un único `.exe` de unos 10 MB:
+Aplicación de escritorio para Windows que construye casas y crea muebles e interiores en 3D. Es un único `.exe` de unos 22 MB:
 no se instala y no lleva Electron, usa el componente WebView2 que ya incluye Windows 10 y 11.
 
 ## Qué hace
 
-- **Casas completas:** habitaciones en hasta cuatro plantas con muros compartidos, escaleras que abren solas el hueco de arriba, seis formas de tejado, chimeneas, fachada, puertas y ventanas de diez tipos, terreno y nueve clases de cerca con puertas y portones. Se ve entera o cortada por plantas, y se exporta en GLB, STL, OBJ o `.pipe`.
-- **Estilos y generador:** casas medievales, rústicas, modernas y futuristas a partir de una semilla (la misma semilla da siempre la misma casa), o el estilo aplicado a una casa ya hecha sin tocar plano ni muebles.
+- **Casas completas:** habitaciones en hasta cuatro plantas con muros compartidos, escaleras que abren solas el hueco de arriba, seis formas de tejado, chimeneas, fachada, terreno y nueve clases de cerca con puertas y portones. Se ve entera o cortada por plantas, y se exporta en GLB, STL, OBJ o `.pipe`.
+- **Puertas y ventanas a gusto:** se elige el modelo por su dibujo y se pulsa en la pared, en habitaciones, casas, muros libres y castillos; luego se arrastran. Hay 24 puertas y 22 ventanas por estética, más las de castillo.
+- **Pantalla de inicio con imágenes:** casas, casas de montaña, castillos, edificios por piezas y habitaciones, cada cosa en su grupo. Los materiales se eligen también por su imagen.
+- **Piscinas y estanques sin agua:** solo la forma y el hueco, que se abre de verdad en el terreno.
+- **Estilos y generador:** casas medievales, rústicas, modernas, futuristas y seis de montaña (neozelandesa, refugio, de campo, del norte, con tejado de hierba y de piedra) a partir de una semilla (la misma semilla da siempre la misma casa), o el estilo aplicado a una casa ya hecha sin tocar plano ni muebles.
 - **Paquete para juegos:** ZIP con tres niveles de detalle en GLB, colisiones, una malla por material, pivote en el suelo y guía para Unity, Unreal Engine o Godot; la casa entera, un objeto o cada objeto por separado.
 - **Acabado en Blender** (4.2 o posterior, si está instalado): FBX con niveles de detalle y colisiones, cantos suavizados, canal UV para mapas de luz, una sola textura por modelo con oclusión, rugosidad y metal, y escena editable que se abre en Blender.
 - **Piezas modulares:** 16 piezas (muros, puertas, ventanas, arcos, pilares, suelos, escaleras y tejados) que encajan en una cuadrícula. Se colocan con clics o se levanta un edificio completo, en seis estilos. Se exportan el edificio, cada pieza por separado y `montaje.json` con la posición de cada una.
@@ -63,6 +66,12 @@ Si cambia el catálogo, con la app servida en el puerto 8123 hay que rehacer las
 node tools/miniaturas.cjs
 ```
 
+Y si cambian los estilos, los ejemplos o los materiales, las tarjetas de inicio y las muestras:
+
+```bash
+node tools/portadas.cjs
+```
+
 ```bash
 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o dist/FurnitureHomeStudio.exe .
 ```
@@ -71,6 +80,7 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
    Cada uno devuelve sólidos neutros (`solids.js`) que sirven tanto para la vista 3D (`meshes.js`) como para bob (`pipe.js`).
 - `web/js/project.js`: formato del proyecto. `house.js`: muros, tejados, forjados y cercado; se apoya en `rects.js`. `panelcasa.js`: sus controles.
 - `web/js/plantas.js` y `hojas.js`: plantas de interior. `web/img/hojas.jpg` la genera `tools/hojas.py` con hojas de [Poly Haven](https://polyhaven.com/license) (CC0): Calathea Orbifolia 01, Anthurium Botany 01, Potted Plant 01 y 02, Pachira Aquatica 01 y Fern 02. La sansevieria y la haworthia son dibujos propios.
+- `web/js/huecos.js` y `vanos.js`: modelos de puertas y ventanas de casa y de castillo. `colocahuecos.js`: ponerlas y arrastrarlas. `panelhuecos.js`: sus controles. `piscina.js`: vasos y huecos del terreno. `portadas.js` y `paleta.js`: tarjetas de inicio, muestras de materiales y secciones plegables.
 - `web/js/generador.js`: estilos y casas por semilla. `epocas.js`: objetos medievales y futuristas. `juego.js`: paquete para motores de juego.
 - `web/js/superficies.js`: color, relieve y rugosidad de cada superficie y su desgaste, sin depender del navegador. `taller.js`: el worker que las calcula. `acabados.js`: los materiales que las usan.
 - `web/js/studio.js`: escena, cámara y arrastre. `web/js/app.js`: interfaz.

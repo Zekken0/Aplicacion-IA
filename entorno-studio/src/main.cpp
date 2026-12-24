@@ -82,6 +82,7 @@ struct App {
 	View view(int w, int h) {
 		View v; v.w = w; v.h = h; v.time = time;
 		if (tool == ShaderTool) { v.object = true; v.cam = camObj; }
+		else if (tool == SkyTool && sky.f("sky_altitude") > 0.01f) v.cam = camSky;   // por encima de las nubes no hay suelo
 		else { v.scene = true; v.surface = &surface; v.floaters = &floaters; v.cam = tool == SkyTool ? camSky : camWater; }
 		return v;
 	}

@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visor Aureus Fauna</title>
+<meta name="claude:search" content="Visor 3D de animales realistas: un águila real y un atún aleta amarilla que se giran con el dedo, se acercan y se animan. Permite cambiar de animal, de movimiento y de velocidad, y ver el esqueleto o la malla. Galería de criaturas 3D a pantalla completa con cielo o mar de fondo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;color:#fff;font:16px/1.45 Figtree,system-ui,sans-serif;background:#2b5f8a;transition:background .5s}
+body[data-a=aguila]{background:linear-gradient(#22588a,#86aecb 75%,#c3d2d6)}body[data-a=atun]{background:linear-gradient(#2a86a0,#0b3c55 60%,#062233)}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:fixed;top:0;left:0;padding:18px max(18px,3vw);pointer-events:none;text-shadow:0 1px 8px #0006}
+h1{font:400 clamp(30px,5vw,48px)/1.05 Marcellus,Georgia,serif;margin:0}header p{margin:6px 0 0;max-width:34ch}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,3vw) 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:#06182499}
+#ui div{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:6px;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#e9b83a;border-color:#e9b83a;color:#1b1508}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:flex;align-items:center;gap:10px;min-height:44px}input{accent-color:#e9b83a;width:120px;height:44px}
+#msg{position:fixed;inset:45% 20px auto;text-align:center;font-size:18px;text-shadow:0 1px 6px #0008}
+</style></head><body data-a="aguila">
+<header><h1 id="nom">Águila real</h1><p id="sub">Aquila chrysaetos, 2,1 m de envergadura</p></header><div id="msg" role="status">Cargando…</div>
+<div id="ui"><div id="ani"><button data-v="aguila">Águila</button><button data-v="atun">Atún</button></div><div id="mov"></div>
+<div id="ver"><button id="hue" aria-pressed="false">Esqueleto</button><button id="mal" aria-pressed="false">Malla</button></div><label for="vel">Velocidad <input id="vel" type="range" min="0" max="1.5" step=".05" value="1"></label></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D={aguila:{n:'Águila real',s:'Aquila chrysaetos, 2,1 m de envergadura',f:'modelos/aguila.glb',c:[1.15,.6,1.75],r:.95,m:{planear:'Planear',aletear:'Aletear'}},
+atun:{n:'Atún aleta amarilla',s:'Thunnus albacares, 1,5 m de largo',f:'modelos/atun.glb',c:[1.62,.35,1.2],r:.8,m:{nadar:'Nadar'}}};
+const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;document.body.prepend(R.domElement);
+const E=new T.Scene,cam=new T.PerspectiveCamera(36,1,.02,50),O=new OrbitControls(cam,R.domElement);O.enableDamping=true;O.minDistance=.35;O.maxDistance=9;
+E.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment,.04).texture;E.environmentIntensity=.55;
+const sol=new T.DirectionalLight('#fff3dd',2.6);sol.position.set(-2,4,3);E.add(sol);const cie=new T.HemisphereLight('#cfe8ff','#5a5a50',.9);E.add(cie);
+const L=new GLTFLoader,C={};let act=null,mix=null,vel=quieto?0:1,hue=false,mal=false;$('vel').value=vel;
+const cargar=k=>C[k]??=new Promise((ok,no)=>L.load(D[k].f,g=>{const h=new T.SkeletonHelper(g.scene);h.material.depthTest=false;h.visible=false;g.scene.traverse(o=>{if(o.isMesh)o.frustumCulled=false});ok({g,h,mix:new T.AnimationMixer(g.scene)})},e=>{$('msg').textContent='Cargando… '+(e.loaded/1e6).toFixed(1)+' MB'},no));
+const marca=()=>{if(!act)return;act.h.visible=hue;act.g.scene.traverse(o=>{if(o.isMesh)o.material.wireframe=mal})};
+const mover=m=>{mix.stopAllAction();mix.clipAction(T.AnimationClip.findByName(act.g.animations,m)).play();for(const b of $('mov').children)b.setAttribute('aria-pressed',b.dataset.v===m)};
+let turno=0;async function ver(k){const t=++turno,d=D[k];document.body.dataset.a=k;$('nom').textContent=d.n;$('sub').textContent=d.s;for(const b of $('ani').children)b.setAttribute('aria-pressed',b.dataset.v===k);$('msg').textContent='Cargando…';
+if(act){E.remove(act.g.scene,act.h);act=null}$('mov').replaceChildren();
+let a;try{a=await cargar(k)}catch(e){delete C[k];if(t===turno)$('msg').textContent='No se pudo cargar el modelo. Toca el nombre para reintentar.';return}
+if(t!==turno)return;act=a;mix=a.mix;E.add(a.g.scene,a.h);$('msg').textContent='';
+for(const[v,x]of Object.entries(d.m)){const b=document.createElement('button');b.dataset.v=v;b.textContent=x;b.onclick=()=>mover(v);$('mov').append(b)}
+mover(Object.keys(d.m).at(-1));marca();const z=Math.max(1,d.r/(cam.aspect*.72));cam.position.set(...d.c).multiplyScalar(z);O.target.set(0,0,0);O.update()}
+for(const b of $('ani').children)b.onclick=()=>ver(b.dataset.v);
+$('hue').onclick=e=>{hue=!hue;e.target.setAttribute('aria-pressed',hue);marca()};$('mal').onclick=e=>{mal=!mal;e.target.setAttribute('aria-pressed',mal);marca()};$('vel').oninput=e=>vel=+e.target.value;
+const tam=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,Math.min(70,h*.06),w,h);cam.updateProjectionMatrix()};addEventListener('resize',tam);tam();
+const K=new T.Clock;R.setAnimationLoop(()=>{const d=Math.min(K.getDelta(),.1);if(act)mix.update(d*vel);O.update();R.render(E,cam)});
+ver('aguila');
+</script></body></html>

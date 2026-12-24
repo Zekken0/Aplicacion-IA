@@ -1,7 +1,7 @@
 {
   "name": "aureus-fauna",
   "productName": "Aureus Fauna",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Animales 3D animados para Godot y Unity",
   "author": "Aureus Fauna",
   "private": true,
@@ -46,7 +46,7 @@
           "ligeros/*.glb",
           "anime/*.glb",
           "catalogo.json",
-          "mini/*.webp",
+          "minis*.webp",
           "!lobo_aureo.glb"
         ]
       },

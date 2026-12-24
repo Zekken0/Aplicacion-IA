@@ -30,7 +30,8 @@ function coloresSRGB(j, bin) {
   }
 }
 
-const importacion = ruta => `[remap]
+// Sin simplificacion automatica (sinLod) en los anime y los peces: Godot borraria las aletas y mancharia los colores al alejarse.
+const importacion = (ruta, sinLod) => `[remap]
 
 importer="scene"
 importer_version=1
@@ -39,7 +40,7 @@ type="PackedScene"
 [params]
 
 import_script/path="res://${ruta}/importar.gd"
-`;
+${sinLod ? 'meshes/generate_lods=false\n' : ''}`;
 
 const nombre = id => id.split('_').map(p => p[0].toUpperCase() + p.slice(1)).join('');
 
@@ -57,7 +58,7 @@ autoplay = "${clip}"
 
 // Las licencias CC-BY y CC-BY-NC obligan a nombrar al autor. Se listan todos los modelos que haya en la carpeta.
 function creditos(cat, dm, destino) {
-  const L = cat.filter(x => x.credito && fs.existsSync(path.join(dm, x.id + '.glb'))); if (!L.length) return false;
+  const hayModelo = x => ['', '_anime'].some(f => fs.existsSync(path.join(dm, x.id + f + '.glb'))), L = cat.filter(x => x.credito && hayModelo(x)); if (!L.length) return false;
   const linea = c => `"${c.titulo}", de ${c.autor} (${c.perfil})\n    ${c.fuente}\n    Licencia ${c.licencia}: https://creativecommons.org/licenses/${/NC/.test(c.licencia) ? 'by-nc' : 'by'}/4.0/`;
   const bloque = x => `${x.nombre} (${x.id}.glb)\n    ${linea(x.credito)}\n    ${x.credito.variante ? 'Cambios: forma, colores, escala y animaciones adaptadas por Aureus Fauna.' : 'Cambios: escala, orientación, nombres de las animaciones y optimización por Aureus Fauna.'}${(x.credito.ademas || []).map(c => `\n    También (${c.parte}): ${linea(c)}`).join('')}`;
   const nc = L.filter(x => /NC/.test(x.credito.licencia)), si = L.filter(x => !nc.includes(x));
@@ -65,29 +66,32 @@ function creditos(cat, dm, destino) {
   return true;
 }
 
-async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, avance = () => {} }) {
+async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, anime = false, avance = () => {} }) {
   if (!['godot', 'unity'].includes(motor)) throw new Error('Elige Godot o Unity.');
   if (!carpeta || !fs.existsSync(carpeta)) throw new Error('Elige primero la carpeta del proyecto.');
   const otro = detectar(carpeta);
   if (otro && otro !== motor) throw new Error(`Esa carpeta es un proyecto de ${otro === 'godot' ? 'Godot' : 'Unity'}. Cambia el motor o la carpeta.`);
   const cat = JSON.parse(fs.readFileSync(path.join(modelos, 'catalogo.json'), 'utf8')), lista = ids.map(i => cat.find(x => x.id === i));
   if (!lista.length || lista.includes(undefined)) throw new Error('No hay animales para exportar.');
+  if (anime && lista.some(x => !x.anime)) throw new Error('Alguno de esos animales no tiene versión anime.');
   const sub = motor === 'godot' ? 'aureus_fauna' : otro ? 'Assets/AureusFauna' : 'AureusFauna', destino = path.join(carpeta, sub), dm = path.join(destino, motor === 'godot' ? 'modelos' : 'Modelos'), notas = [];
   fs.mkdirSync(dm, { recursive: true });
   if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'importar.gd'), path.join(destino, 'importar.gd'));
   let k = 0;
   for (const x of lista) {
-    const b = editarGLB(await fs.promises.readFile(ligera && hay(modelos, 'ligeros', x.id + '.glb') ? path.join(modelos, 'ligeros', x.id + '.glb') : path.join(modelos, x.id + '.glb')), (j, bin) => {
+    const id = x.id + (anime ? '_anime' : ''), origen = anime ? path.join(modelos, 'anime', x.id + '.glb') : ligera && hay(modelos, 'ligeros', x.id + '.glb') ? path.join(modelos, 'ligeros', x.id + '.glb') : path.join(modelos, x.id + '.glb');
+    const b = editarGLB(await fs.promises.readFile(origen), (j, bin) => {
       if (motor === 'godot') { for (const a of j.animations) if (!x.una?.includes(a.name)) a.name += '-loop'; coloresSRGB(j, bin); }
       j.asset.generator = 'Aureus Fauna';
     });
-    await fs.promises.writeFile(path.join(dm, x.id + '.glb'), b);
-    if (motor === 'godot') { const im = path.join(dm, x.id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub)); const f = path.join(destino, x.id + '.tscn'); if (!fs.existsSync(f)) await fs.promises.writeFile(f, escena(x.id, sub, x.clips.at(-1))); }
+    await fs.promises.writeFile(path.join(dm, id + '.glb'), b);
+    if (motor === 'godot') { const im = path.join(dm, id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub, anime || (!x.eje && x.grupo !== 'Aves'))); const f = path.join(destino, id + '.tscn'); if (!fs.existsSync(f)) await fs.promises.writeFile(f, escena(id, sub, x.clips.at(-1))); }
     avance({ hechos: ++k, total: lista.length });
   }
   if (motor === 'unity') {
     fs.mkdirSync(path.join(destino, 'Editor'), { recursive: true });
     fs.copyFileSync(path.join(__dirname, 'plantillas', 'AureusFaunaImportador.cs'), path.join(destino, 'Editor', 'AureusFaunaImportador.cs'));
+    if (anime) fs.copyFileSync(path.join(__dirname, 'plantillas', 'AureusAnime.shader'), path.join(destino, 'AureusAnime.shader'));
     const man = path.join(carpeta, 'Packages', 'manifest.json');
     if (otro && fs.existsSync(man)) {
       const m = JSON.parse(fs.readFileSync(man, 'utf8').replace(/^\uFEFF/, ''));

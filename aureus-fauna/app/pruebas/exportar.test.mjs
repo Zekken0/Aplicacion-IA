@@ -35,3 +35,15 @@ test('versión ligera: menos triángulos, mismas animaciones y mismo nombre', as
 test('errores claros', async () => {
   await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: null }), /carpeta/); await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['nada'], carpeta: tmp() }), /animales/);
 });
+for (const parte of [0, 1, 2]) test(`anime: los 120 son válidos y se mueven igual que el realista (${parte + 1} de 3)`, async () => {
+  for (const [k, x] of cat.entries()) if (k % 3 === parte) {
+    const b = fs.readFileSync(path.join(modelos, 'anime', x.id + '.glb')), j = json(b), r = await validador.validateBytes(new Uint8Array(b)); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3)));
+    assert.ok(x.anime, x.id); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); const n = j.materials.map(m => m.name); assert.ok(n.some(m => m.startsWith('linea')) && n.includes('ojo'), x.id);
+  }
+});
+test('anime: se exporta junto al realista, con créditos y sombra propia', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const o = { modelos, motor: 'godot', ids: ['panda'], carpeta: c }; const r = await exportar({ ...o, anime: true }), d = path.join(c, 'aureus_fauna');
+  assert.ok(r.creditos); assert.ok(!fs.existsSync(path.join(d, 'panda.tscn')));
+  const lod = f => /generate_lods=false/.test(fs.readFileSync(path.join(d, 'modelos', f + '.glb.import'), 'utf8')); assert.ok(lod('panda_anime')); await exportar({ ...o, ids: ['koi', 'colibri'] }); assert.ok(lod('koi') && !lod('colibri')); assert.match(fs.readFileSync(path.join(d, 'panda_anime.tscn'), 'utf8'), /modelos\/panda_anime\.glb/); await exportar(o); assert.ok(fs.existsSync(path.join(d, 'panda.tscn')) && fs.existsSync(path.join(d, 'modelos/panda_anime.glb')));
+  const u = tmp(); await exportar({ modelos, motor: 'unity', ids: ['koi'], carpeta: u, anime: true }); assert.ok(fs.existsSync(path.join(u, 'AureusFauna/AureusAnime.shader')) && fs.existsSync(path.join(u, 'AureusFauna/Modelos/koi_anime.glb')));
+});

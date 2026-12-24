@@ -42,6 +42,44 @@ namespace AureusFauna
             if (hechos > 0 || avisar) Debug.Log($"Aureus Fauna: {hechos} prefabs nuevos de {lista.Length} modelos.");
         }
 
+        // Cambia los materiales por los de sombra en dos tonos. Si el shader no sirve en este proyecto (por ejemplo, en HDRP), se quedan los originales.
+        static void Anime(GameObject copia, string raiz, string id)
+        {
+            var shader = AssetDatabase.LoadAssetAtPath<Shader>($"{raiz}/AureusAnime.shader");
+            if (shader == null || !shader.isSupported || ShaderUtil.ShaderHasError(shader))
+            {
+                Debug.LogWarning($"Aureus Fauna: {id} se queda sin sombra de dos tonos, el shader no funciona en este proyecto.");
+                return;
+            }
+            if (!AssetDatabase.IsValidFolder($"{raiz}/Materiales")) AssetDatabase.CreateFolder(raiz, "Materiales");
+            var hechos = new System.Collections.Generic.Dictionary<Material, Material>();
+            foreach (var r in copia.GetComponentsInChildren<Renderer>())
+            {
+                var lista = r.sharedMaterials;
+                for (var i = 0; i < lista.Length; i++)
+                {
+                    var viejo = lista[i];
+                    if (viejo == null) continue;
+                    if (!hechos.TryGetValue(viejo, out var nuevo))
+                    {
+                        nuevo = new Material(shader) { name = viejo.name };
+                        var plano = viejo.name.StartsWith("linea") || viejo.name.StartsWith("ojo");
+                        foreach (var p in new[] { "baseColorTexture", "_BaseMap", "_MainTex" })
+                            if (viejo.HasProperty(p) && viejo.GetTexture(p) != null) { nuevo.SetTexture("_MainTex", viejo.GetTexture(p)); break; }
+                        foreach (var p in new[] { "baseColorFactor", "_BaseColor", "_Color" })
+                            if (viejo.HasProperty(p)) { nuevo.SetColor("_Color", viejo.GetColor(p)); break; }
+                        nuevo.SetFloat("_Plano", plano ? 1 : 0);
+                        // El contorno es una copia del reves: solo se ve bien si se oculta la cara de atras.
+                        nuevo.SetFloat("_Cara", viejo.name.StartsWith("linea") && !viejo.name.StartsWith("linea_doble") ? 2 : 0);
+                        AssetDatabase.CreateAsset(nuevo, $"{raiz}/Materiales/{id}_{hechos.Count}_{viejo.name.Replace('/', '_')}.mat");
+                        hechos[viejo] = nuevo;
+                    }
+                    lista[i] = nuevo;
+                }
+                r.sharedMaterials = lista;
+            }
+        }
+
         static bool EsModelo(string ruta) => ruta.Contains(Modelos) && ruta.EndsWith(".glb");
 
         static bool Preparar(string ruta)
@@ -83,6 +121,7 @@ namespace AureusFauna
             var animador = copia.GetComponentInChildren<Animator>();
             if (animador == null) animador = copia.AddComponent<Animator>();
             animador.runtimeAnimatorController = control;
+            if (id.EndsWith("_anime")) Anime(copia, raiz, id);
             PrefabUtility.SaveAsPrefabAsset(copia, destino);
             Object.DestroyImmediate(copia);
             return true;

@@ -204,9 +204,10 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
             if k not in ti: ti[k] = acc((sel.astype(np.float32) / FPS)[:: 1 if k == F else F - 1], 'SCALAR', True)
             return ti[k]
         TT, RR, EE = partir(L); q = mat_quat(RR)
+        esc_p = [np.linalg.norm(G[0, p, :3, 0]) if (p := m.padre[k]) >= 0 else 1 for k in range(J)]      # la tolerancia es en metros, aunque el padre este escalado
         for i in range(J):
             Q = q[:, i].copy(); s = np.sign((Q[1:] * Q[:-1]).sum(1)); s[s == 0] = 1; Q[1:] *= np.cumprod(s)[:, None]; T = TT[:, i]
-            for y, pth, tipo, tol in ((Q, 'rotation', 'VEC4', 2e-4), (T, 'translation', 'VEC3', 2e-4), (EE[:, i], 'scale', 'VEC3', 3e-3)):
+            for y, pth, tipo, tol in ((Q, 'rotation', 'VEC4', 2e-4), (T, 'translation', 'VEC3', 2e-4 / max(esc_p[i], 1)), (EE[:, i], 'scale', 'VEC3', 3e-3)):
                 if np.abs(y - y[0]).max() < tol:
                     ref = nodos[i][pth]
                     if min(np.abs(y[0] - ref).max(), np.abs(y[0] + np.array(ref)).max() if pth == 'rotation' else 9) < tol: continue

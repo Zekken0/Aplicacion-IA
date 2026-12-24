@@ -40,7 +40,9 @@ y abrir `http://localhost:8000/visor.html`.
 
 **Versiones ligeras:** `modelos/ligeros/` tiene el águila real, los lobos, el coyote y los zorros con un 60-70 % menos de triángulos, texturas de 512 y el mismo esqueleto y animaciones. La app los usa si se marca «Versión ligera» al exportar.
 
-**Estilo anime (prototipo):** `modelos/anime/` tiene el lobo gris, el águila real y la carpa koi, hechos con `generador/anime.py`. El contorno va incluido en el modelo; la sombra en dos tonos la pone el visor. La app todavía no los exporta. En el visor se ven con el botón «Estilo anime».
+**Estilo anime:** `modelos/anime/` tiene los 120 animales con colores planos, ojos dibujados y contorno, hechos con `generador/anime.py` (`python anime.py [id...]`). Conservan las animaciones. El contorno va dentro del modelo; la sombra en dos tonos la ponen el visor, `importar.gd` en Godot y `AureusAnime.shader` en Unity.
+
+**Miniaturas:** la galería usa `modelos/minis.webp` y `modelos/minis_anime.webp`, una sola imagen por estilo en el orden del catálogo. Si cambia el catálogo hay que rehacerlas con `generador/minis.py`.
 
 ## Créditos y licencias
 
@@ -72,11 +74,11 @@ CC-BY-4.0 permite uso comercial nombrando al autor. **CC-BY-NC-4.0 no permite us
     npm test             # exportador y validez glTF de todos los modelos
     npm run windows      # instalador en app/dist (desde Linux necesita Wine de 32 y 64 bits)
 
-Para incluir animales nuevos basta con que estén en `modelos/`, en `catalogo.json` y en `modelos/mini/`, y volver a construir.
+Para incluir animales nuevos basta con que estén en `modelos/`, en `catalogo.json` y en las miniaturas, con su versión en `modelos/anime/`, y volver a construir.
 
-**Godot 4.** Escribe `aureus_fauna/<id>.tscn` (animal ya animado) y `aureus_fauna/modelos/<id>.glb`. Las animaciones van en bucle, salvo las de una sola vez (campo `una` del catálogo: atacar, morir, saltar…). Los colores por vértice se guardan en sRGB y `importar.gd` lo indica al importar, para que Forward+ y Compatibility se vean igual. La carpeta debe quedar en la raíz del proyecto. No se sobrescriben los `.tscn` que ya existan.
+**Godot 4.** Escribe `aureus_fauna/<id>.tscn` (animal ya animado) y `aureus_fauna/modelos/<id>.glb`. Las animaciones van en bucle, salvo las de una sola vez (campo `una` del catálogo: atacar, morir, saltar…). Los colores por vértice se guardan en sRGB y `importar.gd` lo indica al importar, para que Forward+ y Compatibility se vean igual. Los anime se llaman `<id>_anime`, así que pueden convivir con los realistas. En los peces y los anime se desactiva la simplificación automática (LOD), porque Godot les borraba las aletas. La carpeta debe quedar en la raíz del proyecto. No se sobrescriben los `.tscn` que ya existan.
 
-**Unity 2020.3 o posterior.** Escribe `Assets/AureusFauna/Modelos/<id>.glb` y un script de editor que crea un prefab animado por modelo en `Assets/AureusFauna/Prefabs`. Necesita glTFast (`com.unity.cloud.gltfast` 6.2.0); la app puede añadirlo a `Packages/manifest.json` y deja una copia `.copia`.
+**Unity 2020.3 o posterior.** Escribe `Assets/AureusFauna/Modelos/<id>.glb` y un script de editor que crea un prefab animado por modelo en `Assets/AureusFauna/Prefabs`. Necesita glTFast (`com.unity.cloud.gltfast` 6.2.0); la app puede añadirlo a `Packages/manifest.json` y deja una copia `.copia`. Los prefabs anime usan `AureusAnime.shader` (URP y render integrado; en HDRP se quedan los materiales originales).
 
 Probado: importación de todos los animales en Godot 4.3, dibujo de seis en Forward+ y Compatibility, e instalación silenciosa en Wine. El script de Unity solo está compilado contra las librerías de Unity 2021.1; falta abrirlo en un Unity real. El programa instalado falta abrirlo en un Windows real.
 

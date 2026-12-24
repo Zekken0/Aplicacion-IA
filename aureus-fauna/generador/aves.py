@@ -156,7 +156,7 @@ class Ave:
                 def cc(z): o = ag.mezcla(c1, c2, smoothstep(.2, .8, z)); return ag.mezcla(o, c3, np.exp(-((z - .93) / .035) ** 2)) if t.get("ojo") else ag.mezcla(o, c3, smoothstep(.75, 1, z))
                 remera(m, ro, ro + ln * np.array([np.sin(a), -t.get("cae", .06) * r.random(), -np.cos(a)]), t["an"], np.array([r.normal(0, .15), 1, 0]), t.get("tipo", PLUMON), j, w, cc, nl=14, nc=3, romo=.3)
                 if t.get("ocelos") and ln > .55 * t["l"]:
-                    d = np.array([np.sin(a), -t.get("cae", .06) * .5, -np.cos(a)]); d /= np.linalg.norm(d); fin = m.v[-1].reshape(14, 3, 3)[:, 1]; dd = fin[-1] - fin[-3]; dd /= np.linalg.norm(dd); cen = fin[-3]
+                    d = np.array([np.sin(a), -t.get("cae", .06) * .5, -np.cos(a)]); d /= np.linalg.norm(d); fin = m.v[-1].reshape(14, -1, 3); fin = fin[:, fin.shape[1] // 2]; dd = fin[-1] - fin[-3]; dd /= np.linalg.norm(dd); cen = fin[-3]
                     for h, (co, lo, an) in enumerate(t["ocelos"]): remera(m, cen - dd * lo * .5 + (0, .0035 * (h + 1), 0), cen + dd * lo * .5 + (0, .0035 * (h + 1), 0), an, np.array([0, 1., 0]), CUERPO, j, w, T(co), nl=7, nc=3, romo=1.6, comba=.02)
 
     def adornos(s, m):

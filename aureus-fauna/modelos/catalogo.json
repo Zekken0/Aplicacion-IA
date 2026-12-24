@@ -41,7 +41,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "halcon_peregrino",
@@ -62,7 +63,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "condor_andino",
@@ -83,7 +85,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "buho_real",
@@ -104,7 +107,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "lechuza",
@@ -125,7 +129,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "albatros",
@@ -146,7 +151,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "gaviota",
@@ -167,7 +173,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "pelicano",
@@ -188,7 +195,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "fragata",
@@ -209,7 +217,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "flamenco",
@@ -230,7 +239,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "garza_azulada",
@@ -251,7 +261,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "anade_real",
@@ -272,7 +283,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "cisne",
@@ -293,7 +305,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "pinguino_rey",
@@ -313,7 +326,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "paloma",
@@ -334,7 +348,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "guacamayo",
@@ -355,7 +370,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "tucan",
@@ -376,7 +392,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "ave_del_paraiso",
@@ -397,7 +414,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "colibri",
@@ -418,7 +436,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "vencejo",
@@ -439,7 +458,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "golondrina",
@@ -460,7 +480,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "cuervo",
@@ -481,7 +502,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "gorrion",
@@ -502,7 +524,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "pavo_real",
@@ -523,7 +546,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "martin_pescador",
@@ -544,7 +568,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "picamaderos",
@@ -565,7 +590,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"anime": true
 },
 {
 "id": "petirrojo",
@@ -602,7 +628,8 @@
 "titulo": "Eurasian Robin ( Free download )",
 "fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
 "licencia": "CC-BY-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "ganso",
@@ -632,7 +659,8 @@
 "titulo": "GOOSE - Realistic 3D Model (DEMO FREE)",
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "ganso_blanco",
@@ -663,7 +691,8 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "ganso_canada",
@@ -694,7 +723,8 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "azulejo",
@@ -732,7 +762,8 @@
 "fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "mirlo",
@@ -770,7 +801,8 @@
 "fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "canario",
@@ -808,7 +840,8 @@
 "fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "cisne_mudo",
@@ -839,7 +872,8 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "atun",
@@ -859,7 +893,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_vela",
@@ -879,7 +914,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_espada",
@@ -899,7 +935,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "dorado_mahi",
@@ -919,7 +956,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "barracuda",
@@ -939,7 +977,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "caballa",
@@ -959,7 +998,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "salmon",
@@ -979,7 +1019,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "trucha_arcoiris",
@@ -999,7 +1040,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "carpa",
@@ -1019,7 +1061,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "koi",
@@ -1060,7 +1103,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "lucio",
@@ -1080,7 +1124,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "lobina_negra",
@@ -1100,7 +1145,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "perca",
@@ -1120,7 +1166,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pirana",
@@ -1140,7 +1187,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "escalar",
@@ -1160,7 +1208,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "betta",
@@ -1180,7 +1229,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_payaso",
@@ -1200,7 +1250,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "angel_emperador",
@@ -1220,7 +1271,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "cirujano_azul",
@@ -1240,7 +1292,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "cirujano_amarillo",
@@ -1260,7 +1313,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_leon",
@@ -1280,7 +1334,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "ballesta_payaso",
@@ -1300,7 +1355,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_erizo",
@@ -1320,7 +1376,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_cofre",
@@ -1340,7 +1397,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_luna",
@@ -1360,7 +1418,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "morena",
@@ -1380,7 +1439,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "anguila",
@@ -1400,7 +1460,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pargo_rojo",
@@ -1420,7 +1481,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "siluro",
@@ -1440,7 +1502,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "bacalao",
@@ -1460,7 +1523,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "arapaima",
@@ -1480,7 +1544,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "tetra_neon",
@@ -1500,7 +1565,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_disco",
@@ -1520,7 +1586,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "caballito_de_mar",
@@ -1540,7 +1607,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "tiburon_blanco",
@@ -1560,7 +1628,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "tiburon_azul",
@@ -1580,7 +1649,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "tiburon_martillo",
@@ -1600,7 +1670,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "tiburon_ballena",
@@ -1620,7 +1691,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "manta",
@@ -1640,7 +1712,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "raya_aguila",
@@ -1660,7 +1733,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "raya_latigo",
@@ -1680,7 +1754,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "lobo_gris",
@@ -1767,7 +1842,8 @@
 "titulo": "Animated-cow",
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "chital",
@@ -1823,7 +1899,8 @@
 "parte": "esqueleto y animaciones"
 }
 ]
-}
+},
+"anime": true
 },
 {
 "id": "carnero",
@@ -1879,7 +1956,8 @@
 "parte": "esqueleto y animaciones"
 }
 ]
-}
+},
+"anime": true
 },
 {
 "id": "rata",
@@ -1913,7 +1991,8 @@
 "titulo": "Low poly Realistic Rat 3d model free",
 "fuente": "https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42",
 "licencia": "CC-BY-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "uapiti",
@@ -1959,7 +2038,8 @@
 "titulo": "Realistic Animated Elk 3D Model",
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "oso_polar",
@@ -2001,7 +2081,8 @@
 "titulo": "PolarBear - Stylized 3D Model",
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "ciervo_rojo",
@@ -2048,7 +2129,8 @@
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "cierva",
@@ -2095,7 +2177,8 @@
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "venado_cola_blanca",
@@ -2142,7 +2225,8 @@
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "alce",
@@ -2189,7 +2273,8 @@
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "reno",
@@ -2236,7 +2321,8 @@
 "fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "chital_macho",
@@ -2293,7 +2379,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "cervatillo",
@@ -2350,7 +2437,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "corzo",
@@ -2407,7 +2495,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "oso_pardo",
@@ -2450,7 +2539,8 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "oso_negro",
@@ -2493,7 +2583,8 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "panda",
@@ -2536,7 +2627,8 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "osezno",
@@ -2579,7 +2671,8 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "lobo_artico",
@@ -2621,7 +2714,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "lobo_negro",
@@ -2663,7 +2757,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "coyote",
@@ -2705,7 +2800,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "zorro_rojo",
@@ -2747,7 +2843,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "zorro_artico",
@@ -2789,7 +2886,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "vaca_frisona",
@@ -2835,7 +2933,8 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "toro_angus",
@@ -2881,7 +2980,8 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "vaca_jersey",
@@ -2927,7 +3027,8 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "ternero",
@@ -2973,7 +3074,8 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "muflon",
@@ -3030,7 +3132,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "rata_blanca",
@@ -3065,7 +3168,8 @@
 "fuente": "https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "raton",
@@ -3100,7 +3204,8 @@
 "fuente": "https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "carnero_blanco",
@@ -3157,7 +3262,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "carnero_negro",
@@ -3214,7 +3320,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "oveja",
@@ -3271,7 +3378,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "oveja_negra",
@@ -3328,7 +3436,8 @@
 }
 ],
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "cocodrilo",
@@ -3373,7 +3482,8 @@
 "titulo": "Crocodile - Stylized 3D Model",
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "rana",
@@ -3402,7 +3512,8 @@
 "titulo": "Frog Jump",
 "fuente": "https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f",
 "licencia": "CC-BY-4.0"
-}
+},
+"anime": true
 },
 {
 "id": "cocodrilo_nilo",
@@ -3448,7 +3559,8 @@
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "aligator_blanco",
@@ -3494,7 +3606,8 @@
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "rana_ojos_rojos",
@@ -3524,7 +3637,8 @@
 "fuente": "https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "rana_dardo_azul",
@@ -3554,7 +3668,8 @@
 "fuente": "https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "rana_dardo_dorada",
@@ -3584,7 +3699,8 @@
 "fuente": "https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 },
 {
 "id": "rana_bermeja",
@@ -3614,6 +3730,7 @@
 "fuente": "https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"anime": true
 }
 ]

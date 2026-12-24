@@ -36,9 +36,27 @@ Las aves tienen `planear` y `aletear`; los peces y el pingüino, `nadar`. El plu
 
 y abrir `http://localhost:8000/visor.html`.
 
+## Aplicación de escritorio
+
+`app/` es el visor como programa de Windows (Electron): funciona sin internet y exporta a Godot 4 y Unity.
+
+    cd aureus-fauna/app
+    npm install
+    npm start            # abrir sin instalar
+    npm test             # exportador y validez glTF de todos los modelos
+    npm run windows      # instalador en app/dist (desde Linux necesita Wine de 32 y 64 bits)
+
+Para incluir animales nuevos basta con que estén en `modelos/`, en `catalogo.json` y en `modelos/mini/`, y volver a construir.
+
+**Godot 4.** Escribe `aureus_fauna/<id>.tscn` (animal ya animado) y `aureus_fauna/modelos/<id>.glb`. Las animaciones van en bucle. Los colores por vértice se guardan en sRGB y `importar.gd` lo indica al importar, para que Forward+ y Compatibility se vean igual. La carpeta debe quedar en la raíz del proyecto. No se sobrescriben los `.tscn` que ya existan.
+
+**Unity 2020.3 o posterior.** Escribe `Assets/AureusFauna/Modelos/<id>.glb` y un script de editor que crea un prefab animado por modelo en `Assets/AureusFauna/Prefabs`. Necesita glTFast (`com.unity.cloud.gltfast` 6.2.0); la app puede añadirlo a `Packages/manifest.json` y deja una copia `.copia`.
+
+Probado: importación de las 69 especies en Godot 4.3, dibujo de seis en Forward+ y Compatibility, e instalación silenciosa en Wine. El script de Unity solo está compilado contra las librerías de Unity 2021.1; falta abrirlo en un Unity real. El programa instalado falta abrirlo en un Windows real.
+
 ## Generador
 
-`generador/` construye los modelos con Python (numpy, scipy, pillow). `comun.py` son las herramientas compartidas; `aguila.py` y `atun.py` son los dos primeros modelos; `aves.py` y `peces.py` generan los demás a partir de una ficha por especie. Para añadir una, se copia una ficha en `fichas()`, se exporta y se guarda su miniatura en `modelos/mini/<id>.webp`.
+`generador/` construye los modelos con Python (numpy, scipy, pillow). `comun.py` son las herramientas compartidas; `ojos.py`, los ojos de los peces; `aguila.py` y `atun.py` son los dos primeros modelos; `aves.py` y `peces.py` generan los demás a partir de una ficha por especie. Para añadir una, se copia una ficha en `fichas()`, se exporta y se guarda su miniatura en `modelos/mini/<id>.webp`.
 
     python aureus-fauna/generador/exportar.py            # todos
     python aureus-fauna/generador/exportar.py aguila     # uno

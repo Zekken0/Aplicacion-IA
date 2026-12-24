@@ -5,6 +5,7 @@ Natacion: envolvente de GUIA_AVES_PECES.md con longitud de onda 1,17 L.
 """
 import numpy as np
 from comun import *
+from ojos import ojo_pez
 
 L = 1.5                  # largo total (m); las curvas van de 0 (hocico) a 1 (punta de la cola)
 LAMBDA, HZ, FPS, N = 1.17, 2.0, 24, 12
@@ -169,25 +170,14 @@ def tex_aletas(H=512, W=1024):
 
 # ---------- ojos ----------
 def ojos():
-    m = Malla(True); x, y, r = .068, .262, .0148
-    s, i, w = seccion(np.array(x)); cy, h = (s + i) / 2, (i - s) / 2
-    lat = float(w * np.sqrt(max(0, 1 - ((y - cy) / h) ** 2)))
-    n = np.array([.93, .10, .34]); n /= np.linalg.norm(n)
-    th, ph = np.meshgrid(np.linspace(0, np.pi * .6, 16), np.linspace(0, 2 * np.pi, 33), indexing="ij")
+    m = Malla(True); x, y, r = .068, .262, .0172; e2 = r / 2
+
+    def lat(x, y): s, i, w = seccion(np.array(x)); return float(w * np.sqrt(max(0, 1 - ((y - (s + i) / 2) / ((i - s) / 2)) ** 2)))
+    dx, dy = (lat(x + e2, y) - lat(x - e2, y)) / r, (lat(x, y + e2) - lat(x, y - e2)) / r
     for sg in (1, -1):
-        e = np.array([sg * n[0], n[1], n[2]]); t = np.cross([0, 1, 0], e); t /= np.linalg.norm(t); b = np.cross(e, t)
-        d = np.cos(th)[..., None] * e * .42 + np.sin(th)[..., None] * (np.cos(ph)[..., None] * t + np.sin(ph)[..., None] * b)
-        v = punto(x, y, sg * (lat - .0028)) + d * r * L
-        uv = np.stack([.5 + .5 * np.sin(th) * np.cos(ph), .5 + .5 * np.sin(th) * np.sin(ph)], -1)
-        m.add(v.reshape(-1, 3), uv.reshape(-1, 2), rejilla(16, 33), np.array([0]), np.array([1.0]))
+        o = punto(x, y, sg * lat(x, y)); ex, ey = punto(x + e2, y, 0) - punto(x, y, 0), punto(x, y + e2, 0) - punto(x, y, 0); ex, ey = ex / np.linalg.norm(ex), ey / np.linalg.norm(ey)
+        ojo_pez(m, o, np.array([sg, 0, 0]) - dx * ex - dy * ey, r * L, "#7f8478", "#8f989c")
     return m
-
-
-def tex_ojo(H=256):
-    y, x = np.mgrid[-1:1:H * 1j, -1:1:H * 1j]; r = np.hypot(x, y); n = ruido(H, H, (12, 12), 9)
-    c = color("#10131a") + (color("#6d7274") - color("#10131a")) * smoothstep(.70, .73, r)[..., None]
-    c = c * (.85 + .3 * n * (r > .5))[..., None]
-    return np.clip(c + (color("#2a3440") - c) * smoothstep(.80, .92, r)[..., None], 0, 1)
 
 
 # ---------- nado ----------
@@ -206,7 +196,7 @@ def nado(fase):
 def partes():
     return {"cuerpo": (cuerpo(), dict(tex=tex_cuerpo(), rugoso=.30, metal=.25, barniz=.5)),
             "aletas": (aletas(), dict(tex=tex_aletas(), rugoso=.45, barniz=.2, doble=True)),
-            "ojos": (ojos(), dict(tex=tex_ojo(), rugoso=.08, barniz=1.0))}
+            "ojos": (ojos(), dict(color=[1, 1, 1], rugoso=.08, barniz=1.0))}
 
 
 ESCENA = '''

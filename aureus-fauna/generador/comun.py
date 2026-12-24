@@ -66,21 +66,29 @@ class Malla:
         self.nor, self.col = [], []
 
     def add(self, v, uv, f, j, w, nor=None, col=None):
-        """nor: normales propias; col: color lineal que multiplica la textura. O en todas las piezas o en ninguna."""
+        """nor: normales propias; col: color lineal que multiplica la textura (en todas las piezas o en ninguna)."""
         v = np.asarray(v, float)
         j, w = np.asarray(j), np.asarray(w, float)
         f = np.asarray(f)
         if self.fuera:
             fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-            if (fn * (v[f].mean(1) - v.mean(0))).sum() < 0: f = f[:, ::-1]
+            if (fn * (v[f].mean(1) - v.mean(0) if nor is None else np.asarray(nor)[f].mean(1))).sum() < 0: f = f[:, ::-1]
         if j.ndim == 1:
             j, w = np.tile(j, (len(v), 1)), np.tile(w, (len(v), 1))
         jj, ww = np.zeros((len(v), 4), int), np.zeros((len(v), 4))
         jj[:, :j.shape[1]], ww[:, :w.shape[1]] = j, w
         self.v.append(v); self.t.append(np.asarray(uv, float)); self.f.append(np.asarray(f) + self.n)
         self.j.append(jj); self.w.append(ww / ww.sum(1, keepdims=True)); self.n += len(v)
-        if nor is not None: self.nor.append(nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12))
+        self.nor.append(None if nor is None else nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12))
         if col is not None: self.col.append(np.broadcast_to(col, v.shape))
+
+    def normales(self, v, f):
+        """Las propias donde se dieron; calculadas en las demas piezas."""
+        n = normales(v, f); i = 0
+        for q, p in zip(self.nor, self.v):
+            if q is not None: n[i:i + len(p)] = q
+            i += len(p)
+        nulas = np.linalg.norm(n, axis=1) < .5; n[nulas] = (0, 1, 0); return n        # caras degeneradas en las puntas
 
     def cerrar(self):
         return tuple(np.concatenate(a) for a in (self.v, self.t, self.f, self.j, self.w))
@@ -200,7 +208,7 @@ def guardar_glb(ruta, partes, esq, clips, fps=24):
         mats.append(d)
         idx = f.astype(np.uint16 if len(v) < 65536 else np.uint32).ravel()
         at = {"POSITION": dato(v.astype(np.float32), 5126, "VEC3", 34962, True),
-              "NORMAL": dato((np.concatenate(m.nor) if m.nor else normales(v, f)).astype(np.float32), 5126, "VEC3", 34962),
+              "NORMAL": dato(m.normales(v, f).astype(np.float32), 5126, "VEC3", 34962),
               "TEXCOORD_0": dato(t.astype(np.float32), 5126, "VEC2", 34962) if t.min() < 0 or t.max() > 1 else dato(np.round(t * 65535).astype(np.uint16), 5123, "VEC2", 34962, nor=True),
               "JOINTS_0": dato(j.astype(np.uint8), 5121, "VEC4", 34962),
               "WEIGHTS_0": dato(enteros(w), 5121, "VEC4", 34962, nor=True)}

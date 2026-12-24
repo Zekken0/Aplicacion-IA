@@ -18,11 +18,20 @@ aside{grid-area:1/2/3/3;background:#07202f;display:flex;flex-direction:column;bo
 #bus{padding:14px 14px 10px;display:grid;gap:10px}#q{font:16px Figtree,system-ui,sans-serif;height:44px;width:100%;padding:0 12px;border-radius:6px;border:1px solid #ffffff40;background:#0e2e42;color:#fff}
 #fil button{padding:0 11px}#lis{flex:1;overflow-y:auto;padding:4px 14px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;grid-auto-rows:max-content}
 #lis button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0 0 8px;min-height:0;text-align:left;overflow:hidden;font-size:14px;line-height:1.2;border-color:#ffffff24}#lis img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:7px}#lis span{display:block;padding:0 9px}#lis p{grid-column:1/-1}
+#exp{margin-left:auto;background:var(--o);border-color:var(--o);color:#1b1508}[hidden]{display:none!important}
+dialog{width:min(520px,calc(100vw - 28px));padding:24px;border:0;border-radius:10px;background:#0e2e42;color:#fff}dialog::backdrop{background:#03101acc}dialog h2{font:400 28px/1.1 Marcellus,Georgia,serif;margin:0 0 18px}fieldset{border:0;padding:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px}legend{padding:0;margin-bottom:8px;font-weight:600}
+fieldset label{padding:0 14px;border:1px solid #ffffff40;border-radius:6px;cursor:pointer}fieldset label:has(:checked){border-color:var(--o);background:#e9b83a26}input[type=radio],input[type=checkbox]{accent-color:var(--o);width:18px;height:18px;margin:0;flex:none}
+#ruta{flex-basis:100%;margin:0;overflow-wrap:anywhere;color:#c9d8e2}#res{margin:0 0 18px}#res:empty{display:none}#pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.oro{background:var(--o);border-color:var(--o);color:#1b1508}button:disabled{opacity:.45;cursor:default}
 @media(max-width:760px){body{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}aside{grid-area:3/1;border:0}#ui{grid-area:2/1;padding:8px 14px;gap:6px 12px}header{padding:14px}
 #bus{padding:8px 14px 6px;gap:8px}#fil{flex-wrap:nowrap;overflow-x:auto}#fil button{flex:none}#lis{flex:none;display:flex;overflow-x:auto;overflow-y:hidden;padding:2px 14px 12px}#lis button{flex:0 0 116px;font-size:13px}#ver button{padding:0 10px}input[type=range]{width:84px}}
 </style></head><body>
 <main id="esc"><header><h1 id="nom">Aureus Fauna</h1><p id="sub"></p></header><div id="msg" role="status">Cargando…</div></main>
-<div id="ui"><div id="mov"></div><div id="ver"><button id="hue" aria-pressed="false">Esqueleto</button><button id="mal" aria-pressed="false">Malla</button></div><label for="vel">Velocidad <input id="vel" type="range" min="0" max="1.5" step=".05" value="1"></label></div>
+<div id="ui"><div id="mov"></div><div id="ver"><button id="hue" aria-pressed="false">Esqueleto</button><button id="mal" aria-pressed="false">Malla</button></div><label for="vel">Velocidad <input id="vel" type="range" min="0" max="1.5" step=".05" value="1"></label><button id="exp" hidden>Exportar</button></div>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Exportar</h2>
+<fieldset id="fm"><legend>Motor</legend><label><input type="radio" name="motor" value="godot" checked>Godot 4</label><label><input type="radio" name="motor" value="unity">Unity</label></fieldset>
+<fieldset><legend>Animales</legend><label><input type="radio" name="cual" value="uno" checked><span id="uno"></span></label><label><input type="radio" name="cual" value="lista"><span id="var"></span></label></fieldset>
+<fieldset><legend>Carpeta de tu proyecto</legend><button id="car" type="button">Elegir carpeta</button><p id="ruta"></p><label id="paq" hidden><input type="checkbox" id="gf" checked>Añadir glTFast, el paquete que Unity necesita</label></fieldset>
+<p id="res" role="status"></p><div id="pie"><button id="cer" type="button">Cerrar</button><button id="abr" type="button" hidden>Abrir carpeta</button><button id="ya" type="button" class="oro">Exportar</button></div></dialog>
 <aside><div id="bus"><input id="q" type="search" placeholder="Buscar animal" aria-label="Buscar animal" autocomplete="off"><div id="fil"></div></div><div id="lis"></div></aside>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -54,6 +63,18 @@ const lista=()=>{const q=llano($('q').value.trim()),r=cat.filter(x=>(gru==='Todo
 for(const b of $('fil').children)b.setAttribute('aria-pressed',b.dataset.v===gru)};
 $('q').oninput=lista;$('hue').onclick=e=>{hue=!hue;e.target.setAttribute('aria-pressed',hue);marca()};$('mal').onclick=e=>{mal=!mal;e.target.setAttribute('aria-pressed',mal);marca()};$('vel').oninput=e=>vel=+e.target.value;
 const tam=()=>{const w=$('esc').clientWidth,h=$('esc').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(act)encuadre(act.x)};new ResizeObserver(tam).observe($('esc'));tam();
+// Solo en la aplicacion de escritorio: preload.cjs ofrece `escritorio`.
+if(self.escritorio){const X=self.escritorio,val=n=>document.querySelector(`[name=${n}]:checked`).value,NB={godot:'Godot',unity:'Unity'};let car=null,pro=null,ids=[],ocupado=false;$('exp').hidden=false;
+const pinta=()=>{const m=val('motor'),mal=pro&&pro!==m;$('ruta').textContent=car?car+(mal?`. Es un proyecto de ${NB[pro]}: cambia el motor o la carpeta.`:pro?`. Proyecto de ${NB[pro]} encontrado.`:`. Aquí no hay un proyecto de ${NB[m]}; se creará una carpeta suelta.`):'';$('car').textContent=car?'Cambiar carpeta':'Elegir carpeta';$('paq').hidden=m!=='unity'||pro!=='unity';$('ya').disabled=ocupado||!car||!!mal};
+const limpia=()=>{$('res').textContent='';$('abr').hidden=true;pinta()};
+$('exp').onclick=async()=>{ids=[...$('lis').querySelectorAll('button')].map(b=>b.dataset.v);$('uno').textContent=act?act.x.nombre:'El animal actual';$('var').textContent=ids.length===cat.length?`Los ${ids.length} animales`:`Los ${ids.length} de la lista`;document.querySelector('[value=lista]').disabled=!ids.length;if(!ids.length)document.querySelector('[value=uno]').checked=true;
+const a=await X.ajustes();car=a.carpeta||null;pro=a.proyecto||null;const m=pro||a.motor;if(m)document.querySelector(`[value=${m}]`).checked=true;limpia();$('dlg').showModal()};
+for(const i of $('dlg').querySelectorAll('input'))i.onchange=limpia;
+$('car').onclick=async()=>{const r=await X.carpeta();if(r){car=r.carpeta;pro=r.proyecto;if(pro)document.querySelector(`[value=${pro}]`).checked=true;limpia()}};
+$('cer').onclick=()=>$('dlg').close();$('dlg').oncancel=e=>{if(ocupado)e.preventDefault()};$('abr').onclick=()=>X.abrir();X.avance(n=>{if(ocupado)$('res').textContent=`Exportando ${n.hechos} de ${n.total}…`});
+$('ya').onclick=async()=>{const l=val('cual')==='uno'?[act?.x.id].filter(Boolean):ids;if(!l.length)return;ocupado=true;$('abr').hidden=true;$('cer').disabled=true;$('res').textContent='Exportando…';pinta();const r=await X.exportar({motor:val('motor'),ids:l,paquete:$('gf').checked});ocupado=false;$('cer').disabled=false;pinta();
+if(r.error){$('res').textContent='No se pudo exportar. '+r.error;return}$('abr').hidden=false;const n=r.cuantos===1?'Listo, 1 animal exportado. ':`Listo, ${r.cuantos} animales exportados. `;
+$('res').textContent=n+(r.motor==='godot'?(r.proyecto?'En Godot, arrastra a tu escena los archivos .tscn de la carpeta aureus_fauna.':'Copia la carpeta aureus_fauna a la raíz de tu proyecto de Godot, sin cambiarle el nombre.'):(r.proyecto?'Abre el proyecto en Unity y arrastra los prefabs de Assets/AureusFauna/Prefabs.':'Copia la carpeta AureusFauna dentro de Assets.')+(r.notas.includes('falta-gltfast')?' Instala también el paquete com.unity.cloud.gltfast desde el Package Manager.':''))}}
 const K=new T.Clock;R.setAnimationLoop(()=>{const d=Math.min(K.getDelta(),.1);if(mix)mix.update(d*vel);O.update();R.render(E,cam)});
 self.visor={cam,O,ver,E,mix:()=>mix,cat:()=>cat,alfa:()=>act};
 const ir=()=>ver(location.hash.slice(1).replaceAll('-','_')||cat[0].id);

@@ -1,0 +1,100 @@
+{
+  "name": "aureus-fauna",
+  "productName": "Aureus Fauna",
+  "version": "1.0.0",
+  "description": "Animales 3D animados para Godot y Unity",
+  "author": "Aureus Fauna",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test pruebas/*.test.mjs",
+    "windows": "electron-builder --win --x64 --publish never",
+    "linux": "electron-builder --linux dir --publish never"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.0.0",
+    "@fontsource/marcellus": "^5.0.0",
+    "electron": "38.8.6",
+    "electron-builder": "26.18.0",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.170.0"
+  },
+  "build": {
+    "appId": "com.aureus.fauna",
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "exportar.js",
+      "icono.png",
+      "plantillas/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../visor.html",
+        "to": "web/visor.html"
+      },
+      {
+        "from": "../modelos",
+        "to": "web/modelos",
+        "filter": [
+          "*.glb",
+          "catalogo.json",
+          "mini/*.webp",
+          "!lobo_aureo.glb"
+        ]
+      },
+      {
+        "from": "node_modules/three/build",
+        "to": "web/three/build",
+        "filter": [
+          "three.module.js",
+          "three.core.js"
+        ]
+      },
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "web/three/examples/jsm",
+        "filter": [
+          "controls/OrbitControls.js",
+          "loaders/GLTFLoader.js",
+          "environments/RoomEnvironment.js",
+          "utils/BufferGeometryUtils.js"
+        ]
+      },
+      {
+        "from": "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2",
+        "to": "web/letra/figtree.woff2"
+      },
+      {
+        "from": "node_modules/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2",
+        "to": "web/letra/marcellus.woff2"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icono.png"
+    },
+    "linux": {
+      "icon": "icono.png",
+      "category": "Graphics"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "artifactName": "Aureus-Fauna-${version}-instalador.${ext}"
+    },
+    "publish": null
+  }
+}

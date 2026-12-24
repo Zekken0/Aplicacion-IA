@@ -1,0 +1,22 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url), { exportar, detectar } = req('../exportar.js'), validador = req('gltf-validator');
+const modelos = path.resolve(import.meta.dirname, '../../modelos'), cat = JSON.parse(fs.readFileSync(path.join(modelos, 'catalogo.json'))), tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'fauna-'));
+const json = b => JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12)));
+
+test('los modelos del catálogo son glTF válidos', async () => {
+  for (const x of cat) { const r = await validador.validateBytes(new Uint8Array(fs.readFileSync(path.join(modelos, x.id + '.glb')))); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3))); }
+});
+test('Godot: escenas, bucles y GLB válido', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const r = await exportar({ modelos, motor: 'godot', ids: ['colibri', 'koi'], carpeta: c }), d = path.join(c, 'aureus_fauna');
+  assert.equal(r.proyecto, true); const b = fs.readFileSync(path.join(d, 'modelos/colibri.glb')); assert.deepEqual(json(b).animations.map(a => a.name), ['planear-loop', 'aletear-loop']); assert.equal((await validador.validateBytes(new Uint8Array(b))).issues.numErrors, 0);
+  const f = path.join(d, 'koi.tscn'); assert.match(fs.readFileSync(f, 'utf8'), /res:\/\/aureus_fauna\/modelos\/koi\.glb/); fs.writeFileSync(f, 'mio'); await exportar({ modelos, motor: 'godot', ids: ['koi'], carpeta: c }); assert.equal(fs.readFileSync(f, 'utf8'), 'mio');
+});
+test('Unity: añade glTFast una vez, con copia, y respeta lo que había', async () => {
+  const c = tmp(); for (const x of ['Assets', 'ProjectSettings', 'Packages']) fs.mkdirSync(path.join(c, x)); const m = path.join(c, 'Packages/manifest.json'), antes = '\uFEFF{"dependencies":{"com.unity.ugui":"1.0.0"},"testables":["x"]}'; fs.writeFileSync(m, antes); assert.equal(detectar(c), 'unity');
+  const r = await exportar({ modelos, motor: 'unity', ids: ['atun'], carpeta: c }); assert.deepEqual(r.notas, ['gltfast']); const j = JSON.parse(fs.readFileSync(m)); assert.equal(j.dependencies['com.unity.cloud.gltfast'], '6.2.0'); assert.equal(j.dependencies['com.unity.ugui'], '1.0.0'); assert.deepEqual(j.testables, ['x']); assert.equal(fs.readFileSync(m + '.copia', 'utf8'), antes);
+  assert.deepEqual((await exportar({ modelos, motor: 'unity', ids: ['atun'], carpeta: c })).notas, []); assert.ok(fs.existsSync(path.join(c, 'Assets/AureusFauna/Modelos/atun.glb')));
+  await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: c }), /proyecto de Unity/);
+});
+test('errores claros', async () => {
+  await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: null }), /carpeta/); await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['nada'], carpeta: tmp() }), /animales/);
+});

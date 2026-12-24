@@ -6,6 +6,7 @@ Coordenadas: x de 0 (hocico) a 1 (punta de la cola), y hacia arriba, ambas en la
 """
 import numpy as np
 from comun import *
+from ojos import ojo_pez
 
 S = smoothstep
 C = lambda h: color(h) if isinstance(h, str) else np.asarray(h, float)
@@ -56,6 +57,16 @@ class Pez:
 
     def lat(s, x, y):
         c, h = (s.sup(x) - s.inf(x)) / 2, np.maximum((s.sup(x) + s.inf(x)) / 2, 1e-4); return s.anc(x) * np.sqrt(np.clip(1 - ((y - c) / h) ** 2, .02, 1))
+
+    def costado(s, x, y):
+        """Como lat, pero con la seccion y el opérculo que tiene de verdad la malla."""
+        c, h = (s.sup(x) - s.inf(x)) / 2, np.maximum((s.sup(x) + s.inf(x)) / 2, 1e-4); ca = np.clip(np.abs((y - c) / h), 0, .995) ** (1 / s.sec); am = np.arccos(ca * np.sign(y - c)); d = x - (s.branq - .03 * (am - 1.7) ** 2)
+        g = 1 + (S(.6, 1.0, am) * (1 - S(2.5, 2.9, am)) * np.where(d < 0, .06 * np.exp(d / .03), -.02 * np.exp(-d / .012)) if s.grupo == "Peces" else 0); return s.anc(x) * np.sqrt(1 - ca ** 2) ** s.sec * g
+
+    def piel(s, P):
+        """Color lineal de la piel en puntos del costado, leido de la textura del cuerpo."""
+        t = s.textura; H, W = t.shape[:2]; x, y = s.z0 - P[..., 2] / s.L, P[..., 1] / s.L; v = np.clip((y - (s.sup(x) - s.inf(x)) / 2) / np.maximum((s.sup(x) + s.inf(x)) / 2, 1e-4), -1, 1)
+        return lineal(t[np.clip(np.arccos(v) / (2 * np.pi) * H, 0, H - 1).astype(int), np.clip(x / s.xe * W, 0, W - 1).astype(int)])
 
     def pesos(s, x):
         k = np.clip((np.asarray(x) - s.JX[0]) / (s.JX[1] - s.JX[0]) - .5, 0, len(s.JX) - 1); a = np.minimum(k.astype(int), len(s.JX) - 2); return np.c_[a, a + 1], np.c_[1 - (k - a), k - a]
@@ -111,12 +122,11 @@ class Pez:
         return m
 
     def detalle(s):
-        m = Malla(True); x, y, r = s.ojo; la = float(s.lat(x, y)); e2 = 2e-3; nl = np.array([1, 0, (float(s.lat(x + e2, y)) - la) / e2 * 1.0]); nl /= np.linalg.norm(nl); xh = x
-        th, ph = np.meshgrid(np.linspace(0, np.pi * .6, 13), np.linspace(0, 2 * np.pi, 25), indexing="ij"); rr = np.sin(th); c = mez(lineal(C("#08080a")), lineal(C(s.iris)), S(.50, .60, rr)); c = mez(c, lineal(C("#15171a")), S(.86, .97, rr))
+        m = Malla(True); x, y, r = s.ojo; r *= 1.30 if r < .0165 else 1.15 if r < .021 else 1.05; e2 = r * .5; dx, dy = [(s.costado(x + u * e2, y + v * e2) - s.costado(x - u * e2, y - v * e2)) / (2 * e2) for u, v in ((1, 0), (0, 1))]
         for sg in (1, -1):
-            e = np.array([sg * nl[0], .05, nl[2]]); e /= np.linalg.norm(e); t = np.cross([0, 1, 0], e); t /= np.linalg.norm(t); b = np.cross(e, t); o = s.p(x, y, sg * la)
-            if s.cefalo: e, t, b, o = np.array([sg, 0, 0.]), np.array([0, 0, 1.]), np.array([0, 1., 0]), s.p(.045, .004, sg * .128)
-            d = np.cos(th)[..., None] * e * .5 + rr[..., None] * (np.cos(ph)[..., None] * t + np.sin(ph)[..., None] * b); m.add((o - e * r * s.L * .22 + d * r * s.L).reshape(-1, 3), np.zeros((th.size, 2)), rejilla(13, 25), np.array([0]), np.array([1.0]), None, c.reshape(-1, 3))
+            n, o, piel = np.array([sg, -dy, dx]), s.p(x, y, sg * s.costado(x, y)), s.piel
+            if s.cefalo: n, o, piel = np.array([sg, .12, .10]), s.p(.0465, .004, sg * .1235), "#7c7667"
+            ojo_pez(m, o, n, r * s.L, s.iris, piel, domo=.45 if s.cefalo else .30)
 
         def tubo(pts, rad, col, n=7):
             p = np.asarray(pts, float); k = np.linspace(0, 1, len(p)); q = np.linspace(0, 1, 10); c_, r_ = interp(q, k, p), interp(q, k, np.asarray(rad, float)); T = np.gradient(c_, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True); a = np.linspace(0, 2 * np.pi, n); V = []
@@ -139,7 +149,7 @@ class Pez:
         m.add(s.p(X, Y, Q * .125).reshape(-1, 3), np.zeros((Q.size, 2)), rejilla(33, 21), np.array([0]), np.array([1.0]), None, c.reshape(-1, 3)); return m
 
     def partes(s):
-        o = {"cuerpo": (s.cuerpo(), dict(tex=s.tex_cuerpo(), rugoso=s.brillo, metal=s.metal)), "aletas": (s.aletas(), dict(tex=tex_radios(), rugoso=.5, doble=True)), "detalle": (s.detalle(), dict(color=[1, 1, 1], rugoso=.15))}
+        s.textura = s.tex_cuerpo(); o = {"cuerpo": (s.cuerpo(), dict(tex=s.textura, rugoso=s.brillo, metal=s.metal)), "aletas": (s.aletas(), dict(tex=tex_radios(), rugoso=.5, doble=True)), "detalle": (s.detalle(), dict(color=[1, 1, 1], rugoso=.15))}
         if s.cefalo: o["martillo"] = (s.martillo(), dict(color=[1, 1, 1], rugoso=.45))
         return o
 
@@ -196,9 +206,10 @@ class Raya:
         x1 = float(s.xs(0)); tubo([(0, 0, (.3 - x1 + .06) * W), (0, .002 * W, (.3 - x1 - s.cola * .4) * W), (0, -.01 * W, (.3 - x1 - s.cola) * W)], [.018 * W, .008 * W, .0015 * W], s.arriba)
         if s.lob:
             for d in (1, -1): tubo([(d * .115 * W, 0, (.3 - .05) * W), (d * .125 * W, -.006 * W, (.3 + .05) * W), (d * .105 * W, -.02 * W, (.3 + .13) * W)], [.030 * W, .024 * W, .008 * W], s.arriba, 11, 1.3)
-        th, ph = np.meshgrid(np.linspace(0, np.pi, 9), np.linspace(0, 2 * np.pi, 15), indexing="ij"); r = .014 * W
-        for d in (1, -1):
-            xo, lo = s.ojo; o = np.array([d * lo * W, s.grosor * W * (.45 if not s.lob else .1), (.3 - xo) * W]); det.add((o + r * np.stack([np.sin(th) * np.cos(ph), np.cos(th), np.sin(th) * np.sin(ph)], -1)).reshape(-1, 3), np.zeros((th.size, 2)), rejilla(9, 15), *one, None, np.broadcast_to(lineal(C("#0b0c0e")), (th.size, 3)))
+        th, ph = np.meshgrid(np.linspace(0, np.pi, 13), np.linspace(0, 2 * np.pi, 21), indexing="ij"); r = .021 * W
+        for d in (1, -1):       # ojo sobre un bulto de piel, mirando hacia fuera
+            xo, lo = s.ojo; o = np.array([d * lo * W, s.grosor * W * (.36 if not s.lob else .05), (.3 - xo) * W]); n = np.array([d * .90, .34 if not s.lob else .05, .28]); n /= np.linalg.norm(n)
+            det.add((o + r * np.stack([np.sin(th) * np.cos(ph), np.cos(th), 1.35 * np.sin(th) * np.sin(ph)], -1)).reshape(-1, 3), np.zeros((th.size, 2)), rejilla(13, 21), *one, None, np.broadcast_to(lineal(C(s.arriba)), (th.size, 3))); ojo_pez(det, o + n * r * .93, n, r * .62, "#8a7a4a" if not s.lob else "#3a4048", s.arriba, domo=.4)
         return {"cuerpo": (m, dict(tex=np.clip(t, 0, 1), rugoso=.45, doble=True)), "detalle": (det, dict(color=[1, 1, 1], rugoso=.35))}
 
     def nado(s, f):
@@ -235,7 +246,7 @@ class Caballito:
         for i, z in enumerate((.055, .02, -.02)): blob([(-.03 - .01 * i, .36 - .05 * i), (-.075 - .008 * i, .385 - .06 * i)], [.012, .001], "#b87a1c", 7)
         det = Malla(True); th, ph = np.meshgrid(np.linspace(0, np.pi, 9), np.linspace(0, 2 * np.pi, 15), indexing="ij")
         for d in (1, -1):
-            for ra, co, dx in ((.017, "#e9d9a0", 0), (.010, "#0b0a0a", .0095)): det.add(((np.array([d * (.031 + dx), .402, .055]) + ra * np.stack([np.cos(th) * d, np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph)], -1)) * L).reshape(-1, 3), np.zeros((th.size, 2)), rejilla(9, 15), np.array([0]), np.array([1.0]), None, np.broadcast_to(lineal(C(co)), (th.size, 3)))
+            det.add(((np.array([d * .026, .402, .055]) + .021 * np.stack([np.cos(th) * d, np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph)], -1)) * L).reshape(-1, 3), np.zeros((th.size, 2)), rejilla(9, 15), np.array([0]), np.array([1.0]), None, np.broadcast_to(lineal(C("#dda42e")), (th.size, 3))); ojo_pez(det, np.array([d * .0445, .402, .057]) * L, [d, 0, .12], .0145 * L, "#e3c878", "#c98f24", pupila=.42, domo=.45)
         al = Malla(); t, r3 = np.meshgrid(np.linspace(0, 1, 14), np.linspace(0, 1, 6), indexing="ij"); b = np.array([(-.03 , .13), (-.045, .06), (-.035, -.01)]); P = interp(t[:, 0], np.array([0, .5, 1]), b); h = .075 * np.sin(np.pi * (t * .8 + .1)); v = np.stack([t * 0, P[:, None, 1] + .01 * r3 + (t - .5) * -.03 * r3, P[:, None, 0] - h * r3 + .012], -1) * L; f = rejilla(14, 6)
         al.add(v.reshape(-1, 3), np.stack([t * 2, (r3 * .96 + .02) / 2], -1).reshape(-1, 2), f, np.array([5]), np.array([1.0]), np.tile([1., 0, 0], (84, 1)), np.broadcast_to(lineal(C("#f3dc92")), (84, 3)))
         return {"cuerpo": (m, dict(color=[1, 1, 1], rugoso=.5)), "aletas": (al, dict(tex=tex_radios(), rugoso=.5, doble=True)), "detalle": (det, dict(color=[1, 1, 1], rugoso=.1))}

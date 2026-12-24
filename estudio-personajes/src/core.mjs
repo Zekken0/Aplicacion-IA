@@ -163,6 +163,7 @@ export function setKey(anim, boneId, t, values) {
 export function setDuration(anim, duration) {
   const f = duration / anim.duration;
   for (const track of Object.values(anim.keys)) for (const k of track) k.t *= f;
+  for (const s of anim.steps ?? []) { s.from *= f; s.hit *= f; s.to *= f; }
   anim.duration = duration;
 }
 export function frameTimes(anim, fps) {
@@ -217,18 +218,22 @@ export function motionBounds(views, pitch, anims, fps, bones = BONES) {
 }
 
 // JSON con el formato de Aseprite: lo leen Phaser y varios importadores de Unity y Godot.
-export function sheetLayout(anims, dirs, fps, cw, ch) {
+// Un movimiento muy largo sigue en la fila de abajo si no cabe en maxW.
+export function sheetLayout(anims, dirs, fps, cw, ch, maxW = 16000) {
   const frames = [], frameTags = [];
   let cols = 0;
   let row = 0;
   for (const a of anims) {
     const times = frameTimes(a, fps);
-    cols = Math.max(cols, times.length);
+    const per = Math.max(1, Math.min(times.length, Math.floor(maxW / cw)));
+    cols = Math.max(cols, per);
     for (const dir of dirs) {
       const tag = dirs.length > 1 ? `${a.name}_${dir}` : a.name, from = frames.length;
-      times.forEach((t, i) => frames.push({ anim: a, dir, t, x: i * cw, y: row * ch, filename: `${tag} ${i}` }));
+      times.forEach((t, i) => frames.push({ anim: a, dir, t, x: (i % per) * cw, y: (row + Math.floor(i / per)) * ch, filename: `${tag} ${i}` }));
       frameTags.push({ name: tag, from, to: frames.length - 1, direction: 'forward' });
-      row++;
+      // Cada golpe de un combo lleva su propia etiqueta, para poder cortarlo en el juego.
+      (a.steps ?? []).forEach((s, i, all) => { const inside = times.map((t, j) => j).filter((j) => times[j] >= s.from - 1e-6 && (i === all.length - 1 || times[j] < s.to - 1e-6)); if (inside.length) frameTags.push({ name: `${a.name} ${i + 1}${dirs.length > 1 ? '_' + dir : ''}`, from: from + inside[0], to: from + inside.at(-1), direction: 'forward' }); });
+      row += Math.ceil(times.length / per);
     }
   }
   const size = { w: cols * cw, h: row * ch };

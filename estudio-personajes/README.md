@@ -8,6 +8,7 @@ Aplicación de escritorio para crear personajes, monstruos, armas y efectos 2D y
 - **Armas:** 68 diseños (espadas, dagas, armas de asta, hachas, arcos, báculos, objetos de cultivo, escudos y herramientas) con 12 materiales, 7 efectos, guardas, adornos y emblemas. Se animan, se exportan como hoja o icono y se le ponen en la mano a cualquier personaje.
 - **Efectos:** 83 efectos (golpes, tajos, elementos, magia, humo, dibujados a mano y en píxeles) que se editan por capas, se exportan como hoja, GIF o icono y se añaden a los movimientos de personajes, monstruos y armas. Admite hojas de sprites propias.
 - **Ataques propios:** cada tipo de arma y cada cuerpo de monstruo tiene de 3 a 5 ataques (estocada, siega, lluvia de flechas, coletazo, aliento, telaraña…) con sus efectos, que se ven en movimiento, se pueden modificar y se rehacen al cambiar de arma.
+- **Combos:** de 2 a 6 ataques encadenados sin volver al reposo, con ritmo y remate ajustables. En la hoja de sprites cada golpe lleva su etiqueta.
 - **Dos acabados:** épico (figuras esculpidas con luz, metal, cuero, pelaje y escamas) y sencillo (el dibujo plano de las primeras versiones).
 
 Cada sección tiene su propio proyecto, historial y archivo.

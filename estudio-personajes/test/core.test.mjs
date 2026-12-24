@@ -120,3 +120,13 @@ test('ataques: cada personaje, monstruo y arma tiene los suyos y con nombres dis
   for (const b of all) { const n = Object.values(K.attackTypes(b, X.rigOf(b))).map((t) => t.name); assert.ok(n.length >= 3, b.species); assert.equal(new Set(n).size, n.length); }
   const of = (k) => Object.values(K.attackTypes({ ...X.presetBase('personaje', 'guerrero'), forged: X.presetBase('arma', k) }, 'humanoide'))[0].name; assert.equal(new Set(['espadaDoble', 'arcoLargo', 'pistola', 'latigo', 'shuriken', 'guadanaSombria', 'bastonMago'].map(of)).size, 7);
 });
+test('combos: encadenan los golpes sin volver al reposo y llegan etiquetados a la hoja', () => {
+  const rig = 'cuadrupedo' in C.RIGS ? 'cuadrupedo' : X.rigOf(X.presetBase('monstruo', 'lobo')), base = X.presetBase('monstruo', 'lobo'), o = { rig, bones: C.RIGS[rig], height: 200, leg: 80 };
+  const hits = K.readyCombos(base, rig)[1].hits, a = K.buildCombo(hits, base, o), one = hits.map((t) => K.buildAttack(t, base, o)); assert.equal(a.steps.length, 3); assert.ok(a.duration < one.reduce((n, q) => n + q.duration, 0), 'encadenado dura menos que por separado');
+  const far = (t) => Object.values(C.samplePose(a, t)).reduce((n, p) => n + C.CHANNELS.reduce((m, c) => m + Math.abs(p[c]), 0), 0); near(far(0), 0); near(far(a.duration), 0); for (const s of a.steps.slice(1)) assert.ok(far(s.from) > 30, 'entre golpes no pasa por el reposo');
+  assert.ok(K.buildCombo(hits, base, o, { pace: 150 }).duration < a.duration); assert.ok(K.buildCombo(['atacar', 'atacar9'], base, o).hits[1] in K.attackTypes(base, rig), 'un ataque que ya no existe se sustituye');
+  const own = { atacar: { fx: [{ ...one[0].fx.at(-1), name: 'Mío' }], span: one[0].duration } }; assert.ok(K.buildCombo(hits, base, o, { own }).fx.some((e) => e.name === 'Mío'));
+  a.name = 'Combo'; const L = C.sheetLayout([a], ['S', 'E'], 12, 100, 100); assert.equal(L.json.meta.frameTags.length, 8); const S = L.json.meta.frameTags.slice(1, 4); assert.equal(S[0].from, 0); S.slice(1).forEach((t, i) => assert.equal(t.from, S[i].to + 1)); assert.equal(S[2].to, L.json.meta.frameTags[0].to);
+  const W = C.sheetLayout([a], ['S', 'E'], 12, 100, 100, 1000); assert.ok(W.size.w <= 1000); assert.equal(new Set(W.frames.map((f) => f.x + ',' + f.y)).size, W.frames.length);
+  const d = a.duration; C.setDuration(a, d * 2); near(a.steps[2].to, 2 * d, .01);
+});

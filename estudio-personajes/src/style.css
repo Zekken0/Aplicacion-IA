@@ -58,3 +58,5 @@ dialog .missing{color:var(--text)}dialog .bad{color:#ff9c8f}.foot{display:flex;g
 .colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.colors label{display:grid;gap:4px;font-size:12px}.colors input{width:100%}
 .fxitem{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:8px 0}.fxitem summary{cursor:pointer;padding:4px 0}
 .attacks{grid-template-columns:repeat(2,1fr)}.attacks canvas{aspect-ratio:1.1;width:100%}
+.combo{border:1px solid var(--line);border-radius:8px;padding:2px 10px 10px;margin:8px 0}.hits li{align-items:center}.hits li>:first-child{flex:1;min-width:0}.hits button{flex:none!important;width:30px;text-align:center;padding:5px 0}
+.hits .field{grid-template-columns:12px 1fr;margin:3px 0}.hits .field select{grid-column:2}

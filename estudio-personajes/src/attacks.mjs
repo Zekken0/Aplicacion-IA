@@ -268,24 +268,26 @@ function limb(root, target, a, b, pole) { // codo o rodilla
   let v = sub(target, root), d = clamp(len(v), Math.abs(a - b) + 1, (a + b) * .995); v = unit(v); const x = (a * a - b * b + d * d) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x)), q = unit(sub(pole, v.map((c) => c * dot(pole, v)))); return [add(add(root, v, x), q, y), add(root, v, d)];
 }
 export function humanAttack(id, base, rest, intensity = 1, seconds) {
-  const A = H[id], k = intensity, heavy = base.body === 'gigante' ? 1.22 : ['duende', 'nino', 'mini'].includes(base.body) ? .85 : 1, D = +(seconds ?? A.d * heavy).toFixed(3), two = A.two && freeHand(base) ? A.two : 0, armed = !!rest.manoD.edge || base.item !== 'nada' || !!base.forged, armed2 = !!rest.manoI.edge;
+  const A = typeof id === 'string' ? H[id] : id, k = intensity, heavy = base.body === 'gigante' ? 1.22 : ['duende', 'nino', 'mini'].includes(base.body) ? .85 : 1, D = +(seconds ?? A.d * heavy).toFixed(3), gripOf = (f) => (freeHand(base) ? ('two' in f ? f.two : A.two) || 0 : 0), armed = !!rest.manoD.edge || base.item !== 'nada' || !!base.forged, armed2 = !!rest.manoI.edge;
   const chest0 = mix(rest.brazoD.p, rest.brazoI.p, .5), lens = Object.fromEntries(['D', 'I'].map((s) => [s, [len(sub(rest['antebrazo' + s].p, rest['brazo' + s].p)), len(sub(rest['mano' + s].p, rest['antebrazo' + s].p)), len(sub(rest['pantorrilla' + s].p, rest['muslo' + s].p)), len(rest['pantorrilla' + s].tip)]])), reach = lens.D[0] + lens.D[1], leg = lens.D[2] + lens.D[3], wlen = len(rest.manoD.tip);
   const home = { R: sub(rest.manoD.p, chest0).map((v) => v / reach), L: sub(rest.manoI.p, chest0).map((v) => v / reach), aim: unit(rest.manoD.tip), aim2: unit(rest.manoI.tip), lean: [0, 0, 0], hip: [0, 0, 0], D: [0, 0, 0], I: [0, 0, 0], yaw: 0, head: null, air: 0, edge: null };
   // Poses clave y, donde el arma recorre mucho ángulo, alguna intermedia para que siga un arco.
-  const list = [[0, home], ...A.f.map(([t, f]) => [t, { ...home, ...f }])]; if (list.at(-1)[0] < 1) list.push([1, home]); const S = [];
+  const list = [[0, { ...home, two: A.f[0][1].two ?? A.two, hit: 0, u: 0 }], ...A.f.map(([t, f]) => [t, { ...home, two: A.two, hit: 0, u: t, ...f }])]; if (list.at(-1)[0] < 1) list.push([1, { ...home, yaw: A.yaw ?? 0, two: list.at(-1)[1].two, hit: list.at(-1)[1].hit, u: 1 }]); const S = [];
   const turnTo = (a, b, u) => { const la = len(a), lb = len(b); if (la < .05 || lb < .05) return mix(a, b, u); const c = clamp(dot(unit(a), unit(b)), -1, 1), w = Math.acos(c); if (w < .05 || w > 3.05) return mix(a, b, u); const s = Math.sin(w), l = lerp(la, lb, u); return add(unit(a).map((v) => v * l * Math.sin((1 - u) * w) / s), unit(b), l * Math.sin(u * w) / s); }, lerp = (a, b, u) => a + (b - a) * u;
-  list.forEach(([t, f], i) => { S.push([t, f]); const nx = list[i + 1]; if (!nx) return; const [t2, g] = nx, ang = Math.max(Math.acos(clamp(dot(unit(f.aim), unit(g.aim)), -1, 1)), Math.acos(clamp(dot(unit(f.R), unit(g.R)), -1, 1)), Math.abs(g.yaw - f.yaw) * RAD), n = ang > 1.5 ? 3 : ang > .7 ? 2 : 1;
-    for (let j = 1; j < n; j++) { const u = j / n; S.push([lerp(t, t2, u), { R: turnTo(f.R, g.R, u), L: turnTo(f.L, g.L, u), aim: turnTo(f.aim, g.aim, u), aim2: turnTo(f.aim2, g.aim2, u), lean: mix(f.lean, g.lean, u), hip: mix(f.hip, g.hip, u), D: mix(f.D, g.D, u), I: mix(f.I, g.I, u), yaw: lerp(f.yaw, g.yaw, u), head: f.head && g.head ? [lerp(f.head[0], g.head[0], u), lerp(f.head[1], g.head[1], u)] : f.head ?? g.head, air: lerp(f.air, g.air, u), edge: f.edge && g.edge ? mix(f.edge, g.edge, u) : null }]); } });
+  list.forEach(([t, f], i) => { S.push([t, f]); const nx = list[i + 1]; if (!nx) return; const [t2, g] = nx, ang = Math.max(Math.acos(clamp(dot(unit(f.aim), unit(g.aim)), -1, 1)), Math.acos(clamp(dot(unit(f.R), unit(g.R)), -1, 1)), Math.abs(g.yaw - f.yaw) * RAD), link = f.hit !== g.hit, n = ang > 1.5 ? 3 : ang > .7 || link ? 2 : 1, lift = (s, u) => { const q = mix(f[s], g[s], u); return link && len(sub(f[s], g[s])) > .1 ? add(q, [0, -.09 * Math.sin(u * Math.PI), 0]) : q; };
+    for (let j = 1; j < n; j++) { const u = j / n; S.push([lerp(t, t2, u), { R: turnTo(f.R, g.R, u), L: turnTo(f.L, g.L, u), aim: turnTo(f.aim, g.aim, u), aim2: turnTo(f.aim2, g.aim2, u), lean: mix(f.lean, g.lean, u), hip: mix(f.hip, g.hip, u), D: lift('D', u), I: lift('I', u), two: g.two ?? f.two, hit: g.hit, u: link ? 0 : lerp(f.u, g.u, u), yaw: lerp(f.yaw, g.yaw, u), head: f.head && g.head ? [lerp(f.head[0], g.head[0], u), lerp(f.head[1], g.head[1], u)] : f.head ?? g.head, air: lerp(f.air, g.air, u), edge: f.edge && g.edge ? mix(f.edge, g.edge, u) : null }]); } });
   // El filo mira hacia donde se mueve el arma en el golpe más rápido y se conserva en el resto.
-  const world = S.map(([, f]) => { const Y = rotY(f.yaw); return { aim: on(Y, unit(f.aim)), tip: on(Y, add(f.R.map((v) => v * reach), unit(f.aim), wlen)) }; }); let fast = 1, top = 0;
-  for (let i = 1; i < S.length; i++) { const v = len(sub(world[i].tip, world[i - 1].tip)) / Math.max(.01, S[i][0] - S[i - 1][0]); if (S[i][0] < .75 && S[i][0] > .3 && v > top) { top = v; fast = i; } }
-  const side = (a, e) => unit(sub(e, a.map((c) => c * dot(e, a)))), edges = [], bow = /^arco/.test(base.forged?.species ?? base.item), flip = /katana|sable|cimitarra/.test(base.forged?.species ?? base.item) ? -1 : 1; edges[fast] = side(world[fast].aim, sub(world[fast].tip, world[fast - 1].tip).map((v) => v * flip));
-  for (let i = fast + 1; i < S.length; i++) edges[i] = side(world[i].aim, on(between(world[i - 1].aim, world[i].aim), edges[i - 1])); for (let i = fast - 1; i >= 0; i--) edges[i] = side(world[i].aim, on(between(world[i + 1].aim, world[i].aim), edges[i + 1]));
+  const world = S.map(([, f]) => { const Y = rotY(f.yaw); return { aim: on(Y, unit(f.aim)), tip: on(Y, add(f.R.map((v) => v * reach), unit(f.aim), wlen)) }; });   const side = (a, e) => unit(sub(e, a.map((c) => c * dot(e, a)))), edges = [], bow = /^arco/.test(base.forged?.species ?? base.item), flip = /katana|sable|cimitarra/.test(base.forged?.species ?? base.item) ? -1 : 1; 
+  for (let from = 0, to; from < S.length; from = to) { // cada golpe de un combo orienta el filo por su cuenta
+    to = from + 1; while (to < S.length && S[to][1].hit === S[from][1].hit) to++; let fast = Math.max(1, from), top = 0; for (let i = Math.max(1, from); i < to; i++) { const v = len(sub(world[i].tip, world[i - 1].tip)) / Math.max(.01, S[i][0] - S[i - 1][0]), u = S[i][1].u; if (u < .75 && u > .3 && v > top) { top = v; fast = i; } }
+    edges[fast] = side(world[fast].aim, sub(world[fast].tip, world[fast - 1].tip).map((v) => v * flip));
+    for (let i = fast + 1; i < to; i++) edges[i] = side(world[i].aim, on(between(world[i - 1].aim, world[i].aim), edges[i - 1])); for (let i = fast - 1; i >= from; i--) edges[i] = side(world[i].aim, on(between(world[i + 1].aim, world[i].aim), edges[i + 1]));
+  }
   if (bow) S.forEach(([, f], i) => (edges[i] = side(world[i].aim, on(rotY(f.yaw), f.edge ?? [0, 0, 1]))));
   const tracks = {}, put = (b, t, m, extra) => { const a = angles(m), s = b.endsWith('I') ? -1 : 1; (tracks[b] ??= []).push({ t: +(t * D).toFixed(4), ...REST, turn: +a[0].toFixed(2), side: +(a[1] * s).toFixed(2), rot: +a[2].toFixed(2), ...extra, ease: 'arco' }); }, last = S.length - 1;
   const frame = (a, e) => { const n = cross(a, e); return [a[0], e[0], n[0], a[1], e[1], n[1], a[2], e[2], n[2]]; };
   S.forEach(([t, f], i) => {
-    const Y = rotY(f.yaw), end = (i === 0 || i === last) && f.D === home.D, lean = f.lean.map((v) => v * k), L3 = matrixOf([lean[2], lean[1], lean[0]]), Wt = mul3(Y, L3), base0 = rest.cadera.p;
+    const two = gripOf(f), Y = rotY(f.yaw), end = (i === 0 || i === last) && f.D === home.D, lean = f.lean.map((v) => v * k), L3 = matrixOf([lean[2], lean[1], lean[0]]), Wt = mul3(Y, L3), base0 = rest.cadera.p;
     let hip = on(Y, f.hip.map((v, j) => v * leg * (j === 1 ? 1 : k))); const feet = {}, hipAt = (s) => add(add(base0, hip), on(Y, sub(rest['muslo' + s].p, base0)));
     for (const s of ['D', 'I']) feet[s] = add(add(base0, on(Y, sub(add(add(rest['pantorrilla' + s].p, rest['pantorrilla' + s].tip), f[s], leg * k), base0))), [0, hip[1], 0], f.air);
     if (!f.air) for (let n = 0; n < 6; n++) { let low = 0; for (const s of ['D', 'I']) low = Math.max(low, len(sub(feet[s], hipAt(s))) - (lens[s][2] + lens[s][3]) * .992); if (low <= .3) break; hip = add(hip, [0, low * 1.1, 0]); }
@@ -302,7 +304,7 @@ export function humanAttack(id, base, rest, intensity = 1, seconds) {
     for (const s of ['D', 'I']) { const h = hipAt(s), m = s === 'D' ? -1 : 1, [kn, an] = limb(h, feet[s], lens[s][2], lens[s][3], on(Y, [m * .28, 0, 1])), Wu = mul3(between(on(Y, sub(rest['pantorrilla' + s].p, rest['muslo' + s].p)), sub(kn, h)), Y), Wl = mul3(between(on(Wu, rest['pantorrilla' + s].tip), sub(an, kn)), Wu); put('muslo' + s, t, end ? I3 : mul3(transpose(Y), Wu)); put('pantorrilla' + s, t, end ? I3 : mul3(transpose(Wu), Wl)); }
   });
   const known = new Set(BONES.map((b) => b.id)); for (const b in tracks) { if (!known.has(b) || tracks[b].every((q) => CHZERO.every((c) => Math.abs(q[c]) < .05))) delete tracks[b]; }
-  const fx = A.fx.map((s) => attach(base, s, D, reach)); if (A.trail && armed) fx.unshift(trail(base, A.trail, D, 'manoD')); if (A.trail2 && armed2) fx.unshift(trail(base, A.trail2, D, 'manoI')); for (const [a, b, bone] of A.claws ?? []) fx.unshift(trail(base, [a, b], D, bone, true));
+  const fx = A.fx.map((s) => attach(base, s, D, reach)); for (const [q, bone, on] of [[A.trail, 'manoD', armed], [A.trail2, 'manoI', armed2]]) if (q && on) for (const w of Array.isArray(q[0]) ? q : [q]) fx.unshift(trail(base, w, D, bone)); for (const [a, b, bone] of A.claws ?? []) fx.unshift(trail(base, [a, b], D, bone, true));
   return { name: A.name, duration: D, loop: false, keys: tracks, fx };
 }
 const CHZERO = ['rot', 'side', 'turn', 'x', 'y', 'z', 'est'];
@@ -384,9 +386,48 @@ export function attackIds(base, rig) { if (base.kind === 'efecto') return []; if
 export const attackTypes = (base, rig) => Object.fromEntries(attackIds(base, rig).map((id, i) => [i ? 'atacar' + (i + 1) : 'atacar', { name: (rig === 'humanoide' ? H : { ...C, ...W })[id].name, id }]));
 export const isAttack = (type) => /^atacar\d*$/.test(type ?? '');
 export const ATTACK_NAMES = new Set(['Atacar', ...[H, C, W].flatMap((o) => Object.values(o).map((a) => a.name))]);
-export function buildAttack(type, base, { rig, bones, joints, angle, pitch, intensity = 1, height = 400, leg = 150 }) {
-  const { id } = attackTypes(base, rig)[type]; if (rig === 'humanoide') return { type, ...humanAttack(id, base, restOf(joints, angle, pitch), intensity) };
-  const A = { ...C, ...W }[id], frames = [[0, {}], ...A.P(intensity, height / 400, leg)]; if (frames.at(-1)[0] < 1) frames.push([1, {}]); const D = A.d, a = { type, name: A.name, duration: D, loop: false, keys: {} }, ids = new Set(bones.map((b) => b.id));
+export function buildAttack(type, base, o) { const { id } = attackTypes(base, o.rig)[type]; return { type, ...compose(o.rig === 'humanoide' ? H[id] : { ...C, ...W }[id], base, o) }; }
+function compose(A, base, { rig, bones, joints, angle, pitch, intensity = 1, height = 400, leg = 150 }) {
+  if (rig === 'humanoide') return humanAttack(A, base, restOf(joints, angle, pitch), intensity);
+  const frames = [[0, {}], ...A.P(intensity, height / 400, leg)]; if (frames.at(-1)[0] < 1) frames.push([1, {}]); const D = A.d, a = { name: A.name, duration: D, loop: false, keys: {} }, ids = new Set(bones.map((b) => b.id));
   for (const b of new Set(frames.flatMap(([, q]) => Object.keys(q)))) if (ids.has(b)) a.keys[b] = frames.map(([t, q]) => ({ t: t * D, ...REST, ...q[b], ease: 'suave' }));
   const ok = (b) => (b && !ids.has(b) ? '' : b); a.fx = [...(A.claw ?? []).map(([t0, t1, b]) => trail(base, [t0, t1], D, b, rig !== 'arma')), ...A.fx.map((s) => { const e = attach(base, { ...s, bone: ok(s.bone) }, D); if (s.y) for (const l of e.fx.layers) l.y = clamp(l.y + s.y * 100 * height / 260 / (e.scale / 100), -300, 200); return e; })]; return a;
 }
+
+
+// ---------- Combos ----------
+export const MAX_HITS = 6;
+export const isCombo = (a) => a?.type === 'combo' && Array.isArray(a.hits) && a.hits.length > 1;
+// Combos listos con los ataques del cuerpo y el arma actuales. En las armas de disparo el golpe de cerca abre el combo.
+export function readyCombos(base, rig) {
+  const l = Object.keys(attackTypes(base, rig)); if (l.length < 2) return []; const far = rig === 'humanoide' && ['arco', 'ballesta', 'fuego'].includes(weaponClass(base)), [a, b, c = a, d] = far ? [l[2], l[0], l[1], l[3]] : l;
+  if (l.length === 2) return [{ name: 'Combo doble', hits: [a, b] }, { name: 'Combo triple', hits: [a, a, b] }];
+  return [{ name: 'Combo doble', hits: [a, b] }, { name: 'Combo triple', hits: [a, b, c] }, { name: 'Combo largo', hits: d ? [a, b, c, d] : [a, b, a, c] }];
+}
+// Une varios ataques: cada golpe sale del final del anterior, sin volver al reposo hasta el último.
+// own: efectos retocados de un ataque, { atacar2: { fx, span } }, para que el combo use los tuyos.
+export function buildCombo(hits, base, o, { pace = 100, finish = true, own = {} } = {}) {
+  const human = o.rig === 'humanoide', T = attackTypes(base, o.rig), all = Object.keys(T), speed = pace / 100, k = o.intensity ?? 1, list = [], fx = [], trails = [[], []], claws = [], marks = [], mine = [];
+  hits = hits.map((q, i) => (q in T ? q : all[i % all.length])); let t = 0, yaw = 0, prev = null;
+  hits.forEach((type, n) => {
+    const { id, name } = T[type], A = human ? H[id] : { ...C, ...W }[id], last = n === hits.length - 1, big = last && finish, full = human ? A.f : A.P(k, (o.height ?? 400) / 400, o.leg ?? 150), f = full.filter(([q]) => q < 1), D = A.d / speed, wind = f[0][0], end = f.at(-1)[0], before = f.at(-2)?.[0] ?? wind;
+    // Al enlazar se acorta la preparación y se recorta la pausa del final, salvo en los ataques sostenidos y en los que giran.
+    const lead = wind * D * (n ? big ? .95 : .7 : 1), spin = (human ? f.at(-1)[1].yaw : f.at(-1)[1].cuerpo?.turn) ?? 0, keep = last || HOLD.has(id) || Math.abs(spin) > 180 ? 1 : .35, begin = t, at = (q) => begin + (q < wind ? q / wind * lead : lead + (Math.min(q, before) - wind) * D + Math.max(0, Math.min(q, end) - before) * D * keep + Math.max(0, q - end) * D * (last ? 1 : 0)), swing = f.at(-1)[1];
+    f.forEach(([q, pose], i) => {
+      const p = human ? { ...pose, two: A.two, hit: n, u: q, yaw: (pose.yaw ?? 0) + yaw } : shift(pose, yaw);
+      if (human && !i && prev) { const z = [0, 0, 0]; p.hip = mix(pose.hip ?? z, prev.hip ?? z, .4); for (const s of ['D', 'I']) p[s] = mix(pose[s] ?? z, prev[s] ?? z, .55); }
+      list.push([at(q), p]);
+    });
+    prev = swing; yaw += 360 * Math.round(spin / 360); if (last && human && full.at(-1)[0] === 1) list.push([at(1), { yaw, two: A.two, hit: n, u: 1 }]);
+    marks.push({ name, from: begin, to: at(1), hit: at((A.fx.find((q) => q.t > wind) ?? { t: .5 }).t) }); t = at(1);
+    if (own[type]) { mine.push(...own[type].fx.map((e) => { const q = structuredClone(e); q.t = at(e.t / own[type].span); if (big) q.scale = Math.min(300, Math.round(q.scale * 1.25)); if (q.fx.layers.some((l) => l.type === 'estela')) { q.fx.duration = Math.max(.1, q.fx.duration * A.d / own[type].span / speed); for (const l of q.fx.layers) l.life = q.fx.duration; } return q; })); return; }
+    for (const q of A.fx) fx.push({ ...q, t: at(q.t), scale: (q.scale ?? 100) * (big ? 1.25 : 1), ...(q.once ? { once: q.once / speed } : {}) });
+    [A.trail, A.trail2].forEach((q, i) => q && trails[i].push(q.map(at))); for (const [a, b, bone] of [A.claws, A.claw].flat().filter(Boolean)) claws.push([at(a), at(b), bone]);
+  });
+  const D = t, u = (q) => q / D, M = { name: 'Combo', d: D, fx: fx.map((q) => ({ ...q, t: u(q.t) })), claws: claws.map(([a, b, c]) => [u(a), u(b), c]) }; M.claw = M.claws; const frames = list.map(([q, p]) => [u(q), p]); if (!human && yaw) frames.push([1, { cuerpo: { turn: yaw } }]);
+  Object.assign(M, human ? { f: frames, yaw } : { P: () => frames }); trails.forEach((l, i) => { if (l.length) M[i ? 'trail2' : 'trail'] = l.map((q) => q.map(u)); });
+  const a = compose(M, base, o), f = a.duration / D; a.fx.push(...mine.map((e) => ({ ...e, t: +(e.t * f).toFixed(3) }))); a.fx.sort((p, q) => p.t - q.t);
+  return { type: 'combo', hits, pace, finish, ...a, steps: marks.map((m) => ({ name: m.name, from: +(m.from * f).toFixed(3), hit: +(m.hit * f).toFixed(3), to: +(m.to * f).toFixed(3) })) };
+}
+const HOLD = new Set(['aliento', 'rayoOjo', 'chillido', 'lamento', 'agarrar', 'invocar']);
+const shift = (pose, turn) => (turn ? { ...pose, cuerpo: { ...pose.cuerpo, turn: (pose.cuerpo?.turn ?? 0) + turn } } : pose);

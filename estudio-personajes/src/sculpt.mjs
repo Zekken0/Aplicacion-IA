@@ -18,7 +18,7 @@ export function noise(x, y, z) {
 }
 // Materiales: spec = brillo, gloss = concentración, metal, pat = textura, k = fuerza de la textura, s = escala, glow = luz propia.
 const KIND = {
-  piel: { spec: .16, gloss: 14, k: .1, s: .11, pat: 1 }, tela: { spec: .04, gloss: 6, k: .2, s: .09, pat: 2 }, cuero: { spec: .26, gloss: 16, k: .3, s: .14, pat: 1 }, metal: { spec: .62, gloss: 46, metal: 1, k: .24, s: .1, pat: 3 },
+  piel: { fill: .3, spec: .16, gloss: 14, k: .1, s: .11, pat: 1 }, tela: { spec: .04, gloss: 6, k: .2, s: .09, pat: 2 }, cuero: { spec: .26, gloss: 16, k: .3, s: .14, pat: 1 }, metal: { spec: .62, gloss: 46, metal: 1, k: .24, s: .1, pat: 3 },
   malla: { spec: .6, gloss: 18, metal: .6, k: .75, s: 1, pat: 4 }, pelo: { soft: 1, spec: .32, gloss: 16, k: .55, s: 1, pat: 5 }, pelaje: { soft: 1, spec: .08, gloss: 8, k: .6, s: .8, pat: 9 }, escamas: { spec: .42, gloss: 18, k: .42, s: .9, pat: 6 }, piedra: { spec: .06, gloss: 6, k: .55, s: .07, pat: 7 },
   hueso: { spec: .22, gloss: 14, k: .26, s: .16, pat: 1 }, madera: { spec: .1, gloss: 8, k: .5, s: .35, pat: 5 }, luz: { glow: 1, spec: 0, gloss: 1, k: 0, s: 1, pat: 0 }, liso: { spec: .7, gloss: 40, k: 0, s: 1, pat: 0 }, plumas: { soft: 1, spec: .1, gloss: 8, k: .5, s: .9, pat: 8 },
 };
@@ -129,9 +129,9 @@ export function render(S, C, { cx, ground, w: SW, h: SH }, style, tone, q = 4) {
     for (let e = 0; e < 8; e++) { const X2 = x + offX[e], Y2 = y + offY[e]; if (X2 < 0 || Y2 < 0 || X2 >= w || Y2 >= h) { ex += .4; continue; } const z2 = zb[Y2 * w + X2], g = (z2 - z) / ar; if (g < -8) ex += .5; else if (g > 0) oc += g > 1.6 ? .7 : g * .5; else ex += Math.min(.5, -g * .28); }
     const ao = clamp(1 - oc * .17, .34, 1); let dif = clamp(nx * K[0] + ny * K[1] + nz * K[2] + .12), hemi = .5 - ny * .5, rim = clamp(nx * RIM[0] + ny * RIM[1] + nz * RIM[2] + .1) * Math.pow(1 - nz, 1.6), sp = Math.pow(clamp(nx * HV[0] + ny * HV[1] + nz * HV[2]), m.gloss) * m.spec;
     if (L.bands) { const B = L.bands; dif = B === 1 ? .75 : B === 2 ? (dif > .42 ? .92 : .3) : dif > .72 ? 1 : dif > .34 ? .66 : .22; hemi = .5; rim = B === 3 && rim > .34 ? .3 : 0; sp = sp > .42 * (m.spec || 1) && m.spec > .2 && B > 1 ? m.spec * .32 : 0; }
-    let li = (.26 + hemi * .26) * (flat1 ? 1 : ao) + dif * .86 * (.45 + .55 * ao); if (flat1) li = 1;
+    let li = (.26 + hemi * .26) * (flat1 ? 1 : ao) + dif * .86 * (.45 + .55 * ao); if (flat1) li = 1; else if (m.fill && !L.bands) li += m.fill * Math.max(0, ny) * ao;
     let cr = c[0] * tx, cg = c[1] * tx, cb = c[2] * tx;
-    if (m.metal && !flat1) { const ry = 2 * nz * ny, env = sstep(-.95, -.1, -ry) * .55 + -.24 * Math.exp(-(((ry + .1) / .2) ** 2)) + sstep(.15, .9, -ry) * .5; li = li * (.62 + env * .62 * m.metal); }
+    if (m.metal && !flat1) { const ry = 2 * nz * ny, env = sstep(-.95, -.1, -ry) * .55 + -.24 * Math.exp(-(((ry + .1) / .2) ** 2)) + sstep(.15, .9, -ry) * .5; li = li * (.62 + env * .62 * m.metal); if (m.lift) li += m.lift * (.75 + .5 * nx * -1); }
     // Sombras frías, luces cálidas.
     const sh = clamp(li); R = cr * li * (.8 + .28 * sh); G = cg * li * (.82 + .22 * sh); Bc = cb * li * (1.04 - .06 * sh);
     const hs = 255 * sp * (.35 + .65 * ao), me = m.metal ? .55 : 0; R += hs * (1 - me + me * c[0] / 200); G += hs * (1 - me + me * c[1] / 200) * .97; Bc += hs * (1 - me + me * c[2] / 200) * .92;

@@ -1,4 +1,5 @@
 // Humanoides realistas: anatomía, armaduras, ropa y armas esculpidas. Mismo esqueleto y mismas piezas que la base sencilla.
+import { holdWeapon, isShield } from './forge.mjs';
 import { cameraMatrix, vec3 } from './core.mjs';
 import { PARTS, STAGE, mapColor, newCanvas, shade } from './base.mjs';
 import { Sculpt, add, cross, hash, mat, mix, noise, norm, render, sstep, sub, toRgb } from './sculpt.mjs';
@@ -241,9 +242,13 @@ export function buildEpic(base, angle, pitch, res) {
   head({ torsoZ: U3(0, neck + T / 2, 0)[2], base, part: (a, b, c, d) => part(a, b, c, d, hs), P: (...p) => P(...hs(p)), R, headY, neck, facing, skin, hairM, met, metD, trim, strap, acc, dark, bones, furM, L, feral, B, top });
 
   // ----- Armas -----
-  if (base.item !== 'nada') { const c = P(...add(hand.D, [-8, 10, 14])); const reach = { hachaDoble: 108, mandoble: 137, espadaMaldita: 127, martillo: 94, hacha: 90, espada: 95, katana: 105, maza: 88 }[base.item] ?? 0, ws = Math.min(Math.max(.75, Math.min(1.4, .45 + L / 22)), reach ? (14 - hand.D[1]) / (reach * .72) : 9); // que no se hunda en el suelo
+  const size = Math.max(.7, Math.min(1.35, .4 + L / 24));
+  // Un arma creada en la Armería sustituye a la que hubiera en esa mano.
+  if (base.forged) part('objeto', P(...add(hand.D, [-8, 10, 14]))[2], 2, (S) => carry(S, base, base.forged, hand.D, size, -1));
+  else if (base.item !== 'nada') { const c = P(...add(hand.D, [-8, 10, 14])); const reach = { hachaDoble: 108, mandoble: 137, espadaMaldita: 127, martillo: 94, hacha: 90, espada: 95, katana: 105, maza: 88 }[base.item] ?? 0, ws = Math.min(Math.max(.75, Math.min(1.4, .45 + L / 22)), reach ? (14 - hand.D[1]) / (reach * .72) : 9); // que no se hunda en el suelo
     part('objeto', c[2], 2, (S) => { weapon(S, base, hand.D, { trim, strap, floor: -hand.D[1] / ws }); for (let i = 0; i < S.P.length; i++) S.P[i] = hand.D[i % 3] + (S.P[i] - hand.D[i % 3]) * ws; }); }
-  if (base.offhand !== 'nada') { const o = base.offhand, sh = o.startsWith('escudo'); part('escudo', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => offhand(S, base, hand.I, { trim, met, strap })); }
+  if (base.forgedOff) { const sh = isShield(base.forgedOff.species); part('escudo', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => carry(S, base, base.forgedOff, hand.I, size, 1)); }
+  else if (base.offhand !== 'nada') { const o = base.offhand, sh = o.startsWith('escudo'); part('escudo', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => offhand(S, base, hand.I, { trim, met, strap })); }
 
   J.torso = up(J.torso); tips.torso = up.rot(tips.torso); J.cabeza = hs(J.cabeza); tips.cabeza = hs.rot(tips.cabeza);
   const thickness = { cadera: B.hips * 1.3, torso: B.shoulder * .8, cabeza: R }; for (const id in J) thickness[id] ??= L * 1.1;
@@ -256,6 +261,19 @@ function sword(S, o, U, V, len, w, blade, guard, grip, { curved = 0, serrated } 
   const g = w * 2.6; S.sweep(guard, [[...add(at(5), V, -g), 1.6], [...add(at(8), V, -g * .5), 2.6], [...at(8), 3.4], [...add(at(8), V, g * .5), 2.6], [...add(at(5), V, g), 1.6]], { seg: 9, k: 3, ref: [0, 0, 1] });
   const n = serrated ? 13 : 9, rows = Array.from({ length: n }, (_, i) => { const t = i / (n - 1), tw = t < .82 ? w * (1 - t * .22) : w * .82 * (1 - (t - .82) / .18), c = curved * t * t * len * .16, e = serrated && i % 2 && t < .85 ? w * .4 : 0; return [9 + t * len, c - tw - e, c + tw + e, 2.1 * (1 - t * .5), c]; }); S.blade(blade, o, U, V, rows);
   if (!curved) for (const d of [-1, 1]) S.blade(mat('#5d6570', 'metal'), add(o, norm(cross(U, V)), d * 1.4), U, V, [[10, -1.1, 1.1, .9], [len * .62, -.6, .6, .8]]);
+}
+// Sujeta un arma creada: las largas y los objetos en vertical, las de filo hacia delante y los escudos de frente.
+const UPRIGHT = new Set(['orbe', 'grimorio', 'abanico', 'talisman', 'calabaza', 'pocion', 'anillo', 'bastonMago', 'bastonNigro', 'cetro', 'varita', 'antorcha', 'cana', 'lanzaLarga', 'lanzaDragon', 'alabardaReal', 'guandao', 'tridenteMar', 'guadanaSombria', 'pala', 'azadon', 'horcaCampo', 'arcoLargo', 'arcoElfico']);
+function carry(S, base, w, h, k, side) {
+  const id = w.species, fight = base.stance === 'combate'; 
+  if (isShield(id)) { const n = fight ? [.28, 0, .96] : norm([side * .62, 0, .78]); return holdWeapon(S, w, add(h, [side * 9, -10, 9]), [[0, -1, 0], [n[2], 0, -n[0]], n], k); }
+  let A, B2, at = h; if (UPRIGHT.has(id)) { A = norm([side * .1, -.985, .12]); B2 = id.startsWith('arco') ? [side * .5, 0, .86] : [1, 0, 0]; if (['orbe', 'grimorio', 'calabaza', 'pocion', 'anillo', 'talisman'].includes(id)) { at = add(h, [0, id === 'orbe' ? -20 : -14, 9]); k *= .72; } else if (!id.startsWith('arco') && !['abanico', 'cetro', 'varita', 'antorcha', 'cana'].includes(id)) k *= 1.3; }
+  else if (id === 'farolMano') { A = [0, -1, 0]; B2 = [1, 0, 0]; at = add(h, [0, 44, 2]); k *= .8; }
+  else { A = norm(fight ? [side * .46, .48, .74] : base.stance === 'heroica' ? [side * .5, .78, .38] : [side * .45, .72, .53]); B2 = cross(A, [0, 0, 1]); if (id === 'flauta' || id === 'bo') { A = norm([side * .5, -.8, .3]); B2 = [1, 0, 0]; } }
+  B2 = norm(add(B2, A, -(A[0] * B2[0] + A[1] * B2[1] + A[2] * B2[2])));
+  // Que la punta no se hunda en el suelo.
+  const probe = new Sculpt(); holdWeapon(probe, w, [0, 0, 0], [A, B2, cross(A, B2)], 1); let low = 1; for (let i = 1; i < probe.P.length; i += 3) low = Math.max(low, probe.P[i]); k = Math.min(k, (-4 - at[1]) / low);
+  holdWeapon(S, w, at, [A, B2, cross(A, B2)], k);
 }
 function weapon(S, base, h, { trim, strap, floor }) {
   const it = base.item, steel = mat('#aab3bf', 'metal'), iron = mat('#6c737e', 'metal'), wood = mat(WOOD, 'madera'), glow = mat(base.accent, 'luz');
@@ -372,11 +390,11 @@ function head({ torsoZ, base, part, P, R, headY, facing, skin, hairM, met, trim,
       if (hair === 'cresta') for (let i = 0; i < 26; i++) { const a = -.35 + i / 25 * 2.7, d = [0, -Math.cos(a - .5), -Math.sin(a - .5)], p = add(c, [(hash(i) - .5) * 5, d[1] * R * 1.05, d[2] * R * .92]); lock(S, hairM, p, add(p, [(hash(i + 4) - .5) * 5, d[1] * R * .75 - 2, d[2] * R * .75]), R * .15); }
       else {
         const parted = ['largo', 'melena', 'trenzas'].includes(hair), pulled = hair === 'coleta' || hair === 'mono', dirOf = (l, y) => { const q = Math.sqrt(Math.max(0, 1 - y * y)); return [Math.sin(l) * q, y, Math.cos(l) * q]; }, on = (d, k = 1) => add(c, face(norm(d)), k);
-        const line = (a) => { const f = a < .55 ? -.55 + (parted ? .05 * a : .03 * Math.cos(a * 11)) : a < 1.15 ? -.55 + (a - .55) * .75 : a < 1.45 ? -.1 + (a - 1.15) * (parted || pulled ? .9 : 1.1) : pulled ? .17 : parted ? .7 : .23 + (a - 1.45) * .2; return f; };
+        const line = (a) => { const f = a < .55 ? -.55 + (parted ? .05 * a : .03 * Math.cos(a * 11)) : a < 1.15 ? -.55 + (a - .55) * (parted ? .35 : .75) : a < 1.45 ? (parted ? -.34 + (a - 1.15) * 1.7 : -.1 + (a - 1.15) * (pulled ? .9 : 1.1)) : pulled ? .17 : parted ? .7 : .23 + (a - 1.45) * .2; return f; };
         S.ball(hairM, c, 1, { seg: 84, rows: 60, sh: (d) => { const p = face(d), a = Math.abs(Math.atan2(d[0], d[2])), q = sstep(-.05, .06, line(a) - d[1]), k = .9 + q * (.165 + .02 * noise(d[0] * 9, d[1] * 2, d[2] * 9)); return [p[0] * k, p[1] * k, p[2] * k]; } });
         // Mechón peinado sobre el cráneo entre dos direcciones
         const comb = (a, b, w, k1 = 1.07, k2 = 1.07, bow = .06) => { const mid = norm(mix(a, b, .5)), side = norm(cross(mid, sub(b, a))); S.sweep(hairM, [0, .25, .5, .75, 1].map((t, n) => [...on(mix(a, b, t), k1 + (k2 - k1) * t + bow * Math.sin(t * Math.PI)), R * w * [.45, .95, 1, .8, .12][n], R * w * .42 * [.5, 1, 1, .8, .2][n]]), { seg: 8, k: 3, ref: side, cap: [1, 0] }); };
-        if (parted || pulled) for (const k of [-1, 1]) for (let i = 0; i < 30; i++) { const t = i / 29, h = hash(i + (k > 0 ? 40 : 0)), ph = 1.0 - t * 1.95, a = [k * .05, -Math.cos(ph), Math.sin(ph)], b = pulled ? [k * (.3 - .24 * t), -.25 + .45 * (1 - t) * h, -1] : dirOf(k * (1.0 + t * 2.0), .12 + .35 * h + .25 * t); if (pulled && t < .55) { const q = dirOf(k * (.25 + t * 1.9), line(Math.min(1.4, .25 + t * 1.9)) - .02); comb(norm(q), norm(add([k * .75, -.35, -.5], [0, h * .3, 0])), .13, 1.03, 1.08); } comb(norm(a), norm(b), .15, 1.05, hair === 'melena' ? 1.2 + .16 * h : 1.1, .06 + (hair === 'melena' ? .06 * h : 0)); }
+        if (parted || pulled) for (const k of [-1, 1]) for (let i = 0; i < 30; i++) { const t = i / 29, h = hash(i + (k > 0 ? 40 : 0)), ph = 1.0 - t * 1.95, a = [k * .05, -Math.cos(ph), Math.sin(ph)], b = pulled ? [k * (.3 - .24 * t), -.25 + .45 * (1 - t) * h, -1] : dirOf(k * (1.42 + t * 1.6), .12 + .35 * h + .25 * t); if (pulled && t < .55) { const q = dirOf(k * (.25 + t * 1.9), line(Math.min(1.4, .25 + t * 1.9)) - .02); comb(norm(q), norm(add([k * .75, -.35, -.5], [0, h * .3, 0])), .13, 1.03, 1.08); } comb(norm(a), norm(b), .15, 1.05, hair === 'melena' ? 1.2 + .16 * h : 1.1, .06 + (hair === 'melena' ? .06 * h : 0)); }
         else if (hair === 'rizado') for (let i = 0; i < 150; i++) { const l = i * 2.4, y = -.98 + (i / 150) * 1.3; if (y > line(Math.abs(Math.atan2(Math.sin(l), Math.cos(l))))) continue; S.ball(hairM, on(dirOf(l, y), 1.08), R * (.13 + .06 * hash(i)), { seg: 10, rows: 7 }); }
         else { for (let i = 0; i < 74; i++) { const l = (i / 74) * TAU + (hash(i) - .5) * .12, a = Math.abs(Math.atan2(Math.sin(l), Math.cos(l))), tw = .35 * (hash(i + 9) - .3); comb(dirOf(l + tw, -.96 + .3 * hash(i + 5) * (i % 2)), dirOf(l, line(a) + .02 + .06 * hash(i + 2)), .12, 1.08, 1.045); }
           if (wild) for (let i = 0; i < 70; i++) { const l = i * 2.4, y = -.97 + (i / 70) * .95; const a = Math.abs(Math.atan2(Math.sin(l), Math.cos(l))); if (y > line(a) - .06) continue; const d = dirOf(l, y), s0 = on(d, 1.02); lock(S, hairM, s0, add(s0, [d[0] * R * .42, d[1] * R * .34 - R * .06, d[2] * R * .42 - R * .1]), R * .13); } }

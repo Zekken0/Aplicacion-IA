@@ -42,6 +42,7 @@ export const RIGS = {
   volador: rig([['cuerpo', 'Cuerpo', null], ...WINGS, ['cola*', 'Cola', 'cuerpo'], ...pair('pata', 'Pata $a', 'cuerpo')]),
   masa: rig([['cuerpo', 'Cuerpo', null], ['cabeza', 'Cara', 'cuerpo']]),
   aracnido: rig([['cuerpo', 'Cuerpo', null], ['cabeza', 'Cabeza', 'cuerpo'], ['abdomen', 'Abdomen', 'cuerpo'], ...[1, 2, 3, 4].flatMap((i) => pair('pata' + i, `Pata ${i} $a`, 'cuerpo'))]),
+  arma: rig([['mango', 'Mango', null], ['hoja', 'Hoja o cabeza', 'mango'], ['guarda', 'Guarda', 'mango'], ['adorno', 'Adorno', 'mango'], ['efecto', 'Efecto', 'hoja']]),
   serpiente: rig([['cuerpo', 'Cuerpo', null], ['cuello*', 'Cuello', 'cuerpo'], ['cabeza', 'Cabeza', 'cuello'], ['cola*', 'Cola', 'cuerpo']]),
 };
 const ALL_BONES = new Set(Object.values(RIGS).flat().map((b) => b.id));

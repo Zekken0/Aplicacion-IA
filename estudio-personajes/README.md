@@ -1,10 +1,11 @@
 # Estudio de Personajes
 
-Aplicación de escritorio para crear personajes y monstruos 2D y 2.5D y animarlos en 8 direcciones. Funciona sin internet, salvo la opción «Crear desde una imagen».
+Aplicación de escritorio para crear personajes, monstruos y armas 2D y 2.5D y animarlos en 8 direcciones. Funciona sin internet, salvo la opción «Crear desde una imagen».
 
 ## Secciones
 - **Personajes:** 26 perfiles (caballero oscuro, valquiria, samurái, nigromante, archimago, cazador de monstruos, herrero…) sobre 12 cuerpos.
 - **Monstruos:** 17 criaturas con esqueleto propio (dragón, hidra, cerbero, grifo, escorpión, espectro…) y 16 monstruos humanoides (liche, segador, minotauro, hombre lobo, gólem…).
+- **Armas:** 68 diseños (espadas, dagas, armas de asta, hachas, arcos, báculos, objetos de cultivo, escudos y herramientas) con 12 materiales, 7 efectos, guardas, adornos y emblemas. Se animan, se exportan como hoja o icono y se le ponen en la mano a cualquier personaje.
 - **Dos acabados:** épico (figuras esculpidas con luz, metal, cuero, pelaje y escamas) y sencillo (el dibujo plano de las primeras versiones).
 
 Cada sección tiene su propio proyecto, historial y archivo.
@@ -34,6 +35,7 @@ Necesita Node 22 o posterior.
 - `src/filters.mjs`: filtros de acabado al exportar (nítido, suave, pixelado, paletas, contorno y color).
 - `src/sculpt.mjs`: motor que convierte volúmenes 3D en piezas 2D con materiales, luz y contorno.
 - `src/epic.mjs`, `src/beasts.mjs`: humanoides y criaturas del acabado épico.
+- `src/forge.mjs`: armas, escudos y herramientas por piezas.
 - `src/creatures.mjs`: criaturas y catálogo de perfiles y monstruos.
 - `src/vision.mjs`: qué se pregunta a la IA y cómo se convierte la respuesta en una base. `gemini.js`: conexión y clave.
 - `src/app.mjs`: interfaz. `main.js` y `preload.js`: ventana, menús y archivos.

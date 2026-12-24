@@ -131,7 +131,18 @@ const SNAKE = {
   herido: { name: 'Recibir golpe', duration: .5, loop: false, poses: (k) => [[0, {}], [.25, { cuello: { rot: -32 * k, side: 12 * k }, cabeza: { rot: -20 * k } }], [.6, { cuello: { rot: 10 * k } }], [1, {}]] },
   morir: { name: 'Morir', duration: 1.1, loop: false, poses: () => [[0, {}], [.3, { cuello: { rot: -20 }, cabeza: { rot: -20 } }], [.75, { cuerpo: { est: -30 }, cuello: { rot: 84 }, cabeza: { rot: 2 }, cola: { turn: 20 } }], [1, { cuerpo: { est: -34 }, cuello: { rot: 90 }, cabeza: { rot: 0 }, cola: { turn: 24 } }]] },
 };
-export const TEMPLATES = { humanoide: HUMAN, cuadrupedo: BEAST, dragon: BEAST, volador: FLYER, masa: BLOB, aracnido: SPIDER, serpiente: SNAKE };
+// ---- Armas: el conjunto gira por el mango y las piezas pueden separarse ----
+const WEAPON = {
+  reposo: { name: 'Flotar', duration: 1.6, loop: true, steps: 8, fn: (p, k) => ({ mango: { y: -9 - 9 * Math.sin(p * TAU) * k, side: 2 * cos(p) * k }, adorno: { side: 8 * Math.sin((p - .15) * TAU) * k }, efecto: { est: 7 * Math.sin((p + .2) * TAU) * k } }) },
+  girar: { name: 'Girar como objeto', duration: 1.6, loop: true, steps: 16, fn: (p, k) => ({ mango: { turn: 82 * Math.sin(p * TAU) * k, y: -6 * cos(2 * p) } }) },
+  brillo: { name: 'Pulso mágico', duration: .9, loop: true, steps: 8, fn: (p, k) => ({ efecto: { est: 20 * Math.sin(p * TAU) * k, y: -5 * cos(p) * k }, hoja: { est: 2.5 * Math.sin(p * TAU) * k }, guarda: { est: 6 * Math.sin(p * TAU) * k } }) },
+  atacar: { name: 'Tajo', duration: .7, loop: false, poses: (k) => [[0, {}], [.3, { mango: { side: -58 * k, x: -20 * k }, adorno: { side: -14 * k } }], [.5, { mango: { side: 96 * k, x: 26 * k }, hoja: { est: 5 * k }, efecto: { est: 16 * k }, adorno: { side: 40 * k } }], [.68, { mango: { side: 108 * k, x: 26 * k }, adorno: { side: -12 * k } }], [1, {}]] },
+  estocada: { name: 'Estocada', duration: .6, loop: false, poses: (k) => [[0, {}], [.32, { mango: { y: 44 * k }, adorno: { side: 10 * k } }], [.5, { mango: { y: -84 * k }, hoja: { est: 6 * k }, efecto: { est: 18 * k } }], [.64, { mango: { y: -78 * k } }], [1, {}]] },
+  lanzar: { name: 'Lanzar girando', duration: .5, loop: true, poses: () => Array.from({ length: 9 }, (_, i) => [i / 8, { mango: { side: 360 * i / 8 } }]) },
+  herido: { name: 'Bloquear', duration: .45, loop: false, poses: (k) => [[0, {}], [.2, { mango: { z: 24 * k, x: 10 * k, side: 12 * k }, guarda: { est: -6 * k } }], [.4, { mango: { z: -10 * k, x: -10 * k, side: -9 * k } }], [.65, { mango: { x: 5 * k, side: 4 * k } }], [1, {}]] },
+  morir: { name: 'Romperse', duration: 1, loop: false, poses: () => [[0, {}], [.18, { mango: { side: 8 }, efecto: { est: 30 } }], [.5, { mango: { y: 24, side: -12 }, hoja: { x: 70, y: -60, side: 70 }, guarda: { x: -64, y: -40, side: -90 }, adorno: { x: 50, y: 10, side: 80 }, efecto: { est: -85 } }], [1, { mango: { y: 60, side: -84 }, hoja: { x: 90, y: 60, side: 96 }, guarda: { x: -90, y: 70, side: -170 }, adorno: { x: 70, y: 50, side: 150 }, efecto: { est: -90 } }]] },
+};
+export const TEMPLATES = { arma: WEAPON,  humanoide: HUMAN, cuadrupedo: BEAST, dragon: BEAST, volador: FLYER, masa: BLOB, aracnido: SPIDER, serpiente: SNAKE };
 
 export function makeAnimation(type, { rig = 'humanoide', bones, intensity = 1, height = 400, leg = 150 } = {}) {
   const T = TEMPLATES[rig][type], anim = { type, name: T.name, duration: T.duration, loop: T.loop, keys: {} }, h = height / 400;

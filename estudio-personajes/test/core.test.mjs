@@ -94,3 +94,10 @@ test('imagen a personaje: respuesta válida, criatura, valores malos e imagen si
 test('perfiles: todas las opciones existen y cada especie tiene su familia', () => {
   for (const [kind, cat] of [['personaje', X.HEROES], ['monstruo', X.MONSTERS]]) for (const [id, q] of Object.entries(cat)) { const b = X.presetBase(kind, id); assert.equal(b.detail, 'epico'); for (const k in q.base) if (k in B.OPTIONS) assert.ok(Object.hasOwn(B.OPTIONS[k], b[k]), `${id}: ${k} = ${b[k]}`); assert.ok(X.metrics(b).height > 100, id); assert.ok(X.metrics({ ...b, detail: 'sencillo' }).height > 60, id); }
 });
+
+test('armas: opciones válidas, esqueleto propio y lectura segura de las que lleva un personaje', () => {
+  for (const [id, q] of Object.entries(X.WEAPONS)) { const b = X.presetBase('arma', id); assert.equal(X.rigOf(b), 'arma'); assert.ok(Object.hasOwn(X.GROUPS, q.group), id); for (const k in q.base) if (k in B.OPTIONS) assert.ok(Object.hasOwn(B.OPTIONS[k], b[k]), `${id}: ${k}`); assert.deepEqual(X.cleanBase(JSON.parse(JSON.stringify(b))), b); }
+  const w = { ...X.presetBase('arma', 'jian'), name: 'Alba', effect: 'inventado', top: 'red', legK: 9999 }, hero = X.cleanBase({ ...X.presetBase('personaje', 'monje'), forged: w, forgedOff: { species: '__proto__' } });
+  assert.deepEqual([hero.forged.name, hero.forged.species, hero.forged.effect, hero.forged.legK, hero.forged.top], ['Alba', 'jian', 'nada', 160, B.DEFAULT_BASE.top]); assert.equal(hero.forgedOff, null);
+  assert.equal(X.cleanBase({ kind: 'arma', species: 'lobo' }).species, 'espadaCorta'); assert.equal(X.cleanBase({ kind: 'monstruo', species: 'jian' }).species in X.MONSTERS, true);
+});

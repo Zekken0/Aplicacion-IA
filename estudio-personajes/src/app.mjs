@@ -11,8 +11,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), uid = () => crypto.rando
 const STEPS = [['base', 'Base'], ['dibujo', 'Dibujar'], ['joints', 'Articulaciones'], ['anim', 'Animar'], ['export', 'Exportar']];
 
 // ---------- Estado ----------
-const START = { personaje: 'guerrero', monstruo: 'lobo' };
-const fresh = (kind = 'personaje') => ({ format: 'estudio-personajes', version: 1, name: kind === 'monstruo' ? 'Mi monstruo' : 'Mi personaje', base: X.presetBase(kind, START[kind]), pitch: 30, guide: false, hidden: {}, palette: [], look: { ...F.DEFAULT_LOOK }, paint: {}, sketch: {}, joints: {}, anims: [] });
+const START = { personaje: 'guerrero', monstruo: 'lobo', arma: 'espadaLarga' }, SECTIONS = { personaje: 'Personajes', monstruo: 'Monstruos', arma: 'Armas' }, NAMES = { personaje: 'Mi personaje', monstruo: 'Mi monstruo', arma: 'Mi arma' };
+const fresh = (kind = 'personaje') => ({ format: 'estudio-personajes', version: 1, name: NAMES[kind], base: X.presetBase(kind, START[kind]), pitch: 30, guide: false, hidden: {}, palette: [], look: { ...F.DEFAULT_LOOK }, paint: {}, sketch: {}, joints: {}, anims: [] });
 let P = fresh();
 const images = new Map(); // id -> canvas; las imágenes no se modifican nunca, así deshacer es barato
 const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', anim: 0, t: 0, playing: false, key: null, mode: 'girar', tool: 'pincel', color: '#c8453b', size: 8, opacity: 100, inside: false, brush: 'redondo', smooth: 40, symmetry: false, fillShape: true, solo: false, sketchOpacity: 50, showSketch: true, intensity: 100,
@@ -21,7 +21,7 @@ let undo = [], redo = [], dirty = false, work = null, zoom = 1, pan = [0, 0];
 
 const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), templates = () => V.TEMPLATES[X.rigOf(P.base)];
 const solve = (v, pose) => C.solve(v.joints, pose, v.angle, P.pitch, bones());
-// Personajes y monstruos son dos espacios separados, cada uno con su proyecto, su historial y su archivo.
+// Personajes, monstruos y armas son espacios separados, cada uno con su proyecto, su historial y su archivo.
 let section = 'personaje'; const parked = {};
 const setDirty = (v) => { dirty = v; desk?.setDirty(v || Object.entries(parked).some(([k, q]) => k !== section && q.dirty)); };
 const KEEP = ['step', 'dir', 'part', 'bone', 'anim', 't'];
@@ -456,15 +456,40 @@ function paintBase(c, base, angle) {
 function random() {
   const any = (l) => l[Math.floor(Math.random() * l.length)], key = (o) => any(Object.keys(o)), col = (s, l) => { const H = Math.random() * 6, c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(H % 2 - 1)), m = l - c / 2; return '#' + [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(H)].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); }, n = (a, b) => a + 5 * Math.floor(Math.random() * ((b - a) / 5 + 1));
   const size = { headK: n(80, 130), bulk: n(80, 130), legK: n(80, 125) }, maybe = (o, p) => (Math.random() < p ? key(o) : 'nada'), rig = X.rigOf(P.base);
+  if (section === 'arma') { const metal = key(X.METALS), id = P.base.species; return { ...size, metal, top: X.METAL_COLOR[metal], bottom: col(.3, .22), accent: col(.45, .42), eyes: col(.85, .6), effect: maybe(X.EFFECTS, .5), guard: key(X.GUARDS), orn: maybe(X.ORNAMENTS, .7), ...(X.isShield(id) ? { emblem: key(X.EMBLEMS) } : {}) }; }
   if (X.isCreature(P.base)) return { ...size, skin: col(.4, .42), accent: col(.6, .62), eyes: col(.8, .6), headgear: any(['nada', 'cuernos']), spikes: key(X.SPIKES) };
   const { huesos, ...fits } = B.OUTFITS, skins = section === 'monstruo' ? ['#7f9f58', '#93b858', '#8fa383', '#b5403a', '#7a5238', '#6f7f9f', '#8a6a9a'] : ['#f3cda8', '#e9b48c', '#c98a5e', '#8d5a3b', '#5f3b28'];
   return { ...size, body: key(B.BODIES), outfit: key(fits), hair: key(B.HAIRS), headgear: maybe(B.HEADGEAR, .6), back: maybe(B.BACKS, .5), item: maybe(B.ITEMS, .8), offhand: maybe(B.OFFHAND, .5), beard: maybe(B.BEARDS, .4), skin: any(skins), hairColor: any(['#2b2326', '#4a2f2a', '#8a4b2a', '#d9a441', '#d5d8de', '#a33b2f']), top: col(.4, .4), bottom: col(.25, .28), boots: col(.3, .24), accent: col(.5, .5), ...(section === 'monstruo' ? { mouth: key(B.MOUTHS), snout: any(['nada', 'nada', 'hocico']), ears: key(B.EARS), eyes: col(.7, .5) } : {}) };
 }
+// ---------- Armería ----------
+let group = 'espadas';
+function giveWeapon(kind, slot) {
+  const { name, base } = P, w = { ...base, name }; for (const k of ['forged', 'forgedOff', 'style']) delete w[k];
+  toSection(kind); if (X.isCreature(P.base)) return toast('Este monstruo no tiene manos. Elige uno con forma humana, como el orco o el esqueleto.', true);
+  const was = P.base.detail; changeBase({ [slot]: w, detail: 'epico' }); if (S.step !== 'base') go('base');
+  toast(`${P.name} lleva «${name}».${was !== 'epico' ? ' Se ha pasado al acabado épico.' : ''}`);
+}
+function armory() {
+  const b = P.base, sh = X.isShield(b.species), opt = (label, k, list = B.OPTIONS[k]) => choose(label, b[k], list, (v) => changeBase({ [k]: v })), K = (label, k) => slider(label, b[k], 60, 160, 5, null, (v) => changeBase({ [k]: v }), '%');
+  const color = (k, n) => h('label', {}, n, h('input', { type: 'color', value: b[k], onchange: (e) => changeBase({ [k]: e.target.value }) }));
+  return [h('h2', {}, 'Elige un arma'), h('p', {}, 'Armas, escudos y herramientas. Cámbiale las piezas, dibuja encima y dáselas a tus personajes.'),
+    choose('Tipo', group, X.GROUPS, (v) => { group = v; render(); }),
+    h('div', { class: 'cards' }, Object.entries(X.WEAPONS).filter(([, q]) => q.group === group).map(([id, q]) => h('button', { onclick: () => changeBase({ ...X.presetBase('arma', id, b.style), place: b.place }), 'aria-pressed': String(b.species === id) }, card('arma', id, b.style), q.name))),
+    h('h3', {}, 'Material'), choose('Material', b.metal, X.METALS, (v) => changeBase({ metal: v, top: X.METAL_COLOR[v] })), h('div', { class: 'colors' }, color('top', sh ? 'Metal' : 'Hoja o cabeza'), color('bottom', 'Mango'), color('accent', sh ? 'Fondo' : 'Remates'), color('eyes', 'Gema y magia')),
+    h('h3', {}, 'Piezas'), sh ? opt('Emblema', 'emblem') : opt('Guarda', 'guard'), opt('Adorno', 'orn'), choose('Efecto', b.effect, X.EFFECTS, (v) => changeBase({ effect: v, ...(v !== 'nada' ? { eyes: X.EFFECT_COLOR[v] } : {}) })),
+    h('h3', {}, 'Medidas'), K('Largo', 'legK'), K('Ancho', 'bulk'), K('Mango y remates', 'headK'),
+    h('h3', {}, 'Colocación'), opt('Posición', 'place'), h('div', { class: 'grid2' }, [[0, 'De frente'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))),
+    h('h3', {}, 'Estilo de dibujo'), h('div', { class: 'cards' }, Object.entries(B.STYLES).map(([k, v]) => h('button', { onclick: () => changeBase({ style: k }), 'aria-pressed': String(b.style === k) }, card('arma', START.arma, k, 'estilo'), v.name))),
+    h('h3', {}, 'Ponérsela a'), h('div', { class: 'grid2' }, [['personaje', 'Personaje'], ['monstruo', 'Monstruo']].flatMap(([k, n]) => [!sh && btn(`${n}: mano derecha`, () => giveWeapon(k, 'forged')), btn(`${n}: mano izquierda`, () => giveWeapon(k, 'forgedOff'))])), h('p', {}, 'Pasa el diseño del arma. Lo que hayas dibujado encima no se copia.'),
+    btn('Combinar al azar', () => changeBase(random()), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
+}
 const PANELS = {
   base() {
+    if (section === 'arma') return armory();
     const b = P.base, mon = section === 'monstruo', creature = X.isCreature(b), cat = mon ? X.MONSTERS : X.HEROES;
     const opt = (label, k, list = B.OPTIONS[k]) => choose(label, b[k], list, (v) => changeBase({ [k]: v })), colors = (l) => h('div', { class: 'colors' }, l.map(([k, n]) => h('label', {}, n, h('input', { type: 'color', value: b[k], onchange: (e) => changeBase({ [k]: e.target.value }) }))));
     const names = Object.fromEntries(Object.entries(B.BODIES).map(([k, v]) => [k, v.name])), K = (label, k, min, max) => slider(label, b[k], min, max, 5, null, (v) => changeBase({ [k]: v }), '%');
+    const own = (k) => b.detail === 'epico' && b[k], hand = (label, k, f) => choose(label, own(f) ? 'propia' : b[k], own(f) ? { propia: `«${b[f].name}» (tuya)`, ...B.OPTIONS[k] } : B.OPTIONS[k], (v) => v !== 'propia' && changeBase({ [k]: v, [f]: null }));
     const isPreset = (id) => Object.entries(cat[id].base).every(([k, v]) => b[k] === v) && (!mon || b.species === id);
     return [h('h2', {}, mon ? 'Elige un monstruo' : 'Elige un perfil'), h('p', {}, 'Es solo el punto de partida: puedes cambiarlo todo y dibujar encima.'),
       btn('Crear desde una imagen (IA)', () => run(() => openAI()), { class: 'main full', style: 'margin-bottom:10px' }),
@@ -474,7 +499,7 @@ const PANELS = {
       h('h3', {}, 'Vista del juego'), h('div', { class: 'grid2' }, [[0, 'Lateral'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))), slider('Inclinación', P.pitch, 0, 60, 5, null, (v) => changeBase({}, v), '°'),
       h('h3', {}, 'Proporciones'), !creature && opt('Cuerpo', 'body', names), !creature && b.detail === 'epico' && opt('Postura', 'stance'), K('Cabeza', 'headK', 60, 160), K('Complexión', 'bulk', 70, 150), K(['volador'].includes(X.rigOf(b)) ? 'Altura de vuelo' : ['masa', 'serpiente'].includes(X.rigOf(b)) ? 'Altura' : 'Piernas', 'legK', 60, 150),
       creature ? [h('h3', {}, 'Rasgos'), opt('Cuernos', 'headgear', { nada: 'No', cuernos: 'Sí' }), b.species !== 'fantasma' && opt('Púas', 'spikes'), b.detail === 'epico' && opt('Superficie', 'hide'), ['cuadrupedo', 'dragon'].includes(X.rigOf(b)) && opt('Alas', 'wings'), h('h3', {}, 'Colores'), colors([['skin', 'Cuerpo'], ['accent', 'Detalles'], ['eyes', 'Ojos']])]
-        : [h('h3', {}, 'Ropa y equipo'), opt('Ropa', 'outfit'), opt('En la cabeza', 'headgear'), opt('En la espalda', 'back'), opt('Mano derecha', 'item'), opt('Mano izquierda', 'offhand'),
+        : [h('h3', {}, 'Ropa y equipo'), opt('Ropa', 'outfit'), opt('En la cabeza', 'headgear'), opt('En la espalda', 'back'), hand('Mano derecha', 'item', 'forged'), hand('Mano izquierda', 'offhand', 'forgedOff'), btn('Crear un arma propia', () => toSection('arma'), { class: 'full' }),
           h('h3', {}, 'Rasgos'), b.detail === 'epico' && opt('Rostro', 'face'), opt('Pelo', 'hair'), opt('Barba', 'beard'), opt('Ojos', 'eyeStyle'), opt('Orejas', 'ears'), opt('Boca', 'mouth'), mon && opt('Hocico', 'snout'), mon && b.detail === 'epico' && opt('Superficie', 'hide'),
           h('h3', {}, 'Colores'), colors([['skin', 'Piel'], ['hairColor', 'Pelo'], ['eyes', 'Ojos'], ['top', 'Torso'], ['bottom', 'Piernas'], ['boots', 'Botas'], ['accent', 'Detalles']])],
       btn('Combinar al azar', () => changeBase(random()), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
@@ -512,7 +537,8 @@ const PANELS = {
   export() {
     const L = P.look, look = (v) => edit(() => (P.look = { ...L, ...v })), LS = (n, k, step, u) => slider(n, L[k], ...F.LIMITS[k], step, null, (v) => look({ [k]: v }), u);
     const x = S.exp, a = anim(), set = (k) => (v) => { x[k] = v; render(); };
-    if (!a) return [h('h2', {}, 'Exportar'), h('p', {}, 'Todavía no hay movimientos que exportar.'), next('anim', 'Añadir un movimiento')];
+    const icon = section === 'arma' && btn('Guardar icono (PNG)', () => run(exportIcon), { class: 'full', id: 'exp-icon' });
+    if (!a) return [h('h2', {}, 'Exportar'), icon, h('p', {}, 'Todavía no hay movimientos que exportar.'), next('anim', 'Añadir un movimiento')];
     return [h('h2', {}, 'Exportar'), h('p', {}, 'Hoja de sprites con fondo transparente y un JSON con cada animación y dirección.'),
       choose('Direcciones', x.dirs, { 1: 'Solo la que ves', 4: '4 direcciones', 8: '8 direcciones' }, (v) => set('dirs')(+v)), choose('Movimientos', x.all, { separados: 'Todos, un archivo cada uno', juntos: 'Todos en una hoja', uno: `Solo «${a.name}»` }, set('all')),
       choose('Fotogramas/s', x.fps, { 8: '8', 10: '10', 12: '12', 15: '15', 24: '24' }, (v) => set('fps')(+v)), choose('Alto en píxeles', x.height, { 32: '32', 48: '48', 64: '64', 96: '96', 128: '128', 256: '256', 400: '400' }, (v) => set('height')(+v)),
@@ -522,7 +548,7 @@ const PANELS = {
       LS('Contorno', 'outline', 1), L.outline > 0 && h('label', { class: 'field' }, 'Color', h('input', { type: 'color', value: L.outlineColor, style: 'grid-column:2/4', onchange: (e) => look({ outlineColor: e.target.value }) })),
       LS('Brillo', 'bright', 5), LS('Contraste', 'contrast', 5), LS('Saturación', 'sat', 5), LS('Tono', 'hue', 5, '°'),
       check('Ver sin filtro', x.plain, set('plain')), btn('Quitar filtros', () => look({ ...F.DEFAULT_LOOK }), { class: 'full', disabled: JSON.stringify(L) === JSON.stringify(F.DEFAULT_LOOK) }),
-      btn('Guardar hoja de sprites', () => run(exportSheet), { class: 'main full', id: 'exp-sheet' }), btn(`Guardar GIF de «${a.name}»`, () => run(exportGif), { class: 'full', id: 'exp-gif' }),
+      btn('Guardar hoja de sprites', () => run(exportSheet), { class: 'main full', id: 'exp-sheet' }), btn(`Guardar GIF de «${a.name}»`, () => run(exportGif), { class: 'full', id: 'exp-gif' }), icon,
       P.guide && h('p', {}, 'La base es solo guía: se exporta únicamente lo que has dibujado.' + (expDirs().some((d) => !P.paint[d]) ? ` Falta dibujar: ${expDirs().filter((d) => !P.paint[d]).map((d) => C.dirById(d).name.toLowerCase()).join(', ')}. Saldrán vacías.` : ''))];
   },
 };
@@ -556,7 +582,7 @@ let sig = '';
 function render() {
   if (!bones().some((b) => b.id === S.bone)) S.bone = bones()[Math.min(1, bones().length - 1)].id;
   if (!parts().some((p) => p.id === S.part)) S.part = parts()[0].id;
-  $('#sections').replaceChildren(...[['personaje', 'Personajes'], ['monstruo', 'Monstruos']].map(([k, n]) => btn(n, () => toSection(k), { 'aria-pressed': String(k === section) })));
+  $('#sections').replaceChildren(...Object.entries(SECTIONS).map(([k, n]) => btn(n, () => toSection(k), { 'aria-pressed': String(k === section) })));
   document.title = `${dirty ? '• ' : ''}${P.name} — Estudio de Personajes`;
   if (document.activeElement !== $('#name')) $('#name').value = P.name;
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
@@ -655,6 +681,11 @@ async function exportSheet() {
   const files = []; for (const [i, a] of P.anims.entries()) { toast(`Preparando ${a.name} (${i + 1} de ${P.anims.length})…`); await new Promise((r) => setTimeout(r)); files.push(...await sheet([a], '_' + a.name.replace(/[^\p{L}\p{N}]+/gu, '-'))); }
   const n = await desk.exportFiles({ name: P.name, files }); if (n) toast(`Guardado: ${P.anims.length} hojas de sprites con su JSON`, false, ['Mostrar en la carpeta', () => desk.showExport()]);
 }
+// Icono para el inventario: el arma quieta, en la dirección que se ve.
+async function exportIcon() {
+  const still = { name: 'Icono', duration: 1, loop: false, keys: {} }, f = frameSetup([still], [S.dir]), n = Math.max(f.cw, f.ch), c = newCanvas(n, n); f.paint(c.getContext('2d'), S.dir, still, 0, Math.floor((n - f.cw) / 2), Math.floor((n - f.ch) / 2));
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); saved(await desk.exportFiles({ name: `${P.name} icono`, files: [{ ext: 'png', bytes: new Uint8Array(await blob.arrayBuffer()) }] }));
+}
 async function exportGif() {
   const a = anim(), f = frameSetup([a], [S.dir]), times = C.frameTimes(a, S.exp.fps), all = newCanvas(f.cw, f.ch * times.length), g = all.getContext('2d'); times.forEach((t, i) => f.paint(g, S.dir, a, t, 0, i * f.ch));
   const gif = GIFEncoder(), d = g.getImageData(0, 0, all.width, all.height).data;
@@ -675,14 +706,13 @@ function reset(p) { section = p.base.kind; P = p; undo = []; redo = []; Object.a
 async function open() {
   const f = await desk.openProject(); if (!f) return;
   let p; try { p = JSON.parse(f.text); } catch { throw new Error('el archivo no es un proyecto válido.'); } C.validateProject(p);
-  const D = B.DEFAULT_BASE, hex = /^#[0-9a-f]{6}$/i, base = { ...D }, loaded = new Map();
-  base.detail = 'sencillo'; base.stance = 'firme'; // los proyectos anteriores a la 0.5 no lo guardan
-  for (const k in D) { const v = p.base[k]; if (v === undefined) continue; if (k in B.OPTIONS ? Object.hasOwn(B.OPTIONS[k], v) : typeof D[k] === 'number' ? Number.isFinite(v) : hex.test(v)) base[k] = typeof D[k] === 'number' ? clamp(v, 60, 160) : v; }
+  // Los proyectos anteriores a la 0.5 no guardan el acabado: conservan su aspecto.
+  const hex = /^#[0-9a-f]{6}$/i, base = X.cleanBase(p.base, { detail: 'sencillo', stance: 'firme' }), loaded = new Map();
   for (const [id, url] of Object.entries(p.images)) { const im = new Image(); im.src = url; await im.decode(); const c = newCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); loaded.set(id, c); }
   toSection(base.kind); if (!sure()) return;
   loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, look: F.cleanLook(p.look), palette: (Array.isArray(p.palette) ? p.palette : []).filter((c) => hex.test(c)).slice(0, 12), base, pitch: clamp(p.pitch, 0, 60) });
 }
-const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, section === 'monstruo' ? 'personaje' : 'monstruo']) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
+const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, ...Object.keys(SECTIONS).filter((q) => q !== section)]) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
 desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text],input[type=password]')) return document.execCommand(c); if (work || $('#ai').open) return; run(CMD[c]); });
 for (const id of ['undo', 'redo', 'open', 'save']) $('#' + id).onclick = () => run(CMD[id]);
 $('#name').onchange = (e) => { const v = e.target.value.trim(); if (v && v !== P.name) edit(() => (P.name = v)); else e.target.value = P.name; };

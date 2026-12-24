@@ -44,6 +44,8 @@ y abrir `http://localhost:8000/visor.html`.
 
 **Miniaturas:** la galería usa `modelos/minis.webp` y `modelos/minis_anime.webp`, una sola imagen por estilo en el orden del catálogo. Si cambia el catálogo hay que rehacerlas con `generador/minis.py`.
 
+**Galería web:** el artefacto admite 256 MB, así que lleva copias comprimidas (meshopt y WebP) hechas con `generador/galeria.mjs`. La app usa siempre los originales.
+
 ## Créditos y licencias
 
 51 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.

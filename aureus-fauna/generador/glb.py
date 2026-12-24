@@ -89,7 +89,7 @@ def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
         if k is None: return dict(base=None, normal=None, mr=None, emi=None, color=[1]*4, rug=.8, met=0, alfa='OPAQUE', doble=False, nombre='')
         x = j['materials'][k]; p = x.get('pbrMetallicRoughness', {}); s = x.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness')
         if s: p = dict(baseColorTexture=s.get('diffuseTexture'), baseColorFactor=s.get('diffuseFactor', [1]*4), roughnessFactor=max(.6, 1 - s.get('glossinessFactor', 1)) , metallicFactor=0)
-        return dict(nombre=x.get('name', ''), base=imagen(p.get('baseColorTexture')), normal=imagen(x.get('normalTexture')), mr=imagen(p.get('metallicRoughnessTexture')), emi=None, color=p.get('baseColorFactor', [1]*4), rug=p.get('roughnessFactor', 1), met=p.get('metallicFactor', 1), alfa=x.get('alphaMode', 'OPAQUE'), corte=x.get('alphaCutoff', .5), doble=x.get('doubleSided', False))
+        return dict(nombre=x.get('name', ''), base=imagen(p.get('baseColorTexture')), normal=imagen(x.get('normalTexture')), mr=imagen(p.get('metallicRoughnessTexture')), emi=None, color=p.get('baseColorFactor', [1]*4), rug=p.get('roughnessFactor', 1), met=p.get('metallicFactor', 1), alfa=x.get('alphaMode', 'OPAQUE').replace('BLEND', 'MASK'), corte=x.get('alphaCutoff', .5), doble=x.get('doubleSided', False))
     sk = j['skins'][0] if j.get('skins') else None; J = sk['joints'] if sk else []
     idx = {n: k for k, n in enumerate(J)}
     ibm = acc(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float) if sk else None

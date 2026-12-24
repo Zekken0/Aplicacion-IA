@@ -49,7 +49,9 @@ const toon=o=>{const m=o.material;o.castShadow=!/^linea/.test(m.name);o.receiveS
 const cielo=(...p)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),d=g.createLinearGradient(0,0,0,512);c.width=4;c.height=512;p.forEach(([a,b])=>d.addColorStop(a,b));g.fillStyle=d;g.fillRect(0,0,4,512);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
 const aire=cielo([0,'#2a6296'],[.75,'#93b8d2'],[1,'#cddadd']),mar=cielo([0,'#2f8fa8'],[.6,'#0f425c'],[1,'#07283a']),campo=cielo([0,'#5f93b4'],[.5,'#c3d3cf'],[.62,'#a9ad8c'],[1,'#6f7355']);
 const suelo=new T.Mesh(new T.PlaneGeometry(6,6).rotateX(-Math.PI/2),new T.ShadowMaterial({opacity:.38}));suelo.receiveShadow=true;suelo.visible=false;E.add(suelo);
-const L=new GLTFLoader;let cat=[],act=null,mix=null,vel=quieto?0:1,hue=false,mal=false,gru='Todos',turno=0;$('vel').value=vel;
+const L=new GLTFLoader;
+// Solo la galeria web lleva los modelos comprimidos. Si el navegador no deja usar WebAssembly, se descomprimen con JavaScript.
+if(!self.escritorio)L.setMeshoptDecoder(await(async()=>{const{MeshoptDecoder:m}=await import('three/addons/libs/meshopt_decoder.module.js');try{if(m.supported){await m.ready;return m}}catch{}return(await import('https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder_reference.js')).MeshoptDecoder})());let cat=[],act=null,mix=null,vel=quieto?0:1,hue=false,mal=false,gru='Todos',turno=0;$('vel').value=vel;
 const TX={planear:'Planear',aletear:'Aletear',nadar:'Nadar',grunir:'Gruñir',quieta:'Quieta a cuatro patas'},GR={Aves:'envergadura',Rayas:'ancho'},med=v=>v>=1?v.toLocaleString('es',{maximumFractionDigits:1})+' m':(v*100).toLocaleString('es',{maximumFractionDigits:v<.1?1:0})+' cm';
 const tierra=x=>!!x.eje,agua=x=>!tierra(x)&&(x.grupo!=='Aves'||x.clips.includes('nadar')),nc=x=>/NC/.test(x.credito?.licencia||'');
 const marca=()=>{if(!act)return;act.h.visible=hue;act.s.traverse(o=>{if(o.isMesh)o.material.wireframe=mal})};

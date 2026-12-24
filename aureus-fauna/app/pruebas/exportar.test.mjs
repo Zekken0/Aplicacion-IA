@@ -26,6 +26,12 @@ test('el catálogo es coherente: archivos, clips, créditos y movimientos de una
   const cs = fs.readFileSync(path.resolve(import.meta.dirname, '../plantillas/AureusFaunaImportador.cs'), 'utf8'); assert.equal(new Set(cat.map(x => x.id)).size, cat.length);
   for (const x of cat) { const j = json(fs.readFileSync(path.join(modelos, x.id + '.glb'))); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); assert.ok(fs.existsSync(path.join(modelos, 'mini', x.id + '.webp')), x.id); assert.ok(!x.una?.includes(x.clips.at(-1)), x.id); for (const u of x.una || []) assert.ok(cs.includes(`"${u}"`), u); if (x.eje) assert.match(x.credito.licencia, /^CC-BY/); }
 });
+test('versión ligera: menos triángulos, mismas animaciones y mismo nombre', async () => {
+  const l = cat.filter(x => x.ligera).map(x => x.id), tri = j => j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices].count / 3, 0), t = {}; assert.ok(l.length >= 7);
+  for (const ligera of [false, true]) { const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); await exportar({ modelos, motor: 'godot', ids: [...l, 'koi'], carpeta: c, ligera }); t[ligera] = [...l, 'koi'].map(i => fs.readFileSync(path.join(c, 'aureus_fauna/modelos', i + '.glb'))); }
+  for (const [k, i] of l.entries()) { const a = json(t.false[k]), b = json(t.true[k]), huesos = j => { const h = new Set(j.skins[0].joints); return j.skins[0].joints.map(i => `${j.nodes[i].name}<${j.nodes[j.nodes.findIndex((x, k) => h.has(k) && x.children?.includes(i))]?.name}`).sort(); }; assert.ok(tri(b) < tri(a) * .5, i); assert.deepEqual(b.animations.map(x => x.name), a.animations.map(x => x.name)); assert.deepEqual(huesos(b), huesos(a), i); assert.equal((await validador.validateBytes(new Uint8Array(t.true[k]))).issues.numErrors, 0, i); }
+  assert.ok(t.true.at(-1).equals(t.false.at(-1)));
+});
 test('errores claros', async () => {
   await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: null }), /carpeta/); await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['nada'], carpeta: tmp() }), /animales/);
 });

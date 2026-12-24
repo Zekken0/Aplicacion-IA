@@ -89,7 +89,7 @@ def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
         if k is None: return dict(base=None, normal=None, mr=None, emi=None, color=[1]*4, rug=.8, met=0, alfa='OPAQUE', doble=False, nombre='')
         x = j['materials'][k]; p = x.get('pbrMetallicRoughness', {}); s = x.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness')
         if s: p = dict(baseColorTexture=s.get('diffuseTexture'), baseColorFactor=s.get('diffuseFactor', [1]*4), roughnessFactor=max(.6, 1 - s.get('glossinessFactor', 1)) , metallicFactor=0)
-        return dict(nombre=x.get('name', ''), base=imagen(p.get('baseColorTexture')), normal=imagen(x.get('normalTexture')), mr=imagen(p.get('metallicRoughnessTexture')), emi=None, color=p.get('baseColorFactor', [1]*4), rug=p.get('roughnessFactor', 1), met=p.get('metallicFactor', 1), alfa=x.get('alphaMode', 'OPAQUE'), doble=x.get('doubleSided', False))
+        return dict(nombre=x.get('name', ''), base=imagen(p.get('baseColorTexture')), normal=imagen(x.get('normalTexture')), mr=imagen(p.get('metallicRoughnessTexture')), emi=None, color=p.get('baseColorFactor', [1]*4), rug=p.get('roughnessFactor', 1), met=p.get('metallicFactor', 1), alfa=x.get('alphaMode', 'OPAQUE'), corte=x.get('alphaCutoff', .5), doble=x.get('doubleSided', False))
     sk = j['skins'][0] if j.get('skins') else None; J = sk['joints'] if sk else []
     idx = {n: k for k, n in enumerate(J)}
     ibm = acc(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float) if sk else None
@@ -156,8 +156,8 @@ def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
     return m
 
 
-def guardar(m, ruta, extra=None, lado=1024, inicio=None):
-    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`."""
+def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
+    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`. paso: se guarda un fotograma de cada `paso`."""
     B = bytearray(); bv, ac, im, tx, mt, ims = [], [], [], [], [], {}
     def vista(d, **k):
         B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), **k)); B.extend(d); return len(bv) - 1
@@ -198,9 +198,9 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None):
     ibm = np.linalg.inv(m.G0).transpose(0, 2, 1).astype(np.float32).reshape(-1, 16); ibm[:, [3, 7, 11]] = 0; ibm[:, 15] = 1
     nodos += [dict(name='Cuerpo', mesh=0, skin=0), dict(name='Animal', children=raices + [J])]; an = []
     for c, G in m.clips.items():
-        L = m.locales(G); F = len(L); ti = {}; ch, sa = [], []
+        sel = np.unique(np.r_[np.arange(0, len(G), paso), len(G) - 1]); L = m.locales(G[sel]); F = len(L); ti = {}; ch, sa = [], []
         def tiempo(k):
-            if k not in ti: ti[k] = acc((np.arange(F, dtype=np.float32) / FPS)[:: 1 if k == F else F - 1], 'SCALAR', True)
+            if k not in ti: ti[k] = acc((sel.astype(np.float32) / FPS)[:: 1 if k == F else F - 1], 'SCALAR', True)
             return ti[k]
         TT, RR, EE = partir(L); q = mat_quat(RR)
         for i in range(J):

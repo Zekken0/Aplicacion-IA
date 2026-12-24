@@ -312,11 +312,15 @@ def zorro(m, H, artico=False):
     def f0(Q):
         x, y, z = np.moveaxis(Q, -1, 0); T = np.broadcast_to(O, Q.shape); T = mezcla(T, O * A3(.80, .70, .65), .7 * sm(.72, .84, y) * (z < .4) * (not artico)); T = mezcla(T, B, (1 - sm(.50, .60, y)) * sm(-.35, -.2, z) * (1 - sm(.05, .11, x)) * (y > .4)); T = mezcla(T, B, sm(.30, .40, z) * (1 - sm(.70, .78, y - .35 * x))); T = mezcla(T, B, sm(.52, .62, z) * (1 - sm(.80, .84, y - .12 * x))); T = mezcla(T, N, 1 - sm(.24, .38, y)) if True else T
         T = mezcla(T, N, sm(.955, .985, y)); T = mezcla(T, O * .9, (z < -.56) * sm(.3, .4, y) * 1.); return mezcla(T, B, (z < -.6) * (1 - sm(.445, .485, y)) * 1.)
-    pintar(m, pelo_lobo(f0, (1.0, .72, .28), gr=(.88, 1.1) if artico else (.75, 1.25), raya=.08 if artico else .16), H)
+    pintar(m, pelo_lobo(f0, (1.0, .72, .28), gr=(.96, 1.03) if artico else (.75, 1.25), raya=.02 if artico else .16), H)
     def W(P, mat=None):
-        q = P.copy(); y, z = P[:, 1], P[:, 2]; q[:, 1] -= .16 * sm(0, .5, y); c = sm(.42, .5, z); q[:, 0] *= 1 - .08 * c - .22 * sm(.57, .68, z); q[:, 0] *= 1 - .12 * (1 - c); q = zona(q, (0, .77, .47), (.17, .20, .09), (1.10, 1.45, 1.2), .7)
-        # Cola: se ensancha alrededor de su linea central.
-        ct = np.array([[.704, -.475], [.66, -.50], [.619, -.53], [.58, -.57], [.54, -.59], [.493, -.619], [.45, -.65], [.41, -.68]]) - A3(.16, 0); t = np.interp(-z, -ct[:, 1], ct[:, 0]); w = sm(-.50, -.57, z) * (np.abs(P[:, 0]) < .075) * (y > .33); s = np.hypot(q[:, 1] - t, 0) < .12; w = w * s; q[:, 0] *= 1 + 1.35 * w; q[:, 1] += (q[:, 1] - t) * 1.1 * w; q[:, 2] += (z + .5) * .25 * w; return q
+        q = P.copy(); y, z = P[:, 1], P[:, 2]; q[:, 1] -= (.23 if artico else .16) * sm(0, .5, y); c = sm(.42, .5, z); q[:, 0] *= 1 - .08 * c - .22 * sm(.57, .68, z); q[:, 0] *= 1 - .12 * (1 - c); q = zona(q, (0, .77, .47), (.17, .20, .09), (1.10, 1.45, 1.2) if not artico else (1.10, .72, 1.0), .7)
+        if artico:
+            # Hocico corto, orejas pequenas, cara redonda y abrigo de invierno.
+            q[:, 2] -= .26 * np.maximum(z - .56, 0) + .02 * c; q[:, 0] *= 1 + .02 * sm(.55, .62, z); q = zona(q, (0, .73, .43), (.17, .15, .16), (1.30, 1.18, 1.05), .6); q[:, 1] -= .035 * sm(.90, 1.02, y) * c; q[:, 2] -= .12 * np.clip(z, -.5, .42) + .12 * .5; t = sm(.36, .52, y) * (1 - sm(.36, .50, z)) * sm(-.60, -.46, z); q[:, 0] *= 1 + .26 * t; q[:, 1] -= .03 * t * (1 - sm(.52, .66, y)); q[:, 0] *= 1 + .10 * (1 - sm(.3, .45, y)) * 0
+        # Cola: se ensancha en perpendicular a su linea central.
+        ct = np.array([[.704, -.475], [.66, -.50], [.619, -.53], [.58, -.57], [.54, -.59], [.493, -.619], [.45, -.65], [.41, -.68]]); u = np.linspace(0, 7, 90); ct = np.stack([0 * u, *(np.interp(u, np.arange(8), ct[:, k]) for k in (0, 1))], 1); tg = np.gradient(ct, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True); d = np.linalg.norm(P[:, None] - ct, axis=2); k = d.argmin(1); e = P - ct[k]; e -= (e * tg[k]).sum(1, keepdims=True) * tg[k]
+        w = sm(-.49, -.56, z) * (1 - sm(.09, .13, d.min(1))) * (np.abs(P[:, 0]) < .08) * (.55 + .45 * np.sin(np.pi * np.clip(k / 89 * .85 + .1, 0, 1))); q += e * (w * (1.9 if artico else 1.35))[:, None]; return q
     return escalar(deformar(m, W, H), .50)
 
 
@@ -345,8 +349,15 @@ def angus(m, H):
     return deformar(m, lambda P, mat=None: zona(zona(P, (0, 1.12, .25), (.5, .5, .55), (1.14, 1.10, 1.0), .8), (0, .85, -.2), (.5, .4, .9), (1.05, 1.06, 1), .7), H)
 
 
+def sin_manchas(C, r, s=14):
+    """Grano del pelo comparando cada punto solo con los de su misma mancha (r: 1 pardo, 0 blanco)."""
+    L = C @ [.3, .59, .11] + .03; o = 0
+    for w in (r, 1 - r): o = o + w * np.clip(L * gaussian_filter(w, s) / np.maximum(gaussian_filter(L * w, s), 1e-4), .82, 1.15)
+    borde = np.clip(4 * r * (1 - r), 0, 1); borde = np.clip(gaussian_filter(borde, 2) * 2.5, 0, 1); return (o * (1 - borde) + borde)[..., None]
+
+
 def jersey(m, H):
-    def f0(Q, C, L): x, y, z = np.moveaxis(Q, -1, 0); T = np.broadcast_to(A3(.66, .44, .26), C.shape); T = mezcla(T, A3(.38, .25, .16), .8 * sm(.35, .75, z) + .5 * (1 - sm(.3, .6, y))); T = mezcla(T, A3(.80, .64, .47), .7 * (1 - sm(.72, .9, y)) * (z < .2) * (y > .6)); T = mezcla(T, A3(.84, .77, .68), bola(Q, (0, .98, 1.22), (.13, .10, .09), .4)); return T * grano(C, 14)
+    def f0(Q, C, L): x, y, z = np.moveaxis(Q, -1, 0); r = np.clip((C[..., 0] - C[..., 2] - .10) / .14, 0, 1); T = np.broadcast_to(A3(.60, .38, .21), C.shape); T = mezcla(T, A3(.33, .21, .13), .75 * sm(.35, .75, z) + .5 * (1 - sm(.3, .6, y))); T = mezcla(T, A3(.76, .58, .40), .6 * (1 - sm(.72, .95, y)) * (1 - sm(0, .3, z)) * sm(.5, .65, y)); T = mezcla(T, A3(.84, .77, .68), bola(Q, (0, .98, 1.22), (.13, .10, .09), .4)); return T * sin_manchas(C, r)
     pintar(m, pelo_vaca(f0), H); return escalar(m, .92)
 
 
@@ -367,6 +378,41 @@ def lana(lana_, cara, limite=.60):
 
 def otra_lana(m, H, lana_=(.91, .87, .79), cara=(.93, .89, .84), e=.95):
     pintar(m, lana(lana_, cara), H, espejo=False); return escalar(m, e)
+
+
+def capsula(P, a, b, ra, rb):
+    """Distancia a una capsula, en radios (menor que 1: dentro)."""
+    a, b = A3(*a), A3(*b); t = np.clip((P - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1); return np.linalg.norm(P - a - t[:, None] * (b - a), axis=1) / (ra + (rb - ra) * t)
+
+
+CAPUCHA = [((.0, .945, .585), (.100, .088, .085)), ((.015, .875, .50), (.150, .120, .13)), ((.03, .82, .40), (.19, .145, .15))]
+
+
+def oveja(m, H, lana_=(.91, .87, .79), cara=(.93, .89, .84), e=.84):
+    """El carnero sin cuernos: se quitan y una capucha de lana cubre la nuca, como en las razas mochas."""
+    from scipy.spatial import cKDTree
+    pintar(m, lana(lana_, cara), H, espejo=False); x = m.mallas[0]; P = m.piel(H, x)
+    cabeza = np.minimum(capsula(P, (-.012, .945, .60), (.03, .83, .765), .094, .066), capsula(P, (-.01, .87, .62), (.02, .76, .50), .095, .15)) < 1
+    oreja = (P[:, 0] > .085) & (P[:, 0] < .195) & (P[:, 1] > .915) & (P[:, 1] < .985) & (P[:, 2] > .575) & (P[:, 2] < .665) | (P[:, 0] < -.055) & (P[:, 0] > -.14) & (P[:, 1] > .895) & (P[:, 1] < .935) & (P[:, 2] > .53) & (P[:, 2] < .61)
+    ojos = np.minimum(np.linalg.norm(P - A3(.066, .945, .675), axis=1), np.linalg.norm(P - A3(-.066, .905, .645), axis=1)) < .052; garganta = (P[:, 1] < .835) & (P[:, 2] > .54) & (np.abs(P[:, 0]) < .12)
+    cuerno = ~(cabeza | oreja | ojos | garganta) & (P[:, 2] > .375) & (P[:, 1] > .775); x['f'] = x['f'][~cuerno[x['f']].any(1)]
+    # Capucha: esfera proyectada sobre la union suave de tres elipsoides, con rizos.
+    n = 46; a, b = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n), indexing='ij'); d = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1).reshape(-1, 3); c0 = A3(.012, .88, .505); lo, hi = np.zeros(len(d)), np.full(len(d), .4)
+    F = lambda q: -.10 * np.log(sum(np.exp(-(np.linalg.norm((q - A3(*c)) / A3(*r_), axis=1) - 1) / .10) for c, r_ in CAPUCHA))
+    for _ in range(18): t = (lo + hi) / 2; k = F(c0 + d * t[:, None]) < 0; lo, hi = np.where(k, t, lo), np.where(k, hi, t)
+    q = c0 + d * lo[:, None]; riz = np.abs(ruido(q, 26, 4)) + .5 * np.abs(ruido(q, 55, 9)); q = q + d * (.011 * (riz - .35))[:, None]
+    i = np.arange(n * 2 * n).reshape(n, 2 * n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); f = np.r_[f[:, [0, 1, 2]], f[:, [0, 2, 3]]]
+    if ((np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]])) * d[f[:, 0]]).sum() < 0: f = f[:, ::-1]
+    N = np.zeros_like(q); fn = np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]])
+    for c in range(3): np.add.at(N, f[:, c], fn)
+    N[i[:, 0]] = N[i[:, -1]] = N[i[:, 0]] + N[i[:, -1]]; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    usa = np.unique(x['f']); D, k = cKDTree(P[usa]).query(q, 24); k = usa[k]; D = 1 / (D + .02) ** 2; W = np.zeros((len(q), len(m.nombres)))
+    for c in range(4): np.add.at(W, (np.arange(len(q))[:, None], x['j'][k][..., c]), x['w'][k][..., c] * D)
+    o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w /= w.sum(1, keepdims=True)
+    # Color y textura propios: mechones claros y surcos oscuros.
+    l = 512; g = np.random.default_rng(2).normal(size=(l, l)); t = sum(gaussian_filter(g, (s_ * 1.7, s_), mode='wrap') * s_ for s_ in (2, 4, 8)); t = (t - t.mean()) / t.std(); im = Image.fromarray((np.clip(np.array(lana_) * (1 + .10 * np.clip(t, -2.2, 1.2))[..., None], 0, 1) * 255).astype(np.uint8))
+    K = np.einsum('njab,nj->nab', (H @ np.linalg.inv(m.G0))[o], w); I = np.linalg.inv(K); v = np.einsum('nab,nb->na', I[:, :3, :3], q) + I[:, :3, 3]; N = np.einsum('nba,nb->na', K[:, :3, :3], N)
+    m.mallas.append(dict(nombre='capucha', v=v, n=N, uv=np.stack([b / 6.2832 * 5, a / np.pi * 3], -1).reshape(-1, 2), j=o, w=w, f=f, mat=dict(x['mat'], nombre='Lana', base=im, normal=None, mr=None))); return escalar(m, e)
 
 
 def muflon(m, H):
@@ -455,7 +501,7 @@ V = dict(
     chital_macho=('chital', chital_macho, 'Chital macho', 'Axis axis'), cervatillo=('chital', cervatillo, 'Cervatillo', 'Axis axis'), corzo=('chital', corzo, 'Corzo hembra', 'Capreolus capreolus'),
     oso_pardo=('oso_polar', pardo, 'Oso pardo', 'Ursus arctos'), oso_negro=('oso_polar', oso_negro, 'Oso negro', 'Ursus americanus'), panda=('oso_polar', panda, 'Panda gigante', 'Ailuropoda melanoleuca'), osezno=('oso_polar', osezno, 'Osezno pardo', 'Ursus arctos'),
     lobo_artico=('lobo_gris', artico, 'Lobo ártico', 'Canis lupus arctos'), lobo_negro=('lobo_gris', lobo_negro, 'Lobo negro', 'Canis lupus'), coyote=('lobo_gris', coyote, 'Coyote', 'Canis latrans'), zorro_rojo=('lobo_gris', zorro, 'Zorro rojo', 'Vulpes vulpes'), zorro_artico=('lobo_gris', lambda m, H: zorro(m, H, True), 'Zorro ártico', 'Vulpes lagopus'),
-    carnero_blanco=('carnero', otra_lana, 'Carnero blanco', 'Ovis aries'), carnero_negro=('carnero', lambda m, H: otra_lana(m, H, (.13, .11, .105), (.10, .09, .09)), 'Carnero negro', 'Ovis aries'), muflon=('carnero', muflon, 'Muflón', 'Ovis gmelini'),
+    carnero_blanco=('carnero', otra_lana, 'Carnero blanco', 'Ovis aries'), carnero_negro=('carnero', lambda m, H: otra_lana(m, H, (.13, .11, .105), (.10, .09, .09)), 'Carnero negro', 'Ovis aries'), oveja=('carnero', oveja, 'Oveja', 'Ovis aries'), oveja_negra=('carnero', lambda m, H: oveja(m, H, (.13, .11, .105), (.10, .09, .09)), 'Oveja negra', 'Ovis aries'), muflon=('carnero', muflon, 'Muflón', 'Ovis gmelini'),
     rata_blanca=('rata', rata_blanca, 'Rata blanca', 'Rattus norvegicus'), raton=('rata', lambda m, H: rata_blanca(m, H, True), 'Ratón gris', 'Mus musculus'),
     cocodrilo_nilo=('cocodrilo', nilo, 'Cocodrilo del Nilo', 'Crocodylus niloticus'), aligator_blanco=('cocodrilo', aligator_blanco, 'Aligátor blanco', 'Alligator mississippiensis'),
     rana_ojos_rojos=('rana', rana('roja'), 'Rana de ojos rojos', 'Agalychnis callidryas'), rana_dardo_azul=('rana', rana('azul'), 'Rana dardo azul', 'Dendrobates tinctorius'), rana_dardo_dorada=('rana', rana('oro'), 'Rana dardo dorada', 'Phyllobates terribilis'), rana_bermeja=('rana', rana('parda'), 'Rana bermeja', 'Rana temporaria'),
@@ -468,7 +514,7 @@ V = dict(
 def hacer(id):
     de, f, nombre, cient = V[id]; import json; b = next(x for x in json.loads((SAL / 'catalogo.json').read_text()) if x['id'] == de); m = glb.leer(SAL / f'{de}.glb', 'todos'); r = f(m, (m.clips.get('jadear', m.clips['reposo']))[0])
     cr = dict(b['credito'], variante=True); ini = b['clips'][-1]; glb.guardar(r, SAL / f'{id}.glb', dict(credito=cr), inicio=ini); fi = ficha(id, r, nombre, cient, b['grupo'], b.get('una', ()), cr, ini)
-    if b.get('eje') == 'alto': fi.update(eje='alto', medida=round(b['medida'] * fi['medida'] / b['caja'][2], 3))
+    if b.get('eje') == 'alto': fi.update(eje='alto', medida=round(b['medida'] * dict(raton=.52).get(id, 1), 3))
     return fi, f"{id}: {(SAL / f'{id}.glb').stat().st_size / 1e6:.1f} MB"
 
 

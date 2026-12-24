@@ -65,7 +65,7 @@ function creditos(cat, dm, destino) {
   return true;
 }
 
-async function exportar({ modelos, motor, ids, carpeta, paquete = true, avance = () => {} }) {
+async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, avance = () => {} }) {
   if (!['godot', 'unity'].includes(motor)) throw new Error('Elige Godot o Unity.');
   if (!carpeta || !fs.existsSync(carpeta)) throw new Error('Elige primero la carpeta del proyecto.');
   const otro = detectar(carpeta);
@@ -77,7 +77,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, avance =
   if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'importar.gd'), path.join(destino, 'importar.gd'));
   let k = 0;
   for (const x of lista) {
-    const b = editarGLB(await fs.promises.readFile(path.join(modelos, x.id + '.glb')), (j, bin) => {
+    const b = editarGLB(await fs.promises.readFile(ligera && hay(modelos, 'ligeros', x.id + '.glb') ? path.join(modelos, 'ligeros', x.id + '.glb') : path.join(modelos, x.id + '.glb')), (j, bin) => {
       if (motor === 'godot') { for (const a of j.animations) if (!x.una?.includes(a.name)) a.name += '-loop'; coloresSRGB(j, bin); }
       j.asset.generator = 'Aureus Fauna';
     });

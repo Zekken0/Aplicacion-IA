@@ -18,7 +18,8 @@
 "clips": [
 "planear",
 "aletear"
-]
+],
+"ligera": true
 },
 {
 "id": "arpia",
@@ -511,12 +512,12 @@
 "centro": [
 -0.0001,
 -0.0032,
--0.5108
+-0.5161
 ],
 "caja": [
 1.4509,
 0.2623,
-1.9261
+1.9368
 ],
 "clips": [
 "planear",
@@ -1717,7 +1718,8 @@
 "titulo": "Gray Wolf (Northwestern Wolf) Rigged, Animated",
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0"
-}
+},
+"ligera": true
 },
 {
 "id": "vaca",
@@ -1884,20 +1886,23 @@
 "medida": 0.16,
 "eje": "alto",
 "centro": [
-0.0469,
-0.082,
-0.0007
+0.0197,
+0.058,
+-0.1051
 ],
 "caja": [
-0.1815,
-0.164,
-0.1913
+0.1303,
+0.1263,
+0.4715
 ],
 "clips": [
 "mirar",
 "olfatear",
 "asearse",
-"reposo"
+"quieta",
+"reposo",
+"correr",
+"caminar"
 ],
 "credito": {
 "autor": "iRahulRajput",
@@ -2612,7 +2617,8 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"ligera": true
 },
 {
 "id": "lobo_negro",
@@ -2623,12 +2629,12 @@
 "eje": "largo",
 "centro": [
 -0.0199,
-0.4872,
+0.4854,
 -0.0699
 ],
 "caja": [
 0.4056,
-0.9748,
+0.9712,
 1.6257
 ],
 "clips": [
@@ -2653,7 +2659,8 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"ligera": true
 },
 {
 "id": "coyote",
@@ -2664,12 +2671,12 @@
 "eje": "largo",
 "centro": [
 -0.0135,
-0.3517,
+0.3507,
 -0.0518
 ],
 "caja": [
 0.2642,
-0.7036,
+0.7017,
 1.1676
 ],
 "clips": [
@@ -2694,24 +2701,25 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"ligera": true
 },
 {
 "id": "zorro_rojo",
 "nombre": "Zorro rojo",
 "cient": "Vulpes vulpes",
 "grupo": "Mamíferos",
-"medida": 0.826,
+"medida": 0.783,
 "eje": "largo",
 "centro": [
--0.0089,
+-0.0043,
 0.2064,
--0.0162
+0.0059
 ],
 "caja": [
-0.1798,
+0.189,
 0.4132,
-0.8528
+0.8085
 ],
 "clips": [
 "reposo",
@@ -2735,24 +2743,25 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"ligera": true
 },
 {
 "id": "zorro_artico",
 "nombre": "Zorro ártico",
 "cient": "Vulpes lagopus",
 "grupo": "Mamíferos",
-"medida": 0.826,
+"medida": 0.697,
 "eje": "largo",
 "centro": [
--0.0089,
-0.2064,
--0.0162
+-0.0042,
+0.1836,
+-0.0084
 ],
 "caja": [
-0.1798,
-0.4132,
-0.8528
+0.2348,
+0.3672,
+0.7254
 ],
 "clips": [
 "reposo",
@@ -2776,7 +2785,8 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"ligera": true
 },
 {
 "id": "vaca_frisona",
@@ -3024,23 +3034,26 @@
 "nombre": "Rata blanca",
 "cient": "Rattus norvegicus",
 "grupo": "Mamíferos",
-"medida": 0.157,
+"medida": 0.16,
 "eje": "alto",
 "centro": [
-0.0469,
-0.082,
-0.0007
+0.0016,
+0.0604,
+-0.1051
 ],
 "caja": [
-0.1815,
-0.164,
-0.1913
+0.0941,
+0.1205,
+0.4715
 ],
 "clips": [
 "mirar",
 "olfatear",
 "asearse",
-"reposo"
+"quieta",
+"reposo",
+"correr",
+"caminar"
 ],
 "credito": {
 "autor": "iRahulRajput",
@@ -3056,23 +3069,26 @@
 "nombre": "Ratón gris",
 "cient": "Mus musculus",
 "grupo": "Mamíferos",
-"medida": 0.082,
+"medida": 0.083,
 "eje": "alto",
 "centro": [
-0.0244,
-0.0447,
-0.0003
+0.0011,
+0.0314,
+-0.0549
 ],
 "caja": [
-0.0944,
-0.0895,
-0.0995
+0.0508,
+0.0627,
+0.2448
 ],
 "clips": [
 "mirar",
 "olfatear",
 "asearse",
-"reposo"
+"quieta",
+"reposo",
+"correr",
+"caminar"
 ],
 "credito": {
 "autor": "iRahulRajput",
@@ -3156,6 +3172,120 @@
 0.6569,
 0.9821,
 1.4824
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"acechar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "iRahulRajput",
+"perfil": "https://sketchfab.com/rt699448",
+"titulo": "Low poly Realistic Woolly Ram 3d model free",
+"fuente": "https://sketchfab.com/3d-models/low-poly-realistic-woolly-ram-3d-model-free-519b1325eb774a7fbe3402e207093759",
+"licencia": "CC-BY-4.0",
+"ademas": [
+{
+"autor": "WildMesh 3D",
+"perfil": "https://sketchfab.com/WildMesh_3D",
+"titulo": "Realistic Animated Elk 3D Model",
+"fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
+"licencia": "CC-BY-4.0",
+"parte": "esqueleto y animaciones"
+}
+],
+"variante": true
+}
+},
+{
+"id": "oveja",
+"nombre": "Oveja",
+"cient": "Ovis aries",
+"grupo": "Mamíferos",
+"medida": 1.178,
+"eje": "largo",
+"centro": [
+0.0146,
+0.4361,
+0.0363
+],
+"caja": [
+0.5808,
+0.8684,
+1.3108
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"acechar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "iRahulRajput",
+"perfil": "https://sketchfab.com/rt699448",
+"titulo": "Low poly Realistic Woolly Ram 3d model free",
+"fuente": "https://sketchfab.com/3d-models/low-poly-realistic-woolly-ram-3d-model-free-519b1325eb774a7fbe3402e207093759",
+"licencia": "CC-BY-4.0",
+"ademas": [
+{
+"autor": "WildMesh 3D",
+"perfil": "https://sketchfab.com/WildMesh_3D",
+"titulo": "Realistic Animated Elk 3D Model",
+"fuente": "https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7",
+"licencia": "CC-BY-4.0",
+"parte": "esqueleto y animaciones"
+}
+],
+"variante": true
+}
+},
+{
+"id": "oveja_negra",
+"nombre": "Oveja negra",
+"cient": "Ovis aries",
+"grupo": "Mamíferos",
+"medida": 1.178,
+"eje": "largo",
+"centro": [
+0.0146,
+0.4361,
+0.0363
+],
+"caja": [
+0.5808,
+0.8684,
+1.3108
 ],
 "clips": [
 "reposo",

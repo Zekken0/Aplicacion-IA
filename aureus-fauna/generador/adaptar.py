@@ -1,7 +1,7 @@
 """Pone huesos y animaciones a modelos que venian sin ellos.
 
 chital y carnero: el esqueleto y los movimientos del uapiti, llevados a sus proporciones.
-rata: esta sentada, asi que lleva un esqueleto y unos movimientos propios.
+rata: esta sentada, asi que lleva un esqueleto y unos movimientos propios; para andar se pone a cuatro patas.
     python adaptar.py CARPETA_DE_ORIGINALES
 """
 import sys
@@ -147,7 +147,7 @@ def rata(o):
         elif b.startswith('cola') and i + 1 < len(nm): E[i] = P[i + 1]
         elif b.startswith('cola'): E[i] = P[i] + (P[i] - P[i - 1])
     d = E - P; f = np.clip(((p[:, None] - P) * d).sum(2) / np.maximum((d ** 2).sum(1), 1e-9), 0, 1); D = np.linalg.norm(p[:, None] - P - f[..., None] * d, axis=2) / gr; W = 1 / np.maximum(D, .15) ** 5; W[:, 0] = 0
-    encola = (p[:, 1] < .115) & (p[:, 0] > .21); q = np.array([n.startswith('cola') for n in nm]); W[np.ix_(encola, ~q)] = 0; W[np.ix_(~encola & (p[:, 1] > .13), q)] = 0; mano = (p[:, 1] < .36) & (p[:, 2] > .0) & (p[:, 1] > .14); W[np.ix_(~(mano | (p[:, 2] > -.06) & (p[:, 1] < .5)), [n.startswith(('codo', 'mano')) for n in nm])] = 0
+    encola = (p[:, 1] < .115) & (p[:, 0] > .21) & ((p[:, 0] > .33) | (p[:, 2] < -.28)); q = np.array([n.startswith('cola') for n in nm]); W[np.ix_(encola, ~q)] = 0; W[np.ix_(~encola & ((p[:, 1] > .13) | (p[:, 2] > -.28)), q)] = 0; mano = (p[:, 1] < .36) & (p[:, 2] > .0) & (p[:, 1] > .14); W[np.ix_(~(mano | (p[:, 2] > -.06) & (p[:, 1] < .5)), [n.startswith(('codo', 'mano')) for n in nm])] = 0
     W = suavizar(W / W.sum(1, keepdims=True), A, 5); poner_pesos(m, W, r)
     F0 = glb.FPS
     def clip(seg, f):
@@ -164,7 +164,39 @@ def rata(o):
     def olfatear(t, g, esc): b = bulto(t, .05, .95); respira(t, esc, 8); g['lomo'] = (6 * b, 0, 0); g['cuello'] = (-14 * b + 4 * S(t, 3) * b, 14 * S(t, 1) * b, 0); g['cabeza'] = (-10 * b + 3 * S(t, 6) * b, 10 * S(t, 1) * b, 0); g['hocico'] = (4 * S(t, 30) * b, 0, 0); g['oreja'] = (0, -10 * b, 0); cola_(t, g, 4, 1)
     def asearse(t, g, esc): b = bulto(t, .04, .96); s = S(t, 9) * b; respira(t, esc, 6); g['brazo'] = (-38 * b + 8 * s, 0, -8 * b); g['codo'] = (-72 * b + 12 * s, 0, 0); g['mano'] = (-10 * b + 10 * s, 0, 0); g['lomo'] = (5 * b, 0, 0); g['cuello'] = (14 * b, 0, 0); g['cabeza'] = (20 * b + 5 * s, 6 * S(t, 3) * b, 8 * S(t, 3) * b); cola_(t, g, 3, 1)
     def mirar(t, g, esc): b = bulto(t, .06, .45) - bulto(t, .52, .92); respira(t, esc, 5); g['cuello'] = (0, 18 * b, 0); g['cabeza'] = (-4 * abs(b), 30 * b, 0); g['lomo'] = (0, 5 * b, 0); g['oreja'] = (0, 10 * S(t, 4), 0); cola_(t, g, 5, 1)
-    m.clips = dict(mirar=clip(5, mirar), olfatear=clip(5, olfatear), asearse=clip(4, asearse), reposo=clip(6, reposo)); return m
+    m.clips = dict(mirar=clip(5, mirar), olfatear=clip(5, olfatear), asearse=clip(4, asearse), quieta=andar(m, id, P, cola, 4, 0, 0), reposo=clip(6, reposo), correr=andar(m, id, P, cola, .3, .20, 1), caminar=andar(m, id, P, cola, .6, .13, 1)); return m
+
+
+def andar(m, id, P, cola, seg, paso, mov):
+    """A cuatro patas: el tronco se inclina, las manos y los pies siguen un ciclo sobre el suelo y la cola queda atras.
+    paso: largo del paso (en unidades del original). mov: 0 parada, 1 andando."""
+    n = max(int(seg * glb.FPS), 8) + 1; t = np.linspace(0, 1, n); J = len(m.nombres); L0 = m.locales(m.G0); G = np.tile(m.G0, (n, 1, 1, 1)); rx = lambda a: Rot.from_euler('x', np.broadcast_to(a, (n,))[:, None], degrees=True).as_matrix(); ry = lambda a: Rot.from_euler('y', np.broadcast_to(a, (n,))[:, None], degrees=True).as_matrix(); S = lambda k, f=0: np.sin(2 * np.pi * (k * t + f)); corre = paso > .15
+    # Inclinacion total de cada tramo del tronco (0 = sentada) y vaiven.
+    k = 1 if mov else 2; bal = mov * (6 if corre else 3); giro = mov * (2 if corre else 7); incl = dict(cadera=28, lomo=58, pecho=66, cuello=38, cabeza=8, hocico=8 if mov else 8 + 2.5 * S(20))
+    base = dict(cadera=np.stack([0 * t, .235 + mov * (.018 if corre else .008) * S(2 if not corre else 1, .1) + (1 - mov) * .003 * S(2), -.25 + 0 * t], 1)); D = {}
+    for h, pa in (('cadera', None), ('lomo', 'cadera'), ('pecho', 'lomo'), ('cuello', 'pecho'), ('cabeza', 'cuello'), ('hocico', 'cabeza')):
+        i = id[h]; fase = dict(cadera=0, lomo=-.08, pecho=-.18, cuello=-.3, cabeza=-.35, hocico=-.35)[h]; lado = dict(cadera=1, lomo=.3, pecho=-.8, cuello=-.4, cabeza=0, hocico=0)[h]
+        D[h] = ry(giro * lado * S(1, fase) + (1 - mov) * (h == 'cabeza') * 8 * S(1)) @ rx(incl[h] + bal * S(1, fase) * (h != 'hocico')); c = base['cadera'] if pa is None else G[:, id[pa], :3, 3] + np.einsum('nab,b->na', G[:, id[pa], :3, :3], P[i] - P[id[pa]]); G[:, i, :3, :3] = D[h]; G[:, i, :3, 3] = c
+    for o in ('oreja_i', 'oreja_d'): i = id[o]; G[:, i, :3, :3] = D['cabeza']; G[:, i, :3, 3] = G[:, id['cabeza'], :3, 3] + np.einsum('nab,b->na', D['cabeza'], P[i] - P[id['cabeza']])
+    def ciclo(f):
+        """Posicion del paso (-.5 a .5) y altura: apoyo hacia atras, vuelo hacia delante."""
+        q = (t + f) % 1; ap = .45 if corre else .62; v = np.clip((q - ap) / (1 - ap), 0, 1); s = v * v * (3 - 2 * v); return np.where(q < ap, .5 - q / ap, -.5 + s) * mov, np.sin(np.pi * v) * mov
+    for l, s, fi, fd in (('_i', 1, 0, .5 if not corre else .42), ('_d', -1, .5 if not corre else .12, 0 if not corre else .55)):
+        z, a = ciclo(fi); pie, mus = id['pie' + l], id['muslo' + l]; G[:, pie, :3, 3] = np.stack([s * .115 + 0 * t, P[pie, 1] + a * .055, -.21 + z * paso], 1); G[:, pie, :3, :3] = rx(32 * a - 18 * np.clip(-z - .25, 0, 1) * 2 * -1)
+        ca = G[:, id['cadera'], :3, 3] + np.einsum('nab,b->na', D['cadera'], (P[mus] - P[id['cadera']]) * (.92, 1, 1)); G[:, mus, :3, 3] = ca * .6 + (G[:, pie, :3, 3] + (0, .165, -.03)) * .4; G[:, mus, :3, :3] = rx(12 - 60 * z * paso)
+        # Brazo: dos tramos resueltos hasta la muneca; la palma queda plana.
+        z, a = ciclo(fd); br, co, ma = id['brazo' + l], id['codo' + l], id['mano' + l]; hom = G[:, id['pecho'], :3, 3] + np.einsum('nab,b->na', D['pecho'], P[br] - P[id['pecho']]); hom[:, 1] = np.maximum(hom[:, 1], .16); mu = np.stack([s * .07 + 0 * t, .034 + a * .05, hom[:, 2] + .02 + z * paso], 1); v = mu - hom; d = np.linalg.norm(v, axis=1); l1, l2 = np.linalg.norm(P[co] - P[br]), np.linalg.norm(P[ma] - P[co]); e = np.maximum(1, d / (l1 + l2) * 1.02); A1, A2 = l1 * e, l2 * e; x = (A1 ** 2 - A2 ** 2 + d ** 2) / (2 * d); h = np.sqrt(np.maximum(A1 ** 2 - x ** 2, 0)); u = v / d[:, None]; w = np.cross(u, [1., 0, 0]); w *= np.sign(-w[:, 2:]); w /= np.linalg.norm(w, axis=1, keepdims=True); cod = hom + u * x[:, None] + w * h[:, None]
+        for i, a0, b0, r0 in ((br, hom, cod, P[co] - P[br]), (co, cod, mu, P[ma] - P[co])): G[:, i, :3, 3] = a0; G[:, i, :3, :3] = np.stack([Rot.align_vectors(q[None], r0[None])[0].as_matrix() for q in b0 - a0])
+        G[:, ma, :3, 3] = mu; G[:, ma, :3, :3] = rx(-72 + 45 * a)
+    # Cola: tramos rectos hacia atras, a ras del suelo, con una onda.
+    c = G[:, id['cadera'], :3, 3] + np.einsum('nab,b->na', D['cadera'], np.array([0, -.075, -.13])); N = len(cola)
+    for q in range(N):
+        i = id[f'cola{q}']; b = P[i + 0]; r0 = P[id[f'cola{q+1}']] - b if q + 1 < N else b - P[id[f'cola{q-1}']]; la = np.linalg.norm(r0); al = np.interp(q, [0, 1, 2, 4], [-28, -26, -10, 0]); an = np.radians((6 if mov else 3) * (1 + q * .35) * S(1, -q * .10)) ; el = np.radians(al + 0 * t); el = np.where((c[:, 1] + la * np.sin(el)) < .022, np.arcsin(np.clip((.022 - c[:, 1]) / la, -1, 1)), el); d = np.stack([np.sin(an) * np.cos(el), np.sin(el), -np.cos(an) * np.cos(el)], 1)
+        # Giro sin torsion acumulada: el lomo de la cola sigue mirando arriba.
+        def marco(z_): x_ = np.cross([0, 1., 0], z_); x_ /= np.linalg.norm(x_, axis=-1, keepdims=True); return np.stack([x_, np.cross(z_, x_), z_], -1)
+        G[:, i, :3, :3] = marco(d) @ marco((r0 / la)[None])[0].T; G[:, i, :3, 3] = c; c = c + d * la
+    v = np.array([np.sort(np.concatenate([m.piel(g, x)[:, 1] for x in m.mallas]))[40] for g in G[::2]]); G[..., 1, 3] -= np.median(v) - .004
+    return G
 
 
 def hacer(o, id):
@@ -172,7 +204,7 @@ def hacer(o, id):
         m = rata(o); e = .19; m.G0[:, :3, 3] *= e
         for x in m.mallas: x['v'] = x['v'] * e; x['mat'].update(met=0, rug=.8, mr=None)
         for G in m.clips.values(): G[..., :3, 3] *= e
-        cr = credito(f'{o}/rata.glb'); glb.guardar(m, SAL / 'rata.glb', dict(credito=cr), inicio='reposo'); return dict(ficha('rata', m, 'Rata parda', 'Rattus norvegicus', 'Mamíferos', cred=cr, inicio='reposo'), medida=.16, eje='alto')
+        cr = credito(f'{o}/rata.glb'); glb.guardar(m, SAL / 'rata.glb', dict(credito=cr), inicio='caminar'); return dict(ficha('rata', m, 'Rata parda', 'Rattus norvegicus', 'Mamíferos', cred=cr), medida=.16, eje='alto')
     base = glb.leer(f'{o}/uapiti.glb', {k: v for k, v in UAPITI.items()}, quieto=F['uapiti']['quieto'].split()); m, q, rig, e, d = dict(chital=chital, carnero=carnero)[id](o); vestir(m, base, q, rig, propio=('RigNeck1', 'RigNeck2', 'RigNeck3', 'RigHead') if id == 'chital' else ())
     D = np.diag([e, e, e, 1.]); m.G0[:, :3, 3] *= e
     for x in m.mallas: x['v'] = x['v'] * e; x['mat'].update(met=0, rug=.85, mr=None)
@@ -183,4 +215,4 @@ def hacer(o, id):
 
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(2) as ex: al_catalogo(list(ex.map(hacer, [sys.argv[1]] * 3, ['chital', 'carnero', 'rata'])))
+    with ProcessPoolExecutor(2) as ex: ids = sys.argv[2:] or ['chital', 'carnero', 'rata']; al_catalogo(list(ex.map(hacer, [sys.argv[1]] * len(ids), ids)))

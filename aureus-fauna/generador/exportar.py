@@ -39,4 +39,4 @@ if __name__ == "__main__":
     todos = list(especies()); pedir = sys.argv[1:] or todos; cat = SAL / "catalogo.json"; d = {x["id"]: x for x in json.loads(cat.read_text())} if cat.exists() else {}
     with ProcessPoolExecutor(4) as ex:
         for ficha, txt in ex.map(uno, pedir): d[ficha["id"]] = ficha; print(txt)
-    cat.write_text(json.dumps([d[k] for k in todos if k in d], ensure_ascii=False, indent=0))
+    cat.write_text(json.dumps([d[k] for k in todos if k in d] + [x for k, x in d.items() if k not in todos], ensure_ascii=False, indent=0))

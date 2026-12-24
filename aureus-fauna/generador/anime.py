@@ -16,6 +16,7 @@ from comun import Malla, color, guardar_glb, lineal, normales, rejilla
 from importar import SAL, aligerar
 
 TINTA = "#1d1a2b"
+id_ = id
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 corte = lambda a, x, b=.003: sm(a - b, a + b, x)          # borde nitido
 mezcla = lambda a, b, t: a + (b - a) * np.asarray(t)[..., None]
@@ -100,59 +101,83 @@ def alisar(x, r):
 
 
 # ---------------------------------------------------------------- lobos
-def lobo(id):
-    from variantes import bola, deformar, orejas, pintar, posiciones, zona
-    m = glb.leer(SAL / f'{id}.glb', 'todos'); H = m.clips['reposo'][0]; m.mallas = [x for x in m.mallas if x['mat']['nombre'] not in ('Wolf_Fur', 'Wolf_Eye')]
-    G, O, B, R, N = (color(c) for c in ("#7587a8", "#465273", "#f6f0e6", "#d99aa0", "#232030"))
+def ojo_lobo(iris, claro, L=256):
+    """Ojo rasgado y pequeno, con la esquina de dentro baja. x crece hacia el hocico."""
+    y, x = np.mgrid[1:-1:L * 1j, -1:1:L * 1j]; s = 2.6 / L; b = lambda d: np.clip(.5 - d / s, 0, 1); y1 = y + .38 * x; u = np.clip(1 - np.abs(x / .90) ** 1.9, 0, 1) - 2. * np.maximum(np.abs(x) - .90, 0)
+    raya = np.maximum(y1 - .54 * u, -y1 - .54 * u); C = np.ones((L, L, 3)) * color("#201c22"); dentro = np.maximum(y1 - .46 * u + .13, -y1 - .50 * u + .02) + .03; C = mezcla(C, color("#efece2"), b(dentro)); r = np.hypot(x - .06, y1 + .02)
+    C = mezcla(C, color("#201c22"), b(np.maximum(r - .40, dentro))); C = mezcla(C, mezcla(np.broadcast_to(color(iris), C.shape), color(claro), corte(.02, -y1, .03)), b(np.maximum(r - .34, dentro))); C = mezcla(C, color("#17141a"), b(np.maximum(r - .15, dentro))); C = mezcla(C, np.ones(3), b(np.maximum(np.hypot(x - .20, y1 - .14) - .065, dentro)))
+    return Image.fromarray((np.dstack([C, b(raya)]) * 255 + .5).astype(np.uint8))
 
+
+PELAJE = dict(lobo_gris=("#66646b", "#4b494f", "#efede6", "#d9c24a", "#f0e08a"))      # manto, manto oscuro, claro, iris, iris claro
+
+
+def lobo(id):
+    """Lobo de serie: proporciones reales, manto oscuro, mascara y patas claras, pelo en picos cortos."""
+    from comun import interp
+    from variantes import bola, deformar, pintar, posiciones
+    m = glb.leer(SAL / f'{id}.glb', 'todos'); H = m.clips['reposo'][0]; m.mallas = [x for x in m.mallas if x['mat']['nombre'] not in ('Wolf_Fur', 'Wolf_Eye')]; g, o, b, ir, ic = PELAJE[id]; G, O, B = color(g), color(o), color(b); N = color("#242126"); BR = .0014
+    for t in {x['mat']['nombre'] for x in m.mallas} - {'Wolf_Mouth'}:
+        ys = [x for x in m.mallas if x['mat']['nombre'] == t]; im = ys[0]['mat']['base'].resize((2048, 2048), Image.BICUBIC)
+        for x in ys: x['mat']['base'] = im
     mn = m.copia()
     for x in mn.mallas: x['v'] = x['n']
-    NC = posiciones(mn, mn.G0, [i for i, x in enumerate(m.mallas) if x['mat']['nombre'] == 'Wolf_Head'], 1024, True)
+    NC = posiciones(mn, mn.G0, [i for i, x in enumerate(m.mallas) if x['mat']['nombre'] == 'Wolf_Head'], 2048, True)
 
     def f(C, P, uv, mat):
         if mat == 'Wolf_Mouth':
-            from scipy.ndimage import gaussian_filter; C = gaussian_filter(C, (5, 5, 0)); l = C @ [.3, .59, .11]; r = C[..., 0] - C[..., 2]; return np.where((r > .16)[..., None], color("#d9707c"), np.where((l > .5)[..., None], color("#fbf7ee"), np.where((l > .22)[..., None], color("#a34a5a"), color("#3a2130"))))
-        x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; T = np.broadcast_to(G, P.shape); zz = .035 * pico(z + .3 * x, .055); zc = .03 * pico(x + .5 * y, .045)
-        lomo = corte(.755 + .05 * sm(.0, .3, z) + zz, y) * (z < .43); T = mezcla(T, O, lomo)
-        T = mezcla(T, B, (1 - corte(.565 + .6 * zz, y)) * corte(-.36, z) * (1 - corte(.10, x)))                         # vientre
-        T = mezcla(T, B, 1 - corte(.33 + .5 * zz, y)); T = mezcla(T, B, corte(.27 + zc, z) * (1 - corte(.70 + .5 * zz, y)) * (y > .5))      # patas y pecho
-        T = mezcla(T, G, (z < -.50) * (y > .36) * (1 - lomo))
+            from scipy.ndimage import gaussian_filter; C = gaussian_filter(C, (5, 5, 0)); l = C @ [.3, .59, .11]; r = C[..., 0] - C[..., 2]; return np.where((r > .16)[..., None], color("#a05a64"), np.where((l > .5)[..., None], color("#f4f1e6"), np.where((l > .22)[..., None], color("#5c2f38"), color("#2b1a22"))))
+        x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; zz = .030 * pico(z + .35 * y, .042) + .012 * pico(z, .017); T = np.broadcast_to(B, P.shape)
+        borde = np.interp(z, [-.62, -.52, -.44, -.36, -.28, -.10, .05, .16, .26, .34, .42], [.50, .56, .69, .70, .60, .585, .60, .56, .60, .70, .78]); manto = corte(borde + zz - .02, y, BR); T = mezcla(T, G, manto)
+        T = mezcla(T, O, corte(.80 + .06 * sm(.05, .32, z) + zz, y, BR) * (z < .36)); T = mezcla(T, G, (z < -.50) * corte(.40, y, BR))
         if mat == 'Wolf_Head':
-            zh = .022 * pico(y, .04); T = np.broadcast_to(G, P.shape); T = mezcla(T, O, corte(.925 - .30 * (z - .5) + .6 * zh, y) * (z < .60)); cara = (1 - corte(.868 - .10 * sm(.50, .60, z) + .10 * sm(.42, .33, z) - zh * (z < .5) + .015, y)) * 1.; T = mezcla(T, B, cara)
-            T = mezcla(T, B, bola(P * (1, 1, 1) * np.array([0, 1, 1]) + np.stack([x, 0 * x, 0 * x], -1), (.038, .938, .548), (.017, .013, .030), .1))     # ceja clara
-            T = mezcla(T, O, corte(.955, y) * 1.); dentro = (C @ [.3, .59, .11]); T = mezcla(T, R, corte(.965, y) * corte(.050, x, .006) * (y < 1.045) * corte(.30, NC[..., 2], .06))
-            T = mezcla(T, N, np.maximum(corte(.692, z) * (y > .785), 0)); T = mezcla(T, N, (dentro < .10) * (z > .56) * (y < .80) * 1.)
+            zh = .014 * pico(y + .5 * z, .026); T = np.broadcast_to(G, P.shape)
+            mej = 1 - corte(np.interp(z, [.30, .40, .47, .52, .60, .70], [.775, .815, .850, .862, .858, .85]) + zh * (z < .52), y, BR); hoc = corte(.0215 + .10 * sm(.60, .52, z), x, BR) * corte(.545, z, BR) * (1 - corte(.888, y, BR)); T = mezcla(T, B, np.maximum(mej, hoc))
+            franja = (1 - corte(np.interp(z, [.50, .56, .62, .69], [.060, .024, .017, .012]), x, BR)) * corte(.53, z, BR) * corte(.10, NC[..., 1], .03) * (y > .80); T = mezcla(T, G, franja)
+            ceja = bola(np.stack([x, y, z], -1), (.052, .910, .552), (.023, .034, .044), .04) * corte(.026, x, BR); T = mezcla(T, B, ceja)
+            T = mezcla(T, O, (1 - corte(.0035 + .16 * np.maximum(y - .925, 0), x, .0008)) * corte(.915, y, BR) * (1 - corte(.972, y, BR)) * corte(.47, z, BR))
+            T = mezcla(T, color("#d6cdc6"), corte(.962 + .25 * np.abs(x - .083), y, BR) * corte(.052, x, BR) * (y < 1.028) * corte(.34, NC[..., 2], .03)); l = C @ [.3, .59, .11]; T = mezcla(T, N, corte(.692, z, BR) * (y > .785)); T = mezcla(T, N, (l < .10) * (z > .56) * (y < .80) * 1.)
         return T
-    pintar(m, f, H)
-
-    VI = lambda z: np.interp(z, [-.42, -.30, -.12, .06], [.60, .605, .56, .53])
+    pintar(m, f, H, 2048); VI = lambda z: np.interp(z, [-.42, -.30, -.12, .06], [.60, .605, .56, .53])
 
     def W(P, mat=None):
-        q = P.copy(); y, z = P[:, 1], P[:, 2]; c = sm(.33, .47, z) * sm(.60, .72, y); q[:, 2] -= .34 * np.maximum(z - .56, 0); q = zona(q, (0, .79, .62), (.10, .10, .13), (.92, .92, 1), .7); q = orejas(q, (.075, .955, .43), (.075, .13, .08), (1.15, 1.40, 1.1)); u = sm(.97, 1.06, y); ax = .088 * np.sign(P[:, 0]); q[:, 0] += (ax + .012 * np.sign(P[:, 0]) - q[:, 0]) * .62 * u; q[:, 2] += (.425 - q[:, 2]) * .45 * u; k = np.array([0, .86, .40]); q = q + (q - k) * (np.array([.42, .36, .30]) * c[:, None]); q[:, 1] += .035 * c
-        t = (1 - c) * sm(.50, .64, y) * sm(-.62, -.45, z); q[:, 0] *= 1 + t * (.16 * sm(-.05, .2, z) - .14 * np.exp(-((z + .22) / .14) ** 2)); q[:, 1] += .035 * np.exp(-((z + .20) / .15) ** 2) * (1 - sm(.55, .70, y)) * sm(.42, .52, y); v = (np.abs(P[:, 0]) < .07) * (z > -.42) * (z < .06) * (y > .40); q[:, 1] += np.where(v, np.maximum(VI(z) - y, 0) * (1 - sm(.045, .07, np.abs(P[:, 0]))), 0); pie = 1 - sm(.05, .17, y); return q + np.stack([0 * z, 0 * z, .02 * pie], 1)
-    from adaptar import mover
-    m = deformar(m, W, H)
+        q = P.copy(); y, z = P[:, 1], P[:, 2]; ax = np.interp(z, [-.4, 0, .15, .30, .42], [.70, .68, .70, .80, .86])
+        cu = sm(-.02, .22, z) * sm(.475, .36, z) * sm(.46, .60, y) * sm(.97, .92, y); tr = sm(-.60, -.40, z) * sm(.10, -.05, z) * sm(.50, .62, y)                         # melena y tronco
+        q[:, 0] *= 1 + .46 * cu + .14 * tr; d = y - ax; q[:, 1] += d * (.24 * cu * np.where(d < 0, 1.15, .65) + .06 * tr); q[:, 2] += .035 * cu * sm(.0, -.15, d)
+        v = (np.abs(P[:, 0]) < .07) * (z > -.42) * (z < .06) * (y > .40); q[:, 1] += np.where(v, np.maximum(VI(z) - y, 0) * (1 - sm(.045, .07, np.abs(P[:, 0]))), 0)
+        u = sm(.965, 1.05, y); sg = np.sign(P[:, 0]); q[:, 0] += (.094 * sg - q[:, 0]) * .72 * u; q[:, 1] += .030 * u; return q
+    m = deformar(m, W, H); tex = {}
     for x in m.mallas:
-        nm = x['mat']['nombre']; aligerar(x, .55 if nm != 'Wolf_Mouth' else .35); alisar(x, .022 if nm != 'Wolf_Mouth' else .008); x['mat'].update(normal=None, mr=None, rug=.9, nombre={'Wolf_Head': 'cabeza', 'Wolf_Skin': 'cuerpo', 'Wolf_Mouth': 'boca'}[nm])
-    p = {n: i for i, n in enumerate(m.nombres)}; c1 = ['cabeza', 'cuerpo']; h = lambda c: lineal(color(c)); g, o, b = "#7587a8", "#465273", "#f6f0e6"
-    # Cola gruesa en zigzag, siguiendo los huesos de la cola.
-    J = [i for i, n in enumerate(m.nombres) if n.startswith('tail_')]; J = sorted(J, key=lambda i: m.nombres[i]); E = m.G0[J, :3, 3]; E = np.r_[[E[0] + uni(E[0] - E[1]) * .07 - (0, .015, 0)], E[1:], [E[-1] + (E[-1] - E[-2]) * 2.2 + (0, .03, -.05)]]; from comun import interp
-    ns, na = 30, 19; s = np.linspace(0, 1, ns); eje = interp(s, np.linspace(0, 1, len(E)), E); T = uni(np.gradient(eje, axis=0)); r = np.interp(s, [0, .10, .30, .50, .68, .85, 1], [.045, .062, .098, .104, .082, .042, .001]); a = np.linspace(0, 2 * np.pi, na); X = np.array([1., 0, 0]); U = uni(np.cross(T, X)); an = 1 + .13 * np.cos(a * 6)[None] * np.sin(np.pi * s)[:, None]; v = (eje[:, None] + (r[:, None] * an)[..., None] * (np.cos(a)[None, :, None] * X + np.sin(a)[None, :, None] * U[:, None])).reshape(-1, 3); fc = rejilla(ns, na); n = normales(v, fc)
+        nm = x['mat']['nombre']; aligerar(x, .60 if nm != 'Wolf_Mouth' else .35); alisar(x, .020 if nm != 'Wolf_Mouth' else .008); x['mat'].update(normal=None, mr=None, rug=.9, nombre={'Wolf_Head': 'cabeza', 'Wolf_Skin': 'cuerpo', 'Wolf_Mouth': 'boca'}[nm]); tex[id_(x)] = np.asarray(x['mat']['base'].convert('RGB'))
+    p = {n: i for i, n in enumerate(m.nombres)}; c1 = ['cabeza', 'cuerpo']; piezas = [x for x in m.mallas if x['mat']['nombre'] in c1]
+    # Cola larga y llena, clara por debajo y con la punta oscura.
+    J = sorted((i for i, n in enumerate(m.nombres) if n.startswith('tail_')), key=lambda i: m.nombres[i]); E = m.G0[J, :3, 3]; E = np.r_[[E[0] + uni(E[0] - E[1]) * .06 - (0, .050, 0)], E[1:], [E[-1] + (E[-1] - E[-2]) * 1.6 + (0, .02, -.03)]]
+    ns, na = 34, 25; s = np.linspace(0, 1, ns); eje = interp(s, np.linspace(0, 1, len(E)), E); T = uni(np.gradient(eje, axis=0)); r = np.interp(s, [0, .12, .35, .60, .80, .92, 1], [.030, .046, .068, .076, .060, .032, .001]); a = np.linspace(0, 2 * np.pi, na); X = np.array([1., 0, 0]); U = uni(np.cross(T, X)); v = (eje[:, None] + r[:, None, None] * (np.cos(a)[None, :, None] * X * .9 + np.sin(a)[None, :, None] * U[:, None])).reshape(-1, 3); fc = rejilla(ns, na); n = normales(v, fc)
     if ((v - np.repeat(eje, na, 0)) * n).sum() < 0: fc, n = fc[:, ::-1], -n
-    q = np.clip(s * (len(E) - 1), 0, len(J) - 1); i0 = np.minimum(q.astype(int), len(J) - 2); fr = q - i0; jj = np.array(J); A = np.repeat(np.c_[jj[i0], jj[i0 + 1], 0 * i0, 0 * i0], na, 0); Pw = np.repeat(np.c_[1 - fr, fr, 0 * fr, 0 * fr], na, 0); tx = np.linspace(0, 1, 256)[None].repeat(256, 0); ty = np.linspace(0, 1, 256)[:, None].repeat(256, 1); im = mezcla(np.broadcast_to(color(g), (256, 256, 3)), color(o), corte(.70 - .10 * pico(ty, 1 / 6), tx, .006))
-    m.mallas.append(dict(nombre='cola', v=v, n=n, uv=np.stack([np.repeat(s, na), np.tile(np.linspace(0, 1, na), ns)], 1), j=A, w=Pw, f=fc, mat=material('cola', Image.fromarray((im * 255).astype(np.uint8)))))
-    for L in (1, -1):        # mejillas, codos y corvas
-        e = np.array([L, 1, 1.]); piel = lambda q: min((x['v'][np.linalg.norm(x['v'] - q, axis=1).argmin()] for x in m.mallas if x['mat']['nombre'] in c1), key=lambda v: np.linalg.norm(v - q))
-        for y, z, l, dd, co in ((.93, .40, .11, (.55, .05, -1), g), (.87, .41, .13, (.55, -.35, -1), b), (.81, .43, .11, (.45, -.8, -.9), b)): mechon(m, 'mechones', piel(np.array([.19, y, z]) * e) - np.array([.012, 0, 0]) * e, np.array(dd) * e, l, .034, (L, .2, 0), co, sobre=c1)
-        for x_, y, z, l, dd, co in ((.13, .47, .10, .08, (.1, -.5, -1), g), (.14, .50, -.55, .09, (.1, -.5, -1), g)): mechon(m, 'mechones', piel(np.array([x_, y, z]) * e), np.array(dd) * e, l, .028, (L, 0, 0), co, sobre=c1)
-    fr_ = lambda y, x0=0: max((v for x in m.mallas if x['mat']['nombre'] == 'cuerpo' for v in x['v'][(np.abs(x['v'][:, 1] - y) < .015) & (np.abs(x['v'][:, 0] - x0) < .015)]), key=lambda v: v[2])
-    for y, x0, l in ((.60, 0, .13), (.62, .045, .12), (.62, -.045, .12), (.69, .02, .14), (.70, .06, .13), (.70, -.06, .13), (.75, -.01, .14)): mechon(m, 'mechones', fr_(y, x0) - (0, 0, .035), (x0 * 3, -1, .30), l, .060, (x0 * 5, .25, 1), b, plano=.55, cae=.12, sobre=c1)
-    al = lambda z: max((v for x in m.mallas if x['mat']['nombre'] in c1 for v in x['v'][(np.abs(x['v'][:, 2] - z) < .02) & (np.abs(x['v'][:, 0]) < .02)]), key=lambda v: v[1])
-    for z, l in ((.30, .13), (.21, .12), (.12, .10)): mechon(m, 'mechones', al(z) - (0, .015, 0), (0, .35, -1), l, .040, (0, 1, 0), o, sobre=c1)
-    juntar(m); e0 = W(np.array([[.054, .895, .556]]))[0]; hh = p[next(n for n in p if n.startswith('head_'))]
-    ojo(m, e0 + np.array([.012, .004, -.012]), (.84, .14, .54), (0, 1, -.12), .060, dibujo_ojo("#e88a14", "#ffd85a", enfado=.30), hh, ['cabeza'], 1.06, .16)
-    cab = np.array([0, .86, .40]); gr = lambda v: np.interp(v[:, 1], [0, .15, .5], [.75, .8, 1])
-    linea(m, .0062, ['cabeza', 'cuerpo', 'cola', 'mechones'], gr, lambda v, n: (n == 'cuerpo') & (v[:, 2] > .30) & (v[:, 1] > .80)); return m, 'caminar'
+    q = np.clip(s * (len(E) - 1), 0, len(J) - 1); i0 = np.minimum(q.astype(int), len(J) - 2); fr = q - i0; jj = np.array(J); A = np.repeat(np.c_[jj[i0], jj[i0 + 1], 0 * i0, 0 * i0], na, 0); Pw = np.repeat(np.c_[1 - fr, fr, 0 * fr, 0 * fr], na, 0); tx = np.linspace(0, 1, 512)[None].repeat(512, 0); ty = np.linspace(0, 1, 512)[:, None].repeat(512, 1); abajo = np.sin(ty * 2 * np.pi) * (1 if U[ns // 2, 1] + U[ns // 2, 2] > 0 else -1)
+    im = mezcla(np.broadcast_to(G, (512, 512, 3)), B, corte(.55 + .25 * pico(tx, .07), -abajo, .02) * corte(.12, tx)); im = mezcla(im, O, corte(.80 - .06 * pico(ty, 1 / 9), tx, .004)); cola = dict(nombre='cola', v=v, n=n, uv=np.stack([np.repeat(s, na), np.tile(np.linspace(0, 1, na), ns)], 1), j=A, w=Pw, f=fc, mat=material('cola', Image.fromarray((im * 255).astype(np.uint8)))); m.mallas.append(cola); tex[id_(cola)] = (im * 255).astype(np.uint8)
+    # Pelo: picos cortos pegados a la piel, del color que tiene debajo.
+    rg = np.random.default_rng(3)
+
+    def pelo(c, d, l, an, sobre=('cabeza', 'cuerpo'), hunde=.010, cae=.10):
+        c = np.array(c, float); x, i = min(((x, np.linalg.norm(x['v'] - c, axis=1).argmin()) for x in m.mallas if x['mat']['nombre'] in sobre), key=lambda t: np.linalg.norm(t[0]['v'][t[1]] - c)); n = x['n'][i]; d = uni(np.array(d, float)); d = uni(d - n * (d @ n) * .85 + n * .16); t = tex[id_(x)]; h, w = t.shape[:2]; u = x['uv'][i] % 1; co = lineal(t[min(int(u[1] * h), h - 1), min(int(u[0] * w), w - 1)] / 255); mechon(m, 'mechones', x['v'][i] - n * hunde, d, l * rg.uniform(.85, 1.2), an, n, co, plano=.35, cae=cae, sobre=sobre)
+    techo = lambda z, x0: max((v for x in piezas for v in x['v'][(np.abs(x['v'][:, 2] - z) < .025) & (np.abs(x['v'][:, 0] - x0) < .025)]), key=lambda v: v[1])
+    for z in np.arange(.36, -.02, -.040):
+        for x0 in (0, .035, -.035): pelo(techo(z + x0 * .4, x0), (x0 * 2, .10, -1), .070, .020)                            # cruz y melena
+    for z in np.arange(-.10, -.50, -.10): pelo(techo(z, 0), (0, .0, -1), .055, .018)
+    for L in (1, -1):
+        for k, (y, z) in enumerate(((.90, .395), (.86, .405), (.82, .41))): pelo((L * .22, y, z), (L * .5, -.25 - .18 * k, -1), .070, .021)      # mejillas
+        for y, z in ((.50, .06), (.46, .07), (.42, .08)): pelo((L * .12, y, z), (0, -.55, -1), .050, .014)                                   # codo
+        for y, z in ((.62, -.62), (.56, -.60), (.50, -.585), (.44, -.60)): pelo((L * .12, y, z), (0, -.7, -1), .055, .017)                   # corva
+    frente = lambda y, x0: max((v for x in piezas if x['mat']['nombre'] == 'cuerpo' for v in x['v'][(np.abs(x['v'][:, 1] - y) < .02) & (np.abs(x['v'][:, 0] - x0) < .02)]), key=lambda v: v[2])
+    for y, xs in ((.74, (-.05, 0, .05)), (.67, (-.07, -.025, .025, .07)), (.60, (-.045, 0, .045)), (.55, (0,))):
+        for x0 in xs: pelo(frente(y, x0), (x0 * 2, -1, .10), .080, .024, cae=.05)
+    for z in np.arange(.02, -.30, -.07): pelo((0, .40, z), (0, -.45, -1), .050, .016)                                                        # vientre
+    for q in np.arange(.22, .97, .095):
+        for w in (0, 1, 2, 3): i = int(q * ns); an = np.pi / 2 * w + q * 7; pelo(eje[i] + r[i] * (np.cos(an) * X + np.sin(an) * U[i]), T[i], .060, .017, ('cola',))
+    juntar(m); e0 = W(np.array([[.0535, .8945, .5570]]))[0]; hh = p[next(n for n in p if n.startswith('head_'))]
+    ojo(m, e0 + np.array([.004, .001, .002]), (.80, .20, .57), (0, 1, -.15), .0265, ojo_lobo(ir, ic), hh, ['cabeza'], 1.25, .24); gr = lambda v: np.interp(v[:, 1], [0, .15, .5], [.8, .85, 1])
+    linea(m, .0034, ['cabeza', 'cuerpo', 'cola', 'mechones'], gr, lambda v, n: (n == 'cuerpo') & (v[:, 2] > .33) & (v[:, 1] > .78)); return m, 'caminar'
 
 
 # ---------------------------------------------------------------- piezas generadas
@@ -261,7 +286,7 @@ F = dict(lobo_gris=lobo, koi=pez, aguila=ave)
 
 
 def hacer(id):
-    m, ini = F[id](id); (SAL / 'anime').mkdir(exist_ok=True); r = SAL / 'anime' / f'{id}.glb'; glb.guardar(m, r, None, 1024, ini, 2 if id == 'lobo_gris' else 1); return f"{id}: {sum(len(x['f']) for x in m.mallas)} triangulos, {r.stat().st_size / 1e6:.1f} MB"
+    m, ini = F[id](id); (SAL / 'anime').mkdir(exist_ok=True); r = SAL / 'anime' / f'{id}.glb'; glb.guardar(m, r, None, 2048 if id == 'lobo_gris' else 1024, ini, 2 if id == 'lobo_gris' else 1); return f"{id}: {sum(len(x['f']) for x in m.mallas)} triangulos, {r.stat().st_size / 1e6:.1f} MB"
 
 
 if __name__ == '__main__':

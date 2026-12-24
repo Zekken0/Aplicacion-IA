@@ -185,6 +185,7 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
             e = dict(name=t['nombre'] or 'material', pbrMetallicRoughness=p, doubleSided=bool(t['doble']))
             if t['normal'] is not None: e['normalTexture'] = tex(t['normal'], 90)
             if t['alfa'] != 'OPAQUE': e['alphaMode'] = t['alfa']; e.update(alphaCutoff=t.get('corte', .5)) if t['alfa'] == 'MASK' else None
+            if t.get('plano'): e['extensions'] = {'KHR_materials_unlit': {}}
             mt.append(e); mats[k] = len(mt) - 1
         orden = np.argsort(-x['w'], 1); w = np.take_along_axis(x['w'], orden, 1); jj = np.take_along_axis(x['j'], orden, 1); w8 = np.round(w * 65535).astype(int); w8[:, 0] += 65535 - w8.sum(1); jj[w8 == 0] = 0
         n = x['n'] / np.maximum(np.linalg.norm(x['n'], axis=1, keepdims=True), 1e-9); n[np.linalg.norm(n, axis=1) < .5] = (0, 1, 0)
@@ -215,6 +216,7 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
         an.append(dict(name=c, channels=ch, samplers=sa))
     for d in nodos: d.pop('scale', None) if d.get('scale') == [1., 1., 1.] else None
     js = dict(asset=dict(version='2.0', generator='Aureus Fauna', **({'extras': extra} if extra else {})), scene=0, scenes=[dict(nodes=[J + 1])], nodes=nodos, meshes=[dict(name='Cuerpo', primitives=prims)], skins=[dict(joints=list(range(J)), inverseBindMatrices=acc(ibm, 'MAT4'), **({'skeleton': raices[0]} if len(raices) == 1 else {}))], materials=mt, accessors=ac, bufferViews=bv)
+    if any('extensions' in e for e in mt): js['extensionsUsed'] = ['KHR_materials_unlit']
     if tx: js.update(textures=tx, images=im, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)])
     if an: js['animations'] = an
     B.extend(b'\0' * (-len(B) % 4)); js['buffers'] = [dict(byteLength=len(B))]; h = json.dumps(js, ensure_ascii=False, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)

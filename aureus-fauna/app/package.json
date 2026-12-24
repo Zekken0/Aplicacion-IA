@@ -44,6 +44,7 @@
         "filter": [
           "*.glb",
           "ligeros/*.glb",
+          "anime/*.glb",
           "catalogo.json",
           "mini/*.webp",
           "!lobo_aureo.glb"

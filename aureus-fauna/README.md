@@ -40,6 +40,8 @@ y abrir `http://localhost:8000/visor.html`.
 
 **Versiones ligeras:** `modelos/ligeros/` tiene el águila real, los lobos, el coyote y los zorros con un 60-70 % menos de triángulos, texturas de 512 y el mismo esqueleto y animaciones. La app los usa si se marca «Versión ligera» al exportar.
 
+**Estilo anime (prototipo):** `modelos/anime/` tiene el lobo gris, el águila real y la carpa koi, hechos con `generador/anime.py`. El contorno va incluido en el modelo; la sombra en dos tonos la pone el visor. La app todavía no los exporta. En el visor se ven con el botón «Estilo anime».
+
 ## Créditos y licencias
 
 51 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.

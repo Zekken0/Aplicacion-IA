@@ -19,7 +19,8 @@
 "planear",
 "aletear"
 ],
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "arpia",
@@ -1038,7 +1039,8 @@
 ],
 "clips": [
 "nadar"
-]
+],
+"anime": true
 },
 {
 "id": "pez_dorado",
@@ -1719,7 +1721,8 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0"
 },
-"ligera": true
+"ligera": true,
+"anime": true
 },
 {
 "id": "vaca",

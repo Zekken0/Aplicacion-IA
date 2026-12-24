@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/core.mjs';
+import * as F from '../src/filters.mjs';
 import * as V from '../src/moves.mjs';
 const make = (type, rig = 'humanoide') => V.makeAnimation(type, { rig, bones: C.RIGS[rig] });
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
@@ -68,4 +69,13 @@ test('abre proyectos de la versión anterior y rechaza los dañados', () => {
   C.validateProject(p()); const old = C.validateProject({ ...p(), anims: [{ name: 'a', duration: 1, keys: { torso: [{ t: 0, rot: 0, side: 0, turn: 0, x: 0, y: 0, z: 0 }] } }] }); assert.equal(old.anims[0].keys.torso[0].est, 0);
   assert.throws(() => C.validateProject(null)); assert.throws(() => C.validateProject({}));
   assert.throws(() => C.validateProject({ ...p(), paint: { S: { torso: { img: 'x', x: 0, y: 0, w: 1, h: 1 } } } })); assert.throws(() => C.validateProject({ ...p(), anims: [{ name: 'a', duration: 0, keys: {} }] }));
+});
+
+test('filtros: paleta cerrada, contorno por fuera y transparencia intacta', () => {
+  const im = () => { const d = new Uint8ClampedArray(8 * 8 * 4); for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) d.set([200, 90 + x * 10, 40, 255], (y * 8 + x) * 4); return { data: d, width: 8, height: 8 }; }, at = (m, x, y) => [...m.data.slice((y * 8 + x) * 4, (y * 8 + x) * 4 + 4)];
+  const same = im(); F.applyLook(same, F.DEFAULT_LOOK); assert.deepEqual(same.data, im().data);
+  for (const p in F.PALETTES) { const cs = F.PALETTES[p].colors; if (!cs) continue; const m = im(); F.applyLook(m, { ...F.DEFAULT_LOOK, finish: 'pixel', dither: true }, cs.map(F.rgb)); assert.ok(cs.map((c) => F.rgb(c).join()).includes(at(m, 3, 3).slice(0, 3).join())); assert.equal(at(m, 0, 0)[3], 0); }
+  const o = im(); F.applyLook(o, { ...F.DEFAULT_LOOK, outline: 1, outlineColor: '#010203' }); assert.deepEqual(at(o, 1, 3), [1, 2, 3, 255]); assert.equal(at(o, 0, 3)[3], 0); assert.deepEqual(at(o, 3, 3), at(im(), 3, 3));
+  const g = im(); F.applyLook(g, { ...F.DEFAULT_LOOK, sat: -100 }); const q = at(g, 3, 3); assert.ok(Math.abs(q[0] - q[1]) < 3 && Math.abs(q[1] - q[2]) < 3);
+  assert.deepEqual(F.cleanLook({ finish: 'x', px: 99, hue: 'a' }), { ...F.DEFAULT_LOOK, px: 8 });
 });

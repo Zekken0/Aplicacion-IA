@@ -2,6 +2,7 @@ import * as C from './core.mjs';
 import * as B from './base.mjs';
 import * as X from './creatures.mjs';
 import * as V from './moves.mjs';
+import * as F from './filters.mjs';
 import { GIFEncoder, quantize, applyPalette } from '../node_modules/gifenc/dist/gifenc.esm.js';
 
 const $ = (s) => document.querySelector(s), { STAGE, RES, newCanvas } = B, desk = window.desktop;
@@ -10,11 +11,11 @@ const STEPS = [['base', 'Base'], ['dibujo', 'Dibujar'], ['joints', 'Articulacion
 
 // ---------- Estado ----------
 const START = { personaje: 'guerrero', monstruo: 'lobo' };
-const fresh = (kind = 'personaje') => ({ format: 'estudio-personajes', version: 1, name: kind === 'monstruo' ? 'Mi monstruo' : 'Mi personaje', base: X.presetBase(kind, START[kind]), pitch: 30, guide: false, hidden: {}, paint: {}, sketch: {}, joints: {}, anims: [] });
+const fresh = (kind = 'personaje') => ({ format: 'estudio-personajes', version: 1, name: kind === 'monstruo' ? 'Mi monstruo' : 'Mi personaje', base: X.presetBase(kind, START[kind]), pitch: 30, guide: false, hidden: {}, palette: [], look: { ...F.DEFAULT_LOOK }, paint: {}, sketch: {}, joints: {}, anims: [] });
 let P = fresh();
 const images = new Map(); // id -> canvas; las imágenes no se modifican nunca, así deshacer es barato
-const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', anim: 0, t: 0, playing: false, key: null, mode: 'girar', tool: 'pincel', color: '#c8453b', size: 8, opacity: 100, inside: false, sketchOpacity: 50, showSketch: true, intensity: 100,
-  exp: { fps: 12, height: 128, dirs: 8, all: 'separados', pixel: false } };
+const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', anim: 0, t: 0, playing: false, key: null, mode: 'girar', tool: 'pincel', color: '#c8453b', size: 8, opacity: 100, inside: false, brush: 'redondo', smooth: 40, symmetry: false, fillShape: true, solo: false, sketchOpacity: 50, showSketch: true, intensity: 100,
+  exp: { fps: 12, height: 128, dirs: 8, all: 'separados', plain: false } };
 let undo = [], redo = [], dirty = false, work = null, zoom = 1, pan = [0, 0];
 
 const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), templates = () => V.TEMPLATES[X.rigOf(P.base)];
@@ -53,10 +54,10 @@ const baseShown = (id) => !P.hidden[id];
 function drawCharacter(g, v, pose, { guide = 1, only } = {}) {
   const M = solve(v, pose);
   for (const p of C.drawOrder(v.parts, M, v.skirt)) {
-    if (only && p.id !== only) continue;
-    g.save(); g.transform(...M[p.bone].m);
+    g.save(); if (only && p.id !== only) g.globalAlpha *= .16; g.transform(...M[p.bone].m);
     if (p.base && baseShown(p.id) && guide) { g.globalAlpha *= guide; g.drawImage(p.base.canvas, p.base.x, p.base.y, p.base.w, p.base.h); g.globalAlpha /= guide; }
-    if (work && work.dir === v.dir && work.part === p.id) g.drawImage(work.out, 0, 0, STAGE.w, STAGE.h);
+    const live = work?.dir === v.dir && work.items[p.id];
+    if (live) g.drawImage(live.out, 0, 0, STAGE.w, STAGE.h);
     else if (p.paint) { const im = images.get(p.paint.img); if (im) g.drawImage(im, p.paint.x, p.paint.y, p.paint.w, p.paint.h); }
     g.restore();
   }
@@ -91,9 +92,11 @@ function draw() {
   ctx.fillStyle = '#f2b33d'; ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fill();
   const sk = P.sketch[S.dir];
   const sketch = () => { if (sk && S.showSketch && S.step === 'dibujo' && images.has(sk.img)) { ctx.globalAlpha = S.sketchOpacity / 100; ctx.drawImage(images.get(sk.img), sk.x, sk.y, sk.w, sk.h); ctx.globalAlpha = 1; } };
-  const vw = viewOf(S.dir), M = drawCharacter(ctx, vw, pose(), { guide: S.step === 'export' ? guideOut() : guideEdit() });
+  if (S.step === 'export' && anim() && !S.exp.plain && preview()) return;
+  const vw = viewOf(S.dir), M = drawCharacter(ctx, vw, pose(), { guide: S.step === 'export' ? guideOut() : guideEdit(), only: S.step === 'dibujo' && S.solo ? S.part : null });
+  if (S.step === 'dibujo' && S.symmetry && canMirror()) { ctx.strokeStyle = 'rgba(242,179,61,.7)'; ctx.lineWidth = 1; ctx.setLineDash([3, 5]); line([STAGE.cx, frame().y - frame().h / 2 - 30], [STAGE.cx, STAGE.ground + 25]); ctx.setLineDash([]); }
   sketch();
-  if (S.step === 'dibujo' && !S.auto && !work) { const p = vw.parts.find((q) => q.id === S.part), b = box(p); if (b) { ctx.strokeStyle = '#f2b33d'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6); ctx.setLineDash([]); } }
+  if (S.step === 'dibujo' && (!S.auto || S.tool === 'mover') && !work) { const p = vw.parts.find((q) => q.id === S.part), b = box(p); if (b) { ctx.strokeStyle = '#f2b33d'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6); ctx.setLineDash([]); } }
   if (S.step === 'joints' || (S.step === 'anim' && !S.playing)) {
     for (const pass of [0, 1]) for (const b of bones()) {
       const [x, y] = M[b.id].pos, par = M[b.parent];
@@ -101,7 +104,7 @@ function draw() {
       const on = b.id === S.bone; ctx.beginPath(); ctx.arc(x, y, on ? 7.5 : 5, 0, 7); ctx.fillStyle = on ? '#f2b33d' : '#fff'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#14161a'; ctx.stroke();
     }
   }
-  if (S.step === 'dibujo' && cursor && ['pincel', 'borrador'].includes(S.tool)) { ctx.beginPath(); ctx.arc(cursor[0], cursor[1], S.size / 2, 0, 7); ctx.lineWidth = 1 / v.s; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  if (S.step === 'dibujo' && cursor && ['pincel', 'borrador'].includes(S.tool)) { ctx.beginPath(); S.brush === 'pixel' ? ctx.rect(...pixelAt(...cursor), S.size, S.size) : ctx.arc(cursor[0], cursor[1], S.size / 2, 0, 7); ctx.lineWidth = 1 / v.s; ctx.strokeStyle = '#fff'; ctx.stroke(); }
 }
 const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
 const box = (p) => { const l = [baseShown(p.id) && p.base, p.paint].filter(Boolean); if (!l.length) return null; const x = Math.min(...l.map((q) => q.x)), y = Math.min(...l.map((q) => q.y)); return { x, y, w: Math.max(...l.map((q) => q.x + q.w)) - x, h: Math.max(...l.map((q) => q.y + q.h)) - y }; };
@@ -133,27 +136,76 @@ function hitPart(v, x, y, M = solve(v, pose())) {
 }
 const full = () => { const c = newCanvas(STAGE.w * RES, STAGE.h * RES); c.getContext('2d').scale(RES, RES); return c; };
 const place = (g, l) => g.drawImage(l.canvas ?? images.get(l.img), l.x, l.y, l.w, l.h);
+// Con simetría, lo que se pinta a un lado se repite en el otro. Solo tiene sentido de frente o de espaldas.
+const canMirror = () => ['S', 'N'].includes(S.dir), SHAPES = ['linea', 'rectangulo', 'elipse'];
+const pixelAt = (x, y) => [Math.floor(x / S.size) * S.size, Math.floor(y / S.size) * S.size];
 function startStroke(p) {
-  const part = viewOf(S.dir).parts.find((q) => q.id === p), pre = full(), mask = full();
-  if (part.paint) { place(pre.getContext('2d'), part.paint); place(mask.getContext('2d'), part.paint); }
-  if (part.base) place(mask.getContext('2d'), part.base);
-  const sg = full(), out = full(); out.getContext('2d').drawImage(pre, 0, 0, STAGE.w, STAGE.h);
-  work = { dir: S.dir, part: p, pre, mask, stroke: sg, out, tool: S.tool, clip: S.inside && (part.base || part.paint), last: null };
+  const v = viewOf(S.dir), make = (id) => {
+    const part = v.parts.find((q) => q.id === id), pre = full(), mask = full(), out = full();
+    if (part.paint) { place(pre.getContext('2d'), part.paint); place(mask.getContext('2d'), part.paint); }
+    if (part.base) place(mask.getContext('2d'), part.base);
+    out.getContext('2d').drawImage(pre, 0, 0, STAGE.w, STAGE.h);
+    return { pre, mask, out, stroke: full(), clip: S.inside && (part.base || part.paint) };
+  };
+  work = { dir: S.dir, items: { [p]: make(p) }, tool: S.tool, paths: [[p, false]], last: null, left: 0 };
+  if (S.symmetry && canMirror()) { const m = v.parts.some((q) => q.id === C.mirrorBone(p)) ? C.mirrorBone(p) : p; work.items[m] ??= make(m); work.paths.push([m, true]); }
 }
-function strokeTo(x, y, pressure) {
-  const g = work.stroke.getContext('2d'), r = S.size * (pressure ? .35 + pressure * .9 : 1);
-  g.lineCap = 'round'; g.lineWidth = r; g.strokeStyle = S.color; g.beginPath(); g.moveTo(...(work.last ?? [x, y])); g.lineTo(x + (work.last ? 0 : .01), y); g.stroke(); work.last = [x, y];
-  const o = work.out.getContext('2d'); o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, o.canvas.width, o.canvas.height); o.drawImage(work.pre, 0, 0);
-  let st = work.stroke;
-  if (work.clip && work.tool === 'pincel') { st = work.tmp ??= newCanvas(o.canvas.width, o.canvas.height); const t = st.getContext('2d'); t.globalCompositeOperation = 'copy'; t.drawImage(work.stroke, 0, 0); t.globalCompositeOperation = 'destination-in'; t.drawImage(work.mask, 0, 0); }
-  o.globalAlpha = S.opacity / 100; if (work.tool === 'borrador') o.globalCompositeOperation = 'destination-out'; o.drawImage(st, 0, 0); o.restore();
+// Ejecuta un dibujo en cada pieza implicada, reflejado cuando toca.
+function onStroke(fn, clear) {
+  for (const [id, mirror] of work.paths) { const g = work.items[id].stroke.getContext('2d'); g.save(); if (clear) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); clear = work.paths[0][0] !== work.paths[1]?.[0]; } if (mirror) { g.translate(STAGE.cx * 2, 0); g.scale(-1, 1); } g.strokeStyle = g.fillStyle = S.color; g.lineCap = g.lineJoin = 'round'; fn(g); g.restore(); }
+}
+function composite() {
+  for (const w of Object.values(work.items)) {
+    const o = w.out.getContext('2d'); o.save(); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, o.canvas.width, o.canvas.height); o.drawImage(w.pre, 0, 0);
+    let st = w.stroke;
+    if (w.clip && work.tool !== 'borrador') { st = w.tmp ??= newCanvas(o.canvas.width, o.canvas.height); const t = st.getContext('2d'); t.globalCompositeOperation = 'copy'; t.drawImage(w.stroke, 0, 0); t.globalCompositeOperation = 'destination-in'; t.drawImage(w.mask, 0, 0); }
+    o.globalAlpha = S.opacity / 100; if (work.tool === 'borrador') o.globalCompositeOperation = 'destination-out'; o.drawImage(st, 0, 0); o.restore();
+  }
+}
+function strokeTo(x, y, pressure, end) {
+  const k = pressure ? .35 + pressure * .9 : 1, size = S.size * k;
+  if (!work.last) { work.last = work.mid = work.pen = [x, y]; stamp([x, y], [x + .01, y], [x + .01, y], size); return; }
+  // Suavizado: el trazo sigue al cursor con un poco de retraso y así absorbe el temblor.
+  const lag = end ? 0 : S.smooth / 100 * .88; work.pen = [work.pen[0] * lag + x * (1 - lag), work.pen[1] * lag + y * (1 - lag)];
+  const p = work.pen, m = [(p[0] + work.last[0]) / 2, (p[1] + work.last[1]) / 2]; stamp(work.mid, work.last, end ? p : m, size); work.last = p; work.mid = m;
+}
+// Tramo curvo de a hasta b, con c como punto de control.
+function stamp(a, c, b, size) {
+  if (S.brush === 'redondo') return onStroke((g) => { g.lineWidth = size; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...c, ...b); g.stroke(); });
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]) + Math.hypot(b[0] - c[0], b[1] - c[1]), step = { pixel: Math.max(.25, S.size / 4), lapiz: .55, aerografo: Math.max(.6, size * .12) }[S.brush], pts = [];
+  let d = work.first ? work.left : 0; work.first = true;
+  for (; d <= len; d += step) { const t = len ? d / len : 0, u = 1 - t; pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]); } work.left = d - len;
+  if (S.brush === 'pixel') return onStroke((g) => { for (const q of pts) g.fillRect(...pixelAt(...q), S.size, S.size); });
+  if (S.brush === 'lapiz') { const dots = pts.flatMap((q) => Array.from({ length: Math.ceil(1 + size * .7) }, () => { const an = Math.random() * 6.3, rr = Math.sqrt(Math.random()) * size / 2; return [q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr, .15 + Math.random() * .4]; })); return onStroke((g) => { for (const [x, y, al] of dots) { g.globalAlpha = al; g.fillRect(x, y, .7, .7); } }); }
+  onStroke((g) => { const rr = size / 2; for (const q of pts) { const gr = g.createRadialGradient(...q, 0, ...q, rr); gr.addColorStop(0, S.color + '2a'); gr.addColorStop(.5, S.color + '14'); gr.addColorStop(1, S.color + '00'); g.fillStyle = gr; g.fillRect(q[0] - rr, q[1] - rr, size, size); } });
+}
+function shapeTo([x0, y0], [x, y], straight) {
+  let w = x - x0, H = y - y0;
+  if (straight) { if (S.tool === 'linea') { const a = Math.round(Math.atan2(H, w) / (Math.PI / 12)) * Math.PI / 12, L = Math.hypot(w, H); w = Math.cos(a) * L; H = Math.sin(a) * L; } else { const m = Math.max(Math.abs(w), Math.abs(H)); w = Math.sign(w || 1) * m; H = Math.sign(H || 1) * m; } }
+  onStroke((g) => { g.lineWidth = S.size; g.beginPath(); if (S.tool === 'linea') { g.moveTo(x0, y0); g.lineTo(x0 + w, y0 + H); } else if (S.tool === 'rectangulo') g.rect(x0, y0, w, H); else g.ellipse(x0 + w / 2, y0 + H / 2, Math.abs(w / 2), Math.abs(H / 2), 0, 0, 7); S.fillShape && S.tool !== 'linea' ? g.fill() : g.stroke(); }, true);
 }
 function store(dir, part, canvas, auto = false) {
   const t = B.trim(canvas); (P.paint[dir] ??= {});
   if (!t) { delete P.paint[dir][part]; if (!Object.keys(P.paint[dir]).length) delete P.paint[dir]; return; }
   const img = uid(); images.set(img, t.canvas); P.paint[dir][part] = { img, x: t.x, y: t.y, w: t.w, h: t.h, auto };
 }
-function endStroke() { const w = work; work = null; edit(() => store(w.dir, w.part, w.out)); }
+function endStroke() { const w = work; work = null; edit(() => { for (const id in w.items) store(w.dir, id, w.items[id].out); if (w.tool !== 'borrador') remember(S.color); }); }
+const remember = (c) => { P.palette = [c, ...P.palette.filter((q) => q !== c)].slice(0, 12); };
+// Convierte la base de una pieza en dibujo propio en las 8 direcciones, para poder borrarla o retocarla.
+function bake(id) {
+  edit(() => { for (const d of C.DIRS) { const p = viewOf(d.id).parts.find((q) => q.id === id); if (!p.base) continue; const c = full(), g = c.getContext('2d'); place(g, p.base); if (p.paint) place(g, p.paint); store(d.id, id, c, p.paint ? p.paint.auto : true); } P.hidden[id] = true; });
+  toast('Ahora puedes borrar y retocar la base de esta pieza. Ya no cambiará con la ropa ni los colores del primer paso.');
+}
+const mine = () => P.paint[S.dir]?.[S.part];
+function turnPaint(deg) {
+  const q = mine(), c = full(), g = c.getContext('2d'); g.translate(q.x + q.w / 2, q.y + q.h / 2); g.rotate(deg * Math.PI / 180); g.imageSmoothingQuality = 'high'; g.drawImage(images.get(q.img), -q.w / 2, -q.h / 2, q.w, q.h); edit(() => store(S.dir, S.part, c));
+}
+const scalePaint = (k) => edit(() => { const q = mine(); P.paint[S.dir][S.part] = { ...q, x: q.x + q.w * (1 - k) / 2, y: q.y + q.h * (1 - k) / 2, w: q.w * k, h: q.h * k, auto: false }; });
+const flipPaint = () => edit(() => { const q = mine(); P.paint[S.dir][S.part] = { ...q, img: flipImage(q.img), auto: false }; });
+function copyAcross() { // del brazo derecho al izquierdo, por ejemplo
+  const v = viewOf(S.dir), q = mine(), id = C.mirrorBone(S.part), flip = canMirror(), from = parts().find((p) => p.id === S.part).bone;
+  edit(() => { const n = remap(q, v, v, from, parts().find((p) => p.id === id).bone, flip); if (flip) n.img = flipImage(q.img); P.paint[S.dir][id] = { ...n, auto: false }; S.part = id; });
+}
 function bucket(p, x, y) {
   const part = viewOf(S.dir).parts.find((q) => q.id === p), see = full(), g = see.getContext('2d');
   if (part.base && baseShown(p)) place(g, part.base); if (part.paint) place(g, part.paint);
@@ -170,7 +222,7 @@ function bucket(p, x, y) {
     o[k] = c[0]; o[k + 1] = c[1]; o[k + 2] = c[2]; o[k + 3] = same ? 255 : Math.max(o[k + 3], 110); if (!same) continue;
     const X = i % w; if (X) st.push(i - 1); if (X < w - 1) st.push(i + 1); if (i >= w) st.push(i - w); if (i < w * (H - 1)) st.push(i + w);
   }
-  og.setTransform(1, 0, 0, 1, 0, 0); og.putImageData(id, 0, 0); edit(() => store(S.dir, p, out));
+  og.setTransform(1, 0, 0, 1, 0, 0); og.putImageData(id, 0, 0); edit(() => { store(S.dir, p, out); remember(S.color); });
 }
 
 // Ajusta un dibujo de una pieza a otra dirección o a otro cuerpo, anclado en la articulación.
@@ -279,9 +331,12 @@ cv.addEventListener('pointerdown', (e) => {
     if (S.tool === 'boceto') { const s = P.sketch[S.dir]; if (s) drag = { kind: 'sketch', x, y, s: { ...s }, before: snap() }; }
     else if (S.tool === 'cuentagotas' || e.altKey) { const r = cv.getBoundingClientRect(); draw(); const d = ctx.getImageData((e.clientX - r.left) * devicePixelRatio, (e.clientY - r.top) * devicePixelRatio, 1, 1).data; if (d[3] > 200) { S.color = '#' + [d[0], d[1], d[2]].map((n) => n.toString(16).padStart(2, '0')).join(''); if (S.tool === 'cuentagotas') S.tool = 'pincel'; render(); } return; }
     else {
-      if (S.auto) { const p = hitPart(viewOf(S.dir), x, y); if (p) S.part = p.id; }
+      if (S.auto && !S.solo) { const p = hitPart(viewOf(S.dir), x, y); if (p) S.part = p.id; }
       if (S.tool === 'relleno') return bucket(S.part, x, y);
-      startStroke(S.part); strokeTo(x, y, e.pointerType === 'pen' ? e.pressure : 0); drag = { kind: 'paint' };
+      if (S.tool === 'mover') { const q = mine(); if (q) drag = { kind: 'move', x, y, q: { ...q }, before: snap() }; else toast('Esta pieza no tiene dibujo tuyo en esta dirección.'); render(); if (drag) cv.setPointerCapture(e.pointerId); return; }
+      if (S.tool === 'borrador' && !mine()) { const id = S.part, b = viewOf(S.dir).parts.find((q) => q.id === id); return b.base && baseShown(id) ? toast(`«${b.name}» es parte de la base. ¿Quieres poder borrarla?`, false, ['Editar la base', () => bake(id)]) : undefined; }
+      startStroke(S.part); drag = { kind: SHAPES.includes(S.tool) ? 'shape' : 'paint', from: [x, y] };
+      if (drag.kind === 'paint') { strokeTo(x, y, e.pointerType === 'pen' ? e.pressure : 0); composite(); draw(); }
     }
   } else if (S.step === 'joints' || (S.step === 'anim' && !S.playing)) {
     const v = viewOf(S.dir), M = solve(v, pose()); let id = null, bd = 13 / viewport().s + 4;
@@ -299,7 +354,9 @@ cv.addEventListener('pointermove', (e) => {
   if (!drag) { if (S.step === 'dibujo') draw(); return; }
   const dx = x - drag.x, dy = y - drag.y, a = C.dirById(S.dir).angle * Math.PI / 180;
   if (drag.kind === 'pan') pan = [drag.p[0] + e.clientX - drag.cx, drag.p[1] + e.clientY - drag.cy];
-  if (drag.kind === 'paint') for (const q of e.getCoalescedEvents?.() ?? [e]) strokeTo(...toStage(q), q.pointerType === 'pen' ? q.pressure : 0);
+  if (drag.kind === 'paint') { const l = e.getCoalescedEvents?.() ?? []; for (const q of l.length ? l : [e]) strokeTo(...toStage(q), q.pointerType === 'pen' ? q.pressure : 0); drag.pressure = e.pointerType === 'pen' ? e.pressure : 0; drag.to = [x, y]; composite(); }
+  if (drag.kind === 'shape') { drag.moved = true; shapeTo(drag.from, [x, y], e.shiftKey); composite(); }
+  if (drag.kind === 'move') { drag.moved = true; P.paint[S.dir][S.part] = { ...drag.q, x: drag.q.x + dx, y: drag.q.y + dy, auto: false }; }
   if (drag.kind === 'sketch') { drag.moved = true; P.sketch[S.dir] = { ...drag.s, x: drag.s.x + dx, y: drag.s.y + dy }; }
   if (drag.kind === 'joint') { drag.moved = true; (P.joints[S.dir] ??= {})[S.bone] = { x: drag.o.x + dx, y: drag.o.y + dy }; }
   if (drag.kind === 'pose') {
@@ -314,7 +371,7 @@ cv.addEventListener('pointermove', (e) => {
   }
   draw();
 });
-function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.kind === 'paint') endStroke(); else if (d.moved) { push(d.before); render(); } }
+function endDrag() { if (!drag) return; const d = drag; drag = null; if (d.kind === 'paint') { if (d.to) { strokeTo(...d.to, d.pressure, true); composite(); } endStroke(); } else if (d.kind === 'shape') { if (d.moved) endStroke(); else { work = null; render(); } } else if (d.moved) { push(d.before); render(); } }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('pointerleave', () => { cursor = null; if (S.step === 'dibujo') draw(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const v = viewport(), z = clamp(zoom * Math.exp(-e.deltaY * .0015), .4, 12), k = z / zoom, mx = e.clientX - v.r.left, my = e.clientY - v.r.top, cx = v.r.width / 2, cy = v.r.height / 2; pan = [(pan[0] + cx - mx) * k + mx - cx, (pan[1] + cy - my) * k + my - cy]; zoom = z; draw(); }, { passive: false });
@@ -373,12 +430,18 @@ const PANELS = {
       btn('Combinar al azar', () => changeBase(random()), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
   },
   dibujo() {
-    const sk = P.sketch[S.dir], T = [['pincel', 'Pincel'], ['borrador', 'Borrador'], ['relleno', 'Relleno'], ['cuentagotas', 'Tomar color']];
+    const sk = P.sketch[S.dir], T = [['pincel', 'Pincel', 'B'], ['borrador', 'Borrador', 'E'], ['relleno', 'Relleno', 'G'], ['cuentagotas', 'Tomar color', 'I'], ['linea', 'Línea', 'L'], ['rectangulo', 'Rectángulo', 'R'], ['elipse', 'Elipse', 'O'], ['mover', 'Mover', 'V']];
+    const shape = SHAPES.includes(S.tool), paints = ['pincel', 'borrador'].includes(S.tool), setColor = (c) => { S.color = c; render(); }, b = P.base, own = [...new Set((X.isCreature(b) ? ['skin', 'accent', 'eyes'] : ['skin', 'hairColor', 'eyes', 'top', 'bottom', 'boots', 'accent']).map((k) => b[k]))];
+    const swatches = (l) => h('div', { class: 'swatches' }, l.map((c) => h('button', { style: `background:${c}`, title: c, 'aria-label': `Usar el color ${c}`, 'aria-pressed': String(c === S.color), onclick: () => setColor(c) })));
     return [h('h2', {}, 'Dibuja tu personaje'), h('p', {}, 'Pinta directamente sobre el cuerpo. Cada trazo se une a la pieza que tocas y se moverá con ella.'),
-      h('div', { class: 'grid2' }, T.map(([k, n]) => btn(n, () => { S.tool = k; render(); }, { 'aria-pressed': String(S.tool === k) }))),
-      h('label', { class: 'field' }, 'Color', h('input', { type: 'color', value: S.color, style: 'grid-column:2/4', oninput: (e) => (S.color = e.target.value) })),
-      slider('Grosor', S.size, 1, 60, 1, (v) => (S.size = v)), slider('Opacidad', S.opacity, 5, 100, 5, (v) => (S.opacity = v), null, '%'),
-      check('Pintar solo dentro de la pieza', S.inside, (v) => (S.inside = v)), check('Usar la base solo como guía', P.guide, (v) => edit(() => (P.guide = v))),
+      h('div', { class: 'grid2' }, T.map(([k, n, key]) => btn(n, () => { S.tool = k; render(); }, { 'aria-pressed': String(S.tool === k), title: `Tecla ${key}` }))),
+      paints && choose('Punta', S.brush, { redondo: 'Redonda', lapiz: 'Lápiz', aerografo: 'Aerógrafo', pixel: 'Píxel' }, (v) => { S.brush = v; render(); }),
+      h('label', { class: 'field' }, 'Color', h('input', { type: 'color', value: S.color, style: 'grid-column:2/4', oninput: (e) => (S.color = e.target.value), onchange: render })),
+      h('div', { class: 'row' }, btn('Más claro', () => setColor(B.shade(S.color, .15))), btn('Más oscuro', () => setColor(B.shade(S.color, -.18)))),
+      swatches(own), P.palette.length > 0 && [h('p', { class: 'tight' }, 'Usados hace poco'), swatches(P.palette)],
+      slider('Grosor', S.size, 1, 60, 1, (v) => (S.size = v)), slider('Opacidad', S.opacity, 5, 100, 5, (v) => (S.opacity = v), null, '%'), S.tool === 'pincel' && S.brush !== 'pixel' && slider('Suavizado', S.smooth, 0, 100, 5, (v) => (S.smooth = v), null, '%'),
+      shape && S.tool !== 'linea' && check('Figura rellena', S.fillShape, (v) => (S.fillShape = v)),
+      canMirror() && check('Simetría izquierda-derecha', S.symmetry, (v) => { S.symmetry = v; draw(); }), check('Pintar solo dentro de la pieza', S.inside, (v) => (S.inside = v)), check('Usar la base solo como guía', P.guide, (v) => edit(() => (P.guide = v))),
       btn('Llevar a las demás direcciones', () => spread(), { class: 'main full', disabled: !P.paint[S.dir] }),
       h('h3', {}, 'Boceto o imagen'),
       sk ? [check('Mostrar boceto', S.showSketch, (v) => { S.showSketch = v; draw(); }), slider('Opacidad', S.sketchOpacity, 10, 100, 5, (v) => { S.sketchOpacity = v; draw(); }, null, '%'),
@@ -397,11 +460,18 @@ const PANELS = {
     btn('Añadir todos', () => edit(() => { for (const k in templates()) P.anims.push(makeAnim(k)); S.anim = P.anims.length - Object.keys(templates()).length; S.t = 0; S.playing = true; }), { class: 'full', style: 'margin-top:6px' }),
     btn('Empezar uno vacío', () => edit(() => { P.anims.push({ name: freeName('Movimiento'), duration: 1, loop: true, keys: {} }); S.anim = P.anims.length - 1; S.t = 0; S.playing = false; }), { class: 'full' }), next('export', 'Exportar')],
   export() {
+    const L = P.look, look = (v) => edit(() => (P.look = { ...L, ...v })), LS = (n, k, step, u) => slider(n, L[k], ...F.LIMITS[k], step, null, (v) => look({ [k]: v }), u);
     const x = S.exp, a = anim(), set = (k) => (v) => { x[k] = v; render(); };
     if (!a) return [h('h2', {}, 'Exportar'), h('p', {}, 'Todavía no hay movimientos que exportar.'), next('anim', 'Añadir un movimiento')];
     return [h('h2', {}, 'Exportar'), h('p', {}, 'Hoja de sprites con fondo transparente y un JSON con cada animación y dirección.'),
       choose('Direcciones', x.dirs, { 1: 'Solo la que ves', 4: '4 direcciones', 8: '8 direcciones' }, (v) => set('dirs')(+v)), choose('Movimientos', x.all, { separados: 'Todos, un archivo cada uno', juntos: 'Todos en una hoja', uno: `Solo «${a.name}»` }, set('all')),
-      choose('Fotogramas/s', x.fps, { 8: '8', 10: '10', 12: '12', 15: '15', 24: '24' }, (v) => set('fps')(+v)), choose('Alto en píxeles', x.height, { 32: '32', 48: '48', 64: '64', 96: '96', 128: '128', 256: '256', 400: '400' }, (v) => set('height')(+v)), check('Acabado pixel art', x.pixel, set('pixel')),
+      choose('Fotogramas/s', x.fps, { 8: '8', 10: '10', 12: '12', 15: '15', 24: '24' }, (v) => set('fps')(+v)), choose('Alto en píxeles', x.height, { 32: '32', 48: '48', 64: '64', 96: '96', 128: '128', 256: '256', 400: '400' }, (v) => set('height')(+v)),
+      h('h3', {}, 'Filtro'), h('div', { class: 'grid2' }, Object.entries(F.FINISHES).map(([k, n]) => btn(n, () => look({ finish: k }), { 'aria-pressed': String(L.finish === k) }))),
+      ['nitido', 'suave'].includes(L.finish) && LS('Fuerza', 'amount', 5, '%'),
+      L.finish === 'pixel' && [LS('Tamaño de píxel', 'px', 1), choose('Paleta', L.palette, Object.fromEntries(Object.entries(F.PALETTES).map(([k, q]) => [k, q.name])), (v) => look({ palette: v })), L.palette === 'propia' && LS('Colores', 'colors', 4), check('Tramado de puntos', L.dither, (v) => look({ dither: v }))],
+      LS('Contorno', 'outline', 1), L.outline > 0 && h('label', { class: 'field' }, 'Color', h('input', { type: 'color', value: L.outlineColor, style: 'grid-column:2/4', onchange: (e) => look({ outlineColor: e.target.value }) })),
+      LS('Brillo', 'bright', 5), LS('Contraste', 'contrast', 5), LS('Saturación', 'sat', 5), LS('Tono', 'hue', 5, '°'),
+      check('Ver sin filtro', x.plain, set('plain')), btn('Quitar filtros', () => look({ ...F.DEFAULT_LOOK }), { class: 'full', disabled: JSON.stringify(L) === JSON.stringify(F.DEFAULT_LOOK) }),
       btn('Guardar hoja de sprites', () => run(exportSheet), { class: 'main full', id: 'exp-sheet' }), btn(`Guardar GIF de «${a.name}»`, () => run(exportGif), { class: 'full', id: 'exp-gif' }),
       P.guide && h('p', {}, 'La base es solo guía: se exporta únicamente lo que has dibujado.' + (expDirs().some((d) => !P.paint[d]) ? ` Falta dibujar: ${expDirs().filter((d) => !P.paint[d]).map((d) => C.dirById(d).name.toLowerCase()).join(', ')}. Saldrán vacías.` : ''))];
   },
@@ -412,12 +482,14 @@ const addAnim = (k) => edit(() => { P.anims.push(makeAnim(k)); S.anim = P.anims.
 
 function props() {
   if (S.step === 'dibujo') {
-    const mine = P.paint[S.dir] ?? {};
+    const drawn = P.paint[S.dir] ?? {}, m = drawn[S.part], twin = C.mirrorBone(S.part);
     const p = parts().find((q) => q.id === S.part);
-    return [h('h3', {}, 'Piezas'), check('Elegir pieza al tocar', S.auto, (v) => { S.auto = v; render(); }),
-      h('ul', { class: 'list' }, parts().map((q) => h('li', { 'aria-selected': String(S.part === q.id) }, btn(q.name, () => { S.part = q.id; S.auto = false; render(); }), mine[q.id] && h('small', {}, mine[q.id].auto ? 'copiado' : 'dibujado')))),
-      h('div', { class: 'row' }, btn('Borrar mi dibujo', () => edit(() => { const d = P.paint[S.dir]; delete d[p.id]; if (!Object.keys(d).length) delete P.paint[S.dir]; }), { disabled: !mine[p.id] }),
-        btn(P.hidden[p.id] ? 'Mostrar base' : 'Ocultar base', () => edit(() => { P.hidden[p.id] ? delete P.hidden[p.id] : (P.hidden[p.id] = true); })))];
+    return [h('h3', {}, 'Piezas'), check('Elegir pieza al tocar', S.auto && !S.solo, (v) => { S.auto = v; if (v) S.solo = false; render(); }), check('Ver solo la pieza elegida', S.solo, (v) => { S.solo = v; render(); }),
+      h('ul', { class: 'list' }, parts().map((q) => h('li', { 'aria-selected': String(S.part === q.id) }, btn(q.name, () => { S.part = q.id; S.auto = false; render(); }), drawn[q.id] && h('small', {}, drawn[q.id].auto ? 'copiado' : 'dibujado')))),
+      h('div', { class: 'row' }, btn('Borrar mi dibujo', () => edit(() => { const d = P.paint[S.dir]; delete d[p.id]; if (!Object.keys(d).length) delete P.paint[S.dir]; }), { disabled: !drawn[p.id] }),
+        btn(P.hidden[p.id] ? 'Mostrar base' : 'Ocultar base', () => edit(() => { P.hidden[p.id] ? delete P.hidden[p.id] : (P.hidden[p.id] = true); }))),
+      baseShown(p.id) && viewOf(S.dir).parts.find((q) => q.id === p.id).base && btn('Editar la base', () => bake(p.id), { class: 'full', title: 'Convierte la base en dibujo tuyo para borrarla o retocarla' }),
+      m && [h('h3', {}, 'Ajustar mi dibujo'), h('div', { class: 'grid2' }, btn('Girar a la izquierda', () => turnPaint(-10)), btn('Girar a la derecha', () => turnPaint(10)), btn('Reducir', () => scalePaint(1 / 1.08)), btn('Agrandar', () => scalePaint(1.08)), btn('Voltear', flipPaint), parts().some((q) => q.id === twin) && twin !== p.id && btn('Copiar al otro lado', copyAcross))]];
   }
   if (S.step === 'anim' && anim()) {
     const a = anim(), v = C.sampleTrack(a.keys[S.bone], S.t, a.duration, a.loop), set = (c) => (n) => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, { [c]: n }); delete a.type; });
@@ -428,7 +500,7 @@ function props() {
   }
   return [];
 }
-const HINTS = { base: '', dibujo: 'Rueda: zoom · Espacio y arrastrar: mover la vista · Alt y clic: tomar color', joints: 'Arrastra los puntos blancos', anim: 'Arrastra una parte del cuerpo para crear una pose en este instante', export: '' };
+const HINTS = { base: '', dibujo: 'Rueda: zoom · Espacio y arrastrar: mover la vista · Alt y clic: tomar color · [ y ]: grosor', joints: 'Arrastra los puntos blancos', anim: 'Arrastra una parte del cuerpo para crear una pose en este instante', export: '' };
 
 let sig = '';
 function render() {
@@ -489,21 +561,41 @@ function loop(now) {
 
 // ---------- Exportar ----------
 function frameSetup(anims, dirs) {
-  const x = S.exp, scale = x.height / X.metrics(P.base).height, views = dirs.map(viewOf);
+  const x = S.exp, look = P.look, px = look.finish === 'pixel' ? look.px : 1, scale = x.height / X.metrics(P.base).height / px, views = dirs.map(viewOf);
   const vis = views.map((v) => ({ ...v, parts: v.parts.map((p) => ({ bone: p.bone, ...partBox(p) })).filter((p) => p.w) }));
   if (!vis.some((v) => v.parts.length)) throw new Error('no hay nada dibujado en estas direcciones.');
-  const b = C.motionBounds(vis, P.pitch, anims, x.fps, bones()), pad = 2, cw = Math.ceil(b.w * scale) + pad * 2, ch = Math.ceil(b.h * scale) + pad * 2;
-  const paint = (g, dir, a, t, ox = 0, oy = 0) => { g.save(); g.beginPath(); g.rect(ox, oy, cw, ch); g.clip(); g.translate(ox + pad - b.x * scale, oy + pad - b.y * scale); g.scale(scale, scale); g.imageSmoothingQuality = 'high'; drawCharacter(g, views.find((v) => v.dir === dir), C.samplePose(a, t), { guide: guideOut() }); g.restore(); };
-  return { cw, ch, paint, pivot: { x: Math.round((STAGE.cx - b.x) * scale + pad), y: Math.round((STAGE.ground - b.y) * scale + pad) } };
+  // En modo pixelado se dibuja en pequeño y se amplía sin suavizar: cada píxel del dibujo ocupa px × px.
+  const b = C.motionBounds(vis, P.pitch, anims, x.fps, bones()), pad = 2 + look.outline, lw = Math.ceil(b.w * scale) + pad * 2, lh = Math.ceil(b.h * scale) + pad * 2, cell = newCanvas(lw, lh), cg = cell.getContext('2d', { willReadFrequently: true });
+  const raw = (v, p) => { cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, lw, lh); cg.setTransform(scale, 0, 0, scale, pad - b.x * scale, pad - b.y * scale); cg.imageSmoothingQuality = 'high'; drawCharacter(cg, v, p, { guide: guideOut() }); return cg.getImageData(0, 0, lw, lh); };
+  const pal = look.finish === 'pixel' ? palette(look) : null;
+  const paint = (g, dir, a, t, ox = 0, oy = 0) => { const im = raw(views.find((v) => v.dir === dir), C.samplePose(a, t)); F.applyLook(im, look, pal); cg.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cell, ox, oy, lw * px, lh * px); };
+  return { cw: lw * px, ch: lh * px, cell, px, paint, box: { x: b.x - pad / scale, y: b.y - pad / scale, w: lw / scale, h: lh / scale }, pivot: { x: Math.round(((STAGE.cx - b.x) * scale + pad) * px), y: Math.round(((STAGE.ground - b.y) * scale + pad) * px) } };
+}
+// La paleta sale del personaje en reposo desde las 8 direcciones, así no cambia entre fotogramas ni archivos.
+let palKey, palValue;
+function palette(look) {
+  if (look.palette !== 'propia') return F.PALETTES[look.palette].colors.map(F.rgb);
+  const k = JSON.stringify([P.base, P.pitch, P.guide, P.hidden, P.paint, look.colors, look.bright, look.contrast, look.sat, look.hue]); if (k === palKey) return palValue;
+  const c = newCanvas(128 * 8, 160), g = c.getContext('2d'); C.DIRS.forEach((d, i) => { g.save(); g.beginPath(); g.rect(i * 128, 0, 128, 160); g.clip(); g.translate(i * 128, 0); g.scale(.25, .25); drawCharacter(g, viewOf(d.id), {}, { guide: guideOut() }); g.restore(); });
+  const im = g.getImageData(0, 0, c.width, c.height), solid = []; F.adjust(im, look); for (let i = 0; i < im.data.length; i += 4) if (im.data[i + 3] >= 200) solid.push(im.data[i], im.data[i + 1], im.data[i + 2], 255);
+  palKey = k; return (palValue = solid.length ? quantize(new Uint8Array(solid), look.colors).map((q) => q.slice(0, 3)) : [[0, 0, 0]]);
+}
+// Vista previa: enseña el fotograma tal y como se guardará.
+let preKey, pre, preT;
+function preview() {
+  const a = anim(), k = JSON.stringify([P.base, P.pitch, P.guide, P.hidden, P.joints[S.dir], P.paint[S.dir], P.look, a, S.dir, S.exp.fps, S.exp.height]);
+  try { if (k !== preKey) { pre = null; preKey = k; pre = frameSetup([a], [S.dir]); preT = null; } } catch { pre = null; }
+  if (!pre) return false; const times = C.frameTimes(a, S.exp.fps), i = Math.min(times.length - 1, Math.floor(S.t * S.exp.fps + 1e-6));
+  if (preT !== i) { pre.out ??= newCanvas(pre.cw, pre.ch); const g = pre.out.getContext('2d'); g.clearRect(0, 0, pre.cw, pre.ch); pre.paint(g, S.dir, a, times[i]); preT = i; }
+  ctx.imageSmoothingEnabled = pre.px === 1 && P.look.finish !== 'nitido'; ctx.drawImage(pre.out, pre.box.x, pre.box.y, pre.box.w, pre.box.h); ctx.imageSmoothingEnabled = true; return true;
 }
 const partBox = (p) => { const l = [!P.guide && baseShown(p.id) && p.base, p.paint].filter(Boolean); if (!l.length) return {}; const x = Math.min(...l.map((q) => q.x)), y = Math.min(...l.map((q) => q.y)); return { x, y, w: Math.max(...l.map((q) => q.x + q.w)) - x, h: Math.max(...l.map((q) => q.y + q.h)) - y }; };
-function pixelate(g) { const w = g.canvas.width, H = g.canvas.height, im = g.getImageData(0, 0, w, H), d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 128 ? 255 : 0; const pal = quantize(d, 32, { format: 'rgba4444', oneBitAlpha: true, clearAlpha: true }), ix = applyPalette(d, pal, 'rgba4444'); for (let i = 0; i < ix.length; i++) if (d[i * 4 + 3]) { const c = pal[ix[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; } g.putImageData(im, 0, 0); }
 const expDirs = () => (S.exp.dirs === 1 ? [S.dir] : S.exp.dirs === 4 ? ['S', 'E', 'N', 'O'] : C.DIRS.map((d) => d.id));
 const saved = (n) => n && toast(`Guardado: ${n}`, false, ['Mostrar en la carpeta', () => desk.showExport()]);
 async function sheet(anims, suffix) {
   const dirs = expDirs(), f = frameSetup(anims, dirs), L = C.sheetLayout(anims, dirs, S.exp.fps, f.cw, f.ch);
   if (L.size.w > 16000 || L.size.h > 16000 || L.size.w * L.size.h > 1.5e8) throw new Error(`la hoja mediría ${L.size.w} × ${L.size.h} píxeles. ${anims.length > 1 ? 'Elige un archivo por movimiento o baja el alto.' : 'Baja el alto o los fotogramas.'}`);
-  const c = newCanvas(L.size.w, L.size.h), g = c.getContext('2d'); for (const q of L.frames) f.paint(g, q.dir, q.anim, q.t, q.x, q.y); if (S.exp.pixel) pixelate(g);
+  const c = newCanvas(L.size.w, L.size.h), g = c.getContext('2d'); for (const q of L.frames) f.paint(g, q.dir, q.anim, q.t, q.x, q.y);
   L.json.meta.slices = [{ name: 'pies', keys: [{ frame: 0, bounds: { x: 0, y: 0, w: f.cw, h: f.ch }, pivot: f.pivot }] }];
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')); c.width = c.height = 0; if (!blob) throw new Error('no se ha podido crear la imagen.');
   return [{ ext: 'png', suffix, bytes: new Uint8Array(await blob.arrayBuffer()) }, { ext: 'json', suffix, bytes: new TextEncoder().encode(JSON.stringify(L.json, null, 1)) }];
@@ -515,7 +607,7 @@ async function exportSheet() {
 }
 async function exportGif() {
   const a = anim(), f = frameSetup([a], [S.dir]), times = C.frameTimes(a, S.exp.fps), all = newCanvas(f.cw, f.ch * times.length), g = all.getContext('2d'); times.forEach((t, i) => f.paint(g, S.dir, a, t, 0, i * f.ch));
-  if (S.exp.pixel) pixelate(g); const gif = GIFEncoder(), d = g.getImageData(0, 0, all.width, all.height).data;
+  const gif = GIFEncoder(), d = g.getImageData(0, 0, all.width, all.height).data;
   // Paleta común para que los colores no parpadeen; el índice 0 queda para el fondo.
   const solid = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 128) solid.push(d[i], d[i + 1], d[i + 2], 255);
   const pal = quantize(new Uint8Array(solid), 255), n = f.cw * f.ch;
@@ -537,7 +629,7 @@ async function open() {
   for (const k in D) { const v = p.base[k]; if (v === undefined) continue; if (k in B.OPTIONS ? Object.hasOwn(B.OPTIONS[k], v) : typeof D[k] === 'number' ? Number.isFinite(v) : hex.test(v)) base[k] = typeof D[k] === 'number' ? clamp(v, 60, 160) : v; }
   for (const [id, url] of Object.entries(p.images)) { const im = new Image(); im.src = url; await im.decode(); const c = newCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); loaded.set(id, c); }
   toSection(base.kind); if (!sure()) return;
-  loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, base, pitch: clamp(p.pitch, 0, 60) });
+  loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, look: F.cleanLook(p.look), palette: (Array.isArray(p.palette) ? p.palette : []).filter((c) => hex.test(c)).slice(0, 12), base, pitch: clamp(p.pitch, 0, 60) });
 }
 const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, section === 'monstruo' ? 'personaje' : 'monstruo']) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
 desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text]')) return document.execCommand(c); if (work) return; run(CMD[c]); });
@@ -547,7 +639,7 @@ addEventListener('keydown', (e) => {
   if (e.target.matches('input:not([type=range]):not([type=checkbox]),select')) return;
   if (e.code === 'Space') { if (e.target.tagName === 'BUTTON') return; e.preventDefault(); if (S.step === 'anim' && anim() && !e.repeat) toggle(); else space = true; }
   if (['Delete', 'Backspace'].includes(e.key) && S.step === 'anim') delKey();
-  if (S.step === 'dibujo' && !e.ctrlKey && !e.metaKey) { const t = { b: 'pincel', e: 'borrador', g: 'relleno', i: 'cuentagotas' }[e.key.toLowerCase()]; if (t) { S.tool = t; render(); } if (e.key === '[' || e.key === ']') { S.size = clamp(S.size + (e.key === ']' ? 2 : -2), 1, 60); render(); } }
+  if (S.step === 'dibujo' && !e.ctrlKey && !e.metaKey) { const t = { b: 'pincel', e: 'borrador', g: 'relleno', i: 'cuentagotas', l: 'linea', r: 'rectangulo', o: 'elipse', v: 'mover' }[e.key.toLowerCase()]; if (t) { S.tool = t; render(); } if (e.key === '[' || e.key === ']') { S.size = clamp(S.size + (e.key === ']' ? 2 : -2), 1, 60); render(); } }
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space') space = false; });
 new ResizeObserver(draw).observe($('#stage'));

@@ -27,5 +27,6 @@ Necesita Node 22 o posterior.
 - `src/core.mjs`: esqueletos 3D proyectados a piezas 2D, interpolación y hoja de sprites.
 - `src/moves.mjs`: movimientos listos de cada esqueleto.
 - `src/base.mjs`: herramientas de dibujo, estilos y cuerpos humanoides, desde cualquier dirección.
+- `src/filters.mjs`: filtros de acabado al exportar (nítido, suave, pixelado, paletas, contorno y color).
 - `src/creatures.mjs`: criaturas y catálogo de perfiles y monstruos.
 - `src/app.mjs`: interfaz. `main.js` y `preload.js`: ventana, menús y archivos.

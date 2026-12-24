@@ -3,7 +3,7 @@ import * as B from './base.mjs';
 import * as X from './creatures.mjs';
 
 const VIEWS = { frente: 'S', frente_derecha: 'SE', derecha: 'E', espalda_derecha: 'NE', espalda: 'N', espalda_izquierda: 'NW', izquierda: 'W', frente_izquierda: 'SW' };
-const FIELDS = { outfit: 'Ropa', headgear: 'En la cabeza', back: 'En la espalda', item: 'Objeto en la mano derecha del personaje', offhand: 'Objeto en su mano izquierda', hair: 'Pelo', beard: 'Barba', eyeStyle: 'Ojos', ears: 'Orejas', mouth: 'Boca', snout: 'Hocico de animal', spikes: 'Púas (solo criaturas)', wings: 'Alas (solo criaturas de cuatro patas)', hide: 'Superficie del cuerpo; normal si es una persona' };
+const FIELDS = { face: 'Tipo de rostro', outfit: 'Ropa', headgear: 'En la cabeza', back: 'En la espalda', item: 'Objeto en la mano derecha del personaje', offhand: 'Objeto en su mano izquierda', hair: 'Pelo', beard: 'Barba', eyeStyle: 'Ojos', ears: 'Orejas', mouth: 'Boca', snout: 'Hocico de animal', spikes: 'Púas (solo criaturas)', wings: 'Alas (solo criaturas de cuatro patas)', hide: 'Superficie del cuerpo; normal si es una persona' };
 const COLORS = { skin: 'piel, o cuerpo de la criatura', hairColor: 'pelo y barba', eyes: 'iris', top: 'ropa del torso', bottom: 'pantalón o parte inferior', boots: 'calzado', accent: 'detalles: cinturón, capa, adornos; en criaturas, vientre o marcas' };
 const RANGES = { headK: [60, 160, 'Tamaño de la cabeza en % respecto al normal de ese cuerpo'], bulk: [70, 150, 'Anchura del cuerpo en %'], legK: [60, 150, 'Largo de las piernas en %'] };
 const list = (o) => Object.entries(o).map(([k, v]) => `${k} = ${v.name ?? v}`).join('; ');

@@ -43,9 +43,11 @@ export const BEARDS = { nada: 'Nada', corta: 'Corta', larga: 'Larga' };
 export const MOUTHS = { normal: 'Normal', colmillos: 'Colmillos', dientes: 'Dientes' };
 export const SNOUTS = { nada: 'No', hocico: 'Automático', lobo: 'De lobo', toro: 'De toro', reptil: 'De reptil', oso: 'De oso', jabali: 'De jabalí' };
 export const HIDES = { normal: 'Normal', pelaje: 'Pelaje', escamas: 'Escamas', piedra: 'Piedra', lava: 'Lava', hueso: 'Hueso', espectral: 'Espectral' };
+export const FACES = { auto: 'Automático', joven: 'Juvenil', normal: 'Adulto', maduro: 'Maduro', curtido: 'Curtido con cicatriz', demacrado: 'Demacrado', bruto: 'Tosco' };
+export const STANCES = { natural: 'Natural', firme: 'Firme', heroica: 'Heroica', combate: 'Combate', amenazante: 'Amenazante' };
 export const DETAIL = { epico: 'Épico', sencillo: 'Sencillo' };
-export const OPTIONS = { detail: DETAIL, hide: HIDES, offhand: OFFHAND, mouth: MOUTHS, snout: SNOUTS, body: BODIES, style: STYLES, hair: HAIRS, item: ITEMS, outfit: OUTFITS, ears: EARS, headgear: HEADGEAR, back: BACKS, eyeStyle: EYES, beard: BEARDS };
-export const DEFAULT_BASE = { detail: 'epico', hide: 'normal', kind: 'personaje', species: '', headK: 100, bulk: 100, legK: 100, offhand: 'nada', mouth: 'normal', snout: 'nada', body: 'normal', style: 'contorno', hair: 'corto', item: 'nada', outfit: 'basica', ears: 'normal', headgear: 'nada', back: 'nada', eyeStyle: 'normal', beard: 'nada',
+export const OPTIONS = { face: FACES, stance: STANCES, detail: DETAIL, hide: HIDES, offhand: OFFHAND, mouth: MOUTHS, snout: SNOUTS, body: BODIES, style: STYLES, hair: HAIRS, item: ITEMS, outfit: OUTFITS, ears: EARS, headgear: HEADGEAR, back: BACKS, eyeStyle: EYES, beard: BEARDS };
+export const DEFAULT_BASE = { face: 'auto', stance: 'natural', detail: 'epico', hide: 'normal', kind: 'personaje', species: '', headK: 100, bulk: 100, legK: 100, offhand: 'nada', mouth: 'normal', snout: 'nada', body: 'normal', style: 'contorno', hair: 'corto', item: 'nada', outfit: 'basica', ears: 'normal', headgear: 'nada', back: 'nada', eyeStyle: 'normal', beard: 'nada',
   skin: '#e9b48c', hairColor: '#4a2f2a', top: '#c8453b', bottom: '#33425c', boots: '#5b3b2c', eyes: '#2b2f3a', accent: '#3f6d8e' };
 
 export const PARTS = [

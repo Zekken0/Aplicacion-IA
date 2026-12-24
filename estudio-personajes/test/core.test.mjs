@@ -5,13 +5,14 @@ import * as C from '../src/core.mjs';
 import * as F from '../src/filters.mjs';
 import * as I from '../src/vision.mjs';
 import * as X from '../src/creatures.mjs';
+import * as K from '../src/attacks.mjs';
 import * as V from '../src/moves.mjs';
 const make = (type, rig = 'humanoide') => V.makeAnimation(type, { rig, bones: C.RIGS[rig] });
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 // Esqueleto mínimo en espacio de cámara para una dirección dada.
 function rig(angle, pitch) {
   const M = C.cameraMatrix(angle, pitch), at = { cadera: [0, -200, 0], torso: [0, -205, 0], cabeza: [0, -300, 0] };
-  for (const [s, k] of [['D', -1], ['I', 1]]) Object.assign(at, { ['brazo' + s]: [k * 40, -290, 0], ['antebrazo' + s]: [k * 40, -240, 0], ['muslo' + s]: [k * 15, -200, 0], ['pantorrilla' + s]: [k * 15, -100, 0] });
+  for (const [s, k] of [['D', -1], ['I', 1]]) Object.assign(at, { ['brazo' + s]: [k * 40, -290, 0], ['antebrazo' + s]: [k * 40, -240, 0], ['mano' + s]: [k * 40, -190, 0], ['muslo' + s]: [k * 15, -200, 0], ['pantorrilla' + s]: [k * 15, -100, 0] });
   return Object.fromEntries(Object.entries(at).map(([id, p]) => { const [x, y, z] = C.vec3(M, ...p); return [id, { x, y, z, tip: C.vec3(M, 0, 50, 0) }]; }));
 }
 
@@ -108,4 +109,14 @@ test('efectos: catálogo válido, lectura segura y capas dentro de sus límites'
   assert.equal(F.cleanFx(null), null); assert.equal(F.cleanFx({ layers: 3 }), null);
   const bad = F.cleanFx({ duration: 1e9, colors: ['x'], layers: [{ type: 'particulas', n: 1e9, tex: '__proto__', dir: 'constructor' }, { type: 'toString' }, null] });
   assert.equal(bad.duration, 6); assert.equal(bad.layers.length, 1); assert.equal(bad.layers[0].n, 90); assert.equal(bad.layers[0].tex, 'circle_05'); assert.equal(bad.layers[0].dir, 'fuera');
+});
+test('ataques: los giros se descomponen y se recomponen igual, y la interpolación en arco no da tirones', () => {
+  for (const t of [-170, -90, 0, 35, 120]) for (const s of [-90, -40, 0, 60, 90]) for (const r of [-150, 0, 80]) { const m = K.matrixOf([t, s, r]); K.matrixOf(C.angles(m)).forEach((v, i) => near(v, m[i], 1e-3)); }
+  const key = (t, turn, side, rot) => ({ t, ...C.REST, turn, side, rot, ease: 'arco' });
+  for (const bone of ['brazoD', 'brazoI']) { const tr = [key(0, 0, 0, 0), key(.3, 80, 10, -150), key(.4, 174, 12, 126), key(1, 0, 0, 0)], dir = (t) => { const p = C.sampleTrack(tr, t, 1, false, bone); return C.vec3(K.matrixOf([p.turn, p.side * (bone.endsWith('I') ? -1 : 1), p.rot]), 0, 1, 0); }; let prev = dir(0); for (let i = 1; i <= 200; i++) { const d = dir(i / 200); assert.ok(Math.hypot(d[0] - prev[0], d[1] - prev[1], d[2] - prev[2]) < .25); prev = d; } }
+});
+test('ataques: cada personaje, monstruo y arma tiene los suyos y con nombres distintos', () => {
+  const all = [...Object.keys(X.HEROES).map((k) => X.presetBase('personaje', k)), ...Object.keys(X.MONSTERS).map((k) => X.presetBase('monstruo', k)), ...Object.keys(X.WEAPONS).filter((k) => !X.isShield(k)).map((k) => ({ ...X.presetBase('personaje', 'guerrero'), forged: X.presetBase('arma', k) }))];
+  for (const b of all) { const n = Object.values(K.attackTypes(b, X.rigOf(b))).map((t) => t.name); assert.ok(n.length >= 3, b.species); assert.equal(new Set(n).size, n.length); }
+  const of = (k) => Object.values(K.attackTypes({ ...X.presetBase('personaje', 'guerrero'), forged: X.presetBase('arma', k) }, 'humanoide'))[0].name; assert.equal(new Set(['espadaDoble', 'arcoLargo', 'pistola', 'latigo', 'shuriken', 'guadanaSombria', 'bastonMago'].map(of)).size, 7);
 });

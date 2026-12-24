@@ -1,6 +1,6 @@
 // Humanoides realistas: anatomía, armaduras, ropa y armas esculpidas. Mismo esqueleto y mismas piezas que la base sencilla.
 import { holdWeapon, isShield } from './forge.mjs';
-import { cameraMatrix, vec3 } from './core.mjs';
+import { cameraMatrix, transpose, vec3 } from './core.mjs';
 import { PARTS, STAGE, mapColor, newCanvas, shade } from './base.mjs';
 import { Sculpt, add, cross, hash, mat, mix, noise, norm, render, sstep, sub, toRgb } from './sculpt.mjs';
 
@@ -244,16 +244,28 @@ export function buildEpic(base, angle, pitch, res) {
   // ----- Armas -----
   const size = Math.max(.7, Math.min(1.35, .4 + L / 24));
   // Un arma creada en la Armería sustituye a la que hubiera en esa mano.
-  if (base.forged) part('objeto', P(...add(hand.D, [-8, 10, 14]))[2], 2, (S) => carry(S, base, base.forged, hand.D, size, -1));
+  // Lo que se lleva en la mano: se mide su punta y se dibuja también de perfil para poder girarlo en 3D.
+  const gripped = (id, s, z, bias, draw, flat) => {
+    let far = null; part(id, z, bias, (S) => { draw(S); let best = 0; for (let i = 0; i < S.P.length; i += 3) { const v = [S.P[i] - hand[s][0], S.P[i + 1] - hand[s][1], S.P[i + 2] - hand[s][2]], d = Math.hypot(...v); if (d > best) { best = d; far = v; } } });
+    J['mano' + s] = hand[s]; tips['mano' + s] = flat || !far ? [0, 14, 0] : far; if (flat || !far) return;
+    const bow = /^arco/.test((s === 'D' ? base.forged?.species : base.forgedOff?.species) ?? (s === 'D' ? base.item : '')); if (bow) far = tips['mano' + s] = [far[0], -Math.abs(far[1]), far[2]];
+    const A = norm(far), e0 = bow ? [(s === 'D' ? -.5 : .5), 0, .86] : cross(A, [0, 0, 1]), dot = A[0] * e0[0] + A[1] * e0[1] + A[2] * e0[2], E = norm(add(e0, A, -dot)), N = cross(A, E), Ct = transpose(kit.C), A2 = vec3(Ct, 0, -1, 0), E2 = vec3(Ct, 1, 0, 0), N2 = cross(A2, E2);
+    const turn = (x, y, z) => { const a = x * A[0] + y * A[1] + z * A[2], b = x * E[0] + y * E[1] + z * E[2], c = x * N[0] + y * N[1] + z * N[2]; return [a * A2[0] + b * E2[0] + c * N2[0], a * A2[1] + b * E2[1] + c * N2[1], a * A2[2] + b * E2[2] + c * N2[2]]; }, h = hand[s];
+    const before = kit.parts.length; part(id, 0, 0, draw, { apply(S) { for (let i = 0; i < S.P.length; i += 3) { const p = turn(S.P[i] - h[0], S.P[i + 1] - h[1], S.P[i + 2] - h[2]), n = turn(S.N[i], S.N[i + 1], S.N[i + 2]); for (let j = 0; j < 3; j++) { S.P[i + j] = h[j] + p[j]; S.N[i + j] = n[j]; } } } });
+    if (kit.parts.length > before) { const alt = kit.parts.pop(), own = kit.parts.find((p) => p.id === id); if (own) { own.alt = { canvas: alt.canvas, x: alt.x, y: alt.y, w: alt.w, h: alt.h }; edges['mano' + s] = E; } }
+  }, edges = {};
+  for (const s of ['D', 'I']) { J['mano' + s] = hand[s]; tips['mano' + s] = [0, 14, 0]; }
+  if (base.forged) gripped('objeto', 'D', P(...add(hand.D, [-8, 10, 14]))[2], 2, (S) => carry(S, base, base.forged, hand.D, size, -1));
   else if (base.item !== 'nada') { const c = P(...add(hand.D, [-8, 10, 14])); const reach = { hachaDoble: 108, mandoble: 137, espadaMaldita: 127, martillo: 94, hacha: 90, espada: 95, katana: 105, maza: 88 }[base.item] ?? 0, ws = Math.min(Math.max(.75, Math.min(1.4, .45 + L / 22)), reach ? (14 - hand.D[1]) / (reach * .72) : 9); // que no se hunda en el suelo
-    part('objeto', c[2], 2, (S) => { weapon(S, base, hand.D, { trim, strap, floor: -hand.D[1] / ws }); for (let i = 0; i < S.P.length; i++) S.P[i] = hand.D[i % 3] + (S.P[i] - hand.D[i % 3]) * ws; }); }
-  if (base.forgedOff) { const sh = isShield(base.forgedOff.species); part('escudo', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => carry(S, base, base.forgedOff, hand.I, size, 1)); }
-  else if (base.offhand !== 'nada') { const o = base.offhand, sh = o.startsWith('escudo'); part('escudo', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => offhand(S, base, hand.I, { trim, met, strap })); }
+    gripped('objeto', 'D', c[2], 2, (S) => { weapon(S, base, hand.D, { trim, strap, floor: -hand.D[1] / ws }); for (let i = 0; i < S.P.length; i++) S.P[i] = hand.D[i % 3] + (S.P[i] - hand.D[i % 3]) * ws; }); }
+  if (base.forgedOff) { const sh = isShield(base.forgedOff.species); gripped('escudo', 'I', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => carry(S, base, base.forgedOff, hand.I, size, 1), sh); }
+  else if (base.offhand !== 'nada') { const o = base.offhand, sh = o.startsWith('escudo'); gripped('escudo', 'I', P(hand.I[0] + 12, hand.I[1] - 10, sh ? 14 : 0)[2], sh ? 8 : 5, (S) => offhand(S, base, hand.I, { trim, met, strap }), o !== 'daga'); }
 
   J.torso = up(J.torso); tips.torso = up.rot(tips.torso); J.cabeza = hs(J.cabeza); tips.cabeza = hs.rot(tips.cabeza);
   const thickness = { cadera: B.hips * 1.3, torso: B.shoulder * .8, cabeza: R }; for (const id in J) thickness[id] ??= L * 1.1;
   const slots = { peloTrasero: P(...hs([0, headY, -R]))[2], espalda: U3(0, neck + T * .5, -B.depth - 6)[2], objeto: P(...hand.D)[2] + 6, escudo: P(...hand.I)[2] + 8 };
-  return { parts: kit.parts, joints: kit.joints(J, tips), thickness, slots, skirt: robe || fit === 'cazador' ? 2 : skirt ? 1 : 0 };
+  const joints = kit.joints(J, tips); for (const id in edges) joints[id].edge = vec3(kit.C, ...edges[id]); if (!edges.manoI) joints.manoI.stiff = true;
+  return { parts: kit.parts, joints, thickness, slots, skirt: robe || fit === 'cazador' ? 2 : skirt ? 1 : 0 };
 }
 
 function sword(S, o, U, V, len, w, blade, guard, grip, { curved = 0, serrated } = {}) {

@@ -5,6 +5,7 @@ import * as V from './moves.mjs';
 import * as I from './vision.mjs';
 import * as F from './filters.mjs';
 import * as E from './vfx.mjs';
+import * as K from './attacks.mjs';
 import { GIFEncoder, quantize, applyPalette } from '../node_modules/gifenc/dist/gifenc.esm.js';
 
 const $ = (s) => document.querySelector(s), { STAGE, RES, newCanvas } = B, desk = window.desktop;
@@ -20,7 +21,7 @@ const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', an
   exp: { fps: 12, height: 128, dirs: 8, all: 'separados', plain: false } };
 let undo = [], redo = [], dirty = false, work = null, zoom = 1, pan = [0, 0];
 
-const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), templates = () => V.TEMPLATES[X.rigOf(P.base)];
+const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), attacks = () => K.attackTypes(P.base, X.rigOf(P.base)), templates = () => { const { atacar, estocada, ...rest } = V.TEMPLATES[X.rigOf(P.base)]; return { ...attacks(), ...rest }; };
 const solve = (v, pose) => C.solve(v.joints, pose, v.angle, P.pitch, bones());
 // Personajes, monstruos y armas son espacios separados, cada uno con su proyecto, su historial y su archivo.
 let section = 'personaje'; const parked = {}, isFx = () => section === 'efecto';
@@ -56,11 +57,12 @@ const baseShown = (id) => !P.hidden[id];
 // Dibuja el personaje. guide: 1 = base normal, 0.3 = guía, 0 = sin base.
 function drawCharacter(g, v, pose, { guide = 1, only, at = moment(), q = .7 } = {}) {
   if (isFx()) { E.drawFx(g, P.fx, at?.t ?? S.t, v.angle, P.pitch, STAGE.cx, fxY(P.fx), { q }); return solve(v, {}); }
-  const M = solve(v, pose), list = at ? placed(v, at.a, at.t) : [], put = (front) => { for (const e of list) if (e.front === front) E.drawFx(g, e.fx, e.t, v.angle, P.pitch, e.x, e.y, { q, scale: e.scale }); };
+  const M = solve(v, pose), list = at ? placed(v, at.a, at.t) : [], put = (front) => { for (const e of list) if (e.front === front) E.drawFx(g, e.fx, e.t, v.angle, P.pitch, e.x, e.y, { q, scale: e.scale, path: e.path }); };
   put(false);
   for (const p of C.drawOrder(v.parts, M, v.skirt)) {
     g.save(); if (only && p.id !== only) g.globalAlpha *= .16; g.transform(...M[p.bone].m);
-    if (p.base && baseShown(p.id) && guide) { g.globalAlpha *= guide; g.drawImage(p.base.canvas, p.base.x, p.base.y, p.base.w, p.base.h); g.globalAlpha /= guide; }
+    const alt = M[p.bone].alt && p.base?.alt && !p.paint && work?.dir !== v.dir ? p.base.alt : null; if (alt && baseShown(p.id) && guide) { g.restore(); g.save(); if (only && p.id !== only) g.globalAlpha *= .16; g.transform(...M[p.bone].alt); g.globalAlpha *= guide; g.drawImage(alt.canvas, alt.x, alt.y, alt.w, alt.h); }
+    else if (p.base && baseShown(p.id) && guide) { g.globalAlpha *= guide; g.drawImage(p.base.canvas, p.base.x, p.base.y, p.base.w, p.base.h); g.globalAlpha /= guide; }
     const live = work?.dir === v.dir && work.items[p.id];
     if (live) g.drawImage(live.out, 0, 0, STAGE.w, STAGE.h);
     else if (p.paint) { const im = images.get(p.paint.img); if (im) g.drawImage(im, p.paint.x, p.paint.y, p.paint.w, p.paint.h); }
@@ -69,17 +71,23 @@ function drawCharacter(g, v, pose, { guide = 1, only, at = moment(), q = .7 } = 
   put(true); return M;
 }
 // ---------- Efectos ----------
-const fxY = (fx) => STAGE.ground - (fx.anchor === 'suelo' ? 0 : 170), moment = () => ((S.step === 'anim' || S.step === 'export') && anim() ? { a: anim(), t: S.t } : null);
+const fxY = (fx) => STAGE.ground - (fx.anchor === 'suelo' ? 0 : 170), moment = () => ((S.step === 'anim' && S.fxOn !== false || S.step === 'export' && S.exp.fx !== false) && anim() ? { a: anim(), t: S.t } : null);
 // Efectos de un movimiento que se ven en el instante t, ya colocados sobre el cuerpo.
 function placed(v, a, t) {
   const out = []; for (const e of a.fx ?? []) {
     let u = t - e.t; if (a.loop && u < 0) u += a.duration; if (e.fx.loop) { if (u < 0) continue; u %= e.fx.duration; } else if (u < 0 || u >= e.fx.duration) continue;
-    let x = STAGE.cx, y = STAGE.ground; const j = v.joints[e.bone]; if (j) { const M = solve(v, C.samplePose(a, e.follow ? t : Math.min(e.t, a.duration))), m = M[e.bone].m, k = /^(ante|pant|cabeza|cuello)/.test(e.bone) ? 1 : .5; [x, y] = C.apply(m, j.x + j.tip[0] * k, j.y + j.tip[1] * k); }
+    if (e.fx.layers.some((l) => l.type === 'estela') && v.joints[e.bone]) { // la estela recorre el camino real de la pieza
+      const oy = STAGE.ground - 170, path = (s) => { const M = solve(v, C.samplePose(a, Math.min(e.t + s, a.duration))), m = M[e.bone].alt ?? M[e.bone].m, q = v.joints[e.bone], b = C.apply(m, q.x, q.y), p = tipOf(M, v, e.bone); return [[b[0] - STAGE.cx, b[1] - oy], [p[0] - STAGE.cx, p[1] - oy]]; };
+      out.push({ fx: e.fx, t: u, x: STAGE.cx, y: oy, front: e.front, scale: 1, path }); continue;
+    }
+    let x = STAGE.cx, y = STAGE.ground; if (v.joints[e.bone]) [x, y] = tipOf(solve(v, C.samplePose(a, e.follow ? t : Math.min(e.t, a.duration))), v, e.bone);
     out.push({ fx: e.fx, t: u, x, y, front: e.front, scale: e.scale / 100 });
   } return out;
 }
 // Un movimiento sin bucle mantiene la última pose hasta que terminan sus efectos.
 const roomFor = (a) => { if (!a.loop) for (const e of a.fx) if (!e.fx.loop) a.duration = Math.max(a.duration, +(e.t + e.fx.duration).toFixed(3)); };
+// Punta de una pieza en pantalla. En las piezas del tronco se usa su centro.
+function tipOf(M, v, bone) { if (bone.startsWith('antebrazo') && M['mano' + bone.at(-1)]) return M['mano' + bone.at(-1)].pos; const j = v.joints[bone], a = M[bone].alt; if (a) return C.apply(a, j.x, j.y - Math.hypot(...j.tip)); const k = /^(ante|pant|cabeza|cuello|mano|garra|punta|cola|pata|ala|hoja|abdomen)/.test(bone) ? 1 : .5; return C.apply(M[bone].m, j.x + j.tip[0] * k, j.y + j.tip[1] * k); }
 const cleanAttach = (a, bs) => (Array.isArray(a.fx) ? a.fx : []).slice(0, 12).flatMap((e) => { const fx = E.cleanFx(e?.fx); return fx ? [{ name: String(e.name ?? 'Efecto').slice(0, 60), fx, t: clamp(+e.t || 0, 0, a.duration), bone: bs.some((b) => b.id === e.bone) ? e.bone : '', scale: clamp(+e.scale || 100, 20, 300), front: e.front !== false, follow: e.follow === true }] : []; });
 const guideEdit = () => (P.guide ? .35 : 1), guideOut = () => (P.guide ? 0 : 1);
 const pose = () => (!isFx() && (S.step === 'anim' || S.step === 'export') && anim() ? C.samplePose(anim(), S.t) : {});
@@ -290,12 +298,22 @@ function changeBase(patch, pitch = P.pitch) {
     if (other) { P.paint = {}; P.joints = {}; P.hidden = {}; P.anims = P.anims.filter((a) => a.type in templates()); S.anim = 0; S.key = null; }
     else for (const d in P.paint) { const to = viewOf(d); for (const [id, q] of Object.entries(P.paint[d])) { const b = parts().find((p) => p.id === id)?.bone; if (b) P.paint[d][id] = remap(q, old[d], to, b, b, false); } }
     // Los movimientos listos que no has tocado se recalculan para el cuerpo nuevo.
-    if (other || size !== JSON.stringify(X.metrics(P.base))) P.anims = P.anims.map((a) => (a.type in templates() ? rebuild(a) : a));
+    const resized = other || size !== JSON.stringify(X.metrics(P.base)); P.anims = P.anims.map((a) => ((resized || K.isAttack(a.type)) && a.type in templates() ? rebuild(a) : a));
   });
 }
-function rebuild(a) { const r = rebuilt(a); if (a.fx) { r.fx = a.fx.map((e) => ({ ...e, t: Math.min(e.t, r.duration) })); roomFor(r); } return r; }
-function rebuilt(a) { const n = build(a.type, a.intensity ?? 1); C.setDuration(n, a.duration); return { ...n, name: a.name === V.TEMPLATES.humanoide[a.type]?.name || Object.values(V.TEMPLATES).some((t) => t[a.type]?.name === a.name) ? n.name : a.name, loop: a.loop }; }
-function build(type, intensity) { const m = X.metrics(P.base); return { ...V.makeAnimation(type, { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg }), intensity }; }
+// Cambia la duración y arrastra con ella el momento de cada efecto.
+function stretchTo(a, v) { const f = v / a.duration; C.setDuration(a, v); for (const e of a.fx ?? []) { e.t *= f; for (const l of e.fx.layers) if (l.type === 'estela') { e.fx.duration = clamp(e.fx.duration * f, ...E.LIMITS.duration); l.life = clamp(e.fx.duration, .05, 4); } } }
+// a.natural: duración original. a.auto: los efectos son los del ataque y cambian con el arma; al tocarlos pasan a ser tuyos.
+function rebuild(a) {
+  const r = build(a.type, a.intensity ?? 1), attack = K.isAttack(a.type), known = K.ATTACK_NAMES.has(a.name) || Object.values(V.TEMPLATES).some((t) => t[a.type]?.name === a.name);
+  stretchTo(r, attack ? r.duration * a.duration / (a.natural ?? a.duration) : a.duration); r.loop = a.loop; r.name = known ? r.name : a.name;
+  if (a.fx && (!attack || a.auto !== true)) { r.fx = a.fx.map((e) => ({ ...e, t: Math.min(e.t, r.duration) })); r.auto = false; roomFor(r); } else if (attack && a.auto === false) { delete r.fx; r.auto = false; }
+  return r;
+}
+function build(type, intensity) {
+  const m = X.metrics(P.base), o = { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg }; if (!K.isAttack(type)) return { ...V.makeAnimation(type, o), intensity };
+  const a = { ...K.buildAttack(type, P.base, { ...o, joints: baseOf(S.dir).joints, angle: C.dirById(S.dir).angle, pitch: P.pitch }), intensity, auto: true }; if (a.fx.length) roomFor(a); else delete a.fx; a.natural = a.duration; return a;
+}
 
 // ---------- Bocetos e importación ----------
 const pickFiles = (accept, multiple) => new Promise((ok) => { const i = h('input', { type: 'file', accept, multiple, id: 'filepick', hidden: true }); i.onchange = () => { ok([...i.files]); i.remove(); }; i.oncancel = () => { ok([]); i.remove(); }; document.body.append(i); i.click(); });
@@ -412,7 +430,7 @@ cv.addEventListener('pointerdown', (e) => {
     if (!id && S.step === 'anim') id = hitPart(v, x, y, M)?.bone;
     if (!id) return; S.bone = id;
     if (S.step === 'joints') drag = { kind: 'joint', x, y, o: { x: 0, y: 0, ...P.joints[S.dir]?.[id] }, before: snap() };
-    else if (anim()) { S.t = snapT(S.t); drag = { kind: 'pose', x, y, a: Math.atan2(y - M[id].pos[1], x - M[id].pos[0]), c: M[id].pos, sum: 0, p: C.sampleTrack(anim().keys[id], S.t, anim().duration, anim().loop), before: snap() }; }
+    else if (anim()) { S.t = snapT(S.t); drag = { kind: 'pose', x, y, a: Math.atan2(y - M[id].pos[1], x - M[id].pos[0]), c: M[id].pos, sum: 0, p: C.sampleTrack(anim().keys[id], S.t, anim().duration, anim().loop, id), before: snap() }; }
     render();
   }
   if (drag) cv.setPointerCapture(e.pointerId);
@@ -534,26 +552,39 @@ const fxTime = () => [btn(S.playing ? 'Pausa' : 'Reproducir', toggle, { class: '
 function giveFx(kind) {
   const f = structuredClone(P.fx), name = P.name === NAMES.efecto ? E.EFFECTS[P.base.species]?.name ?? P.name : P.name; toSection(kind);
   // Un golpe suelto va al ataque, no a un movimiento en bucle como el reposo.
-  if (!f.loop && anim()?.loop !== false) { const i = P.anims.findIndex((a) => a.type === 'atacar' || a.name === 'Atacar'); if (i >= 0) S.anim = i; }
+  if (!f.loop && anim()?.loop !== false) { const i = P.anims.findIndex((a) => K.isAttack(a.type) || a.name === 'Atacar'); if (i >= 0) S.anim = i; }
   attach(name, f); go('anim'); S.t = 0; S.playing = true; render();
   document.querySelector('.fxitem[open]')?.scrollIntoView({ block: 'nearest' }); toast(`«${name}» añadido al movimiento «${anim().name}».`);
 }
 function attach(name, fx) {
   edit(() => { if (!anim()) { P.anims.push(makeAnim('atacar')); S.anim = P.anims.length - 1; } const a = anim(), hand = bones().find((b) => b.id === 'antebrazoD'), sweep = fx.layers.some((l) => l.type === 'arco');
-    (a.fx ??= []).push({ name, fx, t: fx.loop ? 0 : +(a.duration * .42).toFixed(2), bone: fx.anchor === 'suelo' ? '' : (sweep || !hand ? bones()[Math.min(1, bones().length - 1)].id : hand.id), scale: 100, front: fx.anchor !== 'suelo' || !fx.layers.some((l) => l.plane === 'suelo'), follow: fx.loop }); roomFor(a); });
+    a.auto = false; (a.fx ??= []).push({ name, fx, t: fx.loop ? 0 : +(a.duration * .42).toFixed(2), bone: fx.anchor === 'suelo' ? '' : (sweep || !hand ? bones()[Math.min(1, bones().length - 1)].id : hand.id), scale: 100, front: fx.anchor !== 'suelo' || !fx.layers.some((l) => l.plane === 'suelo'), follow: fx.loop }); roomFor(a); });
+}
+// Ataques del cuerpo y el arma actuales, en movimiento y con sus efectos.
+let demos = [], demoKey = '';
+function attackPanel() {
+  const list = Object.entries(attacks()); if (!list.length) return null; const k = JSON.stringify([P.base, P.pitch, S.intensity]);
+  if (k !== demoKey) { demoKey = k; demos = list.map(([type]) => ({ type, a: build(type, S.intensity / 100), c: newCanvas(220, 200) })); }
+  return [h('h2', {}, 'Ataques'), h('p', {}, section === 'arma' ? 'Pulsa uno para añadirlo o editarlo.' : section === 'monstruo' ? 'Los propios de su cuerpo. Pulsa uno para añadirlo o editarlo.' : 'Los propios del arma que lleva. Pulsa uno para añadirlo o editarlo.'),
+    h('div', { class: 'cards attacks' }, demos.map((d) => { const i = P.anims.findIndex((a) => a.type === d.type); return h('button', { 'aria-pressed': String(i >= 0 && i === S.anim), onclick: () => { if (i >= 0) { S.anim = i; S.t = S.raw = 0; S.key = null; S.playing = true; render(); } else addAnim(d.type); } }, d.c, d.a.name); })),
+    check('Ver los efectos', S.fxOn !== false, (v) => { S.fxOn = v; render(); }), choose('Velocidad', S.speed ?? 1, { 1: 'Normal', .5: 'Lenta', .25: 'Muy lenta' }, (v) => { S.speed = +v; })];
+}
+function drawDemos(now) {
+  if (!demos.length || !demos[0].c.isConnected) return; const v = viewOf(S.dir), f = frame(), k = Math.min(220 / (f.w * 1.5), 200 / (f.h * 1.35));
+  for (const d of demos) { const span = d.a.duration + .5, t = Math.min((now / 1000) % span, d.a.duration), g = d.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 220, 200); g.setTransform(k, 0, 0, k, 110 - STAGE.cx * k, 108 - f.y * k); g.imageSmoothingQuality = 'medium'; drawCharacter(g, v, C.samplePose(d.a, t), { guide: guideEdit(), at: S.fxOn === false ? null : { a: d.a, t }, q: .28 }); }
 }
 function attachPanel() {
   const a = anim(), list = a.fx ?? [], bs = { '': 'Los pies', ...Object.fromEntries(bones().map((b) => [b.id, b.name])) }, all = Object.entries(E.EFFECTS), mine = parked.efecto?.P;
-  return [h('h3', {}, 'Efectos del movimiento'), choose('Añadir', '', { '': 'Elige un efecto…', ...(mine ? { propio: `«${mine.name}» (tuyo)` } : {}), ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => { if (!v) return; if (v === 'propio') attach(mine.name, structuredClone(mine.fx)); else attach(E.EFFECTS[v].name, E.effect(v)); }),
-    list.map((e, i) => { const set = (o) => edit(() => Object.assign(a.fx[i], o)); return h('details', { class: 'fxitem', open: i === list.length - 1 }, h('summary', {}, e.name), slider('Empieza en', +e.t.toFixed(2), 0, +a.duration.toFixed(2), .02, (v) => { S.t = v; S.playing = false; tick(true); }, (v) => edit(() => { a.fx[i].t = v; roomFor(a); }), ' s'), choose('Sale de', e.bone, bs, (v) => set({ bone: v })), slider('Tamaño', e.scale, 20, 300, 5, null, (v) => set({ scale: v }), '%'), palettes(e.fx.colors, (c) => edit(() => (a.fx[i].fx.colors = c))), check('Sigue al cuerpo', e.follow, (v) => set({ follow: v })), check('Por delante del personaje', e.front, (v) => set({ front: v })),
-      h('div', { class: 'grid2' }, btn('Retocar', () => { const f = structuredClone(e.fx), n = e.name; toSection('efecto'); edit(() => { P.fx = f; P.name = n; P.base.species = Object.keys(E.EFFECTS).find((k) => E.EFFECTS[k].name === n) ?? P.base.species; }); go('capas'); }), btn('Quitar', () => edit(() => { a.fx.splice(i, 1); if (!a.fx.length) delete a.fx; })))); })];
+  return [h('h3', {}, 'Efectos del movimiento'), a.auto === false && K.isAttack(a.type) && btn('Restaurar los efectos del ataque', () => edit(() => { a.auto = true; P.anims[S.anim] = rebuild(a); }), { class: 'full' }), choose('Añadir', '', { '': 'Elige un efecto…', ...(mine ? { propio: `«${mine.name}» (tuyo)` } : {}), ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => { if (!v) return; if (v === 'propio') attach(mine.name, structuredClone(mine.fx)); else attach(E.EFFECTS[v].name, E.effect(v)); }),
+    list.map((e, i) => { const set = (o) => edit(() => { a.auto = false; Object.assign(a.fx[i], o); }), mark = (fn) => edit(() => { a.auto = false; fn(a.fx[i]); }), way = e.fx.layers.find((l) => l.type === 'estela'), wi = e.fx.layers.indexOf(way); return h('details', { class: 'fxitem', open: (S.fxOpen ?? list.length - 1) === i, ontoggle: (ev) => { if (ev.target.open) S.fxOpen = i; } }, h('summary', {}, e.name), slider('Empieza en', +e.t.toFixed(2), 0, +a.duration.toFixed(2), .02, (v) => { S.t = v; S.playing = false; tick(true); }, (v) => mark((q) => { q.t = v; roomFor(a); }), ' s'), choose('Sale de', e.bone, bs, (v) => set({ bone: v })), way ? [slider('Dura', +e.fx.duration.toFixed(2), .1, 3, .02, null, (v) => mark((q) => { q.fx.duration = v; q.fx.layers[wi].life = v; }), ' s'), slider('Ancho', way.w, 10, 160, 2, null, (v) => mark((q) => (q.fx.layers[wi].w = v)), '%'), slider('Largo', way.len, .02, .6, .01, null, (v) => mark((q) => (q.fx.layers[wi].len = v)), ' s')] : [choose('Efecto', Object.keys(E.EFFECTS).find((k) => E.EFFECTS[k].name === e.name) ?? '', { '': 'Personalizado', ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => v && mark((q) => { q.name = E.EFFECTS[v].name; q.fx = E.effect(v); roomFor(a); })), slider('Tamaño', e.scale, 20, 300, 5, null, (v) => set({ scale: v }), '%')], palettes(e.fx.colors, (c) => mark((q) => (q.fx.colors = c))), choose('Acabado', e.fx.style, E.STYLE, (v) => mark((q) => (q.fx.style = v))), !way && check('Sigue al cuerpo', e.follow, (v) => set({ follow: v })), check('Por delante del personaje', e.front, (v) => set({ front: v })),
+      h('div', { class: 'grid2' }, !way && btn('Retocar', () => { const f = structuredClone(e.fx), n = e.name; toSection('efecto'); edit(() => { P.fx = f; P.name = n; P.base.species = Object.keys(E.EFFECTS).find((k) => E.EFFECTS[k].name === n) ?? P.base.species; }); go('capas'); }), btn('Quitar', () => edit(() => { a.auto = false; a.fx.splice(i, 1); if (!a.fx.length) delete a.fx; })))); })];
 }
 function layersPanel() {
   const f = P.fx, i = (fxLayer = clamp(fxLayer, 0, Math.max(0, f.layers.length - 1))), l = f.layers[i], set = (o) => edit(() => Object.assign(f.layers[i], o)), label = (q) => (q.type === 'particulas' ? E.TEXTURES[q.tex] : q.type === 'hoja' ? (q.sheet ? 'Mi animación' : E.SHEETS[q.tex]) : E.TYPES[q.type]);
   const skip = new Set(l?.mode === 'continuo' ? ['delay', ...(l.type === 'anillo' ? ['r'] : [])] : []), raw = l?.type === 'hoja' && (l.sheet || l.tex.startsWith('pixel')); if (raw) for (const k of ['cut', 'soft', 'noise']) skip.add(k);
   return [h('h2', {}, 'Capas'), h('p', {}, 'El efecto es la suma de estas capas. Las de abajo se ven por encima.'), fxTime(),
     h('ul', { class: 'list' }, f.layers.map((q, j) => h('li', { 'aria-selected': String(j === i) }, btn(`${j + 1}. ${label(q)}`, () => { fxLayer = j; render(); }), btn(q.on ? 'Ocultar' : 'Ver', () => edit(() => (f.layers[j].on = !q.on)))))),
-    f.layers.length < 16 && choose('Añadir capa', '', { '': 'Elige un tipo…', ...E.TYPES }, (v) => v && edit(() => { f.layers.push(E.layer(v, { life: Math.min(4, f.duration), mode: f.loop ? 'continuo' : 'golpe' })); fxLayer = f.layers.length - 1; })), btn('Importar mi animación (hoja PNG)', () => run(async () => { const [file] = await pickFiles('image/png,image/webp'); if (file) await importSheet(file); }), { class: 'full' }),
+    f.layers.length < 16 && choose('Añadir capa', '', { '': 'Elige un tipo…', ...Object.fromEntries(Object.entries(E.TYPES).filter(([k]) => k !== 'estela')) }, (v) => v && edit(() => { f.layers.push(E.layer(v, { life: Math.min(4, f.duration), mode: f.loop ? 'continuo' : 'golpe' })); fxLayer = f.layers.length - 1; })), btn('Importar mi animación (hoja PNG)', () => run(async () => { const [file] = await pickFiles('image/png,image/webp'); if (file) await importSheet(file); }), { class: 'full' }),
     l && [h('div', { class: 'grid2', style: 'margin-top:8px' }, btn('Duplicar', () => edit(() => { f.layers.splice(i + 1, 0, structuredClone(l)); fxLayer = i + 1; }), { disabled: f.layers.length > 15 }), btn('Quitar', () => edit(() => f.layers.splice(i, 1))), btn('Subir', () => edit(() => { f.layers.splice(i - 1, 0, ...f.layers.splice(i, 1)); fxLayer = i - 1; }), { disabled: !i }), btn('Bajar', () => edit(() => { f.layers.splice(i + 1, 0, ...f.layers.splice(i, 1)); fxLayer = i + 1; }), { disabled: i === f.layers.length - 1 })),
       h('h3', {}, `Capa ${i + 1}: ${E.TYPES[l.type]}`), l.type === 'hoja' ? !l.sheet && choose('Dibujo', l.tex, E.SHEETS, (v) => set({ tex: v })) : ['particulas', 'sprite'].includes(l.type) && choose('Textura', l.tex, l.tex === 'burbuja' ? { burbuja: 'Burbuja', ...E.TEXTURES } : E.TEXTURES, (v) => set({ tex: v })),
       l.sheet && [['cols', 'Columnas'], ['rows', 'Filas'], ['n', 'Fotogramas']].map(([k, n]) => h('label', { class: 'field' }, n, h('input', { type: 'number', min: 1, max: k === 'n' ? l.sheet.cols * l.sheet.rows : 32, value: l.sheet[k], style: 'grid-column:2/4', onchange: (e) => { const q = { ...l.sheet, [k]: Math.max(1, Math.round(+e.target.value) || 1) }; q.cols = Math.min(32, q.cols); q.rows = Math.min(32, q.rows); q.n = k === 'n' ? Math.min(q.n, q.cols * q.rows) : q.cols * q.rows; set({ sheet: q }); } }))),
@@ -616,12 +647,12 @@ const PANELS = {
   },
   joints: () => [h('h2', {}, 'Articulaciones'), h('p', {}, 'Ya están colocadas. Si tu dibujo cambia las proporciones, arrastra cada punto a su sitio: hombro, codo, rodilla…'), h('p', {}, 'El ajuste solo afecta a la dirección que estás viendo.'),
     btn('Restablecer esta dirección', () => edit(() => { delete P.joints[S.dir]; }), { class: 'full', disabled: !P.joints[S.dir] }), next('anim', 'Animar')],
-  anim: () => [h('h2', {}, 'Movimientos'), h('p', {}, 'Animas una vez y se aplica a las 8 direcciones.'),
+  anim: () => [attackPanel(), h('h2', {}, 'Movimientos'), h('p', {}, 'Animas una vez y se aplica a las 8 direcciones.'),
     P.anims.length > 0 && h('ul', { class: 'list' }, P.anims.map((a, i) => h('li', { 'aria-selected': String(i === S.anim) }, btn(a.name, () => { S.anim = i; S.t = 0; S.key = null; render(); }), btn('Copiar', () => edit(() => { P.anims.splice(i + 1, 0, { ...structuredClone(a), name: freeName(a.name) }); S.anim = i + 1; })), btn('Quitar', () => edit(() => { P.anims.splice(i, 1); S.anim = Math.max(0, Math.min(S.anim, P.anims.length - 1)); }))))),
     anim() && h('label', { class: 'field' }, 'Nombre', h('input', { type: 'text', style: 'grid-column:2/4', value: anim().name, maxlength: 40, onchange: (e) => { const v = e.target.value.trim(); if (v && v !== anim().name) edit(() => { const a = anim(); a.name = ''; a.name = freeName(v); }); else render(); } })),
     anim() && attachPanel(),
     h('h3', {}, 'Añadir movimiento listo'), slider('Intensidad', S.intensity, 40, 150, 10, (v) => (S.intensity = v), null, '%'),
-    h('div', { class: 'grid2' }, Object.entries(templates()).map(([k, t]) => btn(t.name, () => addAnim(k)))),
+    h('div', { class: 'grid2' }, Object.entries(templates()).filter(([k]) => !K.isAttack(k)).map(([k, t]) => btn(t.name, () => addAnim(k)))),
     btn('Añadir todos', () => edit(() => { for (const k in templates()) P.anims.push(makeAnim(k)); S.anim = P.anims.length - Object.keys(templates()).length; S.t = 0; S.playing = true; }), { class: 'full', style: 'margin-top:6px' }),
     btn('Empezar uno vacío', () => edit(() => { P.anims.push({ name: freeName('Movimiento'), duration: 1, loop: true, keys: {} }); S.anim = P.anims.length - 1; S.t = 0; S.playing = false; }), { class: 'full' }), next('export', 'Exportar')],
   export() {
@@ -632,7 +663,7 @@ const PANELS = {
     return [h('h2', {}, 'Exportar'), h('p', {}, 'Hoja de sprites con fondo transparente y un JSON con cada animación y dirección.'),
       choose('Direcciones', x.dirs, { 1: 'Solo la que ves', 4: '4 direcciones', 8: '8 direcciones' }, (v) => set('dirs')(+v)), !isFx() && choose('Movimientos', x.all, { separados: 'Todos, un archivo cada uno', juntos: 'Todos en una hoja', uno: `Solo «${a.name}»` }, set('all')),
       choose('Fotogramas/s', x.fps, { 8: '8', 10: '10', 12: '12', 15: '15', 24: '24' }, (v) => set('fps')(+v)), choose(isFx() ? 'Tamaño (alto del personaje)' : 'Alto en píxeles', x.height, { 32: '32', 48: '48', 64: '64', 96: '96', 128: '128', 256: '256', 400: '400' }, (v) => set('height')(+v)),
-      h('h3', {}, 'Filtro'), h('div', { class: 'grid2' }, Object.entries(F.FINISHES).map(([k, n]) => btn(n, () => look({ finish: k }), { 'aria-pressed': String(L.finish === k) }))),
+      !isFx() && P.anims.some((q) => q.fx) && check('Incluir los efectos', x.fx !== false, set('fx')), h('h3', {}, 'Filtro'), h('div', { class: 'grid2' }, Object.entries(F.FINISHES).map(([k, n]) => btn(n, () => look({ finish: k }), { 'aria-pressed': String(L.finish === k) }))),
       ['nitido', 'suave'].includes(L.finish) && LS('Fuerza', 'amount', 5, '%'),
       L.finish === 'pixel' && [LS('Tamaño de píxel', 'px', 1), choose('Paleta', L.palette, Object.fromEntries(Object.entries(F.PALETTES).map(([k, q]) => [k, q.name])), (v) => look({ palette: v })), L.palette === 'propia' && LS('Colores', 'colors', 4), check('Tramado de puntos', L.dither, (v) => look({ dither: v }))],
       LS('Contorno', 'outline', 1), L.outline > 0 && h('label', { class: 'field' }, 'Color', h('input', { type: 'color', value: L.outlineColor, style: 'grid-column:2/4', onchange: (e) => look({ outlineColor: e.target.value }) })),
@@ -658,11 +689,11 @@ function props() {
       m && [h('h3', {}, 'Ajustar mi dibujo'), h('div', { class: 'grid2' }, btn('Girar a la izquierda', () => turnPaint(-10)), btn('Girar a la derecha', () => turnPaint(10)), btn('Reducir', () => scalePaint(1 / 1.08)), btn('Agrandar', () => scalePaint(1.08)), btn('Voltear', flipPaint), parts().some((q) => q.id === twin) && twin !== p.id && btn('Copiar al otro lado', copyAcross))]];
   }
   if (S.step === 'anim' && anim()) {
-    const a = anim(), v = C.sampleTrack(a.keys[S.bone], S.t, a.duration, a.loop), set = (c) => (n) => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, { [c]: n }); delete a.type; });
+    const a = anim(), v = C.sampleTrack(a.keys[S.bone], S.t, a.duration, a.loop, S.bone), set = (c) => (n) => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, { [c]: n }); delete a.type; });
     const row = (c, n, m, u) => { const r = Math.round(v[c]); return slider(n, r, Math.min(-m, r), Math.max(m, r), 1, null, set(c), u); };
     return [h('h3', {}, bones().find((b) => b.id === S.bone).name), h('div', { class: 'row' }, btn('Girar', () => { S.mode = 'girar'; render(); }, { 'aria-pressed': String(S.mode === 'girar') }), btn('Mover', () => { S.mode = 'mover'; render(); }, { 'aria-pressed': String(S.mode === 'mover') })),
       row('rot', 'Atrás/adelante', 180, '°'), row('side', 'Abrir', 180, '°'), row('turn', 'Girar', 180, '°'), row('x', 'Lateral', 150, ''), row('y', 'Altura', 150, ''), row('z', 'Avance', 150, ''), row('est', 'Estirar', 90, '%'),
-      S.key && a.keys[S.key.bone]?.[S.key.i] && [choose('Transición', a.keys[S.key.bone][S.key.i].ease, { suave: 'Suave', lineal: 'Lineal', escalon: 'Sin transición' }, (e) => edit(() => { a.keys[S.key.bone][S.key.i].ease = e; delete a.type; })), btn('Borrar clave', delKey, { class: 'full' })]];
+      S.key && a.keys[S.key.bone]?.[S.key.i] && [choose('Transición', a.keys[S.key.bone][S.key.i].ease, { suave: 'Suave', arco: 'En arco', lineal: 'Lineal', escalon: 'Sin transición' }, (e) => edit(() => { a.keys[S.key.bone][S.key.i].ease = e; delete a.type; })), btn('Borrar clave', delKey, { class: 'full' })]];
   }
   return [];
 }
@@ -708,38 +739,39 @@ function timeline() {
   });
   el.replaceChildren(h('div', { class: 'tl-bar' }, btn(S.playing ? 'Pausa' : 'Reproducir', toggle, { class: 'main', id: 'play' }),
     btn('Añadir clave', () => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, {}); delete a.type; }), { title: 'Guarda la pose de la parte elegida en este instante' }), h('span'),
-    h('label', {}, 'Duración (s)', h('input', { type: 'number', min: .1, max: 20, step: .05, value: +a.duration.toFixed(3), onchange: (e) => { const v = clamp(+e.target.value || a.duration, .1, 20); edit(() => { C.setDuration(a, v); S.t = Math.min(S.t, v); }); } })),
+    h('label', {}, 'Duración (s)', h('input', { type: 'number', min: .1, max: 20, step: .05, value: +a.duration.toFixed(3), onchange: (e) => { const v = clamp(+e.target.value || a.duration, .1, 20); edit(() => { stretchTo(a, v); S.t = Math.min(S.t, v); }); } })),
     h('label', {}, h('input', { type: 'checkbox', checked: a.loop, onchange: (e) => edit(() => (a.loop = e.target.checked)) }), 'En bucle')),
     h('div', { class: 'tl-body' }, h('div', { class: 'tl-row ruler' }, h('button', { tabindex: -1, id: 'clock' }), ruler), ...rows));
   el.querySelector('.tl-body').scrollTop = sc; tick();
 }
 function tick(redraw) { const a = anim(); if (!a) return; head.style.left = (S.t / a.duration) * 100 + '%'; const c = $('#clock'); if (c) c.textContent = `${S.t.toFixed(2)} s`; if (redraw) { draw(); drawThumbs(); } }
 function toggle() { S.playing = !S.playing; if (!S.playing) S.t = snapT(S.t); else S.key = null; render(); }
-let last = 0, lastThumb = 0;
+let lastDemo = 0, last = 0, lastThumb = 0;
 function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S.playing && anim() && (isFx() || S.step === 'anim' || S.step === 'export')) {
     // Los movimientos sin bucle se repiten en la vista previa tras una pausa breve.
-    const a = anim(), span = a.duration + (a.loop ? 0 : .45); S.raw = ((S.raw ?? S.t) + dt) % span; S.t = Math.min(S.raw, a.duration); tick(); draw(); if (now - lastThumb > 80) { lastThumb = now; drawThumbs(); }
+    const a = anim(), span = a.duration + (a.loop ? 0 : .45); S.raw = ((S.raw ?? S.t) + dt * (S.step === 'anim' ? S.speed ?? 1 : 1)) % span; S.t = Math.min(S.raw, a.duration); tick(); draw(); if (now - lastThumb > 80) { lastThumb = now; drawThumbs(); }
   } else S.raw = S.t;
+  if (S.step === 'anim' && now - lastDemo > 60) { lastDemo = now; drawDemos(now); }
   requestAnimationFrame(loop);
 }
 
 // ---------- Exportar ----------
 const shift = (b, x, y, k = 1) => ({ x: x + b.x * k, y: y + b.y * k, w: b.w * k, h: b.h * k });
 function growBox(b, views, anims, fps) { // hace sitio a los efectos del movimiento
-  for (const v of views) for (const a of anims) if (a.fx?.length) for (const t of C.frameTimes(a, fps)) for (const e of placed(v, a, t)) { const q = shift(E.boundsFx(e.fx, [.1, .25, .4, .6, .8].map((k) => k * e.fx.duration), [v.angle], P.pitch), e.x, e.y, e.scale), x1 = Math.max(b.x + b.w, q.x + q.w), y1 = Math.max(b.y + b.h, q.y + q.h); b.x = Math.min(b.x, q.x); b.y = Math.min(b.y, q.y); b.w = x1 - b.x; b.h = y1 - b.y; }
+  for (const v of views) for (const a of anims) if (a.fx?.length) for (const t of C.frameTimes(a, fps)) for (const e of placed(v, a, t)) { const pts = e.path && Array.from({ length: 6 }, (_, i) => e.path(Math.max(0, e.t - i * .04))).flat(), xs = pts?.map((p) => p[0]), ys = pts?.map((p) => p[1]), q = pts ? { x: e.x + Math.min(...xs) - 8, y: e.y + Math.min(...ys) - 8, w: Math.max(...xs) - Math.min(...xs) + 16, h: Math.max(...ys) - Math.min(...ys) + 16 } : shift(E.boundsFx(e.fx, [.1, .25, .4, .6, .8].map((k) => k * e.fx.duration), [v.angle], P.pitch), e.x, e.y, e.scale), x1 = Math.max(b.x + b.w, q.x + q.w), y1 = Math.max(b.y + b.h, q.y + q.h); b.x = Math.min(b.x, q.x); b.y = Math.min(b.y, q.y); b.w = x1 - b.x; b.h = y1 - b.y; }
 }
 function frameSetup(anims, dirs) {
   const x = S.exp, look = P.look, px = look.finish === 'pixel' ? look.px : 1, scale = x.height / (isFx() ? 400 : X.metrics(P.base).height) / px, views = dirs.map(viewOf);
-  const vis = views.map((v) => ({ ...v, parts: v.parts.map((p) => ({ bone: p.bone, ...partBox(p) })).filter((p) => p.w) }));
+  const vis = views.map((v) => ({ ...v, parts: v.parts.map((p) => ({ bone: p.bone, ...partBox(p), alt: !P.guide && baseShown(p.id) && !p.paint ? p.base?.alt : null })).filter((p) => p.w) }));
   if (!isFx() && !vis.some((v) => v.parts.length)) throw new Error('no hay nada dibujado en estas direcciones.');
   // En modo pixelado se dibuja en pequeño y se amplía sin suavizar: cada píxel del dibujo ocupa px × px.
-  const b = isFx() ? shift(E.boundsFx(P.fx, C.frameTimes(anims[0], x.fps), views.map((v) => v.angle), P.pitch), STAGE.cx, fxY(P.fx)) : C.motionBounds(vis, P.pitch, anims, x.fps, bones()); if (!isFx()) growBox(b, views, anims, x.fps);
+  const b = isFx() ? shift(E.boundsFx(P.fx, C.frameTimes(anims[0], x.fps), views.map((v) => v.angle), P.pitch), STAGE.cx, fxY(P.fx)) : C.motionBounds(vis, P.pitch, anims, x.fps, bones()); if (!isFx() && x.fx !== false) growBox(b, views, anims, x.fps);
   const pad = 2 + look.outline, lw = Math.ceil(b.w * scale) + pad * 2, lh = Math.ceil(b.h * scale) + pad * 2, cell = newCanvas(lw, lh), cg = cell.getContext('2d', { willReadFrequently: true });
   const raw = (v, p, at) => { cg.setTransform(1, 0, 0, 1, 0, 0); cg.clearRect(0, 0, lw, lh); cg.setTransform(scale, 0, 0, scale, pad - b.x * scale, pad - b.y * scale); cg.imageSmoothingQuality = 'high'; drawCharacter(cg, v, p, { guide: guideOut(), at, q: clamp(scale * 1.1, .15, 1.5) }); return cg.getImageData(0, 0, lw, lh); };
   const pal = look.finish === 'pixel' ? palette(look) : null;
-  const paint = (g, dir, a, t, ox = 0, oy = 0) => { const im = raw(views.find((v) => v.dir === dir), C.samplePose(a, t), { a, t }); F.applyLook(im, look, pal); cg.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cell, ox, oy, lw * px, lh * px); };
+  const paint = (g, dir, a, t, ox = 0, oy = 0) => { const im = raw(views.find((v) => v.dir === dir), C.samplePose(a, t), isFx() || x.fx !== false ? { a, t } : null); F.applyLook(im, look, pal); cg.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(cell, ox, oy, lw * px, lh * px); };
   return { cw: lw * px, ch: lh * px, cell, px, paint, box: { x: b.x - pad / scale, y: b.y - pad / scale, w: lw / scale, h: lh / scale }, pivot: { x: Math.round(((STAGE.cx - b.x) * scale + pad) * px), y: Math.round(((STAGE.ground - b.y) * scale + pad) * px) } };
 }
 // La paleta sale del personaje en reposo desde las 8 direcciones, así no cambia entre fotogramas ni archivos.
@@ -754,7 +786,7 @@ function palette(look) {
 // Vista previa: enseña el fotograma tal y como se guardará.
 let preKey, pre, preT;
 function preview() {
-  const a = anim(), k = JSON.stringify([P.base, P.fx, P.pitch, P.guide, P.hidden, P.joints[S.dir], P.paint[S.dir], P.look, a, S.dir, S.exp.fps, S.exp.height]);
+  const a = anim(), k = JSON.stringify([P.base, P.fx, P.pitch, P.guide, P.hidden, P.joints[S.dir], P.paint[S.dir], P.look, a, S.dir, S.exp.fps, S.exp.height, S.exp.fx]);
   try { if (k !== preKey) { pre = null; preKey = k; pre = frameSetup([a], [S.dir]); preT = null; } } catch { pre = null; }
   if (!pre) return false; const times = C.frameTimes(a, S.exp.fps), i = Math.min(times.length - 1, Math.floor(S.t * S.exp.fps + 1e-6));
   if (preT !== i) { pre.out ??= newCanvas(pre.cw, pre.ch); const g = pre.out.getContext('2d'); g.clearRect(0, 0, pre.cw, pre.ch); pre.paint(g, S.dir, a, times[i]); preT = i; }

@@ -52,7 +52,7 @@ export const DEFAULT_BASE = { forged: null, forgedOff: null, metal: 'acero', eff
 
 export const PARTS = [
   ['peloTrasero', 'Pelo trasero', 'cabeza'], ['cabeza', 'Cabeza', 'cabeza'], ['torso', 'Torso', 'torso'], ['cadera', 'Cadera', 'cadera'], ['espalda', 'Capa o mochila', 'torso'],
-  ['brazoD', 'Brazo derecho', 'brazoD'], ['antebrazoD', 'Antebrazo derecho', 'antebrazoD'], ['objeto', 'Objeto en la mano', 'antebrazoD'], ['escudo', 'Mano izquierda', 'antebrazoI'],
+  ['brazoD', 'Brazo derecho', 'brazoD'], ['antebrazoD', 'Antebrazo derecho', 'antebrazoD'], ['objeto', 'Objeto en la mano', 'manoD'], ['escudo', 'Mano izquierda', 'manoI'],
   ['brazoI', 'Brazo izquierdo', 'brazoI'], ['antebrazoI', 'Antebrazo izquierdo', 'antebrazoI'],
   ['musloD', 'Muslo derecho', 'musloD'], ['pantorrillaD', 'Pantorrilla derecha', 'pantorrillaD'],
   ['musloI', 'Muslo izquierdo', 'musloI'], ['pantorrillaI', 'Pantorrilla izquierda', 'pantorrillaI'],
@@ -417,8 +417,10 @@ export function buildHumanoid(full, angle, pitch) {
       else { const a = P(hx, hy, 0), b = P(hx, hy + 16, 0); fill(g, capsule(a, b, 2, 2), '#4b4e57'); fill(g, rings3x(hx, [[hy + 18, 6], [hy + 24, 12], [hy + 46, 12], [hy + 50, 9]]), '#4b4e57'); const m = P(hx, hy + 35, 0); g.fillStyle = col('#ffd76a'); g.beginPath(); g.ellipse(m[0], m[1], 8, 9, 0, 0, 7); g.fill(); }
     });
   }
+  for (const s of ['D', 'I']) J['mano' + s] = hand[s];
+  const long = { daga: 52, hacha: 94, maza: 88, martillo: 84, lanza: 118, horca: 116, azada: 90, baston: 78 }[base.item] ?? 96; tips.manoD = base.item === 'nada' ? [0, 14, 0] : [-.45 * long, .72 * long, .53 * long]; tips.manoI = [0, 14, 0];
   const joints = {};
-  for (const id in J) { const p = P(...J[id]); joints[id] = { x: p[0], y: p[1], z: p[2], tip: vec3(C, ...tips[id]) }; }
+  for (const id in J) { const p = P(...J[id]); joints[id] = { x: p[0], y: p[1], z: p[2], tip: vec3(C, ...tips[id]), stiff: id === 'manoI' }; }
   const thickness = { cadera: W, torso: B.shoulder * .8, cabeza: B.head, };
   for (const id in J) thickness[id] ??= B.limb * (id.startsWith('ante') || id.startsWith('brazo') ? 1 : 1.1);
   const slots = { peloTrasero: P(0, headY, -R)[2], espalda: P(0, neck + B.torso * .5, -B.depth - 6)[2], objeto: P(...hand.D)[2] + 6, escudo: P(...hand.I)[2] + 8 };

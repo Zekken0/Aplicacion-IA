@@ -1,20 +1,34 @@
 import * as C from './core.mjs';
 import * as B from './base.mjs';
+import * as X from './creatures.mjs';
+import * as V from './moves.mjs';
 import { GIFEncoder, quantize, applyPalette } from '../node_modules/gifenc/dist/gifenc.esm.js';
 
-const $ = (s) => document.querySelector(s), { STAGE, RES, PARTS, newCanvas } = B, desk = window.desktop;
+const $ = (s) => document.querySelector(s), { STAGE, RES, newCanvas } = B, desk = window.desktop;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), uid = () => crypto.randomUUID().slice(0, 12);
 const STEPS = [['base', 'Base'], ['dibujo', 'Dibujar'], ['joints', 'Articulaciones'], ['anim', 'Animar'], ['export', 'Exportar']];
 
 // ---------- Estado ----------
-const fresh = () => ({ format: 'estudio-personajes', version: 1, name: 'Mi personaje', base: { ...B.DEFAULT_BASE }, pitch: 30, guide: false, hidden: {}, paint: {}, sketch: {}, joints: {}, anims: [] });
+const START = { personaje: 'guerrero', monstruo: 'lobo' };
+const fresh = (kind = 'personaje') => ({ format: 'estudio-personajes', version: 1, name: kind === 'monstruo' ? 'Mi monstruo' : 'Mi personaje', base: X.presetBase(kind, START[kind]), pitch: 30, guide: false, hidden: {}, paint: {}, sketch: {}, joints: {}, anims: [] });
 let P = fresh();
 const images = new Map(); // id -> canvas; las imágenes no se modifican nunca, así deshacer es barato
 const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', anim: 0, t: 0, playing: false, key: null, mode: 'girar', tool: 'pincel', color: '#c8453b', size: 8, opacity: 100, inside: false, sketchOpacity: 50, showSketch: true, intensity: 100,
-  exp: { fps: 12, height: 128, dirs: 8, all: true, pixel: false } };
+  exp: { fps: 12, height: 128, dirs: 8, all: 'separados', pixel: false } };
 let undo = [], redo = [], dirty = false, work = null, zoom = 1, pan = [0, 0];
 
-const setDirty = (v) => { dirty = v; desk?.setDirty(v); };
+const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), templates = () => V.TEMPLATES[X.rigOf(P.base)];
+const solve = (v, pose) => C.solve(v.joints, pose, v.angle, P.pitch, bones());
+// Personajes y monstruos son dos espacios separados, cada uno con su proyecto, su historial y su archivo.
+let section = 'personaje'; const parked = {};
+const setDirty = (v) => { dirty = v; desk?.setDirty(v || Object.entries(parked).some(([k, q]) => k !== section && q.dirty)); };
+const KEEP = ['step', 'dir', 'part', 'bone', 'anim', 't'];
+function toSection(kind) {
+  if (kind === section) return;
+  parked[section] = { P, undo, redo, dirty, view: Object.fromEntries(KEEP.map((k) => [k, S[k]])) };
+  section = kind; const q = parked[kind] ?? { P: fresh(kind), undo: [], redo: [], dirty: false, view: { step: 'base', dir: 'S', anim: 0, t: 0 } };
+  ({ P, undo, redo } = q); Object.assign(S, q.view, { playing: false, key: null }); zoom = 1; pan = [0, 0]; setDirty(q.dirty); render();
+}
 const snap = () => structuredClone(P);
 function push(before) { undo.push(before); if (undo.length > 80) undo.shift(); redo = []; setDirty(true); }
 function edit(fn) { const before = snap(); fn(); push(before); render(); }
@@ -25,22 +39,20 @@ const anim = () => P.anims[S.anim];
 const cache = new Map();
 function baseOf(dir, base = P.base, pitch = P.pitch) {
   const k = dir + pitch + JSON.stringify(base);
-  if (!cache.has(k)) { if (cache.size > 40) cache.delete(cache.keys().next().value); cache.set(k, B.buildBase(base, C.dirById(dir).angle, pitch)); }
+  if (!cache.has(k)) { if (cache.size > 24) cache.delete(cache.keys().next().value); cache.set(k, X.buildBase(base, C.dirById(dir).angle, pitch)); }
   return cache.get(k);
 }
 function viewOf(dir) {
   const b = baseOf(dir), over = P.joints[dir] ?? {}, angle = C.dirById(dir).angle, joints = {};
   for (const id in b.joints) { const j = b.joints[id], o = over[id]; joints[id] = o ? { ...j, x: j.x + o.x, y: j.y + o.y } : j; }
-  const depthOf = (id) => b.parts.find((p) => p.id === id)?.depth;
-  const parts = PARTS.map((d) => ({ ...d, base: b.parts.find((p) => p.id === d.id), paint: P.paint[dir]?.[d.id] }))
-    .map((p) => ({ ...p, depth: p.base?.depth ?? (p.id === 'objeto' ? depthOf('antebrazoD') + 2 : depthOf('cabeza') + (angle > 90 && angle < 270 ? 3 : -40)) }));
-  return { dir, angle, joints, parts, thickness: b.thickness };
+  const parts = X.partsOf(P.base).map((d) => ({ ...d, base: b.parts.find((p) => p.id === d.id), paint: P.paint[dir]?.[d.id] })).map((p) => ({ ...p, depth: p.base?.depth ?? b.slots[p.id] ?? b.joints[p.bone].z + 2 }));
+  return { dir, angle, joints, parts, thickness: b.thickness, skirt: b.skirt };
 }
 const baseShown = (id) => !P.hidden[id];
 // Dibuja el personaje. guide: 1 = base normal, 0.3 = guía, 0 = sin base.
 function drawCharacter(g, v, pose, { guide = 1, only } = {}) {
-  const M = C.solve(v.joints, pose, v.angle, P.pitch);
-  for (const p of v.parts.map((q) => [q, q.depth + M[q.bone].depth]).sort((a, b) => a[1] - b[1]).map((q) => q[0])) {
+  const M = solve(v, pose);
+  for (const p of C.drawOrder(v.parts, M, v.skirt)) {
     if (only && p.id !== only) continue;
     g.save(); g.transform(...M[p.bone].m);
     if (p.base && baseShown(p.id) && guide) { g.globalAlpha *= guide; g.drawImage(p.base.canvas, p.base.x, p.base.y, p.base.w, p.base.h); g.globalAlpha /= guide; }
@@ -55,9 +67,16 @@ const pose = () => (S.step === 'anim' || S.step === 'export') && anim() ? C.samp
 
 // ---------- Lienzo principal ----------
 const cv = $('#view'), ctx = cv.getContext('2d');
+// Encuadre: caja que contiene al personaje en las 8 direcciones. Las criaturas pequeñas se ven más grandes.
+let frameKey, frameBox;
+function frame() {
+  const k = JSON.stringify([P.base, P.pitch]); if (k === frameKey) return frameBox; frameKey = k; let w = 60, y0 = STAGE.ground - 120, y1 = STAGE.ground + 20;
+  for (const d of C.DIRS) for (const p of baseOf(d.id).parts) { w = Math.max(w, STAGE.cx - p.x, p.x + p.w - STAGE.cx); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y + p.h); }
+  return (frameBox = { w: w * 2, y: (y0 + y1) / 2, h: y1 - y0 });
+}
 function viewport() {
-  const r = cv.getBoundingClientRect(), s = Math.min(r.width / STAGE.w, r.height / STAGE.h) * .98 * zoom;
-  return { s, x: r.width / 2 - 256 * s + pan[0], y: r.height / 2 - 362 * s + pan[1], r };
+  const r = cv.getBoundingClientRect(), f = frame(), s = Math.min(r.width / (f.w + 130), r.height / (f.h + 150)) * zoom, v = { s, x: r.width / 2 - 256 * s + pan[0], y: r.height / 2 - f.y * s + pan[1], r };
+  cv.dataset.view = [v.s, v.x, v.y].map((n) => n.toFixed(4)); return v;
 }
 const toStage = (e) => { const v = viewport(); return [(e.clientX - v.r.left - v.x) / v.s, (e.clientY - v.r.top - v.y) / v.s]; };
 function draw() {
@@ -65,10 +84,10 @@ function draw() {
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.setTransform(dpr * v.s, 0, 0, dpr * v.s, dpr * v.x, dpr * v.y);
   // Suelo: su forma muestra la inclinación de la cámara.
-  const k = Math.max(.02, Math.sin(P.pitch * Math.PI / 180));
+  const k = Math.max(.02, Math.sin(P.pitch * Math.PI / 180)), gr = clamp(frame().w * .55, 70, 150);
   ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.ellipse(STAGE.cx, STAGE.ground, 150, 150 * k, 0, 0, 7); ctx.fill(); ctx.stroke();
-  const a = C.dirById(S.dir).angle * Math.PI / 180, ax = STAGE.cx + Math.sin(a) * 150, ay = STAGE.ground + Math.cos(a) * 150 * k;
+  ctx.beginPath(); ctx.ellipse(STAGE.cx, STAGE.ground, gr, gr * k, 0, 0, 7); ctx.fill(); ctx.stroke();
+  const a = C.dirById(S.dir).angle * Math.PI / 180, ax = STAGE.cx + Math.sin(a) * gr, ay = STAGE.ground + Math.cos(a) * gr * k;
   ctx.fillStyle = '#f2b33d'; ctx.beginPath(); ctx.arc(ax, ay, 5, 0, 7); ctx.fill();
   const sk = P.sketch[S.dir];
   const sketch = () => { if (sk && S.showSketch && S.step === 'dibujo' && images.has(sk.img)) { ctx.globalAlpha = S.sketchOpacity / 100; ctx.drawImage(images.get(sk.img), sk.x, sk.y, sk.w, sk.h); ctx.globalAlpha = 1; } };
@@ -76,7 +95,7 @@ function draw() {
   sketch();
   if (S.step === 'dibujo' && !S.auto && !work) { const p = vw.parts.find((q) => q.id === S.part), b = box(p); if (b) { ctx.strokeStyle = '#f2b33d'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.strokeRect(b.x - 3, b.y - 3, b.w + 6, b.h + 6); ctx.setLineDash([]); } }
   if (S.step === 'joints' || (S.step === 'anim' && !S.playing)) {
-    for (const pass of [0, 1]) for (const b of C.BONES) {
+    for (const pass of [0, 1]) for (const b of bones()) {
       const [x, y] = M[b.id].pos, par = M[b.parent];
       if (!pass) { if (par) { ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,22,27,.6)'; line(par.pos, [x, y]); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; line(par.pos, [x, y]); } continue; }
       const on = b.id === S.bone; ctx.beginPath(); ctx.arc(x, y, on ? 7.5 : 5, 0, 7); ctx.fillStyle = on ? '#f2b33d' : '#fff'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#14161a'; ctx.stroke();
@@ -98,12 +117,13 @@ function buildCompass() {
   }
 }
 function drawThumbs() {
-  for (const d of C.DIRS) { const g = thumbs[d.id].c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 144, 144); g.setTransform(.29, 0, 0, .29, 72 - 256 * .29, 72 - 362 * .29); drawCharacter(g, viewOf(d.id), pose(), { guide: S.step === 'export' ? guideOut() : guideEdit() }); }
+  const f = frame(), k = 128 / Math.max(f.w, f.h + 24);
+  for (const d of C.DIRS) { const g = thumbs[d.id].c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 144, 144); g.setTransform(k, 0, 0, k, 72 - 256 * k, 72 - f.y * k); drawCharacter(g, viewOf(d.id), pose(), { guide: S.step === 'export' ? guideOut() : guideEdit() }); }
 }
 // ---------- Dibujo ----------
 let cursor = null;
-function hitPart(v, x, y, M = C.solve(v.joints, pose(), v.angle, P.pitch)) {
-  for (const p of [...v.parts].sort((a, b) => b.depth + M[b.bone].depth - a.depth - M[a.bone].depth)) {
+function hitPart(v, x, y, M = solve(v, pose())) {
+  for (const p of C.drawOrder(v.parts, M, v.skirt).reverse()) {
     const m = M[p.bone].m, d = m[0] * m[3] - m[1] * m[2], ux = x - m[4], uy = y - m[5], lx = (m[3] * ux - m[2] * uy) / d, ly = (-m[1] * ux + m[0] * uy) / d;
     for (const l of [baseShown(p.id) && p.base, p.paint]) {
       if (!l) continue; const im = l.canvas ?? images.get(l.img), ix = (lx - l.x) / l.w * im.width, iy = (ly - l.y) / l.h * im.height;
@@ -157,7 +177,7 @@ function bucket(p, x, y) {
 function remap(q, from, to, bone, bone2, flip) {
   const a = from.joints[bone], b = to.joints[bone2], w = (v, id) => v.parts.find((p) => p.id === id), limb = /[DI]$/.test(bone);
   const wa = w(from, bone), wb = w(to, bone2), len = Math.hypot(...a.tip.slice(0, 2)), len2 = Math.hypot(...b.tip.slice(0, 2));
-  const sy = len > 4 ? len2 / len : 1, sx = limb || bone === 'cabeza' ? to.thickness[bone2] / from.thickness[bone] : (wb?.w ?? 1) / (wa?.w ?? 1);
+  const sy = len > 4 ? clamp(len2 / len, .3, 3) : 1, sx = limb || bone === 'cabeza' ? to.thickness[bone2] / from.thickness[bone] : (wb?.w ?? 1) / (wa?.w ?? 1);
   const W = q.w * sx, H = q.h * (bone === 'cabeza' ? sx : sy), x = (q.x - a.x) * sx;
   return { ...q, w: W, h: H, x: b.x + (flip ? -x - W : x), y: b.y + (q.y - a.y) * (bone === 'cabeza' ? sx : sy) };
 }
@@ -171,9 +191,9 @@ function spread() {
       // Las direcciones del otro lado parten del dibujo en espejo.
       const same = C.angleDiff(S.dir, d.id), other = C.angleDiff(mir, d.id), flip = other < same;
       for (const [id, q] of Object.entries(src)) {
-        const part = PARTS.find((p) => p.id === id), limb = /[DI]$/.test(id);
+        const part = parts().find((p) => p.id === id); if (!part) continue; const limb = /[DI]$/.test(id);
         if (!limb && Math.min(same, other) > 45) continue; // una cara no sirve para la espalda
-        if (id === 'objeto' && flip) continue;
+        if (['objeto', 'escudo'].includes(id) && flip) continue;
         const id2 = flip ? C.mirrorBone(id) : id, bone2 = flip ? C.mirrorBone(part.bone) : part.bone, old = P.paint[d.id]?.[id2];
         if (old && !old.auto) continue;
         const r = remap(q, from, to, part.bone, bone2, flip); if (flip) r.img = flipImage(q.img);
@@ -184,12 +204,19 @@ function spread() {
   toast(done ? 'Dibujo llevado a las demás direcciones. La cabeza y el torso solo pasan a las cercanas: revisa las que falten.' : 'Las demás direcciones ya tienen dibujo propio y no se han tocado.');
 }
 function changeBase(patch, pitch = P.pitch) {
+  const next = { ...P.base, ...patch }, other = X.rigOf(next) !== X.rigOf(P.base);
+  if (other && (Object.keys(P.paint).length || Object.keys(P.joints).length) && !confirm('Esta criatura tiene otro esqueleto y tu dibujo no encaja en ella. ¿Cambiar y quitar el dibujo? Podrás deshacerlo.')) return render();
   edit(() => {
-    const old = {}; for (const d in P.paint) old[d] = viewOf(d);
-    P.base = { ...P.base, ...patch }; P.pitch = pitch;
-    for (const d in P.paint) { const to = viewOf(d); for (const [id, q] of Object.entries(P.paint[d])) { const b = PARTS.find((p) => p.id === id).bone; P.paint[d][id] = remap(q, old[d], to, b, b, false); } }
+    const old = {}, size = JSON.stringify(X.metrics(P.base)); if (!other) for (const d in P.paint) old[d] = viewOf(d);
+    P.base = next; P.pitch = pitch;
+    if (other) { P.paint = {}; P.joints = {}; P.hidden = {}; P.anims = P.anims.filter((a) => a.type in templates()); S.anim = 0; S.key = null; }
+    else for (const d in P.paint) { const to = viewOf(d); for (const [id, q] of Object.entries(P.paint[d])) { const b = parts().find((p) => p.id === id)?.bone; if (b) P.paint[d][id] = remap(q, old[d], to, b, b, false); } }
+    // Los movimientos listos que no has tocado se recalculan para el cuerpo nuevo.
+    if (other || size !== JSON.stringify(X.metrics(P.base))) P.anims = P.anims.map((a) => (a.type in templates() ? rebuild(a) : a));
   });
 }
+function rebuild(a) { const n = build(a.type, a.intensity ?? 1); C.setDuration(n, a.duration); return { ...n, name: a.name === V.TEMPLATES.humanoide[a.type]?.name || Object.values(V.TEMPLATES).some((t) => t[a.type]?.name === a.name) ? n.name : a.name, loop: a.loop }; }
+function build(type, intensity) { const m = X.metrics(P.base); return { ...V.makeAnimation(type, { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg }), intensity }; }
 
 // ---------- Bocetos e importación ----------
 const pickFiles = (accept, multiple) => new Promise((ok) => { const i = h('input', { type: 'file', accept, multiple, id: 'filepick', hidden: true }); i.onchange = () => { ok([...i.files]); i.remove(); }; i.oncancel = () => { ok([]); i.remove(); }; document.body.append(i); i.click(); });
@@ -214,7 +241,7 @@ function splitSketch() {
   const w = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, w, H).data, out = {};
   for (let i = 0; i < w * H; i++) {
     const k = i * 4; if (d[k + 3] < 8) continue;
-    const id = C.nearestBone(v.joints, (i % w) / RES, Math.floor(i / w) / RES, v.thickness), o = (out[id] ??= new ImageData(w, H)).data;
+    const id = C.nearestBone(v.joints, (i % w) / RES, Math.floor(i / w) / RES, v.thickness, bones()), o = (out[id] ??= new ImageData(w, H)).data;
     o[k] = d[k]; o[k + 1] = d[k + 1]; o[k + 2] = d[k + 2]; o[k + 3] = d[k + 3];
   }
   edit(() => { P.paint[S.dir] = {}; for (const id in out) { const c = newCanvas(w, H); c.getContext('2d').putImageData(out[id], 0, 0); store(S.dir, id, c); } P.guide = true; S.showSketch = false; });
@@ -231,9 +258,9 @@ async function importParts(files) {
   const x0 = Math.min(...list.map((l) => l.x)), y0 = Math.min(...list.map((l) => l.y)), x1 = Math.max(...list.map((l) => l.x + l.canvas.width)), y1 = Math.max(...list.map((l) => l.y + l.canvas.height));
   const f = figure(), k = f.h / (y1 - y0), ox = f.x + f.w / 2 - (x1 - x0) * k / 2, v = viewOf(S.dir), acc = {}; let known = 0;
   for (const l of list) {
-    const g = C.guessBone(l.name) ?? C.guessBone(`${l.group ?? ''}`), q = { x: ox + (l.x - x0) * k, y: f.y + (l.y - y0) * k, w: l.canvas.width * k, h: l.canvas.height * k };
+    let g = C.guessBone(l.name) ?? C.guessBone(`${l.group ?? ''}`); if (g && !v.joints[g.id]) g = null; const q = { x: ox + (l.x - x0) * k, y: f.y + (l.y - y0) * k, w: l.canvas.width * k, h: l.canvas.height * k };
     if (g) known++;
-    let id = g?.id ?? C.nearestBone(v.joints, q.x + q.w / 2, q.y + q.h / 2, v.thickness);
+    let id = g?.id ?? C.nearestBone(v.joints, q.x + q.w / 2, q.y + q.h / 2, v.thickness, bones());
     // Sin lado en el nombre, lo decide la posición.
     if (g && g.side === null) { const s = Math.abs(v.joints[g.part + 'D'].x - q.x - q.w / 2) <= Math.abs(v.joints[g.part + 'I'].x - q.x - q.w / 2) ? 'D' : 'I'; id = g.part + s; }
     const c = (acc[id] ??= full()); c.getContext('2d').drawImage(l.canvas, q.x, q.y, q.w, q.h);
@@ -257,8 +284,8 @@ cv.addEventListener('pointerdown', (e) => {
       startStroke(S.part); strokeTo(x, y, e.pointerType === 'pen' ? e.pressure : 0); drag = { kind: 'paint' };
     }
   } else if (S.step === 'joints' || (S.step === 'anim' && !S.playing)) {
-    const v = viewOf(S.dir), M = C.solve(v.joints, pose(), v.angle, P.pitch); let id = null, bd = 13 / viewport().s + 4;
-    for (const b of C.BONES) { const d = Math.hypot(M[b.id].pos[0] - x, M[b.id].pos[1] - y); if (d < bd) { bd = d; id = b.id; } }
+    const v = viewOf(S.dir), M = solve(v, pose()); let id = null, bd = 13 / viewport().s + 4;
+    for (const b of bones()) { const d = Math.hypot(M[b.id].pos[0] - x, M[b.id].pos[1] - y); if (d < bd) { bd = d; id = b.id; } }
     if (!id && S.step === 'anim') id = hitPart(v, x, y, M)?.bone;
     if (!id) return; S.bone = id;
     if (S.step === 'joints') drag = { kind: 'joint', x, y, o: { x: 0, y: 0, ...P.joints[S.dir]?.[id] }, before: snap() };
@@ -283,7 +310,7 @@ cv.addEventListener('pointermove', (e) => {
       // De lado se balancea adelante/atrás; de frente o de espaldas se abre y se cierra.
       val = Math.abs(Math.sin(a)) > .5 ? { rot: drag.p.rot + drag.sum * Math.sign(Math.sin(a)) } : { side: drag.p.side + drag.sum * Math.sign(Math.cos(a)) * (S.bone.endsWith('I') ? -1 : 1) };
     }
-    C.setKey(anim(), S.bone, S.t, val);
+    C.setKey(anim(), S.bone, S.t, val); delete anim().type;
   }
   draw();
 });
@@ -309,17 +336,41 @@ const check = (label, checked, fn) => h('label', { class: 'check' }, h('input', 
 const next = (id, label) => btn(label, () => go(id), { class: 'main full' });
 function go(id) { S.step = id; S.playing = id === 'export' && !!anim(); S.key = null; if (id === 'anim' || id === 'export') S.t = 0; render(); }
 
+// Miniaturas de perfiles y estilos: se dibujan de una en una para no congelar la ventana.
+const cards = new Map(), queue = [];
+function card(kind, id, style, use = '') {
+  const k = kind + id + style + use; let c = cards.get(k); if (c) return c;
+  c = newCanvas(150, 150); cards.set(k, c); queue.push([c, kind, id, style]); if (queue.length === 1) setTimeout(nextCard); return c;
+}
+function nextCard() {
+  const [c, kind, id, style] = queue[0], base = X.presetBase(kind, id, style), b = X.buildBase(base, 35, 18), l = b.parts, M = C.solve(b.joints, {}, 35, 18, X.bonesOf(base));
+  const x0 = Math.min(...l.map((p) => p.x)), y0 = Math.min(...l.map((p) => p.y)), w = Math.max(...l.map((p) => p.x + p.w)) - x0, H = Math.max(...l.map((p) => p.y + p.h)) - y0, k = 142 / Math.max(w, H), g = c.getContext('2d');
+  g.setTransform(k, 0, 0, k, 75 - (x0 + w / 2) * k, 75 - (y0 + H / 2) * k); g.imageSmoothingQuality = 'high'; for (const p of C.drawOrder(l, M, b.skirt)) g.drawImage(p.canvas, p.x, p.y, p.w, p.h);
+  queue.shift(); if (queue.length) setTimeout(nextCard);
+}
+function random() {
+  const any = (l) => l[Math.floor(Math.random() * l.length)], key = (o) => any(Object.keys(o)), col = (s, l) => { const H = Math.random() * 6, c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(H % 2 - 1)), m = l - c / 2; return '#' + [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(H)].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); }, n = (a, b) => a + 5 * Math.floor(Math.random() * ((b - a) / 5 + 1));
+  const size = { headK: n(80, 130), bulk: n(80, 130), legK: n(80, 125) }, maybe = (o, p) => (Math.random() < p ? key(o) : 'nada'), rig = X.rigOf(P.base);
+  if (X.isCreature(P.base)) return { ...size, skin: col(.4, .42), accent: col(.6, .62), eyes: col(.8, .6), headgear: any(['nada', 'cuernos']), spikes: key(X.SPIKES) };
+  const { huesos, ...fits } = B.OUTFITS, skins = section === 'monstruo' ? ['#7f9f58', '#93b858', '#8fa383', '#b5403a', '#7a5238', '#6f7f9f', '#8a6a9a'] : ['#f3cda8', '#e9b48c', '#c98a5e', '#8d5a3b', '#5f3b28'];
+  return { ...size, body: key(B.BODIES), outfit: key(fits), hair: key(B.HAIRS), headgear: maybe(B.HEADGEAR, .6), back: maybe(B.BACKS, .5), item: maybe(B.ITEMS, .8), offhand: maybe(B.OFFHAND, .5), beard: maybe(B.BEARDS, .4), skin: any(skins), hairColor: any(['#2b2326', '#4a2f2a', '#8a4b2a', '#d9a441', '#d5d8de', '#a33b2f']), top: col(.4, .4), bottom: col(.25, .28), boots: col(.3, .24), accent: col(.5, .5), ...(section === 'monstruo' ? { mouth: key(B.MOUTHS), snout: any(['nada', 'nada', 'hocico']), ears: key(B.EARS), eyes: col(.7, .5) } : {}) };
+}
 const PANELS = {
   base() {
-    const b = P.base, rnd = (o) => { const k = Object.keys(o); return k[Math.floor(Math.random() * k.length)]; }, pickC = (l) => l[Math.floor(Math.random() * l.length)];
-    return [h('h2', {}, 'Elige un cuerpo base'), h('p', {}, 'Es el molde sobre el que dibujarás. Ya funciona en las 8 direcciones.'),
-      h('div', { class: 'grid2' }, Object.entries(B.BODIES).map(([k, v]) => btn(v.name, () => changeBase({ body: k }), { 'aria-pressed': String(b.body === k) }))),
-      h('h3', {}, 'Vista del juego'),
-      h('div', { class: 'grid2' }, [[0, 'Lateral'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))),
-      slider('Inclinación', P.pitch, 0, 60, 5, null, (v) => changeBase({}, v), '°'),
-      h('h3', {}, 'Aspecto'), choose('Estilo', b.style, B.STYLES, (v) => changeBase({ style: v })), choose('Pelo', b.hair, B.HAIRS, (v) => changeBase({ hair: v })), choose('En la mano', b.item, B.ITEMS, (v) => changeBase({ item: v })),
-      h('div', { class: 'colors' }, [['skin', 'Piel'], ['hairColor', 'Pelo'], ['eyes', 'Ojos'], ['top', 'Torso'], ['bottom', 'Piernas'], ['boots', 'Botas']].map(([k, n]) => h('label', {}, n, h('input', { type: 'color', value: b[k], onchange: (e) => changeBase({ [k]: e.target.value }) })))),
-      btn('Combinar al azar', () => changeBase({ body: rnd(B.BODIES), hair: rnd(B.HAIRS), item: rnd(B.ITEMS), skin: pickC(['#f3cda8', '#e9b48c', '#c98a5e', '#8d5a3b', '#5f3b28', '#8fb870']), hairColor: pickC(['#2b2326', '#4a2f2a', '#8a4b2a', '#d9a441', '#b5b9c2', '#a33b2f', '#3f6fa3']), top: pickC(['#c8453b', '#3d7a5a', '#40659c', '#8a4f8f', '#d08a2f', '#5a606c']), bottom: pickC(['#33425c', '#5a4634', '#3c4a3a', '#4c3a55']), boots: pickC(['#5b3b2c', '#2f2f36', '#7a5a3a']) }), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
+    const b = P.base, mon = section === 'monstruo', creature = X.isCreature(b), cat = mon ? X.MONSTERS : X.HEROES;
+    const opt = (label, k, list = B.OPTIONS[k]) => choose(label, b[k], list, (v) => changeBase({ [k]: v })), colors = (l) => h('div', { class: 'colors' }, l.map(([k, n]) => h('label', {}, n, h('input', { type: 'color', value: b[k], onchange: (e) => changeBase({ [k]: e.target.value }) }))));
+    const names = Object.fromEntries(Object.entries(B.BODIES).map(([k, v]) => [k, v.name])), K = (label, k, min, max) => slider(label, b[k], min, max, 5, null, (v) => changeBase({ [k]: v }), '%');
+    const isPreset = (id) => Object.entries(cat[id].base).every(([k, v]) => b[k] === v) && (!mon || b.species === id);
+    return [h('h2', {}, mon ? 'Elige un monstruo' : 'Elige un perfil'), h('p', {}, 'Es solo el punto de partida: puedes cambiarlo todo y dibujar encima.'),
+      h('div', { class: 'cards' }, Object.entries(cat).map(([id, q]) => h('button', { onclick: () => changeBase({ ...X.presetBase(section, id, b.style) }), 'aria-pressed': String(isPreset(id)) }, card(section, id, b.style), q.name))),
+      h('h3', {}, 'Estilo de dibujo'), h('div', { class: 'cards' }, Object.entries(B.STYLES).map(([k, v]) => h('button', { onclick: () => changeBase({ style: k }), 'aria-pressed': String(b.style === k) }, card(section, START[section], k, 'estilo'), v.name))),
+      h('h3', {}, 'Vista del juego'), h('div', { class: 'grid2' }, [[0, 'Lateral'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))), slider('Inclinación', P.pitch, 0, 60, 5, null, (v) => changeBase({}, v), '°'),
+      h('h3', {}, 'Proporciones'), !creature && opt('Cuerpo', 'body', names), K('Cabeza', 'headK', 60, 160), K('Complexión', 'bulk', 70, 150), K(['volador'].includes(X.rigOf(b)) ? 'Altura de vuelo' : ['masa', 'serpiente'].includes(X.rigOf(b)) ? 'Altura' : 'Piernas', 'legK', 60, 150),
+      creature ? [h('h3', {}, 'Rasgos'), opt('Cuernos', 'headgear', { nada: 'No', cuernos: 'Sí' }), b.species !== 'fantasma' && opt('Púas', 'spikes'), ['cuadrupedo', 'dragon'].includes(X.rigOf(b)) && opt('Alas', 'wings'), h('h3', {}, 'Colores'), colors([['skin', 'Cuerpo'], ['accent', 'Detalles'], ['eyes', 'Ojos']])]
+        : [h('h3', {}, 'Ropa y equipo'), opt('Ropa', 'outfit'), opt('En la cabeza', 'headgear'), opt('En la espalda', 'back'), opt('Mano derecha', 'item'), opt('Mano izquierda', 'offhand'),
+          h('h3', {}, 'Rasgos'), opt('Pelo', 'hair'), opt('Barba', 'beard'), opt('Ojos', 'eyeStyle'), opt('Orejas', 'ears'), opt('Boca', 'mouth'), mon && opt('Hocico', 'snout'),
+          h('h3', {}, 'Colores'), colors([['skin', 'Piel'], ['hairColor', 'Pelo'], ['eyes', 'Ojos'], ['top', 'Torso'], ['bottom', 'Piernas'], ['boots', 'Botas'], ['accent', 'Detalles']])],
+      btn('Combinar al azar', () => changeBase(random()), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
   },
   dibujo() {
     const sk = P.sketch[S.dir], T = [['pincel', 'Pincel'], ['borrador', 'Borrador'], ['relleno', 'Relleno'], ['cuentagotas', 'Tomar color']];
@@ -342,38 +393,38 @@ const PANELS = {
     P.anims.length > 0 && h('ul', { class: 'list' }, P.anims.map((a, i) => h('li', { 'aria-selected': String(i === S.anim) }, btn(a.name, () => { S.anim = i; S.t = 0; S.key = null; render(); }), btn('Copiar', () => edit(() => { P.anims.splice(i + 1, 0, { ...structuredClone(a), name: freeName(a.name) }); S.anim = i + 1; })), btn('Quitar', () => edit(() => { P.anims.splice(i, 1); S.anim = Math.max(0, Math.min(S.anim, P.anims.length - 1)); }))))),
     anim() && h('label', { class: 'field' }, 'Nombre', h('input', { type: 'text', style: 'grid-column:2/4', value: anim().name, maxlength: 40, onchange: (e) => { const v = e.target.value.trim(); if (v && v !== anim().name) edit(() => { const a = anim(); a.name = ''; a.name = freeName(v); }); else render(); } })),
     h('h3', {}, 'Añadir movimiento listo'), slider('Intensidad', S.intensity, 40, 150, 10, (v) => (S.intensity = v), null, '%'),
-    h('div', { class: 'grid2' }, Object.entries(C.TEMPLATES).map(([k, t]) => btn(t.name, () => addAnim(k)))),
-    btn('Añadir todos', () => edit(() => { for (const k in C.TEMPLATES) P.anims.push(makeAnim(k)); S.anim = P.anims.length - Object.keys(C.TEMPLATES).length; S.t = 0; S.playing = true; }), { class: 'full', style: 'margin-top:6px' }),
+    h('div', { class: 'grid2' }, Object.entries(templates()).map(([k, t]) => btn(t.name, () => addAnim(k)))),
+    btn('Añadir todos', () => edit(() => { for (const k in templates()) P.anims.push(makeAnim(k)); S.anim = P.anims.length - Object.keys(templates()).length; S.t = 0; S.playing = true; }), { class: 'full', style: 'margin-top:6px' }),
     btn('Empezar uno vacío', () => edit(() => { P.anims.push({ name: freeName('Movimiento'), duration: 1, loop: true, keys: {} }); S.anim = P.anims.length - 1; S.t = 0; S.playing = false; }), { class: 'full' }), next('export', 'Exportar')],
   export() {
     const x = S.exp, a = anim(), set = (k) => (v) => { x[k] = v; render(); };
     if (!a) return [h('h2', {}, 'Exportar'), h('p', {}, 'Todavía no hay movimientos que exportar.'), next('anim', 'Añadir un movimiento')];
     return [h('h2', {}, 'Exportar'), h('p', {}, 'Hoja de sprites con fondo transparente y un JSON con cada animación y dirección.'),
-      choose('Direcciones', x.dirs, { 1: 'Solo la que ves', 4: '4 direcciones', 8: '8 direcciones' }, (v) => set('dirs')(+v)), choose('Movimientos', x.all, { true: 'Todos', false: 'Solo el elegido' }, (v) => set('all')(v === 'true')),
+      choose('Direcciones', x.dirs, { 1: 'Solo la que ves', 4: '4 direcciones', 8: '8 direcciones' }, (v) => set('dirs')(+v)), choose('Movimientos', x.all, { separados: 'Todos, un archivo cada uno', juntos: 'Todos en una hoja', uno: `Solo «${a.name}»` }, set('all')),
       choose('Fotogramas/s', x.fps, { 8: '8', 10: '10', 12: '12', 15: '15', 24: '24' }, (v) => set('fps')(+v)), choose('Alto en píxeles', x.height, { 32: '32', 48: '48', 64: '64', 96: '96', 128: '128', 256: '256', 400: '400' }, (v) => set('height')(+v)), check('Acabado pixel art', x.pixel, set('pixel')),
       btn('Guardar hoja de sprites', () => run(exportSheet), { class: 'main full', id: 'exp-sheet' }), btn(`Guardar GIF de «${a.name}»`, () => run(exportGif), { class: 'full', id: 'exp-gif' }),
       P.guide && h('p', {}, 'La base es solo guía: se exporta únicamente lo que has dibujado.' + (expDirs().some((d) => !P.paint[d]) ? ` Falta dibujar: ${expDirs().filter((d) => !P.paint[d]).map((d) => C.dirById(d).name.toLowerCase()).join(', ')}. Saldrán vacías.` : ''))];
   },
 };
 const freeName = (n) => { let r = n, i = 2; while (P.anims.some((a) => a.name === r)) r = `${n} ${i++}`; return r; };
-function makeAnim(k) { const m = B.metrics(P.base), a = C.makeAnimation(k, { intensity: S.intensity / 100, height: m.height, leg: m.leg }); a.name = freeName(a.name); return a; }
+function makeAnim(k) { const a = build(k, S.intensity / 100); a.name = freeName(a.name); return a; }
 const addAnim = (k) => edit(() => { P.anims.push(makeAnim(k)); S.anim = P.anims.length - 1; S.t = 0; S.playing = true; });
 
 function props() {
   if (S.step === 'dibujo') {
     const mine = P.paint[S.dir] ?? {};
-    const p = PARTS.find((q) => q.id === S.part);
+    const p = parts().find((q) => q.id === S.part);
     return [h('h3', {}, 'Piezas'), check('Elegir pieza al tocar', S.auto, (v) => { S.auto = v; render(); }),
-      h('ul', { class: 'list' }, PARTS.map((q) => h('li', { 'aria-selected': String(S.part === q.id) }, btn(q.name, () => { S.part = q.id; S.auto = false; render(); }), mine[q.id] && h('small', {}, mine[q.id].auto ? 'copiado' : 'dibujado')))),
+      h('ul', { class: 'list' }, parts().map((q) => h('li', { 'aria-selected': String(S.part === q.id) }, btn(q.name, () => { S.part = q.id; S.auto = false; render(); }), mine[q.id] && h('small', {}, mine[q.id].auto ? 'copiado' : 'dibujado')))),
       h('div', { class: 'row' }, btn('Borrar mi dibujo', () => edit(() => { const d = P.paint[S.dir]; delete d[p.id]; if (!Object.keys(d).length) delete P.paint[S.dir]; }), { disabled: !mine[p.id] }),
         btn(P.hidden[p.id] ? 'Mostrar base' : 'Ocultar base', () => edit(() => { P.hidden[p.id] ? delete P.hidden[p.id] : (P.hidden[p.id] = true); })))];
   }
   if (S.step === 'anim' && anim()) {
-    const a = anim(), v = C.sampleTrack(a.keys[S.bone], S.t, a.duration, a.loop), set = (c) => (n) => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, { [c]: n }); });
+    const a = anim(), v = C.sampleTrack(a.keys[S.bone], S.t, a.duration, a.loop), set = (c) => (n) => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, { [c]: n }); delete a.type; });
     const row = (c, n, m, u) => { const r = Math.round(v[c]); return slider(n, r, Math.min(-m, r), Math.max(m, r), 1, null, set(c), u); };
-    return [h('h3', {}, C.BONES.find((b) => b.id === S.bone).name), h('div', { class: 'row' }, btn('Girar', () => { S.mode = 'girar'; render(); }, { 'aria-pressed': String(S.mode === 'girar') }), btn('Mover', () => { S.mode = 'mover'; render(); }, { 'aria-pressed': String(S.mode === 'mover') })),
-      row('rot', 'Atrás/adelante', 180, '°'), row('side', 'Abrir', 180, '°'), row('turn', 'Girar', 180, '°'), row('x', 'Lateral', 150, ''), row('y', 'Altura', 150, ''), row('z', 'Avance', 150, ''),
-      S.key && a.keys[S.key.bone]?.[S.key.i] && [choose('Transición', a.keys[S.key.bone][S.key.i].ease, { suave: 'Suave', lineal: 'Lineal', escalon: 'Sin transición' }, (e) => edit(() => (a.keys[S.key.bone][S.key.i].ease = e))), btn('Borrar clave', delKey, { class: 'full' })]];
+    return [h('h3', {}, bones().find((b) => b.id === S.bone).name), h('div', { class: 'row' }, btn('Girar', () => { S.mode = 'girar'; render(); }, { 'aria-pressed': String(S.mode === 'girar') }), btn('Mover', () => { S.mode = 'mover'; render(); }, { 'aria-pressed': String(S.mode === 'mover') })),
+      row('rot', 'Atrás/adelante', 180, '°'), row('side', 'Abrir', 180, '°'), row('turn', 'Girar', 180, '°'), row('x', 'Lateral', 150, ''), row('y', 'Altura', 150, ''), row('z', 'Avance', 150, ''), row('est', 'Estirar', 90, '%'),
+      S.key && a.keys[S.key.bone]?.[S.key.i] && [choose('Transición', a.keys[S.key.bone][S.key.i].ease, { suave: 'Suave', lineal: 'Lineal', escalon: 'Sin transición' }, (e) => edit(() => { a.keys[S.key.bone][S.key.i].ease = e; delete a.type; })), btn('Borrar clave', delKey, { class: 'full' })]];
   }
   return [];
 }
@@ -381,12 +432,15 @@ const HINTS = { base: '', dibujo: 'Rueda: zoom · Espacio y arrastrar: mover la 
 
 let sig = '';
 function render() {
+  if (!bones().some((b) => b.id === S.bone)) S.bone = bones()[Math.min(1, bones().length - 1)].id;
+  if (!parts().some((p) => p.id === S.part)) S.part = parts()[0].id;
+  $('#sections').replaceChildren(...[['personaje', 'Personajes'], ['monstruo', 'Monstruos']].map(([k, n]) => btn(n, () => toSection(k), { 'aria-pressed': String(k === section) })));
   document.title = `${dirty ? '• ' : ''}${P.name} — Estudio de Personajes`;
   if (document.activeElement !== $('#name')) $('#name').value = P.name;
   $('#undo').disabled = !undo.length; $('#redo').disabled = !redo.length;
   const at = STEPS.findIndex((s) => s[0] === S.step);
   $('#steps').replaceChildren(...STEPS.map(([id, n], i) => btn(n, () => go(id), { 'data-step': id, class: i < at ? 'done' : null, 'aria-current': i === at ? 'step' : null })));
-  const keep = sig === S.step ? $('#left').scrollTop : 0; sig = S.step;
+  const now = S.step + section, keep = sig === now ? $('#left').scrollTop : 0; sig = now;
   $('#left').replaceChildren(...PANELS[S.step]().flat().filter(Boolean)); $('#left').scrollTop = keep;
   $('#props').replaceChildren(...props().flat().filter(Boolean));
   $('#dirname').textContent = C.dirById(S.dir).name; $('#hint').textContent = HINTS[S.step];
@@ -396,7 +450,7 @@ function render() {
 
 // ---------- Línea de tiempo ----------
 const snapT = (t) => clamp(Math.round(t * C.FPS) / C.FPS, 0, anim()?.duration ?? 0), head = h('div', { class: 'head' });
-function delKey() { const k = S.key; if (!k) return; edit(() => { const a = anim(), tr = a.keys[k.bone]; tr.splice(k.i, 1); if (!tr.length) delete a.keys[k.bone]; S.key = null; }); }
+function delKey() { const k = S.key; if (!k) return; edit(() => { const a = anim(), tr = a.keys[k.bone]; delete a.type; tr.splice(k.i, 1); if (!tr.length) delete a.keys[k.bone]; S.key = null; }); }
 function timeline() {
   const el = $('#timeline'), a = anim(); el.hidden = S.step !== 'anim' || !a; if (el.hidden) return;
   const pct = (t) => (t / a.duration) * 100, sc = el.querySelector('.tl-body')?.scrollTop ?? 0, ruler = h('div', { class: 'track' });
@@ -404,18 +458,18 @@ function timeline() {
   const scrub = (e) => { const r = ruler.getBoundingClientRect(); S.t = snapT(clamp((e.clientX - r.left) / r.width, 0, 1) * a.duration); S.playing = false; S.key = null; tick(true); };
   ruler.onpointerdown = (e) => { ruler.setPointerCapture(e.pointerId); scrub(e); ruler.onpointermove = scrub; }; ruler.onpointerup = () => { ruler.onpointermove = null; render(); };
   ruler.append(head);
-  const rows = C.BONES.map((b) => {
+  const rows = bones().map((b) => {
     const tr = h('div', { class: 'track' });
     (a.keys[b.id] ?? []).forEach((k, i) => tr.append(h('button', { class: `key${S.key?.bone === b.id && S.key.i === i ? ' on' : ''}`, style: `left:${pct(k.t)}%`, 'aria-label': `Clave de ${b.name} en ${k.t.toFixed(2)} s`,
       onpointerdown: (e) => {
         const r = tr.getBoundingClientRect(), before = snap(), x0 = e.clientX, el2 = e.currentTarget; let t = k.t, moved = false; el2.setPointerCapture(e.pointerId);
         el2.onpointermove = (m) => { if (!moved && Math.abs(m.clientX - x0) < 4) return; moved = true; t = snapT(clamp((m.clientX - r.left) / r.width, 0, 1) * a.duration); el2.style.left = pct(t) + '%'; };
-        el2.onpointerup = () => { S.bone = b.id; S.playing = false; if (moved) { const list = a.keys[b.id].filter((q) => q === k || Math.abs(q.t - t) > .5 / C.FPS); k.t = t; a.keys[b.id] = list.sort((p, q) => p.t - q.t); push(before); } S.t = k.t; S.key = { bone: b.id, i: a.keys[b.id].indexOf(k) }; render(); };
+        el2.onpointerup = () => { S.bone = b.id; S.playing = false; if (moved) { const list = a.keys[b.id].filter((q) => q === k || Math.abs(q.t - t) > .5 / C.FPS); k.t = t; delete a.type; a.keys[b.id] = list.sort((p, q) => p.t - q.t); push(before); } S.t = k.t; S.key = { bone: b.id, i: a.keys[b.id].indexOf(k) }; render(); };
       } })));
     return h('div', { class: `tl-row${S.bone === b.id ? ' sel' : ''}` }, btn(b.name, () => { S.bone = b.id; S.key = null; render(); }), tr);
   });
   el.replaceChildren(h('div', { class: 'tl-bar' }, btn(S.playing ? 'Pausa' : 'Reproducir', toggle, { class: 'main', id: 'play' }),
-    btn('Añadir clave', () => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, {}); }), { title: 'Guarda la pose de la parte elegida en este instante' }), h('span'),
+    btn('Añadir clave', () => edit(() => { S.t = snapT(S.t); C.setKey(a, S.bone, S.t, {}); delete a.type; }), { title: 'Guarda la pose de la parte elegida en este instante' }), h('span'),
     h('label', {}, 'Duración (s)', h('input', { type: 'number', min: .1, max: 20, step: .05, value: +a.duration.toFixed(3), onchange: (e) => { const v = clamp(+e.target.value || a.duration, .1, 20); edit(() => { C.setDuration(a, v); S.t = Math.min(S.t, v); }); } })),
     h('label', {}, h('input', { type: 'checkbox', checked: a.loop, onchange: (e) => edit(() => (a.loop = e.target.checked)) }), 'En bucle')),
     h('div', { class: 'tl-body' }, h('div', { class: 'tl-row ruler' }, h('button', { tabindex: -1, id: 'clock' }), ruler), ...rows));
@@ -435,10 +489,10 @@ function loop(now) {
 
 // ---------- Exportar ----------
 function frameSetup(anims, dirs) {
-  const x = S.exp, scale = x.height / B.metrics(P.base).height, views = dirs.map(viewOf);
+  const x = S.exp, scale = x.height / X.metrics(P.base).height, views = dirs.map(viewOf);
   const vis = views.map((v) => ({ ...v, parts: v.parts.map((p) => ({ bone: p.bone, ...partBox(p) })).filter((p) => p.w) }));
   if (!vis.some((v) => v.parts.length)) throw new Error('no hay nada dibujado en estas direcciones.');
-  const b = C.motionBounds(vis, P.pitch, anims, x.fps), pad = 2, cw = Math.ceil(b.w * scale) + pad * 2, ch = Math.ceil(b.h * scale) + pad * 2;
+  const b = C.motionBounds(vis, P.pitch, anims, x.fps, bones()), pad = 2, cw = Math.ceil(b.w * scale) + pad * 2, ch = Math.ceil(b.h * scale) + pad * 2;
   const paint = (g, dir, a, t, ox = 0, oy = 0) => { g.save(); g.beginPath(); g.rect(ox, oy, cw, ch); g.clip(); g.translate(ox + pad - b.x * scale, oy + pad - b.y * scale); g.scale(scale, scale); g.imageSmoothingQuality = 'high'; drawCharacter(g, views.find((v) => v.dir === dir), C.samplePose(a, t), { guide: guideOut() }); g.restore(); };
   return { cw, ch, paint, pivot: { x: Math.round((STAGE.cx - b.x) * scale + pad), y: Math.round((STAGE.ground - b.y) * scale + pad) } };
 }
@@ -446,13 +500,18 @@ const partBox = (p) => { const l = [!P.guide && baseShown(p.id) && p.base, p.pai
 function pixelate(g) { const w = g.canvas.width, H = g.canvas.height, im = g.getImageData(0, 0, w, H), d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 128 ? 255 : 0; const pal = quantize(d, 32, { format: 'rgba4444', oneBitAlpha: true, clearAlpha: true }), ix = applyPalette(d, pal, 'rgba4444'); for (let i = 0; i < ix.length; i++) if (d[i * 4 + 3]) { const c = pal[ix[i]]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; } g.putImageData(im, 0, 0); }
 const expDirs = () => (S.exp.dirs === 1 ? [S.dir] : S.exp.dirs === 4 ? ['S', 'E', 'N', 'O'] : C.DIRS.map((d) => d.id));
 const saved = (n) => n && toast(`Guardado: ${n}`, false, ['Mostrar en la carpeta', () => desk.showExport()]);
-async function exportSheet() {
-  const anims = S.exp.all ? P.anims : [anim()], dirs = expDirs(), f = frameSetup(anims, dirs), L = C.sheetLayout(anims, dirs, S.exp.fps, f.cw, f.ch);
-  if (L.size.w > 16000 || L.size.h > 16000 || L.size.w * L.size.h > 2.2e8) throw new Error(`la hoja mediría ${L.size.w} × ${L.size.h} píxeles. Baja el alto, los fotogramas o el número de movimientos.`);
+async function sheet(anims, suffix) {
+  const dirs = expDirs(), f = frameSetup(anims, dirs), L = C.sheetLayout(anims, dirs, S.exp.fps, f.cw, f.ch);
+  if (L.size.w > 16000 || L.size.h > 16000 || L.size.w * L.size.h > 1.5e8) throw new Error(`la hoja mediría ${L.size.w} × ${L.size.h} píxeles. ${anims.length > 1 ? 'Elige un archivo por movimiento o baja el alto.' : 'Baja el alto o los fotogramas.'}`);
   const c = newCanvas(L.size.w, L.size.h), g = c.getContext('2d'); for (const q of L.frames) f.paint(g, q.dir, q.anim, q.t, q.x, q.y); if (S.exp.pixel) pixelate(g);
   L.json.meta.slices = [{ name: 'pies', keys: [{ frame: 0, bounds: { x: 0, y: 0, w: f.cw, h: f.ch }, pivot: f.pivot }] }];
-  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) throw new Error('no se ha podido crear la imagen.');
-  saved(await desk.exportFiles({ name: P.name, files: [{ ext: 'png', bytes: new Uint8Array(await blob.arrayBuffer()) }, { ext: 'json', bytes: new TextEncoder().encode(JSON.stringify(L.json, null, 1)) }] }));
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png')); c.width = c.height = 0; if (!blob) throw new Error('no se ha podido crear la imagen.');
+  return [{ ext: 'png', suffix, bytes: new Uint8Array(await blob.arrayBuffer()) }, { ext: 'json', suffix, bytes: new TextEncoder().encode(JSON.stringify(L.json, null, 1)) }];
+}
+async function exportSheet() {
+  const m = S.exp.all; if (m !== 'separados' || P.anims.length === 1) return saved(await desk.exportFiles({ name: P.name, files: await sheet(m === 'uno' ? [anim()] : P.anims) }));
+  const files = []; for (const [i, a] of P.anims.entries()) { toast(`Preparando ${a.name} (${i + 1} de ${P.anims.length})…`); await new Promise((r) => setTimeout(r)); files.push(...await sheet([a], '_' + a.name.replace(/[^\p{L}\p{N}]+/gu, '-'))); }
+  const n = await desk.exportFiles({ name: P.name, files }); if (n) toast(`Guardado: ${P.anims.length} hojas de sprites con su JSON`, false, ['Mostrar en la carpeta', () => desk.showExport()]);
 }
 async function exportGif() {
   const a = anim(), f = frameSetup([a], [S.dir]), times = C.frameTimes(a, S.exp.fps), all = newCanvas(f.cw, f.ch * times.length), g = all.getContext('2d'); times.forEach((t, i) => f.paint(g, S.dir, a, t, 0, i * f.ch));
@@ -467,19 +526,20 @@ async function exportGif() {
 // ---------- Proyecto ----------
 async function save(as = false) {
   const used = new Set([...Object.values(P.paint).flatMap((d) => Object.values(d)), ...Object.values(P.sketch)].map((q) => q.img)), out = {}; for (const id of used) out[id] = images.get(id).toDataURL('image/png');
-  const mark = JSON.stringify(P), n = await desk.saveProject({ text: JSON.stringify({ ...P, images: out }), name: P.name, as }); if (!n) return false; if (mark === JSON.stringify(P)) setDirty(false); toast(`Guardado: ${n}`); render(); return true;
+  const mark = JSON.stringify(P), n = await desk.saveProject({ text: JSON.stringify({ ...P, images: out }), name: P.name, as, section }); if (!n) return false; if (mark === JSON.stringify(P)) setDirty(false); toast(`Guardado: ${n}`); render(); return true;
 }
 const sure = () => !dirty || confirm('Hay cambios sin guardar. ¿Continuar y perderlos?');
-function reset(p) { P = p; undo = []; redo = []; Object.assign(S, { step: 'base', dir: 'S', anim: 0, t: 0, key: null, playing: false }); zoom = 1; pan = [0, 0]; setDirty(false); render(); }
+function reset(p) { section = p.base.kind; P = p; undo = []; redo = []; Object.assign(S, { step: 'base', dir: 'S', anim: 0, t: 0, key: null, playing: false }); zoom = 1; pan = [0, 0]; setDirty(false); render(); }
 async function open() {
-  if (!sure()) return; const f = await desk.openProject(); if (!f) return;
+  const f = await desk.openProject(); if (!f) return;
   let p; try { p = JSON.parse(f.text); } catch { throw new Error('el archivo no es un proyecto válido.'); } C.validateProject(p);
   const D = B.DEFAULT_BASE, hex = /^#[0-9a-f]{6}$/i, base = { ...D }, loaded = new Map();
-  for (const k in D) { const v = p.base[k], opt = { body: B.BODIES, style: B.STYLES, hair: B.HAIRS, item: B.ITEMS }[k]; if (opt ? Object.hasOwn(opt, v) : hex.test(v)) base[k] = v; }
+  for (const k in D) { const v = p.base[k]; if (v === undefined) continue; if (k in B.OPTIONS ? Object.hasOwn(B.OPTIONS[k], v) : typeof D[k] === 'number' ? Number.isFinite(v) : hex.test(v)) base[k] = typeof D[k] === 'number' ? clamp(v, 60, 160) : v; }
   for (const [id, url] of Object.entries(p.images)) { const im = new Image(); im.src = url; await im.decode(); const c = newCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); loaded.set(id, c); }
-  images.clear(); loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened(f.path); reset({ ...fresh(), ...p, base, pitch: clamp(p.pitch, 0, 60) });
+  toSection(base.kind); if (!sure()) return;
+  loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, base, pitch: clamp(p.pitch, 0, 60) });
 }
-const CMD = { new: () => { if (sure()) { desk.newProject(); images.clear(); reset(fresh()); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { if (await save()) desk.closeNow(); } };
+const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, section === 'monstruo' ? 'personaje' : 'monstruo']) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
 desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text]')) return document.execCommand(c); if (work) return; run(CMD[c]); });
 for (const id of ['undo', 'redo', 'open', 'save']) $('#' + id).onclick = () => run(CMD[id]);
 $('#name').onchange = (e) => { const v = e.target.value.trim(); if (v && v !== P.name) edit(() => (P.name = v)); else e.target.value = P.name; };

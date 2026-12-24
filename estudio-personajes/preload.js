@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   onMenu: (fn) => ipcRenderer.on('menu', (_e, cmd) => fn(cmd)),
   setDirty: (v) => ipcRenderer.send('dirty', v),
-  newProject: () => ipcRenderer.send('new-project'),
+  newProject: (section) => ipcRenderer.send('new-project', section),
   opened: (p) => ipcRenderer.send('opened', p),
   closeNow: () => ipcRenderer.send('close-now'),
   openProject: () => ipcRenderer.invoke('open-project'),

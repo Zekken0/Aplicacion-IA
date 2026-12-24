@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/core.mjs';
+import * as V from '../src/moves.mjs';
+const make = (type, rig = 'humanoide') => V.makeAnimation(type, { rig, bones: C.RIGS[rig] });
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
 // Esqueleto mínimo en espacio de cámara para una dirección dada.
 function rig(angle, pitch) {
@@ -36,10 +38,17 @@ test('la interpolación pasa por las claves, no se excede y cierra el bucle', ()
   for (let t = 0; t < 1; t += .01) { const r = C.sampleTrack(tr, t, 1, true).rot; assert.ok(r <= 30 + 1e-9 && r >= -10 - 1e-9); }
   near(C.sampleTrack(tr, .9999, 1, true).rot, 0, .1); near(C.sampleTrack(tr, .9, 1, false).rot, -10);
 });
-test('todas las plantillas dan poses finitas en las 8 direcciones', () => {
-  for (const type in C.TEMPLATES) { const a = C.makeAnimation(type); assert.ok(!Object.keys(a.keys).some((k) => !C.BONES.find((b) => b.id === k)), type);
-    for (const d of C.DIRS) for (const t of C.frameTimes(a, 12)) for (const r of Object.values(C.solve(rig(d.angle, 30), C.samplePose(a, t), d.angle, 30))) assert.ok(r.m.every(Number.isFinite)); }
+test('todos los movimientos de todos los esqueletos dan poses finitas en las 8 direcciones', () => {
+  for (const rigName in C.RIGS) {
+    const bones = C.RIGS[rigName], flat = (a, p) => Object.fromEntries(bones.map((b, i) => { const [x, y, z] = C.vec3(C.cameraMatrix(a, p), i * 9 - 40, -100 + i * 5, i % 3 * 20); return [b.id, { x, y, z, tip: C.vec3(C.cameraMatrix(a, p), 0, 40, 5) }]; }));
+    for (const type in V.TEMPLATES[rigName]) {
+      const a = make(type, rigName); assert.ok(Object.keys(a.keys).length, `${rigName} ${type} mueve algo`);
+      for (const d of C.DIRS) for (const t of C.frameTimes(a, 12)) for (const r of Object.values(C.solve(flat(d.angle, 30), C.samplePose(a, t), d.angle, 30, bones))) assert.ok(r.m.every(Number.isFinite), `${rigName} ${type}`);
+    }
+  }
 });
+test('cada hueso va después de su padre y no se repite', () => { for (const l of Object.values(C.RIGS)) { const seen = new Set(); for (const b of l) { assert.ok(b.parent === null || seen.has(b.parent), b.id); assert.ok(!seen.has(b.id)); seen.add(b.id); } } });
+test('las poses usan solo huesos que existen', () => { const all = new Set(Object.values(C.RIGS).flat().map((b) => b.id)); for (const r in V.TEMPLATES) for (const T of Object.values(V.TEMPLATES[r])) for (const id of T.fn ? Object.keys(T.fn(.3, 1, 1)) : T.poses ? T.poses(1, 1, 90).flatMap(([, p]) => Object.keys(p)) : []) assert.ok(all.has(id), `${r} ${id}`); });
 test('reconoce nombres en español e inglés', () => {
   const id = (n) => C.guessBone(n)?.id;
   assert.equal(id('Brazo izquierdo'), 'brazoI'); assert.equal(id('forearm_R'), 'antebrazoD'); assert.equal(id('Pierna_der'), 'musloD');
@@ -47,15 +56,16 @@ test('reconoce nombres en español e inglés', () => {
 });
 test('direcciones reflejadas', () => { assert.equal(C.mirrorDir('E'), 'O'); assert.equal(C.mirrorDir('S'), 'S'); assert.equal(C.mirrorDir('NE'), 'NO'); assert.equal(C.mirrorBone('brazoD'), 'brazoI'); assert.equal(C.mirrorBone('torso'), 'torso'); assert.equal(C.angleDiff('S', 'SO'), 45); });
 test('duración, claves y hoja de sprites', () => {
-  const a = C.makeAnimation('caminar'), b = C.makeAnimation('saltar');
+  const a = make('caminar'), b = make('saltar');
   C.setDuration(a, 2); near(a.keys.cadera[6].t, 1);
   const n = a.keys.cadera.length; C.setKey(a, 'cadera', 1, { rot: 5 }); assert.equal(a.keys.cadera.length, n);
   const s = C.sheetLayout([a, b], ['S', 'N'], 12, 100, 120);
   assert.deepEqual(s.size, { w: 2400, h: 480 }); assert.equal(s.json.meta.frameTags[1].from, 24); assert.equal(s.json.meta.frameTags[3].name, 'Saltar_N');
   near(C.frameTimes(b, 12).at(-1), 1);
 });
-test('rechaza proyectos dañados', () => {
+test('abre proyectos de la versión anterior y rechaza los dañados', () => {
   const p = () => ({ format: 'estudio-personajes', version: 1, name: 'a', images: {}, base: {}, pitch: 0, hidden: {}, paint: {}, sketch: {}, joints: {}, anims: [] });
-  C.validateProject(p()); assert.throws(() => C.validateProject(null)); assert.throws(() => C.validateProject({}));
+  C.validateProject(p()); const old = C.validateProject({ ...p(), anims: [{ name: 'a', duration: 1, keys: { torso: [{ t: 0, rot: 0, side: 0, turn: 0, x: 0, y: 0, z: 0 }] } }] }); assert.equal(old.anims[0].keys.torso[0].est, 0);
+  assert.throws(() => C.validateProject(null)); assert.throws(() => C.validateProject({}));
   assert.throws(() => C.validateProject({ ...p(), paint: { S: { torso: { img: 'x', x: 0, y: 0, w: 1, h: 1 } } } })); assert.throws(() => C.validateProject({ ...p(), anims: [{ name: 'a', duration: 0, keys: {} }] }));
 });

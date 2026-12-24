@@ -1,9 +1,15 @@
 # Estudio de Personajes
 
-Aplicación de escritorio para crear personajes 2D y 2.5D y animarlos en 8 direcciones. No usa IA ni internet.
+Aplicación de escritorio para crear personajes y monstruos 2D y 2.5D y animarlos en 8 direcciones. No usa IA ni internet.
+
+## Secciones
+- **Personajes:** 16 perfiles medievales (campesino, herrero, guerrero, caballero, mago…) sobre 12 cuerpos.
+- **Monstruos:** 10 criaturas con esqueleto propio (lobo, dragón, araña, slime…) y 7 monstruos humanoides (orco, esqueleto…).
+
+Cada sección tiene su propio proyecto, historial y archivo.
 
 ## Flujo
-1. **Base:** eliges un cuerpo, la inclinación de cámara (lateral a muy cenital) y los colores.
+1. **Base:** eliges un perfil, uno de los 10 estilos de dibujo, la inclinación de cámara, proporciones, ropa y colores.
 2. **Dibujar:** pintas encima, calcas un boceto o importas piezas PNG/PSD. Puedes llevar el dibujo a las demás direcciones.
 3. **Articulaciones:** corriges hombros, codos, rodillas… si tu dibujo cambia las proporciones.
 4. **Animar:** añades movimientos listos o creas poses. Se animan las 8 direcciones a la vez.
@@ -18,6 +24,8 @@ Necesita Node 22 o posterior.
 - `npm run dist`: crear el instalador para tu sistema (`dist/`).
 
 ## Código
-- `src/core.mjs`: esqueleto 3D proyectado a piezas 2D, interpolación, plantillas y hoja de sprites.
-- `src/base.mjs`: cuerpos base dibujados desde cualquier dirección.
+- `src/core.mjs`: esqueletos 3D proyectados a piezas 2D, interpolación y hoja de sprites.
+- `src/moves.mjs`: movimientos listos de cada esqueleto.
+- `src/base.mjs`: herramientas de dibujo, estilos y cuerpos humanoides, desde cualquier dirección.
+- `src/creatures.mjs`: criaturas y catálogo de perfiles y monstruos.
 - `src/app.mjs`: interfaz. `main.js` y `preload.js`: ventana, menús y archivos.

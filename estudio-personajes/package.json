@@ -1,8 +1,8 @@
 {
   "name": "estudio-personajes",
   "productName": "Estudio de Personajes",
-  "version": "0.1.0",
-  "description": "Crea personajes 2D y anímalos con un flujo guiado, manual o automático.",
+  "version": "0.2.0",
+  "description": "Crea personajes y monstruos 2D y anímalos con un flujo guiado, manual o automático.",
   "author": "Estudio de Personajes",
   "private": true,
   "main": "main.js",

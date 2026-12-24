@@ -225,7 +225,7 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 	auto draw = [](const Gpu& g) { if (g.count) { glBindVertexArray(g.vao); glDrawElements(GL_TRIANGLES, g.count, GL_UNSIGNED_INT, nullptr); } };
 	auto floaters = [&](Program& p) { if (v.floaters) for (size_t i = 0; i < v.floaters->size() && i < 4; i++) { p.set("u_model", floaterMatrix((*v.floaters)[i])); draw(floats_[i]); } };
 	if (v.scene) { draw(bed_); floaters(depth_); }
-	if (v.object) draw(obj_);
+	if (v.object && surf.f("transparency") < 0.5f) draw(obj_);
 	glDisable(GL_POLYGON_OFFSET_FILL);
 	// Alturas vistas desde arriba, alrededor de la camara: donde choca la lluvia y donde no nieva
 	float map[4] = {0, 0, 0, 0};
@@ -256,6 +256,8 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 	};
 	if (v.scene) { lit(scene_); scene_.set("u_model", Mat4{}); draw(bed_); floaters(scene_); }
 	if (v.object) {
+		if (!v.plain) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); lit(floor_); draw(floorMesh_); }
+		const bool clear = surf.f("transparency") > 0; if (clear) { glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); } else glDisable(GL_BLEND);
 		glEnable(GL_CULL_FACE);
 		lit(object_); object_.set(surf); object_.set("u_grow", 0.f); draw(obj_);
 		if (surf.f("outline_width") > 0) {
@@ -263,8 +265,6 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 			draw(obj_); glCullFace(GL_BACK);
 		}
 		glDisable(GL_CULL_FACE);
-		glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-		lit(floor_); draw(floorMesh_);
 		glDisable(GL_BLEND);
 	}
 	if (v.scene) {

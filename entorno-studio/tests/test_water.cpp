@@ -1,3 +1,5 @@
+#include "embedded.h"
+#include <sstream>
 // Pruebas sin ventana de la fisica del agua y de los proyectos.
 #include "../src/project.h"
 #include "../src/water_physics.h"
@@ -49,5 +51,22 @@ int main() {
 	CHECK(same2, "con \"cuanto cambia tu cielo\" a 0, tampoco");
 	wt.apply("Nevada"); saveProject(path, {&base, &wt.main, &wt.layers[0]}); Weather w2; loadProject(path, {&x2, &w2.main, &w2.layers[0]}); std::filesystem::remove(path);
 	CHECK(w2.on() && w2.main.f("nieve_suelo") == wt.main.f("nieve_suelo") && w2.layers[0].f("densidad") == wt.layers[0].f("densidad") && w2.layers[0].f("activa") > 0.5f, "el proyecto guarda tambien el clima");
+	// galeria: cada estilo con su miniatura en el mismo orden, su descripcion y valores que existen y estan en rango
+	for (auto& set : {makeSkyParams(), makeSurfaceParams(), makeWaterParams()}) {
+		std::istringstream l(embeddedText("assets/miniaturas/" + set.id + ".txt")); std::string n; size_t k = 0; bool inOrder = true;
+		while (std::getline(l, n)) inOrder = inOrder && k < set.presets.size() && set.presets[k++].name == n;
+		CHECK(inOrder && k == set.presets.size(), "miniaturas al dia: %s", set.id.c_str());
+		for (auto& p : set.presets) {
+			bool ok = !p.category.empty() && !p.what.empty() && !p.when.empty();
+			for (auto& [key, v] : p.values) { const Param& q = set.at(key); for (float x : v) ok = ok && x >= q.min && x <= q.max; }
+			CHECK(ok, "estilo completo: %s", p.name.c_str());
+		}
+	}
+	{
+		Weather all; std::istringstream l(embeddedText("assets/miniaturas/clima.txt")); std::string n; size_t k = 0; bool ok = true;
+		while (std::getline(l, n)) ok = ok && k < all.presets.size() && all.presets[k++].name == n;
+		for (auto& p : all.presets) ok = ok && *weatherHelp(p.category);
+		CHECK(ok && k == all.presets.size(), "miniaturas y explicacion de los climas");
+	}
 	printf(fails ? "\n%d FALLOS\n" : "\nTodo correcto\n", fails); return fails != 0;
 }

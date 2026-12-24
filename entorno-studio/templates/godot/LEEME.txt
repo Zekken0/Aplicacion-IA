@@ -18,6 +18,9 @@ En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que 
   entorno/aventura_textura_material.tres   para modelos con textura: sombra a pinceladas estilo aventura.
                         Pon la textura de tu modelo en "Albedo Texture". Usa el color de sombra, el borde
                         y las pinceladas que hayas elegido en Entorno Studio.
+  Para que algo desaparezca, exporta el estilo "Disolver" y anima su valor desde un script:
+     var m = $MiObjeto.material_override
+     create_tween().tween_method(func(x): m.set_shader_parameter("dissolve_amount", x), 0.0, 1.0, 1.5)
 {{fin}}
 {{agua}}
   entorno/agua.tscn     agua completa. Cambia "Tamano" y "Profundidad" en el inspector.

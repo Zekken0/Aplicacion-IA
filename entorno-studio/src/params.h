@@ -17,23 +17,27 @@ struct Param {
 struct Preset {
 	std::string name;
 	std::vector<std::pair<std::string, std::vector<float>>> values;
-	bool stylized = false;          // solo para agruparlos en la interfaz
+	bool stylized = false;          // de aqui abajo, lo pone organize() segun catalog.cpp
+	std::string category, what, when;   // grupo de la galeria, que es y por que funciona, y cuando usarlo
+	int shape = 0;                  // objeto que mejor lo ensena en la galeria (Shape)
 };
 
 struct ParamSet {
 	std::string id;
 	std::vector<Param> items;
 	std::vector<Preset> presets;
+	std::string current;            // ultimo estilo elegido
 
 	Param& at(const std::string& key);
 	const Param& at(const std::string& key) const;
 	float f(const std::string& key) const { return at(key).v[0]; }
-	void markStylized(std::initializer_list<const char*> names) { for (auto n : names) for (auto& p : presets) if (p.name == n) p.stylized = true; }
 	void reset();
 	void apply(const Preset& p);       // vuelve a los valores por defecto y aplica el preset
 	bool apply(const std::string& name);
 };
 
+void organize(ParamSet& s);              // ordena los estilos y les pone categoria y descripcion (catalog.cpp)
+const char* weatherHelp(const std::string& category);   // cuando usar cada familia de climas
 ParamSet makeSkyParams();
 ParamSet makeSurfaceParams();
 ParamSet makeWaterParams();

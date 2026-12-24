@@ -7,9 +7,9 @@ Param& ParamSet::at(const std::string& key) {
 	throw std::out_of_range("Parametro desconocido: " + key);
 }
 const Param& ParamSet::at(const std::string& key) const { return const_cast<ParamSet*>(this)->at(key); }
-void ParamSet::reset() { for (auto& p : items) for (int i = 0; i < 3; i++) p.v[i] = p.def[i]; }
+void ParamSet::reset() { current.clear(); for (auto& p : items) for (int i = 0; i < 3; i++) p.v[i] = p.def[i]; }
 void ParamSet::apply(const Preset& pr) {
-	reset();
+	reset(); current = pr.name;
 	for (auto& [k, val] : pr.values) { Param& p = at(k); for (size_t i = 0; i < val.size() && i < 3; i++) p.v[i] = val[i]; }
 }
 bool ParamSet::apply(const std::string& name) {
@@ -39,7 +39,7 @@ ParamSet makeSkyParams() {
 	b.g("Sol");
 	b.f("sun_elevation", "Altura del sol (°)", 32, -20, 90, "0 = en el horizonte (amanecer/atardecer), 90 = mediodía, negativo = noche.");
 	b.f("sun_azimuth", "Dirección del sol (°)", 115, -180, 180, "Hacia qué lado sale el sol, girando alrededor.");
-	b.f("sun_size", "Tamaño del disco", 1.2f, 0.2f, 12, "El sol real mide 0,53°. Los estilos de dibujo quedan mejor con 4 o más.");
+	b.f("sun_size", "Tamaño del disco", 1.2f, 0.2f, 16, "El sol real mide 0,53°. Los estilos de dibujo quedan mejor con 4 o más.");
 	b.c("sun_color", "Color del sol", 1, 0.96f, 0.9f, "Color de partida. La atmósfera lo vuelve naranja al bajar el sol.");
 	b.f("sun_halo", "Halo", 0.6f, 0, 4, "Resplandor alrededor del disco.");
 	b.f("light_energy", "Fuerza de la luz", 2.6f, 0, 8, "Cuánto ilumina el sol a los objetos de la escena.").shader = false;
@@ -67,7 +67,7 @@ ParamSet makeSkyParams() {
 	b.f("cloud_density", "Densidad", 1, 0.05f, 4, "Lo opacas que son.");
 	b.f("cloud_scale", "Tamaño", 2.4f, 0.4f, 8, "Tamaño de cada nube.");
 	b.f("cloud_height", "Altura (km)", 1.2f, 0.4f, 6, "Altura de la base.");
-	b.f("cloud_thickness", "Grosor (km)", 2.4f, 0.2f, 8, "Cuánto crecen hacia arriba.");
+	b.f("cloud_thickness", "Grosor (km)", 2.4f, 0.2f, 12, "Cuánto crecen hacia arriba.");
 	b.f("cloud_softness", "Suavidad", 0.15f, 0, 1, "0 = bordes definidos, 1 = difusas como niebla.");
 	b.f("cloud_detail", "Detalle", 0.7f, 0, 1.5f, "Rizos pequeños en los bordes.");
 	b.f("cloud_bands", "Bandas de dibujo", 0, 0, 6, "0 = luz suave. Con 2-4 la sombra va a escalones, como en el anime.");
@@ -167,7 +167,7 @@ ParamSet makeSkyParams() {
 		{"Acuarela", {{"sky_stylize", {1}}, {"zenith_color", {0.42f, 0.6f, 0.82f}}, {"horizon_color", {0.97f, 0.88f, 0.8f}}, {"cloud_softness", {0.85f}}, {"cloud_detail", {1.2f}}, {"cloud_cover", {0.55f}}, {"cloud_density", {0.5f}}, {"cloud_shadow_color", {0.7f, 0.68f, 0.85f}}, {"side_color", {0.95f, 0.65f, 0.65f}}, {"side_amount", {0.4f}}, {"puffs_amount", {0.45f}}, {"haze_amount", {0.35f}}, {"haze_color", {0.97f, 0.88f, 0.82f}}, {"cloud_clearing", {4}}}},
 		{"Planeta alienígena", {{"sky_stylize", {0.85f}}, {"zenith_color", {0.25f, 0.1f, 0.42f}}, {"horizon_color", {0.95f, 0.55f, 0.6f}}, {"sunset_color", {0.3f, 0.95f, 0.8f}}, {"sun_elevation", {14}}, {"sun_size", {7}}, {"sun_color", {1, 0.75f, 0.7f}}, {"moon_size", {16}}, {"moon_elevation", {28}}, {"moon_azimuth", {-28}}, {"cloud_color", {1, 0.82f, 0.9f}}, {"cloud_shadow_color", {0.5f, 0.35f, 0.65f}}, {"cloud_cover", {0.4f}}, {"haze_color", {0.9f, 0.55f, 0.6f}}}},
 	};
-	b.s.markStylized({"Mar de nubes", "Torre de luz", "Verano pintado", "Torre anime", "Ocaso en el bosque", "Cielo sin fin", "Eclipse de fuego", "Noche inmensa", "Aventura", "Cuento pintado", "Synthwave", "Chicle", "Amanecer de ensueño", "Noche mágica", "Mundo rojo", "Blanco y tinta", "Algodón pastel", "Turquesa y rosa", "Anime", "Cartel", "Pixel retro", "Acuarela", "Planeta alienígena"});
+	organize(b.s);
 	return b.s;
 }
 
@@ -179,6 +179,7 @@ ParamSet makeSurfaceParams() {
 	b.f("band_softness", "Suavidad de las bandas", 0.12f, 0.01f, 1, "0 = corte seco, 1 = casi degradado.");
 	b.c("shadow_color", "Color de la sombra", 0.32f, 0.34f, 0.55f, "En dibujo la sombra no es negra: un tono frío queda muy bien.");
 	b.f("light_wrap", "Luz envolvente", 0.15f, 0, 1, "Deja que la luz pase un poco al lado oscuro.");
+	b.c("lit_color", "Color de la zona con luz", 1, 1, 1, "Tiñe la parte iluminada en modo dibujo. Un tono cálido junto a una sombra fría da volumen (técnica Gooch).");
 	b.f("shadow_size", "Tamaño de la sombra", 0, -0.6f, 0.8f, "Más alto = la sombra ocupa más parte del objeto.");
 	b.f("view_light", "Luz desde la cámara", 0, 0, 1.2f, "La parte que miras se queda menos en sombra.");
 	b.f("fill_light", "Luz de relleno", 1, 0, 1, "Luz del cielo que aclara las sombras. Bájala para tintas y cómic de mucho contraste.");
@@ -199,8 +200,8 @@ ParamSet makeSurfaceParams() {
 	b.f("gradient_amount", "Degradado hacia abajo", 0, 0, 1, "Tiñe la parte baja: musgo en una piedra, tierra en un bloque...");
 	b.c("gradient_color", "Color de abajo", 0.3f, 0.35f, 0.5f, "");
 	b.f("gradient_height", "Altura del degradado", 2, 0.2f, 20, "Altura del objeto, en metros.");
-	b.f("pattern_type", "Patrón", 1, 0, 5, "Dibujo generado por fórmula; no necesita texturas ni UV.").type = Param::Choice;
-	b.s.items.back().choices = {"Liso", "Manchas", "Franjas", "Vetas (mármol, grietas)", "Cuadros", "Ladrillo"};
+	b.f("pattern_type", "Patrón", 1, 0, 8, "Dibujo generado por fórmula; no necesita texturas ni UV.").type = Param::Choice;
+	b.s.items.back().choices = {"Liso", "Manchas", "Franjas", "Vetas (mármol, grietas)", "Cuadros", "Ladrillo", "Madera", "Tejido", "Células (escamas, cuero, grietas)"};
 	b.f("pattern_scale", "Escala del patrón", 2.5f, 0.2f, 20, "Más alto = dibujo más pequeño.");
 	b.f("pattern_contrast", "Contraste", 1.6f, 0.2f, 8, "Alto = bordes nítidos entre los dos colores.");
 	b.f("pattern_warp", "Deformación", 0.6f, 0, 3, "Retuerce franjas y vetas para que parezcan naturales.");
@@ -211,6 +212,24 @@ ParamSet makeSurfaceParams() {
 	b.f("roughness_variation", "Variación de rugosidad", 0.15f, 0, 1, "Zonas más pulidas y más gastadas.");
 	b.f("specular_level", "Fuerza del brillo", 0.5f, 0, 1.5f, "0,5 vale para casi todo lo que no es metal.");
 	b.f("toon_highlight", "Brillo de dibujo", 0.3f, 0, 1, "Tamaño de la mancha blanca en modo dibujo.");
+	b.f("brushed", "Cepillado", 0, 0, 1, "Estira el brillo en una dirección: acero cepillado, seda, discos de metal.");
+	b.g("Capas encima");
+	b.f("coat_strength", "Barniz", 0, 0, 1, "Capa transparente y brillante sobre el material: pintura de coche, madera barnizada, uñas, cerámica.");
+	b.f("coat_roughness", "Rugosidad del barniz", 0.05f, 0, 1, "0 = recién pulido.");
+	b.f("flake_strength", "Purpurina", 0, 0, 2, "Partículas que centellean: pintura metalizada, nieve al sol, arena.");
+	b.f("flake_scale", "Finura de la purpurina", 90, 10, 300, "");
+	b.c("flake_color", "Color de la purpurina", 1, 1, 1, "");
+	b.f("sheen_strength", "Pelusa de tela", 0, 0, 1.5f, "La tela se aclara al mirarla de lado: terciopelo, algodón, melocotón.");
+	b.c("sheen_color", "Color de la pelusa", 1, 0.95f, 0.9f, "");
+	b.f("top_amount", "Nieve, musgo o polvo", 0, 0, 1, "Cubre lo que mira hacia arriba, aunque gires el objeto.");
+	b.c("top_color", "Color de esa capa", 0.92f, 0.95f, 1, "Blanco = nieve, verde = musgo, ocre = polvo.");
+	b.f("wetness", "Mojado", 0, 0, 1, "Oscurece el color y lo hace reflejar, como tras la lluvia.");
+	b.g("Transparencia y disolver");
+	b.f("transparency", "Transparencia", 0, 0, 1, "0 = sólido. En Godot los objetos transparentes cuestan más: úsala solo donde haga falta.");
+	b.f("edge_opacity", "Bordes visibles", 0.7f, 0, 1, "El contorno se ve más que el centro, como en una burbuja.");
+	b.f("dissolve_amount", "Disolver", 0, 0, 1, "Hace desaparecer el objeto a trozos. En tu juego, anima este valor de 0 a 1.");
+	b.f("dissolve_scale", "Tamaño de los trozos", 3, 0.5f, 15, "Más alto = trozos más pequeños.");
+	b.c("dissolve_color", "Color del borde quemado", 1, 0.45f, 0.1f, "");
 	b.g("Relieve");
 	b.f("bump_strength", "Fuerza", 0.5f, 0, 4, "Simula bultos cambiando la normal (hacia dónde 'mira' cada punto).");
 	b.f("bump_scale", "Escala", 7, 0.5f, 40, "Más alto = grano más fino.");
@@ -226,6 +245,8 @@ ParamSet makeSurfaceParams() {
 	b.f("emission_pulse", "Latido", 0, 0, 1, "Hace que la luz suba y baje.");
 	b.f("through_strength", "Luz a través", 0, 0, 3, "Luz que atraviesa: hojas, cera, piel, cristal fino.");
 	b.c("through_color", "Color a través", 0.9f, 0.5f, 0.3f, "");
+	b.f("scatter_amount", "Luz bajo la superficie", 0, 0, 1, "La luz entra y sale por otro lado y suaviza las sombras: piel, cera, leche, jade.");
+	b.c("scatter_color", "Color bajo la superficie", 1, 0.35f, 0.2f, "En la piel, rojo: es el color de la sangre.");
 	b.g("Movimiento");
 	b.f("wind_strength", "Viento", 0, 0, 1, "Dobla la parte alta del objeto. Para hierba, hojas y telas.");
 	b.f("wind_speed", "Velocidad", 1.8f, 0, 8, "");
@@ -253,11 +274,52 @@ ParamSet makeSurfaceParams() {
 		{"Oro de dibujo", {{"stylize", {1}}, {"base_color", {1, 0.74f, 0.16f}}, {"pattern_type", {0}}, {"color_variation", {0}}, {"bump_strength", {0}}, {"band_count", {3}}, {"band_softness", {0.06f}}, {"shadow_color", {0.72f, 0.34f, 0.16f}}, {"toon_highlight", {0.6f}}, {"specular_level", {1.2f}}, {"rim_strength", {0.9f}}, {"rim_power", {1.6f}}, {"rim_color", {1, 0.95f, 0.6f}}, {"outline_width", {0.018f}}, {"outline_color", {0.32f, 0.14f, 0.04f}}}},
 		{"Dibujo animado", {{"stylize", {1}}, {"base_color", {0.95f, 0.45f, 0.3f}}, {"pattern_type", {0}}, {"bump_strength", {0}}, {"color_variation", {0}}, {"outline_width", {0.022f}}, {"rim_strength", {0.35f}}, {"rim_color", {1, 0.85f, 0.7f}}, {"band_softness", {0.04f}}}},
 		{"Pintado a mano", {{"stylize", {0.75f}}, {"base_color", {0.38f, 0.62f, 0.4f}}, {"second_color", {0.2f, 0.42f, 0.4f}}, {"pattern_scale", {1.8f}}, {"pattern_contrast", {2.5f}}, {"band_count", {3}}, {"band_softness", {0.5f}}, {"bump_strength", {0.7f}}, {"bump_scale", {3}}, {"rim_strength", {0.5f}}, {"color_variation", {0.35f}}}},
-		{"Lava", {{"base_color", {0.1f, 0.08f, 0.08f}}, {"second_color", {0.7f, 0.2f, 0.05f}}, {"pattern_type", {3}}, {"pattern_scale", {1.8f}}, {"pattern_contrast", {1.6f}}, {"pattern_warp", {1}}, {"emission_strength", {6}}, {"emission_pulse", {0.35f}}, {"pattern_relief", {-0.8f}}, {"bump_strength", {1.4f}}, {"surface_roughness", {0.95f}}}},
+		{"Lava", {{"base_color", {0.1f, 0.08f, 0.08f}}, {"second_color", {0.7f, 0.2f, 0.05f}}, {"pattern_type", {3}}, {"pattern_scale", {1.8f}}, {"pattern_contrast", {1.6f}}, {"pattern_warp", {1}}, {"emission_strength", {2.6f}}, {"emission_pulse", {0.35f}}, {"pattern_relief", {-0.8f}}, {"bump_strength", {1.4f}}, {"surface_roughness", {0.95f}}}},
 		{"Hoja / planta", {{"base_color", {0.3f, 0.5f, 0.14f}}, {"second_color", {0.16f, 0.34f, 0.1f}}, {"through_strength", {1.6f}}, {"through_color", {0.65f, 0.85f, 0.2f}}, {"light_wrap", {0.4f}}, {"wind_strength", {0.35f}}, {"surface_roughness", {0.55f}}}},
-		{"Holograma", {{"stylize", {0.3f}}, {"base_color", {0.02f, 0.06f, 0.1f}}, {"second_color", {0.05f, 0.4f, 0.6f}}, {"pattern_type", {2}}, {"pattern_scale", {9}}, {"pattern_warp", {0}}, {"pattern_contrast", {3}}, {"rim_strength", {2.5f}}, {"rim_color", {0.2f, 0.85f, 1}}, {"emission_strength", {1.2f}}, {"emission_color", {0.1f, 0.7f, 1}}, {"emission_pulse", {0.4f}}, {"bump_strength", {0}}}},
+		{"Holograma", {{"stylize", {0.3f}}, {"base_color", {0.02f, 0.06f, 0.1f}}, {"second_color", {0.05f, 0.4f, 0.6f}}, {"pattern_type", {2}}, {"pattern_scale", {9}}, {"pattern_warp", {0}}, {"pattern_contrast", {3}}, {"rim_strength", {2.5f}}, {"rim_color", {0.2f, 0.85f, 1}}, {"emission_strength", {1.2f}}, {"emission_color", {0.1f, 0.7f, 1}}, {"emission_pulse", {0.4f}}, {"bump_strength", {0}}, {"transparency", {0.7f}}, {"edge_opacity", {1}}}},
+		{"Acero cepillado", {{"base_color", {0.62f, 0.63f, 0.65f}}, {"second_color", {0.5f, 0.51f, 0.53f}}, {"pattern_type", {2}}, {"pattern_scale", {20}}, {"pattern_warp", {2.5f}}, {"pattern_contrast", {0.5f}}, {"metalness", {1}}, {"surface_roughness", {0.32f}}, {"roughness_variation", {0.1f}}, {"brushed", {0.9f}}, {"bump_strength", {0.05f}}, {"color_variation", {0}}}},
+		{"Cromo", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.9f, 0.91f, 0.93f}}, {"metalness", {1}}, {"surface_roughness", {0.04f}}, {"roughness_variation", {0}}, {"bump_strength", {0}}}},
+		{"Cobre con pátina", {{"base_color", {0.8f, 0.42f, 0.28f}}, {"second_color", {0.28f, 0.56f, 0.48f}}, {"pattern_scale", {1.7f}}, {"pattern_contrast", {3}}, {"metalness", {0.55f}}, {"surface_roughness", {0.45f}}, {"roughness_variation", {0.4f}}, {"bump_strength", {0.6f}}, {"pattern_relief", {0.3f}}}},
+		{"Pintura de coche", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.5f, 0.02f, 0.03f}}, {"metalness", {0.35f}}, {"surface_roughness", {0.42f}}, {"roughness_variation", {0}}, {"bump_strength", {0}}, {"coat_strength", {1}}, {"coat_roughness", {0.03f}}, {"flake_strength", {0.35f}}, {"flake_scale", {130}}, {"flake_color", {1, 0.55f, 0.5f}}}},
+		{"Hormigón", {{"base_color", {0.58f, 0.57f, 0.55f}}, {"second_color", {0.45f, 0.45f, 0.44f}}, {"pattern_scale", {1.2f}}, {"pattern_contrast", {1}}, {"surface_roughness", {0.93f}}, {"bump_strength", {0.3f}}, {"bump_scale", {14}}, {"color_variation", {0.25f}}, {"specular_level", {0.35f}}}},
+		{"Asfalto mojado", {{"base_color", {0.13f, 0.13f, 0.14f}}, {"second_color", {0.07f, 0.07f, 0.075f}}, {"pattern_scale", {14}}, {"pattern_contrast", {3}}, {"surface_roughness", {0.92f}}, {"bump_strength", {0.6f}}, {"bump_scale", {22}}, {"wetness", {0.75f}}}},
+		{"Adoquín", {{"base_color", {0.5f, 0.48f, 0.45f}}, {"second_color", {0.16f, 0.15f, 0.13f}}, {"pattern_type", {8}}, {"pattern_scale", {3}}, {"pattern_contrast", {1.6f}}, {"pattern_warp", {0.3f}}, {"pattern_relief", {-0.7f}}, {"surface_roughness", {0.85f}}, {"bump_strength", {1.3f}}, {"bump_scale", {8}}, {"color_variation", {0.5f}}}},
+		{"Roca nevada", {{"base_color", {0.38f, 0.37f, 0.37f}}, {"second_color", {0.2f, 0.2f, 0.21f}}, {"surface_roughness", {0.88f}}, {"bump_strength", {1.8f}}, {"bump_scale", {4}}, {"pattern_scale", {1.6f}}, {"top_amount", {0.6f}}, {"color_variation", {0.4f}}}},
+		{"Roca con musgo", {{"base_color", {0.44f, 0.42f, 0.38f}}, {"second_color", {0.23f, 0.23f, 0.21f}}, {"surface_roughness", {0.9f}}, {"bump_strength", {1.8f}}, {"bump_scale", {4}}, {"pattern_scale", {1.6f}}, {"top_amount", {0.62f}}, {"top_color", {0.24f, 0.36f, 0.1f}}, {"color_variation", {0.4f}}}},
+		{"Madera", {{"base_color", {0.68f, 0.46f, 0.27f}}, {"second_color", {0.27f, 0.14f, 0.06f}}, {"pattern_type", {6}}, {"pattern_scale", {1.5f}}, {"pattern_contrast", {2.2f}}, {"pattern_warp", {0.7f}}, {"surface_roughness", {0.7f}}, {"bump_strength", {0.1f}}, {"bump_scale", {9}}, {"pattern_relief", {-0.1f}}, {"color_variation", {0.15f}}}},
+		{"Madera barnizada", {{"base_color", {0.55f, 0.27f, 0.1f}}, {"second_color", {0.22f, 0.08f, 0.03f}}, {"pattern_type", {6}}, {"pattern_scale", {1.6f}}, {"pattern_contrast", {2}}, {"surface_roughness", {0.55f}}, {"bump_strength", {0.05f}}, {"coat_strength", {1}}, {"coat_roughness", {0.08f}}, {"color_variation", {0.1f}}}},
+		{"Cuero", {{"base_color", {0.36f, 0.17f, 0.08f}}, {"second_color", {0.17f, 0.07f, 0.03f}}, {"pattern_type", {8}}, {"pattern_scale", {13}}, {"pattern_contrast", {1}}, {"pattern_warp", {0.8f}}, {"pattern_relief", {-0.35f}}, {"surface_roughness", {0.48f}}, {"roughness_variation", {0.3f}}, {"bump_strength", {0.8f}}, {"bump_scale", {6}}, {"color_variation", {0.25f}}}},
+		{"Tela de algodón", {{"base_color", {0.32f, 0.42f, 0.58f}}, {"second_color", {0.17f, 0.24f, 0.36f}}, {"pattern_type", {7}}, {"pattern_scale", {8}}, {"pattern_contrast", {1}}, {"pattern_relief", {-0.3f}}, {"surface_roughness", {1}}, {"specular_level", {0.2f}}, {"bump_strength", {0.6f}}, {"bump_scale", {6}}, {"sheen_strength", {0.35f}}, {"sheen_color", {0.75f, 0.8f, 0.9f}}, {"color_variation", {0.1f}}}},
+		{"Terciopelo", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.32f, 0.01f, 0.05f}}, {"surface_roughness", {1}}, {"specular_level", {0.1f}}, {"bump_strength", {0.35f}}, {"bump_scale", {3}}, {"sheen_strength", {1.1f}}, {"sheen_color", {1, 0.3f, 0.4f}}}},
+		{"Seda", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.72f, 0.6f, 0.42f}}, {"surface_roughness", {0.38f}}, {"specular_level", {1.3f}}, {"brushed", {0.65f}}, {"bump_strength", {0.7f}}, {"bump_scale", {1.6f}}, {"sheen_strength", {0.35f}}, {"sheen_color", {1, 0.9f, 0.75f}}, {"metalness", {0.25f}}}},
+		{"Piel", {{"base_color", {0.84f, 0.66f, 0.57f}}, {"second_color", {0.76f, 0.53f, 0.46f}}, {"pattern_scale", {2.2f}}, {"pattern_contrast", {0.8f}}, {"surface_roughness", {0.48f}}, {"roughness_variation", {0.2f}}, {"specular_level", {0.4f}}, {"bump_strength", {0.06f}}, {"bump_scale", {22}}, {"scatter_amount", {0.45f}}, {"through_strength", {0.15f}}, {"through_color", {1, 0.25f, 0.12f}}, {"color_variation", {0.08f}}, {"sheen_strength", {0.12f}}, {"sheen_color", {1, 0.8f, 0.7f}}, {"scatter_color", {1, 0.3f, 0.2f}}}},
+		{"Cera", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.93f, 0.83f, 0.62f}}, {"surface_roughness", {0.42f}}, {"bump_strength", {0.3f}}, {"bump_scale", {2.5f}}, {"scatter_amount", {1}}, {"scatter_color", {1, 0.6f, 0.25f}}, {"through_strength", {0.8f}}, {"through_color", {1, 0.6f, 0.2f}}}},
+		{"Jade", {{"base_color", {0.2f, 0.55f, 0.36f}}, {"second_color", {0.42f, 0.72f, 0.52f}}, {"pattern_type", {3}}, {"pattern_scale", {1.1f}}, {"pattern_contrast", {0.7f}}, {"pattern_warp", {1.4f}}, {"surface_roughness", {0.16f}}, {"bump_strength", {0}}, {"scatter_amount", {0.9f}}, {"scatter_color", {0.2f, 0.9f, 0.45f}}, {"through_strength", {0.7f}}, {"through_color", {0.3f, 1, 0.5f}}}},
+		{"Nieve", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.93f, 0.95f, 1}}, {"surface_roughness", {0.9f}}, {"specular_level", {0.4f}}, {"bump_strength", {0.8f}}, {"bump_scale", {5}}, {"flake_strength", {0.9f}}, {"flake_scale", {110}}, {"scatter_amount", {0.6f}}, {"scatter_color", {0.35f, 0.6f, 1}}}},
+		{"Hielo", {{"base_color", {0.62f, 0.82f, 0.92f}}, {"second_color", {0.9f, 0.97f, 1}}, {"pattern_type", {3}}, {"pattern_scale", {1.4f}}, {"pattern_contrast", {0.9f}}, {"pattern_warp", {1.5f}}, {"surface_roughness", {0.09f}}, {"specular_level", {0.6f}}, {"bump_strength", {0.35f}}, {"bump_scale", {3}}, {"transparency", {0.45f}}, {"edge_opacity", {0.9f}}, {"through_strength", {0.9f}}, {"through_color", {0.4f, 0.8f, 1}}, {"scatter_amount", {0.7f}}, {"scatter_color", {0.3f, 0.7f, 1}}}},
+		{"Arena", {{"base_color", {0.83f, 0.68f, 0.44f}}, {"second_color", {0.7f, 0.54f, 0.32f}}, {"pattern_type", {2}}, {"pattern_scale", {3}}, {"pattern_warp", {0.9f}}, {"pattern_contrast", {0.6f}}, {"pattern_relief", {0.35f}}, {"surface_roughness", {0.95f}}, {"bump_strength", {0.7f}}, {"bump_scale", {30}}, {"flake_strength", {0.25f}}, {"flake_scale", {160}}, {"flake_color", {1, 0.9f, 0.7f}}}},
+		{"Barro mojado", {{"base_color", {0.33f, 0.22f, 0.13f}}, {"second_color", {0.2f, 0.13f, 0.08f}}, {"pattern_scale", {2}}, {"surface_roughness", {0.85f}}, {"bump_strength", {1.8f}}, {"bump_scale", {4.5f}}, {"wetness", {0.8f}}, {"color_variation", {0.3f}}}},
+		{"Cristal", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.75f, 0.88f, 0.9f}}, {"surface_roughness", {0.02f}}, {"roughness_variation", {0}}, {"specular_level", {0.6f}}, {"bump_strength", {0}}, {"transparency", {0.92f}}, {"edge_opacity", {0.55f}}}},
+		{"Plástico", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.85f, 0.12f, 0.08f}}, {"surface_roughness", {0.3f}}, {"roughness_variation", {0.05f}}, {"bump_strength", {0.05f}}, {"bump_scale", {20}}}},
+		{"Goma", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.05f, 0.05f, 0.055f}}, {"surface_roughness", {0.8f}}, {"specular_level", {0.4f}}, {"bump_strength", {0.35f}}, {"bump_scale", {30}}}},
+		{"Cerámica esmaltada", {{"base_color", {0.13f, 0.36f, 0.5f}}, {"second_color", {0.2f, 0.52f, 0.58f}}, {"pattern_scale", {1.5f}}, {"pattern_contrast", {1}}, {"surface_roughness", {0.6f}}, {"bump_strength", {0.25f}}, {"bump_scale", {3}}, {"coat_strength", {1}}, {"coat_roughness", {0.04f}}, {"gradient_amount", {0.7f}}, {"gradient_color", {0.72f, 0.5f, 0.32f}}, {"color_variation", {0.05f}}}},
+		{"Perla", {{"pattern_type", {0}}, {"color_variation", {0}}, {"base_color", {0.93f, 0.88f, 0.85f}}, {"surface_roughness", {0.25f}}, {"bump_strength", {0}}, {"coat_strength", {0.8f}}, {"coat_roughness", {0.1f}}, {"iridescence", {0.22f}}, {"scatter_amount", {0.5f}}, {"scatter_color", {1, 0.75f, 0.75f}}}},
+		{"Frío y cálido (Gooch)", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {1}}, {"base_color", {0.86f, 0.84f, 0.8f}}, {"band_count", {1}}, {"band_softness", {1}}, {"light_wrap", {1}}, {"lit_color", {1, 0.86f, 0.6f}}, {"shadow_color", {0.28f, 0.38f, 0.8f}}, {"bump_strength", {0}}, {"toon_highlight", {0.2f}}, {"outline_width", {0.014f}}, {"outline_color", {0.1f, 0.1f, 0.2f}}, {"fill_light", {0.4f}}}},
+		{"Héroe ilustrado", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {0.85f}}, {"base_color", {0.72f, 0.24f, 0.16f}}, {"band_count", {2}}, {"band_softness", {0.7f}}, {"light_wrap", {0.5f}}, {"lit_color", {1, 0.93f, 0.82f}}, {"shadow_color", {0.36f, 0.3f, 0.52f}}, {"bump_strength", {0}}, {"rim_strength", {0.8f}}, {"rim_power", {2}}, {"rim_color", {1, 0.9f, 0.75f}}, {"toon_highlight", {0.15f}}, {"surface_roughness", {0.5f}}}},
+		{"Tres tonos", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {1}}, {"base_color", {0.35f, 0.68f, 0.92f}}, {"band_count", {2}}, {"band_softness", {0.02f}}, {"shadow_color", {0.34f, 0.32f, 0.66f}}, {"bump_strength", {0}}, {"toon_highlight", {0.3f}}, {"fill_light", {0.7f}}}},
+		{"Pop azul (puntos)", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {1}}, {"base_color", {0.35f, 0.8f, 0.95f}}, {"bump_strength", {0}}, {"shade_pattern", {1}}, {"shade_size", {11}}, {"shadow_color", {0.12f, 0.12f, 0.5f}}, {"lit_color", {1, 1, 1}}, {"outline_width", {0.026f}}, {"outline_color", {0.05f, 0.02f, 0.2f}}, {"toon_highlight", {0.3f}}, {"fill_light", {0.4f}}}},
+		{"Grabado antiguo", {{"stylize", {1}}, {"base_color", {0.93f, 0.85f, 0.68f}}, {"second_color", {0.86f, 0.76f, 0.57f}}, {"pattern_contrast", {1}}, {"color_variation", {0.15f}}, {"bump_strength", {0.6f}}, {"bump_scale", {3}}, {"shade_pattern", {2}}, {"shade_size", {5}}, {"shadow_color", {0.22f, 0.12f, 0.06f}}, {"fill_light", {0.12f}}, {"outline_width", {0.012f}}, {"outline_color", {0.2f, 0.1f, 0.05f}}, {"toon_highlight", {0}}}},
+		{"Madera de dibujo", {{"stylize", {1}}, {"base_color", {0.85f, 0.56f, 0.3f}}, {"second_color", {0.62f, 0.35f, 0.17f}}, {"pattern_type", {6}}, {"pattern_scale", {1.1f}}, {"pattern_contrast", {3}}, {"pattern_warp", {0.5f}}, {"band_count", {2}}, {"band_softness", {0.15f}}, {"shadow_color", {0.5f, 0.36f, 0.5f}}, {"bump_strength", {0}}, {"rim_strength", {0.35f}}, {"rim_power", {1.8f}}, {"rim_color", {1, 0.9f, 0.7f}}, {"toon_highlight", {0}}, {"color_variation", {0.1f}}}},
+		{"Nieve de dibujo", {{"stylize", {1}}, {"base_color", {0.45f, 0.42f, 0.52f}}, {"second_color", {0.36f, 0.34f, 0.45f}}, {"pattern_contrast", {2}}, {"band_count", {2}}, {"band_softness", {0.12f}}, {"shadow_color", {0.45f, 0.52f, 0.85f}}, {"top_amount", {0.5f}}, {"top_color", {0.95f, 0.98f, 1}}, {"bump_strength", {0.4f}}, {"bump_scale", {2.5f}}, {"rim_strength", {0.4f}}, {"rim_power", {1.7f}}, {"rim_color", {0.85f, 0.95f, 1}}, {"toon_highlight", {0}}}},
+		{"Escamas de dragón", {{"stylize", {0.45f}}, {"base_color", {0.14f, 0.45f, 0.3f}}, {"second_color", {0.03f, 0.12f, 0.12f}}, {"pattern_type", {8}}, {"pattern_scale", {5}}, {"pattern_contrast", {1.6f}}, {"pattern_warp", {0}}, {"pattern_relief", {-0.8f}}, {"bump_strength", {1.4f}}, {"bump_scale", {2}}, {"surface_roughness", {0.3f}}, {"shadow_color", {0.2f, 0.25f, 0.5f}}, {"iridescence", {0.08f}}, {"rim_strength", {0.25f}}, {"rim_color", {0.5f, 1, 0.7f}}, {"band_count", {3}}, {"band_softness", {0.4f}}, {"gradient_amount", {0.6f}}, {"gradient_color", {0.6f, 0.5f, 0.15f}}}},
+		{"Hielo de dibujo", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {0.8f}}, {"facets", {1}}, {"base_color", {0.55f, 0.86f, 1}}, {"band_count", {3}}, {"band_softness", {0.1f}}, {"shadow_color", {0.32f, 0.45f, 0.92f}}, {"bump_strength", {0}}, {"rim_strength", {1.2f}}, {"rim_power", {1.5f}}, {"rim_color", {0.9f, 1, 1}}, {"through_strength", {0.8f}}, {"through_color", {0.4f, 0.9f, 1}}, {"toon_highlight", {0.5f}}, {"transparency", {0.25f}}, {"edge_opacity", {1}}}},
+		{"Gelatina (slime)", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {0.55f}}, {"base_color", {0.35f, 0.9f, 0.35f}}, {"band_softness", {0.9f}}, {"light_wrap", {0.8f}}, {"shadow_color", {0.1f, 0.5f, 0.4f}}, {"bump_strength", {0.25f}}, {"bump_scale", {2}}, {"surface_roughness", {0.1f}}, {"specular_level", {1.2f}}, {"toon_highlight", {0.35f}}, {"transparency", {0.4f}}, {"edge_opacity", {1}}, {"through_strength", {1.3f}}, {"through_color", {0.6f, 1, 0.3f}}, {"rim_strength", {0.6f}}, {"rim_power", {2}}, {"rim_color", {0.7f, 1, 0.5f}}, {"coat_strength", {0.6f}}}},
+		{"Consola antigua", {{"stylize", {0.7f}}, {"texel_size", {0.07f}}, {"facets", {1}}, {"base_color", {0.62f, 0.5f, 0.36f}}, {"second_color", {0.4f, 0.3f, 0.24f}}, {"pattern_scale", {4}}, {"pattern_contrast", {2}}, {"band_count", {4}}, {"band_softness", {0.02f}}, {"shadow_color", {0.35f, 0.32f, 0.42f}}, {"surface_roughness", {1}}, {"specular_level", {0}}, {"toon_highlight", {0}}, {"bump_strength", {0}}, {"color_variation", {0.5f}}}},
+		{"Campo de fuerza", {{"stylize", {0.3f}}, {"base_color", {0.05f, 0.3f, 0.5f}}, {"second_color", {0.1f, 0.7f, 1}}, {"pattern_type", {8}}, {"pattern_scale", {3.5f}}, {"pattern_warp", {0}}, {"pattern_contrast", {2}}, {"bump_strength", {0}}, {"surface_roughness", {0.2f}}, {"transparency", {0.9f}}, {"edge_opacity", {0.6f}}, {"rim_strength", {2.5f}}, {"rim_power", {2.2f}}, {"rim_color", {0.15f, 0.7f, 1}}, {"emission_strength", {2}}, {"emission_color", {0.1f, 0.6f, 1}}, {"emission_pulse", {0.5f}}, {"color_variation", {0}}}},
+		{"Fantasma", {{"pattern_type", {0}}, {"color_variation", {0}}, {"stylize", {0.6f}}, {"base_color", {0.7f, 0.9f, 1}}, {"bump_strength", {0.4f}}, {"bump_scale", {2}}, {"band_softness", {1}}, {"shadow_color", {0.4f, 0.5f, 0.9f}}, {"transparency", {0.75f}}, {"edge_opacity", {0.8f}}, {"rim_strength", {1.3f}}, {"rim_power", {1.8f}}, {"rim_color", {0.6f, 0.9f, 1}}, {"emission_strength", {0.25f}}, {"emission_color", {0.4f, 0.7f, 1}}, {"emission_pattern", {0}}, {"wind_strength", {0.25f}}, {"toon_highlight", {0}}, {"gradient_amount", {0.8f}}, {"gradient_color", {0.25f, 0.35f, 0.8f}}}},
+		{"Disolver", {{"stylize", {0.5f}}, {"base_color", {0.42f, 0.4f, 0.5f}}, {"second_color", {0.26f, 0.24f, 0.34f}}, {"band_count", {3}}, {"band_softness", {0.3f}}, {"bump_strength", {0.5f}}, {"dissolve_amount", {0.42f}}, {"dissolve_scale", {2.6f}}, {"toon_highlight", {0.1f}}, {"rim_strength", {0.3f}}}},
 	};
-	b.s.markStylized({"Aventura", "Aventura: piedra", "Aventura: hoja", "Anime", "Cómic (puntos)", "Manga (tinta)", "Boceto a lápiz", "Acuarela", "Low poly", "Bloques (pixel)", "Arcilla", "Juguete de vinilo", "Cristal mágico", "Neón", "Oro de dibujo", "Dibujo animado", "Pintado a mano", "Holograma"});
+	organize(b.s);
 	return b.s;
 }
 
@@ -340,7 +402,7 @@ ParamSet makeWaterParams() {
 		{"Pixel art", {{"pixel_size", {0.14f}}, {"water_stylize", {1}}, {"depth_steps", {4}}, {"shallow_color", {0.36f, 0.78f, 0.86f}}, {"deep_color", {0.14f, 0.3f, 0.62f}}, {"wave_height", {0.08f}}, {"ripple_strength", {0.5f}}, {"shore_foam", {0.6f}}, {"foam_scale", {0.8f}}, {"caustic_strength", {0.9f}}}},
 		{"Mágica", {{"glow_strength", {2.2f}}, {"water_stylize", {0.5f}}, {"shallow_color", {0.35f, 0.3f, 0.8f}}, {"deep_color", {0.12f, 0.04f, 0.34f}}, {"clarity", {4}}, {"caustic_strength", {2.2f}}, {"caustic_dispersion", {1.4f}}, {"wave_height", {0.12f}}, {"under_color", {0.28f, 0.14f, 0.7f}}, {"foam_color", {0.75f, 0.9f, 1}}}},
 	};
-	b.s.markStylized({"Mar de leyenda", "Cuento pintado", "Cómic", "Chicle", "Bioluminiscente", "Ácido", "Lava de dibujo", "Blanco y tinta", "Aventura (dibujo)", "Anime", "Low poly", "Pixel art", "Mágica"});
+	organize(b.s);
 	return b.s;
 }
 

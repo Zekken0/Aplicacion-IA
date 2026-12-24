@@ -19,7 +19,7 @@ void saveProject(const std::string& path, const std::vector<ParamSet*>& sets) {
 void loadProject(const std::string& path, const std::vector<ParamSet*>& sets) {
 	std::ifstream f(std::filesystem::u8path(path)); std::string line;
 	if (!f || !std::getline(f, line) || line.rfind("ENTORNO 1", 0) != 0) throw std::runtime_error("No es un proyecto de Entorno Studio");
-	std::vector<ParamSet> next; for (auto* s : sets) { next.push_back(*s); next.back().reset(); }
+	std::vector<ParamSet> next; for (auto* s : sets) { next.push_back(*s); next.back().reset(); }   // reset() tambien olvida el estilo elegido
 	while (std::getline(f, line)) {
 		std::istringstream ss(line); std::string k; float v[3]; if (!(ss >> k >> v[0] >> v[1] >> v[2])) continue;
 		for (auto& s : next) for (auto& p : s.items) if (k == s.id + "." + p.key)

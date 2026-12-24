@@ -1,0 +1,67 @@
+Despejado
+Poco nuboso
+Intervalos nubosos
+Nublado
+Cubierto
+Nubes altas (cirros)
+Ola de calor
+Amanecer
+Atardecer
+Arcoíris
+Noche estrellada
+Luna llena
+Noche nublada
+Aurora boreal
+Noche dorada
+Llovizna
+Lluvia ligera
+Lluvia
+Aguacero
+Chubasco con sol
+Lluvia helada
+Monzón
+Lluvia nocturna
+Tormenta eléctrica
+Tormenta seca
+Tormenta nocturna
+Supercélula
+Turbonada
+Huracán
+Tornado
+Tromba marina
+Copos dispersos
+Nevada
+Gran nevada
+Ventisca
+Ventisca baja
+Aguanieve
+Cinarra
+Hielo granulado
+Granizada
+Granizo gigante
+Polvo de diamante
+Helada
+Nevada nocturna
+Neblina
+Niebla densa
+Niebla baja
+Niebla helada
+Niebla nocturna
+Calima
+Polvareda
+Tormenta de arena
+Muro de polvo (haboob)
+Remolino de polvo
+Humo de incendio
+Esmog
+Lluvia de ceniza
+Brisa de primavera
+Pétalos de cerezo
+Otoño ventoso
+Vendaval
+Tormenta arcana
+Lluvia ácida
+Lluvia de sangre
+Bosque de esporas
+Lluvia de estrellas
+Infierno

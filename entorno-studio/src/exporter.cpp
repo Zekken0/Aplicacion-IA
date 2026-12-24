@@ -128,7 +128,7 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 		}
 
 		if (o.surface) {
-		save(e / "superficie.gdshader", fill("godot/superficie.gdshader", {{"UNIFORMS", godotUniforms(surf)}, {"CODE", code("surface")}}));
+		save(e / "superficie.gdshader", fill("godot/superficie.gdshader", {{"CUT", surf.f("dissolve_amount") > 0 ? "	if (surf_cut(p) < 0.0) {\n		discard;\n	}\n" : ""}, {"EXTRA", std::string(surf.f("transparency") > 0 ? "	ALPHA = surf_alpha(ndv);\n" : "") + (surf.f("coat_strength") > 0 ? "	CLEARCOAT = coat_strength;\n	CLEARCOAT_ROUGHNESS = coat_roughness;\n" : "")}, {"UNIFORMS", godotUniforms(surf)}, {"CODE", code("surface")}}));
 		bool outline = surf.f("outline_width") > 0; const Param& oc = surf.at("outline_color");
 		if (outline) save(e / "contorno.gdshader", embeddedText("templates/godot/contorno.gdshader"));
 		save(e / "superficie_material.tres", std::string("[gd_resource type=\"ShaderMaterial\" format=3]\n\n[ext_resource type=\"Shader\" path=\"res://entorno/superficie.gdshader\" id=\"1\"]\n") +
@@ -217,7 +217,7 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 		const Param& oc = surf.at("outline_color");
 		// ForwardBase lo dibuja Built-in y UniversalForward lo dibuja URP
 		std::string pass; if (surf.f("outline_width") > 0) for (const char* m : {"ForwardBase", "UniversalForward"}) pass += fill("unity/Contorno.txt", {{"LIGHTMODE", m}});
-		save(e / "Superficie.shader", fill("unity/Superficie.shader", {{"PROPERTIES", unityProps(surf)}, {"UNIFORMS", unityUniforms(surf)}, {"CODE", code("surface")}, {"OUTLINE_WIDTH", num(surf.f("outline_width"))}, {"OUTLINE_COLOR", "(" + list({oc.v[0], oc.v[1], oc.v[2], 1}) + ")"}, {"OUTLINE_PASS", pass}}));
+		save(e / "Superficie.shader", fill("unity/Superficie.shader", {{"KIND", surf.f("transparency") > 0 ? "Transparent" : "Opaque"}, {"QUEUE", surf.f("transparency") > 0 ? "Transparent" : "Geometry"}, {"BLEND", surf.f("transparency") > 0 ? "			Blend One OneMinusSrcAlpha\n			ZWrite Off\n" : ""}, {"PROPERTIES", unityProps(surf)}, {"UNIFORMS", unityUniforms(surf)}, {"CODE", code("surface")}, {"OUTLINE_WIDTH", num(surf.f("outline_width"))}, {"OUTLINE_COLOR", "(" + list({oc.v[0], oc.v[1], oc.v[2], 1}) + ")"}, {"OUTLINE_PASS", pass}}));
 		}
 		if (o.water) save(e / "Agua.shader", fill("unity/Agua.shader", {{"PROPERTIES", unityProps(water)}, {"UNIFORMS", unityUniforms(water)}, {"CODE", code("water")}}));
 		save(e / "SolEntorno.cs", embeddedText("templates/unity/SolEntorno.cs"));

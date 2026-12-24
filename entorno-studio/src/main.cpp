@@ -18,6 +18,8 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
+#include <sstream>
 #include <stdexcept>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -29,11 +31,16 @@
 
 enum Tool { SkyTool, ShaderTool, WaterTool, ExportTool };
 
+// Galeria: cada seccion tiene una imagen con todas sus miniaturas y la lista de nombres en el mismo orden.
+constexpr int kThumbW = 208, kThumbH = 132, kThumbCols = 8;
+struct Gallery { GLuint tex = 0; int w = 1, h = 1; std::vector<std::string> names; int page = -1; std::string seen; };
+struct Card { std::string name, category, what, when; bool stylized; };
+
 struct App {
 	ParamSet sky = makeSkyParams(), surf = makeSurfaceParams(), water = makeWaterParams();
 	Weather weather;
 	WaterSurface surface; std::vector<Floater> floaters; Renderer renderer;
-	Tool tool = SkyTool; GLuint logo = 0;
+	Tool tool = SkyTool; GLuint logo = 0; std::map<std::string, Gallery> galleries; int stylesTab = 0; bool swapShape = true;
 	Camera camSky, camObj, camWater;
 	float time = 0; bool paused = false;
 	int shape = 0; Mesh custom; std::string customName;
@@ -89,7 +96,8 @@ struct App {
 		return v;
 	}
 	void ui(int w, int h);
-	void paramsUi(ParamSet& s);
+	void paramsUi(ParamSet& s); void setUi(ParamSet& s); void weatherParamsUi(); void loadGalleries();
+	std::string galleryUi(const std::string& id, const std::vector<Card>& cards, const std::string& current, bool pages);
 	void viewport(ImVec2 size);
 	void waterUi();
 	void weatherUi();
@@ -98,18 +106,66 @@ struct App {
 
 static void tip(const char* t) { if (t && *t && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) { ImGui::BeginTooltip(); ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24); ImGui::TextUnformatted(t); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); } }
 
-void App::paramsUi(ParamSet& s) {
-	float right = ImGui::GetContentRegionMax().x;
-	if (!s.presets.empty()) for (bool stylized : {false, true}) {
-		ImGui::SeparatorText(stylized ? "Estilizados" : "Realistas"); bool first = true;
-		for (auto& p : s.presets) {
-			if (p.stylized != stylized) continue;
-			float bw = ImGui::CalcTextSize(p.name.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
-			if (!first && ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + bw + 8 < right) ImGui::SameLine();
-			if (ImGui::Button(p.name.c_str())) s.apply(p);
-			first = false;
+void App::loadGalleries() {
+	for (const char* id : {"cielo", "superficie", "agua", "clima"}) {
+		const std::string base = std::string("assets/miniaturas/") + id; Gallery& g = galleries[id]; int n;
+		std::istringstream l(embeddedText(base + ".txt")); for (std::string s; std::getline(l, s);) if (!s.empty()) g.names.push_back(s);
+		auto& f = embeddedFile(base + ".jpg"); unsigned char* px = stbi_load_from_memory(f.data, (int)f.size, &g.w, &g.h, &n, 3); if (!px) throw std::runtime_error("No se pudieron leer las miniaturas");
+		glGenTextures(1, &g.tex); glBindTexture(GL_TEXTURE_2D, g.tex); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, g.w, g.h, 0, GL_RGB, GL_UNSIGNED_BYTE, px); glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); stbi_image_free(px);
+	}
+}
+// Dibuja las tarjetas y devuelve el nombre de la que se pulse
+std::string App::galleryUi(const std::string& id, const std::vector<Card>& cards, const std::string& current, bool pages) {
+	Gallery& g = galleries[id]; std::string picked; ImGui::PushID(id.c_str());
+	const Card* cur = nullptr; for (auto& c : cards) if (c.name == current) cur = &c;
+	const bool moved = g.seen != current; if (moved) { g.seen = current; if (cur) g.page = cur->stylized; } if (g.page < 0) g.page = 0;
+	auto about = [](const Card& c) { if (!c.what.empty()) ImGui::TextWrapped("%s", c.what.c_str()); if (!c.when.empty()) { ImGui::TextColored({0.55f, 0.85f, 1, 1}, "Cuándo usarlo"); ImGui::TextWrapped("%s", c.when.c_str()); } };
+	if (cur) { ImGui::SeparatorText(cur->name.c_str()); about(*cur); ImGui::Spacing(); }
+	const float gap = 8, total = ImGui::GetContentRegionAvail().x, cw = std::floor((total - gap) / 2), ch = std::floor(cw * kThumbH / kThumbW), lh = ImGui::GetTextLineHeight();
+	if (pages) for (int i = 0; i < 2; i++) {
+		if (i) ImGui::SameLine(0, gap);
+		const bool on = g.page == i; if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		if (ImGui::Button(i ? "Estilizados" : "Realistas", {cw, 30})) g.page = i;
+		if (on) ImGui::PopStyleColor();
+	}
+	std::string cat; bool open = false; int col = 0;
+	for (auto& c : cards) {
+		if (pages && c.stylized != (g.page == 1)) continue;
+		if (c.category != cat) { cat = c.category; col = 0; open = ImGui::CollapsingHeader(cat.c_str(), ImGuiTreeNodeFlags_DefaultOpen); }
+		if (!open) continue;
+		if (col++ % 2) ImGui::SameLine(0, gap);
+		ImVec2 p = ImGui::GetCursorScreenPos(); if (ImGui::InvisibleButton(c.name.c_str(), {cw, ch + lh + 8})) picked = c.name;
+		const bool sel = &c == cur, hov = ImGui::IsItemHovered(); auto* d = ImGui::GetWindowDrawList(); ImVec2 e(p.x + cw, p.y + ch + lh + 8);
+		d->AddRectFilled(p, e, sel ? IM_COL32(28, 92, 128, 255) : hov ? IM_COL32(58, 68, 84, 255) : IM_COL32(38, 44, 56, 255), 6);
+		size_t k = std::find(g.names.begin(), g.names.end(), c.name) - g.names.begin(); ImVec2 u0, u1;
+		if (k < g.names.size()) {
+			float x = (float)(k % kThumbCols) * kThumbW, y = (float)(k / kThumbCols) * kThumbH; u0 = {(x + 0.5f) / g.w, (y + 0.5f) / g.h}; u1 = {(x + kThumbW - 0.5f) / g.w, (y + kThumbH - 0.5f) / g.h};
+			d->AddImageRounded((ImTextureID)(intptr_t)g.tex, p, {e.x, p.y + ch}, u0, u1, IM_COL32_WHITE, 6, ImDrawFlags_RoundCornersTop);
+		}
+		d->PushClipRect(p, {e.x - 4, e.y}, true); d->AddText({p.x + 7, p.y + ch + 3}, IM_COL32_WHITE, c.name.c_str()); d->PopClipRect();
+		if (sel) d->AddRect(p, e, IM_COL32(110, 205, 255, 255), 6, 0, 2.5f);
+		if (hov && ImGui::BeginTooltip()) {
+			ImGui::PushTextWrapPos(kThumbW * 1.6f); if (k < g.names.size()) ImGui::Image((ImTextureID)(intptr_t)g.tex, {kThumbW * 1.5f, kThumbH * 1.5f}, u0, u1);
+			ImGui::TextUnformatted(c.name.c_str()); ImGui::Separator(); about(c); ImGui::PopTextWrapPos(); ImGui::EndTooltip();
 		}
 	}
+	ImGui::PopID(); return picked;
+}
+// Dos pestanas: elegir un estilo por su imagen, o retocar sus valores
+void App::setUi(ParamSet& s) {
+	if (!ImGui::BeginTabBar(("estilos" + s.id).c_str())) return;
+	if (ImGui::BeginTabItem("Estilos")) {
+		std::vector<Card> cards; for (auto& p : s.presets) cards.push_back({p.name, p.category, p.what, p.when, p.stylized});
+		if (&s == &surf) { ImGui::Checkbox("Cambiar también el objeto de prueba", &swapShape); tip("Cada material se enseña en la forma que mejor le sienta. Si has cargado tu modelo, se queda el tuyo."); }
+		std::string pick = galleryUi(s.id, cards, s.current, true);
+		for (auto& p : s.presets) if (p.name == pick) { s.apply(p); if (&s == &surf && swapShape && shape != 5) setShape(p.shape); break; }
+		ImGui::EndTabItem();
+	}
+	if (ImGui::BeginTabItem("Ajustes", nullptr, stylesTab ? ImGuiTabItemFlags_SetSelected : 0)) { stylesTab = 0; paramsUi(s); ImGui::EndTabItem(); }
+	ImGui::EndTabBar();
+}
+void App::paramsUi(ParamSet& s) {
 	ImGui::Spacing();
 	std::string group; bool open = false; int n = 0;
 	for (auto& p : s.items) {
@@ -143,24 +199,22 @@ void App::waterUi() {
 	if (ImGui::Button("Soltar objetos")) for (auto& f : floaters) { f.pos = f.home; f.pos.y = 3.5f + 0.6f * (float)(&f - floaters.data()); f.vel = {}; f.wasAbove = true; }
 	tip("Los deja caer desde el aire: levantan gotas y ondas, se hunden y salen a flote según Flotación y Resistencia.");
 	ImGui::SameLine(); ImGui::TextDisabled("o haz clic en el agua");
-	paramsUi(water);
+	setUi(water);
 }
 
 void App::weatherUi() {
-	float right = ImGui::GetContentRegionMax().x; std::string cat; bool open = false;
 	if (ImGui::RadioButton("Sin clima", !weather.on())) weather.main.at("activo").v[0] = 0;
 	ImGui::SameLine(); if (ImGui::RadioButton(weather.current.empty() ? "Con clima" : weather.current.c_str(), weather.on())) { if (weather.current.empty()) weather.apply("Lluvia"); else weather.main.at("activo").v[0] = 1; }
-	ImGui::SeparatorText("Elige un clima");
-	for (auto& p : weather.presets) {
-		bool first = p.category != cat; if (first) { cat = p.category; ImGui::SetNextItemOpen(cat == "Lluvia" || cat == "Tormentas" || cat == "Nieve y hielo", ImGuiCond_Once); open = ImGui::TreeNodeEx(cat.c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen); }
-		if (!open) continue;
-		float bw = ImGui::CalcTextSize(p.name.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
-		if (!first && ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + bw + 8 < right) ImGui::SameLine();
-		const bool sel = weather.on() && weather.current == p.name; if (sel) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
-		ImGui::PushID("clima"); if (ImGui::Button(p.name.c_str())) weather.apply(p); ImGui::PopID();
-		if (sel) ImGui::PopStyleColor();
+	if (!ImGui::BeginTabBar("climas")) return;
+	if (ImGui::BeginTabItem("Climas")) {
+		std::vector<Card> cards; for (auto& p : weather.presets) cards.push_back({p.name, p.category, "", weatherHelp(p.category), false});
+		std::string pick = galleryUi("clima", cards, weather.on() ? weather.current : "", false); if (!pick.empty()) weather.apply(pick);
+		ImGui::EndTabItem();
 	}
-	if (!weather.on()) return;
+	if (ImGui::BeginTabItem("Ajustes", nullptr, stylesTab ? ImGuiTabItemFlags_SetSelected : 0)) { stylesTab = 0; if (weather.on()) weatherParamsUi(); else ImGui::TextWrapped("Elige antes un clima."); ImGui::EndTabItem(); }
+	ImGui::EndTabBar();
+}
+void App::weatherParamsUi() {
 	ImGui::Spacing(); if (ImGui::Button("Lanzar un rayo")) { Vec3 f = camSky.forward(); weather.strike(std::atan2(f.x, f.z)); }
 	tip("Cae justo delante, para verlo sin esperar.");
 	ImGui::PushID("ajustes"); paramsUi(weather.main); ImGui::PopID();
@@ -239,7 +293,7 @@ void App::ui(int w, int h) {
 			ImGuiTabItemFlags pick = weatherTab ? ImGuiTabItemFlags_SetSelected : 0; weatherTab = false;
 			if (ImGui::BeginTabItem("Cielo y nubes")) {
 				if (weather.on() && weather.main.f("cielo_mezcla") > 0.01f) { ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.8f, 0.45f, 1)); ImGui::TextWrapped("El clima «%s» está cambiando este cielo. Para verlo tal cual, baja «Cuánto cambia tu cielo» en Clima.", weather.current.empty() ? "elegido" : weather.current.c_str()); ImGui::PopStyleColor(); }
-				paramsUi(sky); ImGui::EndTabItem();
+				setUi(sky); ImGui::EndTabItem();
 			}
 			if (ImGui::BeginTabItem("Clima", nullptr, pick)) { weatherUi(); ImGui::EndTabItem(); }
 			ImGui::EndTabBar();
@@ -251,7 +305,7 @@ void App::ui(int w, int h) {
 		if (!custom.pos.empty() && ImGui::RadioButton(customName.c_str(), shape == 5)) setShape(5);
 		if (haveDialogs() && ImGui::Button("Probar con mi modelo (.obj)…")) { auto p = openFileDialog("Modelo", "Modelo OBJ", "*.obj"); if (!p.empty()) loadModel(p); }
 		if (ImGui::CollapsingHeader("¿Qué es un shader?")) ImGui::TextWrapped("Es la receta que le dice a la tarjeta gráfica de qué color pintar cada punto de un objeto según la luz. Tiene tres partes: el color propio (Color y dibujo), cómo rebota la luz (Reflejos y Relieve) y los efectos.\n\nEmpieza por un estilo listo y mueve \"Rugosidad\" y \"Realista → dibujo\": son los que más se notan. Deja el ratón sobre cualquier ajuste para ver qué hace. La luz es la del cielo que hayas creado.");
-		paramsUi(surf);
+		setUi(surf);
 	} else if (tool == WaterTool) waterUi();
 	else {
 		ImGui::SeparatorText("Qué exportar"); ImGui::Checkbox("Cielo", &exp.sky); tip("Cielo, nubes, sol, niebla y sombra de las nubes"); ImGui::Checkbox("Shader (material)", &exp.surface); tip("El material de la sección Shaders, para tus objetos"); ImGui::Checkbox("Agua", &exp.water); tip("Agua con olas, física, salpicaduras y vista bajo el agua");
@@ -283,18 +337,42 @@ static void style(float scale) {
 }
 static void savePng(const std::string& p, int w, int h, const std::vector<unsigned char>& px) { if (!stbi_write_png(p.c_str(), w, h, 3, px.data(), w * 3)) throw std::runtime_error("No se pudo escribir " + p); }
 
+// Las miniaturas se generan a mano con  --miniaturas assets/miniaturas cielo|superficie|agua|clima  cada vez que cambia algun estilo.
+static void writeThumbs(App& a, const std::string& dir, const std::string& set) {
+	const ParamSet sky0 = a.sky; std::vector<std::string> names; const bool wx = set == "clima"; ParamSet& s = set == "cielo" ? a.sky : set == "agua" ? a.water : a.surf;
+	if (wx) for (auto& p : a.weather.presets) names.push_back(p.name); else for (auto& p : s.presets) names.push_back(p.name);
+	const int rows = ((int)names.size() + kThumbCols - 1) / kThumbCols, W = kThumbW * kThumbCols; std::vector<unsigned char> px(W * kThumbH * rows * 3);
+	for (size_t k = 0; k < names.size(); k++) {
+		const int q = wx ? 1 : 2; View v = {}; v.w = kThumbW * q; v.h = kThumbH * q;   // la lluvia y la nieve se pierden al reducir
+		if (wx) a.weather.apply(a.weather.presets[k]); else s.apply(s.presets[k]);
+		if (set == "superficie") { a.setShape(s.presets[k].shape); a.tool = ShaderTool; } else a.tool = set == "agua" ? WaterTool : SkyTool;
+		if (wx) for (auto& l : a.weather.layers) if (l.f("activa") > 0.5f && l.f("tamano") < 0.5f) { l.at("tamano").v[0] *= 2.2f; l.at("opacidad").v[0] = 1; }   // exagerado, para distinguirlos en pequeño
+		if (wx) { for (int i = 0; i < 40; i++) a.weather.update(0.02f); a.weather.boltTime = 1e9f; a.weather.flash = 0; if (a.weather.main.f("rayos_activos") > 0.5f) { Vec3 f = a.camSky.forward(); a.weather.strike(std::atan2(f.x, f.z) + 0.1f); a.weather.update(0.03f); } }
+		else if (set != "superficie") a.weather.main.at("activo").v[0] = 0;
+		// lo que brilla o es transparente se entiende mejor con un cielo oscuro
+		if (set != "cielo") { a.sky = sky0; const std::string& m = names[k]; if (set == "superficie" ? s.f("transparency") > 0.6f && m != "Cristal" || m == "Neón" : m == "Mágica" || m == "Bioluminiscente") a.sky.apply(std::string(set == "agua" ? "Noche inmensa" : "Ocaso en el bosque")); }
+		View n = a.view(v.w, v.h); if (set == "superficie") n.cam.dist = 3.2f; else if (set == "agua") n.cam.dist *= 0.85f; else if (wx) n.cam.fov = 50;
+		a.renderer.refresh(); a.renderer.render(n, a.weather.sky(a.sky), a.surf, a.water);
+		auto big = a.renderer.readOutput(); int ox = (int)(k % kThumbCols) * kThumbW, oy = (int)(k / kThumbCols) * kThumbH;
+		for (int y = 0; y < kThumbH; y++) for (int x = 0; x < kThumbW; x++) for (int c = 0; c < 3; c++) { int i = (y * q * n.w + x * q) * 3 + c, j = (q - 1) * 3, r = (q - 1) * n.w * 3; px[((oy + y) * W + ox + x) * 3 + c] = (unsigned char)((big[i] + big[i + j] + big[i + r] + big[i + r + j] + 2) / 4); }
+	}
+	a.sky = sky0; std::filesystem::create_directories(std::filesystem::u8path(dir)); const std::string base = dir + "/" + set;
+	if (!stbi_write_jpg((base + ".jpg").c_str(), W, kThumbH * rows, 3, px.data(), 86)) throw std::runtime_error("No se pudo escribir " + base);
+	std::ofstream l(std::filesystem::u8path(base + ".txt"), std::ios::binary); for (auto& n : names) l << n << "\n";
+}
+
 static int run(int argc, char** argv) {
 	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--clima "Nombre"] [--mezcla 0-1] [--rayo segundos] [--forma 0-4] [--vista 0-4] [--salpicar segundos]
 	//                             --exportar carpeta [--solo cielo,material,agua]       y opcionalmente un proyecto .entorno
-	std::string shot, out, exportTo, project, only, climate; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
+	std::string shot, out, exportTo, project, only, climate, thumbs, thumbSet; bool adjust = false; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i]; auto next = [&] { if (++i >= argc) throw std::runtime_error("Falta un valor después de " + a); return std::string(argv[i]); };
-		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
+		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--ajustes") adjust = true; else if (a == "--miniaturas") { thumbs = next(); thumbSet = next(); } else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
 		else if (a == "--vista") look = std::stoi(next()); else if (a == "--forma") shape = std::stoi(next());
 		else if (a == "--tiempo") when = std::stof(next()); else if (a == "--salpicar") hit = std::stof(next()); else if (a == "--zoom") zoom = std::stof(next()); else if (a == "--giro") yaw = std::stof(next()); else if (a == "--inclinacion") pitch = std::stof(next());
 		else project = a;
 	}
-	bool batch = !shot.empty() || !exportTo.empty();
+	bool batch = !thumbs.empty() || !shot.empty() || !exportTo.empty();
 	glfwSetErrorCallback([](int, const char* m) { fprintf(stderr, "GLFW: %s\n", m); });
 	if (!glfwInit()) throw std::runtime_error("No se pudo iniciar la ventana");
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
@@ -311,6 +389,7 @@ static int run(int argc, char** argv) {
 	glfwSetWindowUserPointer(win, &app);
 	glfwSetDropCallback(win, [](GLFWwindow* w, int n, const char** p) { if (n > 0) ((App*)glfwGetWindowUserPointer(w))->drop(p[0]); });
 	ImGui_ImplGlfw_InitForOpenGL(win, true); ImGui_ImplOpenGL3_Init("#version 330 core");
+	app.loadGalleries();
 	{   // logotipo: en la barra de arriba y como icono de la ventana
 		auto& f = embeddedFile("assets/logo.png"); int w, h, n; unsigned char* px = stbi_load_from_memory(f.data, (int)f.size, &w, &h, &n, 4); if (!px) throw std::runtime_error("No se pudo leer el logotipo");
 #ifndef _WIN32
@@ -322,6 +401,7 @@ static int run(int argc, char** argv) {
 	app.renderer.init(app.sky, app.surf, app.water); app.resetFloaters(); app.waterView(App::FromAbove);
 	if (!project.empty()) app.open(project);
 	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : s.rfind("material:", 0) == 0 ? app.surf.apply(s.substr(9)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);
+	app.stylesTab = adjust;
 	if (shape) app.setShape(std::clamp(shape, 0, 4));
 
 	if (!climate.empty() && !app.weather.apply(climate)) throw std::runtime_error("No existe el clima " + climate);
@@ -342,6 +422,7 @@ static int run(int argc, char** argv) {
 				std::vector<unsigned char> px(W * H * 3), fl(px.size()); glPixelStorei(GL_PACK_ALIGNMENT, 1); glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glReadPixels(0, 0, W, H, GL_RGB, GL_UNSIGNED_BYTE, px.data()); for (int y = 0; y < H; y++) std::memcpy(&fl[y * W * 3], &px[(H - 1 - y) * W * 3], W * 3); savePng(out, W, H, fl);
 			} else { View v = app.view(1100, 640); app.renderer.render(v, app.weather.sky(app.sky), app.surf, app.water); savePng(out, v.w, v.h, app.renderer.readOutput()); }
 		}
+		if (!thumbs.empty()) writeThumbs(app, thumbs, thumbSet);
 		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); app.exp.weather = has("clima"); }
 		if (!exportTo.empty()) { snprintf(app.exportDir, sizeof app.exportDir, "%s", exportTo.c_str()); app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1; }
 	} else {

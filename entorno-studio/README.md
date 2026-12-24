@@ -10,6 +10,9 @@ Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **m
 | Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. |
 | Exportar | Godot 4, Unity y Unreal. |
 
+
+Cada estilo se elige por su imagen en la pestaña **Estilos**, ordenado por categorías, con una explicación de por qué funciona y cuándo usarlo. En **Ajustes** se retoca. El orden y los textos están en `src/catalog.cpp`; si cambias un estilo, rehaz sus miniaturas con `EntornoStudio --miniaturas assets/miniaturas superficie` (o `cielo`, `agua`, `clima`) y vuelve a compilar.
+
 ## Uso
 
 Abre `EntornoStudio.exe`: no necesita instalación. Requiere una tarjeta gráfica con OpenGL 3.3.

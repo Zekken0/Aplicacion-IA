@@ -11,6 +11,7 @@ struct Camera {
 };
 struct View {
 	Camera cam; int w = 0, h = 0; float time = 0;
+	bool plain = false;                         // sin suelo bajo el objeto
 	bool scene = false, object = false;         // escenario con agua / objeto de prueba
 	const WaterSurface* surface = nullptr; const std::vector<Floater>* floaters = nullptr;
 	const Weather* weather = nullptr;           // el cielo que se pasa a render() ya debe venir de Weather::sky
@@ -25,6 +26,7 @@ public:
 	void render(const View& v, const ParamSet& sky, const ParamSet& surf, const ParamSet& water);
 	std::vector<float> panorama(const ParamSet& sky, int w, int h, float time, bool sunDisc, const Weather* weather = nullptr);   // RGB, fila superior primero
 	Vec3 ambient(const ParamSet& sky, const Weather* weather = nullptr);          // luz ambiente que llega desde arriba
+	void refresh() { frame_ = 0; }              // rehace ya los reflejos del cielo
 	GLuint output() const { return ldr_.tex; }
 	std::vector<unsigned char> readOutput();   // RGB, fila superior primero
 

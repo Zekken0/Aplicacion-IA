@@ -151,6 +151,12 @@ def png(a, calidad=None):
     im.save(b, "PNG", optimize=True); return b.getvalue(), "image/png"
 
 
+def enteros(w):
+    """Pesos en 8 bits que suman 255 justo."""
+    q = np.round(w * 255).astype(int); i = np.arange(len(q)); q[i, w.argmax(1)] += 255 - q.sum(1)
+    return q.astype(np.uint8)
+
+
 def guardar_glb(ruta, partes, esq, clips, fps=24):
     """partes: {nombre: (Malla, material)}; clips: {nombre: [(rots, tras), ...]}."""
     bin_, vistas, acc = bytearray(), [], []
@@ -161,9 +167,10 @@ def guardar_glb(ruta, partes, esq, clips, fps=24):
         if target: d["target"] = target
         bin_.extend(b); vistas.append(d); return len(vistas) - 1
 
-    def dato(a, ct, tipo, target=None, lim=False):
+    def dato(a, ct, tipo, target=None, lim=False, nor=False):
         d = {"bufferView": vista(a.tobytes(), target), "componentType": ct, "count": len(a), "type": tipo}
         if lim: d["min"], d["max"] = np.atleast_1d(a.min(0)).tolist(), np.atleast_1d(a.max(0)).tolist()
+        if nor: d["normalized"] = True
         acc.append(d); return len(acc) - 1
 
     nh = len(esq.pos)
@@ -191,14 +198,14 @@ def guardar_glb(ruta, partes, esq, clips, fps=24):
         d = {"name": nombre, "pbrMetallicRoughness": pbr, "doubleSided": mat.get("doble", False)}
         if "tex" in mat and mat["tex"].shape[2] in (2, 4): d["alphaMode"], d["alphaCutoff"] = "MASK", 0.4
         mats.append(d)
-        idx = f.astype(np.uint32).ravel()
+        idx = f.astype(np.uint16 if len(v) < 65536 else np.uint32).ravel()
         at = {"POSITION": dato(v.astype(np.float32), 5126, "VEC3", 34962, True),
               "NORMAL": dato((np.concatenate(m.nor) if m.nor else normales(v, f)).astype(np.float32), 5126, "VEC3", 34962),
-              "TEXCOORD_0": dato(t.astype(np.float32), 5126, "VEC2", 34962),
+              "TEXCOORD_0": dato(t.astype(np.float32), 5126, "VEC2", 34962) if t.min() < 0 or t.max() > 1 else dato(np.round(t * 65535).astype(np.uint16), 5123, "VEC2", 34962, nor=True),
               "JOINTS_0": dato(j.astype(np.uint8), 5121, "VEC4", 34962),
-              "WEIGHTS_0": dato(w.astype(np.float32), 5126, "VEC4", 34962)}
-        if m.col: at["COLOR_0"] = dato(np.concatenate(m.col).astype(np.float32), 5126, "VEC3", 34962)
-        meshes.append({"name": nombre, "primitives": [{"attributes": at, "indices": dato(idx, 5125, "SCALAR", 34963), "material": len(mats) - 1}]})
+              "WEIGHTS_0": dato(enteros(w), 5121, "VEC4", 34962, nor=True)}
+        if m.col: at["COLOR_0"] = dato(np.round(np.clip(np.c_[np.concatenate(m.col), np.ones(m.n)], 0, 1) * 65535).astype(np.uint16), 5123, "VEC4", 34962, nor=True)
+        meshes.append({"name": nombre, "primitives": [{"attributes": at, "indices": dato(idx, 5123 if idx.dtype == np.uint16 else 5125, "SCALAR", 34963), "material": len(mats) - 1}]})
         nodos.append({"name": nombre, "mesh": len(meshes) - 1, "skin": 0}); raices.append(len(nodos) - 1)
     anims = []
     for cn, cuadros in clips.items():

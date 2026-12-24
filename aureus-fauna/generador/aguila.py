@@ -68,14 +68,14 @@ def poner(m, v, nor, tipo, u, s, j, w, col):
     m.add(p, uv_pluma(tipo, u, s), f, j, w, n, np.broadcast_to(col, (nl, nc, 3)).reshape(-1, 3))
 
 
-def apoyada(m, F, a0, b0, da, db, wa, wb, tipo, j, w, col, alza=.0012, sube=.004, nl=6, nc=3, fuera=None, rizo=.22):
+def apoyada(m, F, a0, b0, da, db, wa, wb, tipo, j, w, col, alza=.0012, sube=.004, nl=6, nc=3, fuera=None, rizo=.22, combado=.0009):
     """Pluma de contorno sobre la superficie F(a, b): raiz (a0, b0), avance (da, db), medio ancho (wa, wb)."""
     s = np.linspace(0, 1, nl)[:, None] * np.ones((1, nc)); c = np.linspace(-1, 1, nc)[None] * np.ones((nl, 1))
     a, b = a0 + s * da + c * wa, b0 + s * db + c * wb; e = 2e-4
     P = F(a, b); n = np.cross(F(a + e, b) - P, F(a, b + e) - P); n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
     if (n * (fuera if fuera is not None else P - P.mean((0, 1)))).sum() < 0: n = -n
     lat = np.gradient(P, axis=1); lat /= np.maximum(np.linalg.norm(lat, axis=-1, keepdims=True), 1e-12)
-    v = P + n * (alza + sube * s - .0009 * c ** 2 * (.3 + s))[..., None]
+    v = P + n * (alza + sube * s - combado * c ** 2 * (.3 + s))[..., None]
     poner(m, v, n + rizo * c[..., None] * lat, tipo, c, s, j, w, col)
 
 

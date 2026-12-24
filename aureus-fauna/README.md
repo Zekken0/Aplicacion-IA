@@ -18,12 +18,17 @@ Investigación, medidas y referencias en [GUIA_AVES_PECES.md](GUIA_AVES_PECES.md
 
 ## Modelos hechos
 
-| Archivo en `modelos/` | Especie | Triángulos | Huesos | Animaciones |
-|---|---|---|---|---|
-| `atun.glb` | Atún aleta amarilla (*Thunnus albacares*) | 31 584 | 15 | `nadar` |
-| `aguila.glb` | Águila real (*Aquila chrysaetos*) | 170 340 | 10 | `planear`, `aletear` |
+69 especies en `modelos/<id>.glb`, con esqueleto y animaciones. La lista completa está en `modelos/catalogo.json` y las miniaturas (capturas del visor) en `modelos/mini/`.
 
-Los `.png` y `.gif` del mismo nombre son capturas del visor. El plumaje usa textura con recorte transparente, que bob v1.3 no representa.
+**Aves (27):** Águila real (*Aquila chrysaetos*), Águila arpía (*Harpia harpyja*), Halcón peregrino (*Falco peregrinus*), Cóndor andino (*Vultur gryphus*), Búho real (*Bubo bubo*), Lechuza común (*Tyto alba*), Albatros errante (*Diomedea exulans*), Gaviota argéntea (*Larus argentatus*), Pelícano pardo (*Pelecanus occidentalis*), Fragata (*Fregata magnificens*), Flamenco (*Phoenicopterus roseus*), Garza azulada (*Ardea herodias*), Ánade real (*Anas platyrhynchos*), Cisne (*Cygnus olor*), Pingüino rey (*Aptenodytes patagonicus*), Paloma bravía (*Columba livia*), Guacamayo rojo (*Ara macao*), Tucán pico iris (*Ramphastos sulfuratus*), Ave del paraíso (*Paradisaea raggiana*), Colibrí garganta rubí (*Archilochus colubris*), Vencejo común (*Apus apus*), Golondrina (*Hirundo rustica*), Cuervo (*Corvus corax*), Gorrión común (*Passer domesticus*), Pavo real (*Pavo cristatus*), Martín pescador (*Alcedo atthis*), Picamaderos norteamericano (*Dryocopus pileatus*).
+
+**Peces (35):** Atún aleta amarilla (*Thunnus albacares*), Pez vela (*Istiophorus platypterus*), Pez espada (*Xiphias gladius*), Dorado (mahi-mahi) (*Coryphaena hippurus*), Barracuda (*Sphyraena barracuda*), Caballa (*Scomber scombrus*), Salmón atlántico (*Salmo salar*), Trucha arcoíris (*Oncorhynchus mykiss*), Carpa común (*Cyprinus carpio*), Carpa koi (*Cyprinus rubrofuscus*), Pez dorado (*Carassius auratus*), Lucio (*Esox lucius*), Lobina negra (*Micropterus salmoides*), Perca (*Perca fluviatilis*), Piraña roja (*Pygocentrus nattereri*), Pez ángel (escalar) (*Pterophyllum scalare*), Betta (*Betta splendens*), Pez payaso (*Amphiprion ocellaris*), Pez ángel emperador (*Pomacanthus imperator*), Cirujano azul (*Paracanthurus hepatus*), Cirujano amarillo (*Zebrasoma flavescens*), Pez león (*Pterois volitans*), Ballesta payaso (*Balistoides conspicillum*), Pez erizo (*Diodon hystrix*), Pez cofre amarillo (*Ostracion cubicum*), Pez luna (*Mola mola*), Morena gigante (*Gymnothorax javanicus*), Anguila europea (*Anguilla anguilla*), Pargo rojo (*Lutjanus campechanus*), Siluro (*Silurus glanis*), Bacalao (*Gadus morhua*), Arapaima (*Arapaima gigas*), Tetra neón (*Paracheirodon innesi*), Pez disco (*Symphysodon aequifasciatus*), Caballito de mar (*Hippocampus kuda*).
+
+**Tiburones (4):** Tiburón blanco (*Carcharodon carcharias*), Tiburón azul (*Prionace glauca*), Tiburón martillo (*Sphyrna lewini*), Tiburón ballena (*Rhincodon typus*).
+
+**Rayas (3):** Mantarraya gigante (*Mobula birostris*), Raya águila (*Aetobatus narinari*), Raya látigo (*Hypanus americanus*).
+
+Las aves tienen `planear` y `aletear`; los peces y el pingüino, `nadar`. El plumaje usa textura con recorte transparente, que bob v1.3 no representa.
 
 `visor.html` los muestra en 3D. Necesita internet (three.js) y un servidor local:
 
@@ -33,14 +38,16 @@ y abrir `http://localhost:8000/visor.html`.
 
 ## Generador
 
-`generador/` construye los modelos con Python (numpy, scipy, pillow). `comun.py` son las herramientas compartidas; `atun.py` y `aguila.py`, cada especie.
+`generador/` construye los modelos con Python (numpy, scipy, pillow). `comun.py` son las herramientas compartidas; `aguila.py` y `atun.py` son los dos primeros modelos; `aves.py` y `peces.py` generan los demás a partir de una ficha por especie. Para añadir una, se copia una ficha en `fichas()`, se exporta y se guarda su miniatura en `modelos/mini/<id>.webp`.
 
     python aureus-fauna/generador/exportar.py            # todos
     python aureus-fauna/generador/exportar.py aguila     # uno
 
 Coincidencia con la silueta de referencia (área común / área total): atún 0,93 de perfil; águila 0,88 en planta (aproximada: no descuenta los bordes transparentes de las plumas).
 
-Son estimaciones, no medidas: la posición de las articulaciones del ala, los ángulos del aleteo y los colores (elegidos a partir de fotos).
+En las demás especies no se ha medido esa coincidencia. Las aves toman pico, ala, cola y peso de `datos/aves_avonet.csv`, con ajustes a mano en algunas; las formas de los peces están hechas a ojo, con las medidas y fotos como guía.
+
+Son estimaciones, no medidas: la envergadura, el tronco y el cuello de las aves, la posición de las articulaciones del ala, los ángulos del aleteo y los colores (elegidos a partir de fotos).
 
 ## Estilos
 

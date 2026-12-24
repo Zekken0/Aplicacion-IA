@@ -1,49 +1,61 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Visor Aureus Fauna</title>
-<meta name="claude:search" content="Visor 3D de animales realistas: un águila real y un atún aleta amarilla que se giran con el dedo, se acercan y se animan. Permite cambiar de animal, de movimiento y de velocidad, y ver el esqueleto o la malla. Galería de criaturas 3D a pantalla completa con cielo o mar de fondo.">
+<meta name="claude:search" content="Galería 3D de animales: decenas de aves, peces, tiburones y rayas que se giran con el dedo, se acercan y se animan. Se eligen por miniaturas, con buscador y filtros por grupo; permite cambiar el movimiento y la velocidad, y ver el esqueleto o la malla. Fondo de cielo para las aves y de mar para los peces. Zoológico o enciclopedia de fauna en 3D.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600&display=swap">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
-html,body{height:100%}body{margin:0;overflow:hidden;color:#fff;font:16px/1.45 Figtree,system-ui,sans-serif;background:#2b5f8a;transition:background .5s}
-body[data-a=aguila]{background:linear-gradient(#22588a,#86aecb 75%,#c3d2d6)}body[data-a=atun]{background:linear-gradient(#2a86a0,#0b3c55 60%,#062233)}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-header{position:fixed;top:0;left:0;padding:18px max(18px,3vw);pointer-events:none;text-shadow:0 1px 8px #0006}
-h1{font:400 clamp(30px,5vw,48px)/1.05 Marcellus,Georgia,serif;margin:0}header p{margin:6px 0 0;max-width:34ch}
-#ui{position:fixed;left:0;right:0;bottom:0;padding:12px max(16px,3vw) 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:#06182499}
-#ui div{display:flex;flex-wrap:wrap;gap:6px}
-button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 16px;border:1px solid #ffffff55;border-radius:6px;background:none;color:#fff;cursor:pointer}
-button[aria-pressed=true]{background:#e9b83a;border-color:#e9b83a;color:#1b1508}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-label{display:flex;align-items:center;gap:10px;min-height:44px}input{accent-color:#e9b83a;width:120px;height:44px}
-#msg{position:fixed;inset:45% 20px auto;text-align:center;font-size:18px;text-shadow:0 1px 6px #0008}
-</style></head><body data-a="aguila">
-<header><h1 id="nom">Águila real</h1><p id="sub">Aquila chrysaetos, 2,1 m de envergadura</p></header><div id="msg" role="status">Cargando…</div>
-<div id="ui"><div id="ani"><button data-v="aguila">Águila</button><button data-v="atun">Atún</button></div><div id="mov"></div>
-<div id="ver"><button id="hue" aria-pressed="false">Esqueleto</button><button id="mal" aria-pressed="false">Malla</button></div><label for="vel">Velocidad <input id="vel" type="range" min="0" max="1.5" step=".05" value="1"></label></div>
+:root{color-scheme:dark;--o:#e9b83a}*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;color:#fff;font:16px/1.4 Figtree,system-ui,sans-serif;background:#0b2a3f;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 356px}
+#esc{position:relative;grid-area:1/1}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header{position:absolute;top:0;left:0;padding:18px 22px;pointer-events:none;text-shadow:0 1px 8px #0008}
+h1{font:400 clamp(28px,4.4vw,46px)/1.05 Marcellus,Georgia,serif;margin:0}header p{margin:6px 0 0}
+#msg{position:absolute;inset:46% 20px auto;text-align:center;font-size:18px;text-shadow:0 1px 6px #0008;pointer-events:none}
+#ui{grid-area:2/1;padding:10px 22px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:#07202f}
+#ui div,#fil{display:flex;flex-wrap:wrap;gap:6px}
+button{font:600 15px Figtree,system-ui,sans-serif;min-height:44px;padding:0 14px;border:1px solid #ffffff40;border-radius:6px;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:var(--o);border-color:var(--o);color:#1b1508}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+label{display:flex;align-items:center;gap:10px;min-height:44px}input[type=range]{accent-color:var(--o);width:110px;height:44px}
+aside{grid-area:1/2/3/3;background:#07202f;display:flex;flex-direction:column;border-left:1px solid #ffffff1f}
+#bus{padding:14px 14px 10px;display:grid;gap:10px}#q{font:16px Figtree,system-ui,sans-serif;height:44px;width:100%;padding:0 12px;border-radius:6px;border:1px solid #ffffff40;background:#0e2e42;color:#fff}
+#fil button{padding:0 11px}#lis{flex:1;overflow-y:auto;padding:4px 14px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;grid-auto-rows:max-content}
+#lis button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0 0 8px;min-height:0;text-align:left;overflow:hidden;font-size:14px;line-height:1.2;border-color:#ffffff24}#lis img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;margin-bottom:7px}#lis span{display:block;padding:0 9px}#lis p{grid-column:1/-1}
+@media(max-width:760px){body{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr)}aside{grid-area:3/1;border:0}#ui{grid-area:2/1;padding:8px 14px;gap:6px 12px}header{padding:14px}
+#bus{padding:8px 14px 6px;gap:8px}#fil{flex-wrap:nowrap;overflow-x:auto}#fil button{flex:none}#lis{flex:none;display:flex;overflow-x:auto;overflow-y:hidden;padding:2px 14px 12px}#lis button{flex:0 0 116px;font-size:13px}#ver button{padding:0 10px}input[type=range]{width:84px}}
+</style></head><body>
+<main id="esc"><header><h1 id="nom">Aureus Fauna</h1><p id="sub"></p></header><div id="msg" role="status">Cargando…</div></main>
+<div id="ui"><div id="mov"></div><div id="ver"><button id="hue" aria-pressed="false">Esqueleto</button><button id="mal" aria-pressed="false">Malla</button></div><label for="vel">Velocidad <input id="vel" type="range" min="0" max="1.5" step=".05" value="1"></label></div>
+<aside><div id="bus"><input id="q" type="search" placeholder="Buscar animal" aria-label="Buscar animal" autocomplete="off"><div id="fil"></div></div><div id="lis"></div></aside>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const D={aguila:{n:'Águila real',s:'Aquila chrysaetos, 2,1 m de envergadura',f:'modelos/aguila.glb',c:[1.15,.6,1.75],r:.95,m:{planear:'Planear',aletear:'Aletear'}},
-atun:{n:'Atún aleta amarilla',s:'Thunnus albacares, 1,5 m de largo',f:'modelos/atun.glb',c:[1.62,.35,1.2],r:.8,m:{nadar:'Nadar'}}};
-const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
-const E=new T.Scene,cam=new T.PerspectiveCamera(36,1,.02,50),O=new OrbitControls(cam,R.domElement);O.enableDamping=true;O.minDistance=.35;O.maxDistance=9;
-E.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment,.04).texture;E.environmentIntensity=.55;
-const sol=new T.DirectionalLight('#fff3dd',2.6);sol.position.set(-2,4,3);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-1.3,right:1.3,top:1.3,bottom:-1.3,near:1,far:10});sol.shadow.normalBias=.006;sol.shadow.bias=-.0004;E.add(sol);const cie=new T.HemisphereLight('#cfe8ff','#5a5a50',.9);E.add(cie);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;$('esc').prepend(R.domElement);
+const E=new T.Scene,cam=new T.PerspectiveCamera(32,1,.02,50),O=new OrbitControls(cam,R.domElement);O.enableDamping=true;O.minDistance=.25;O.maxDistance=6;
+E.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment,.04).texture;E.environmentIntensity=.6;
+const sol=new T.DirectionalLight('#fff3dd',2.6);sol.position.set(-1,2,1.5);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-.7,right:.7,top:.7,bottom:-.7,near:.5,far:5});sol.shadow.normalBias=.003;sol.shadow.bias=-.0003;E.add(sol,new T.HemisphereLight('#cfe8ff','#5a5a50',.9));
 const cielo=(...p)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),d=g.createLinearGradient(0,0,0,512);c.width=4;c.height=512;p.forEach(([a,b])=>d.addColorStop(a,b));g.fillStyle=d;g.fillRect(0,0,4,512);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
-const fondo={aguila:cielo([0,'#2a6296'],[.75,'#93b8d2'],[1,'#cddadd']),atun:cielo([0,'#2f8fa8'],[.6,'#0f425c'],[1,'#07283a'])};
-const L=new GLTFLoader,C={};let act=null,mix=null,vel=quieto?0:1,hue=false,mal=false;$('vel').value=vel;
-const cargar=k=>C[k]??=new Promise((ok,no)=>L.load(D[k].f,g=>{const h=new T.SkeletonHelper(g.scene);h.material.depthTest=false;h.visible=false;g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map)m.map.anisotropy=8}});ok({g,h,mix:new T.AnimationMixer(g.scene)})},e=>{$('msg').textContent='Cargando… '+(e.loaded/1e6).toFixed(1)+' MB'},no));
-const marca=()=>{if(!act)return;act.h.visible=hue;act.g.scene.traverse(o=>{if(o.isMesh)o.material.wireframe=mal})};
-const mover=m=>{mix.stopAllAction();mix.clipAction(T.AnimationClip.findByName(act.g.animations,m)).play();for(const b of $('mov').children)b.setAttribute('aria-pressed',b.dataset.v===m)};
-let turno=0;async function ver(k){const t=++turno,d=D[k];document.body.dataset.a=k;E.background=fondo[k];$('nom').textContent=d.n;$('sub').textContent=d.s;for(const b of $('ani').children)b.setAttribute('aria-pressed',b.dataset.v===k);$('msg').textContent='Cargando…';
-if(act){E.remove(act.g.scene,act.h);act=null}$('mov').replaceChildren();
-let a;try{a=await cargar(k)}catch(e){delete C[k];if(t===turno)$('msg').textContent='No se pudo cargar el modelo. Toca el nombre para reintentar.';return}
-if(t!==turno)return;act=a;mix=a.mix;E.add(a.g.scene,a.h);$('msg').textContent='';
-for(const[v,x]of Object.entries(d.m)){const b=document.createElement('button');b.dataset.v=v;b.textContent=x;b.onclick=()=>mover(v);$('mov').append(b)}
-mover(Object.keys(d.m).at(-1));marca();const z=Math.max(1,d.r/(cam.aspect*.72));cam.position.set(...d.c).multiplyScalar(z);O.target.set(0,0,0);O.update()}
-for(const b of $('ani').children)b.onclick=()=>ver(b.dataset.v);
-$('hue').onclick=e=>{hue=!hue;e.target.setAttribute('aria-pressed',hue);marca()};$('mal').onclick=e=>{mal=!mal;e.target.setAttribute('aria-pressed',mal);marca()};$('vel').oninput=e=>vel=+e.target.value;
-const tam=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,Math.min(70,h*.06),w,h);cam.updateProjectionMatrix()};addEventListener('resize',tam);tam();
-const K=new T.Clock;R.setAnimationLoop(()=>{const d=Math.min(K.getDelta(),.1);if(act)mix.update(d*vel);O.update();R.render(E,cam)});
-ver('aguila');self.visor={cam,O,T,mix:()=>mix};
+const aire=cielo([0,'#2a6296'],[.75,'#93b8d2'],[1,'#cddadd']),mar=cielo([0,'#2f8fa8'],[.6,'#0f425c'],[1,'#07283a']);
+const L=new GLTFLoader;let cat=[],act=null,mix=null,vel=quieto?0:1,hue=false,mal=false,gru='Todos',turno=0;$('vel').value=vel;
+const TX={planear:'Planear',aletear:'Aletear',nadar:'Nadar',caminar:'Caminar'},GR={Aves:'envergadura',Rayas:'ancho'},med=v=>v>=1?v.toLocaleString('es',{maximumFractionDigits:1})+' m':(v*100).toLocaleString('es',{maximumFractionDigits:v<.1?1:0})+' cm';
+const agua=x=>x.grupo!=='Aves'||x.clips.includes('nadar');
+const marca=()=>{if(!act)return;act.h.visible=hue;act.s.traverse(o=>{if(o.isMesh)o.material.wireframe=mal})};
+const mover=m=>{mix.stopAllAction();mix.clipAction(T.AnimationClip.findByName(act.a,m)).play();for(const b of $('mov').children)b.setAttribute('aria-pressed',b.dataset.v===m)};
+const encuadre=x=>{const d=x.grupo==='Aves'||x.grupo==='Rayas'?[.85,.55,1.25]:[1.7,.32,1],m=Math.max(...x.caja),v=new T.Vector3(...d).normalize(),r=x.caja.map(c=>c/m/2),der=new T.Vector3(v.z,0,-v.x).normalize(),arr=new T.Vector3().crossVectors(v,der),ex=(e)=>Math.abs(e.x)*r[0]+Math.abs(e.y)*r[1]+Math.abs(e.z)*r[2],t=Math.tan(cam.fov*Math.PI/360);
+cam.position.copy(v).multiplyScalar(Math.max(ex(der)/(t*cam.aspect),ex(arr)/t)*1.06+ex(v)*.55);O.target.set(0,0,0);O.update()};
+const tirar=a=>{E.remove(a.s,a.h);a.s.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}})};
+async function ver(id){const x=cat.find(c=>c.id===id);if(!x)return;const t=++turno;$('nom').textContent=x.nombre;$('sub').textContent=`${x.cient}, ${med(x.medida)} de ${GR[x.grupo]||'largo'}`;for(const b of $('lis').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===id);$('msg').textContent='Cargando…';E.background=agua(x)?mar:aire;
+if(act){tirar(act);act=null;mix=null}$('mov').replaceChildren();let g;
+try{g=await L.loadAsync(`modelos/${id}.glb`,e=>{if(t===turno)$('msg').textContent='Cargando… '+(e.loaded/1e6).toFixed(1)+' MB'})}catch(e){if(t===turno)$('msg').textContent='No se pudo cargar. Toca el animal para reintentar.';return}
+const s=new T.Group,k=1/Math.max(...x.caja);s.add(g.scene);s.scale.setScalar(k);s.position.set(...x.centro.map(c=>-c*k));
+if(t!==turno)return;s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;if(o.material.map)o.material.map.anisotropy=8}});
+const h=new T.SkeletonHelper(g.scene);h.material.depthTest=false;act={s,h,a:g.animations,x};mix=new T.AnimationMixer(g.scene);E.add(s,h);$('msg').textContent='';
+for(const v of x.clips){const b=document.createElement('button');b.dataset.v=v;b.textContent=TX[v]||v;b.onclick=()=>mover(v);$('mov').append(b)}mover(x.clips.at(-1));marca();encuadre(x)}
+const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const lista=()=>{const q=llano($('q').value.trim()),r=cat.filter(x=>(gru==='Todos'||x.grupo===gru)&&llano(x.nombre+' '+x.cient).includes(q));$('lis').replaceChildren(...r.map(x=>{const b=document.createElement('button'),i=new Image,s=document.createElement('span');i.loading='lazy';i.alt='';i.src=`modelos/mini/${x.id}.webp`;s.textContent=x.nombre;b.dataset.v=x.id;b.setAttribute('aria-pressed',act?.x.id===x.id);b.onclick=()=>{const u=x.id.replaceAll('_','-');if(location.hash.slice(1)===u)ver(x.id);else location.hash=u};b.append(i,s);return b}));if(!r.length){const p=document.createElement('p');p.textContent='Ningún animal con ese nombre.';$('lis').append(p)}
+for(const b of $('fil').children)b.setAttribute('aria-pressed',b.dataset.v===gru)};
+$('q').oninput=lista;$('hue').onclick=e=>{hue=!hue;e.target.setAttribute('aria-pressed',hue);marca()};$('mal').onclick=e=>{mal=!mal;e.target.setAttribute('aria-pressed',mal);marca()};$('vel').oninput=e=>vel=+e.target.value;
+const tam=()=>{const w=$('esc').clientWidth,h=$('esc').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(act)encuadre(act.x)};new ResizeObserver(tam).observe($('esc'));tam();
+const K=new T.Clock;R.setAnimationLoop(()=>{const d=Math.min(K.getDelta(),.1);if(mix)mix.update(d*vel);O.update();R.render(E,cam)});
+self.visor={cam,O,ver,E,mix:()=>mix,cat:()=>cat,alfa:()=>act};
+const ir=()=>ver(location.hash.slice(1).replaceAll('-','_')||cat[0].id);
+try{cat=await(await fetch('modelos/catalogo.json')).json();for(const g of['Todos',...new Set(cat.map(x=>x.grupo))]){const b=document.createElement('button');b.dataset.v=g;b.textContent=g;b.onclick=()=>{gru=g;lista()};$('fil').append(b)}lista();addEventListener('hashchange',ir);if(cat.some(x=>x.id===location.hash.slice(1).replaceAll('-','_')))ir();else ver(cat[0].id)}catch(e){$('msg').textContent='No se pudo cargar el catálogo.'}
 </script></body></html>

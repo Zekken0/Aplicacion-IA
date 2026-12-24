@@ -2,6 +2,8 @@
 const m = (id, name, group, color, rough, metal, tex, bob, extra = {}) =>
   ({ id, name, group, color, rough, metal, tex, bob, ...extra });
 
+const foto = (id, name, archivo, size, medio, rough, hiladas = false) => m(id, name, 'Realista', '#ffffff', rough, 0, null, '"concrete"', { foto: { archivo, size, medio, hiladas } });
+
 export const MATERIALS = [
   m('roble', 'Roble', 'Madera', '#c9a06c', .55, 0, 'wood', '"wood", scale=4, roughness=0.45, clearcoat=0.15'),
   m('nogal', 'Nogal', 'Madera', '#7a5236', .5, 0, 'wood', '"walnut", scale=4, roughness=0.4, clearcoat=0.2'),
@@ -36,6 +38,21 @@ export const MATERIALS = [
   m('paja', 'Paja', 'Exterior', '#c2a25c', 1, 0, 'thatch', '"paja", roughness=1'),
   m('panel', 'Panel técnico', 'Exterior', '#e6ebee', .4, .15, 'panel', '"lacado", roughness=0.35, clearcoat=0.3'),
   m('neon', 'Neón', 'Otros', '#35e0ff', .5, 0, null, '"pantalla", roughness=0.9, emission=3', { glow: true }),
+  // Fotos de Poly Haven (CC0) en img/realista. El color las tiñe: en blanco quedan como son. `hiladas`: siempre horizontales.
+  foto('r_sillar', 'Sillar gris', 'medieval_blocks_03', 2, '#837d75', .9, true),
+  foto('r_caliza', 'Caliza tosca', 'medieval_blocks_05', 2, '#9c8369', .9, true),
+  foto('r_lajas', 'Lajas de piedra', 'castle_wall_slates', 2.5, '#8a7e66', .9, true),
+  foto('r_mamposteria', 'Mampostería vieja', 'old_stone_wall', 2, '#877763', .92, true),
+  foto('r_musgo', 'Piedra con musgo', 'mossy_stone_wall', 2, '#67593f', .95, true),
+  foto('r_ladrillo', 'Ladrillo antiguo', 'castle_brick_07', 2.5, '#754f36', .9, true),
+  foto('r_teja', 'Teja de barro', 'clay_roof_tiles_03', 2.6, '#8d5537', .85, true),
+  foto('r_tejavieja', 'Teja con musgo', 'roof_07', 2, '#6a614e', .9, true),
+  foto('r_pizarra', 'Pizarra real', 'grey_roof_tiles_02', 1.5, '#787a78', .7, true),
+  foto('r_pizarrafina', 'Pizarra menuda', 'grey_roof_01', 8, '#4c4b48', .75, true),
+  foto('r_roca', 'Roca', 'rock_face_03', 2.7, '#92867c', .95),
+  foto('r_losas', 'Losas de piedra', 'monastery_stone_floor', 1.8, '#897667', .85),
+  foto('r_adoquin', 'Adoquín', 'cobblestone_floor_08', 2, '#928b80', .85),
+  foto('r_tablones', 'Tablones viejos', 'weathered_planks', 2, '#50433b', .8),
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('hojareal', 'Hoja natural', '', '#ffffff', .55, 0, null, '"hoja", roughness=0.55', { atlas: true }), // la foto de img/hojas.jpg; el color la tiñe
@@ -56,5 +73,7 @@ export const FLOOR = Object.fromEntries(FLOORS.map(x => [x.id, x]));
 export function surfaceOf({ id, color, t, w }) {
   const d = MATERIAL[id], kind = !t && (d.tex || (w && d.worn)); return kind ? { kind, color, e: w?.e || 0, m: w?.m || 0, rough: d.rough, metal: d.metal, cu: d.cu, name: d.name } : null;
 }
+/** Dibujo que lleva una parte, para calcular sus coordenadas: superficie calculada, foto o nada. */
+export const dibujo = sel => surfaceOf(sel)?.kind || (!sel.t && MATERIAL[sel.id].foto ? 'foto:' + sel.id : null);
 export const floorSurface = (r, w) => r.floorT ? null : { kind: FLOOR[r.floor].tex, color: r.floorColor, e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
 export const wallSurface = (r, w) => r.wallT ? null : { kind: 'plaster', color: r.wall, e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };

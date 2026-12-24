@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { CATALOG, DEF, buildItem, itemSize, normalizeItem } from '../web/js/catalog.js';
 import { normalizeProject, allItems } from '../web/js/project.js';
 import { ESTILOS, TAMANOS, MAX_CASTILLO, apoyo, colocar, construir, encima, mover, vestirEstilo } from '../web/js/castillos.js';
+import { cambiarInterior } from '../web/js/salas.js';
 import { caja } from '../web/js/conjunto.js';
 import { itemWear } from '../web/js/house.js';
 
@@ -46,6 +47,6 @@ test('una pieza nueva cae al lado de la marcada y el desgaste es el del castillo
   assert.deepEqual(itemWear(p, ref), { e: 2, m: 2 }); ref.w = 0; assert.equal(itemWear(p, ref), null);
 });
 test('el detalle ligero quita adornos sin cambiar la silueta', () => {
-  for (const e in ESTILOS) { const n = p => p.castle.items.reduce((s, i) => s + Object.values(buildItem(i)).reduce((a, L) => a + L.length, 0), 0), a = hacer(e), b = hacer(e, 'Mediano', 1, 'Ligero'); assert.ok(n(b) < n(a) * .8, e); assert.ok(Math.abs(caja(a.castle.items)[4] - caja(b.castle.items)[4]) < .5, e); }
+  for (const e in ESTILOS) { const n = p => p.castle.items.reduce((s, i) => s + Object.values(buildItem(i)).reduce((a, L) => a + L.length, 0), 0), macizo = p => { p.castle.items = cambiarInterior(p.castle.items, 'Macizo'); return p; }, a = macizo(hacer(e)), b = macizo(hacer(e, 'Mediano', 1, 'Ligero')); assert.ok(n(b) < n(a) * .8, e); assert.ok(Math.abs(caja(a.castle.items)[4] - caja(b.castle.items)[4]) < .5, e); }
   assert.ok(DEF.ctorre.castillo && itemSize(normalizeItem({ type: 'ctorre' }, 1))[2] > 10);
 });

@@ -6,7 +6,7 @@ import { wallSolids, wallOf, THICK } from './room.js';
 import { buildHouse, buildPlot, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
 import { bobWorld, light, HORA } from './luz.js';
 import { IMAGES } from './images.js';
-import { bobTexture, bobSurface, meanColor } from './textures.js';
+import { bobTexture, bobSurface, meanColor, fotoTexture } from './textures.js';
 
 const f = v => { const s = (Math.round(v * 1e5) / 1e5).toString(); return s === '-0' ? '0' : s; };
 const vec = a => `(${a.map(f).join(',')})`;
@@ -35,7 +35,7 @@ const darker = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 
 let files = null;
 /** Acabado de una parte. bob proyecta las texturas por caras: `turn` las gira para seguir la pieza. */
 const worn = (s, turn) => files && s && (s.e || s.m || s.kind === 'ashlar') ? bobSurface(s, files, turn) : null;
-const finish = ({ id, color, t, w }, turn = 0) => !t ? worn(w && surfaceOf({ id, color, w }), turn) || plainMat(MATERIAL[id], color) : files ? bobTexture(t, color, MATERIAL[id].metal ? .6 : 0, files, turn) : `mat("foto", color="${meanColor(t, color)}", roughness=${f(t.rough)})`;
+const finish = ({ id, color, t = MATERIAL[id].foto && fotoTexture(MATERIAL[id]), w }, turn = 0) => !t ? worn(w && surfaceOf({ id, color, w }), turn) || plainMat(MATERIAL[id], color) : files ? bobTexture(t, color, MATERIAL[id].metal ? .6 : 0, files, turn) : `mat("foto", color="${meanColor(t, color)}", roughness=${f(t.rough)})`;
 /** 90° si la pieza que más ocupa va a lo alto o a lo hondo, como en la vista 3D. */
 function grain(solids, rot) {
   let best = -1, ax = 0; for (const o of solids) if (o.t === 'box') { const v = o.s[0] * o.s[1] * o.s[2]; if (v > best) { best = v; ax = o.s.indexOf(Math.max(...o.s)); } }
@@ -93,7 +93,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     let body = foto ? leaves(g[k], `${prefix}${k}`) : union && g[k].length > 1 && !g[k][0].uv && g[k].length < 40 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile'].includes(surfaceOf(sel)?.kind) ? 0 : grain(g[k], place ? it.rot : 0)))}`);
+    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile'].includes(surfaceOf(sel)?.kind) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[k], place ? it.rot : 0)))}`);
   }
   return out.join('\n');
 }
@@ -131,6 +131,17 @@ export const roomPipe = project => HEAD + roomParts(project) + '\n';
 
 const lamps = items => items.filter(i => DEF[i.type].light).map(i => vec([i.x, i.y, i.z + DEF[i.type].light(i.p)]));
 
+/** Las piezas juntas, con el centro de todo el conjunto y los cortes por planta, que no se guardan con la pieza. */
+function edificio(items, centro) {
+  const it = juntar(items, 'edificio'); if (centro) { const [x, y] = it.centro; for (const q of it.parts) { q.x += x - centro[0]; q.y += y - centro[1]; } }
+  if (it.parts.length === items.length) items.forEach((q, i) => { if (q.p?.corte !== undefined) it.parts[i].p.corte = q.p.corte; }); return it;
+}
+/** Dentro de un castillo: las lámparas más cercanas y, andando, una luz suave junto a quien mira. */
+function castleLights(items, cam) {
+  const [cx, cy] = cam.centro, [x, y, z] = cam.at, L = items.filter(i => DEF[i.type].light).map(i => [i.x - cx, i.y - cy, i.z + DEF[i.type].light(i.p)]), d = p => Math.hypot(p[0] - x, p[1] - y, 2 * (p[2] - z));
+  const out = L.sort((a, b) => d(a) - d(b)).slice(0, 5).map(p => `light("point", at=${vec(p)}, power=${cam.andando ? 60 : 25}, radius=0.08, color="#ffd09a")`);
+  if (cam.andando) out.push(`light("point", at=${vec([x, y, z + .5])}, power=70, radius=0.35, color="#fff0dc")`); return out.join('\n');
+}
 /** De noche se encienden las lámparas de fuera y una luz en cada habitación. */
 function nightLights(p, level) {
   const { noche } = light(p.house.hora); if (noche < .25) return ''; const point = (at, w) => `light("point", at=${at}, power=${f(w * noche)}, radius=0.08, color="#ffd09a")`;
@@ -152,10 +163,11 @@ ${S}, ground=true)
 `;
   }
   const suelto = cam.castle ? project.castle : project.kit;
-  if (cam.kit) return HEAD + itemParts(juntar(suelto.items, 'edificio'), 'pieza', { w: itemWear(project, { ...suelto.items[0], w: undefined, castle: cam.castle, kit: !cam.castle }) }) + `
+  if (cam.kit) return HEAD + itemParts(edificio(cam.items || suelto.items, cam.centro), 'pieza', { w: itemWear(project, { ...suelto.items[0], w: undefined, castle: cam.castle, kit: !cam.castle }) }) + `
 ground(color="${cam.castle ? suelto.suelo : '#a9b89a'}", roughness=0.95)
 ${bobWorld(project.house.hora)}
-${S}, ground=true)
+${cam.andando || cam.items ? castleLights(cam.items || suelto.items, cam) : ''}
+${cam.andando ? S.replace('exposure=-0.35', 'exposure=1.1') : S}, ground=true)
 `;
   if (cam.house) return HEAD + houseParts(project, cam.level) + `
 ${nightLights(project, cam.level)}

@@ -89,3 +89,13 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o d
 ## Castillos
 
 Modo **Castillo**: `web/js/castillo.js` define las piezas (torres, murallas, puertas, palacios, puentes, peñones…) y `web/js/castillos.js` las reparte según estilo, tamaño y semilla. Cada pieza es un objeto normal; los sólidos con `fino` desaparecen en los niveles de detalle lejanos y con el detalle «Ligero».
+
+### Por dentro
+
+- `web/js/dentro.js`: muros huecos, plantas, escaleras y ventanas abiertas de torres, homenajes y palacios. `web/js/salas.js` decide qué piezas se vacían, aparta las vecinas que estorban (`despejar`), orienta las puertas y amuebla. `web/js/paseo.js` es el paseo a pie.
+- El corte por planta (`p.corte`) solo sirve para mirar: no se guarda.
+- Las piezas muy pequeñas o muy tapadas por otras se quedan macizas. En los niveles de detalle lejanos todas van macizas.
+
+### Acabado realista
+
+`web/img/realista/` tiene 14 texturas de [Poly Haven](https://polyhaven.com/license) (CC0): Medieval Blocks 03 y 05, Castle Wall Slates, Old Stone Wall, Mossy Stone Wall, Castle Brick 07, Clay Roof Tiles 03, Roof 07, Grey Roof Tiles 02, Grey Roof 01, Rock Face 03, Monastery Stone Floor, Cobblestone Floor 08 y Weathered Planks. Las prepara `tools/realista.py <carpeta con las descargas>`.

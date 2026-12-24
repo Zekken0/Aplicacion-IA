@@ -120,3 +120,4 @@ dialog form{display:flex;justify-content:space-between;align-items:center;margin
 @media(max-width:1240px){#luz{top:58px}}
 #j-tabla table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}#j-tabla caption{text-align:left;padding-bottom:4px;color:var(--mut,#566)}#j-tabla th{font-weight:600;text-align:left}#j-tabla :is(td,thead th:not(:first-child)){text-align:right}#j-tabla :is(td,th){padding:5px 4px;border-bottom:1px solid var(--line)}#j-tabla .este{background:#0f8f6a1c}#j-nota{margin:6px 0 10px}
 @media(max-width:1500px){[data-modo=room] #luz{top:58px}}
+.paseando #vistas,.paseando #barra{display:none}

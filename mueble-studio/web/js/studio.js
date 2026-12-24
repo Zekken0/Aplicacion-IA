@@ -17,6 +17,9 @@ import { fit as encaja, choques, settleKit, hilada, sitio, PLANTAS } from './kit
 import { MODULO } from './modular.js';
 import { caja } from './conjunto.js';
 import { mover } from './castillos.js';
+import { salas } from './castillo.js';
+import { contenido, plantas } from './salas.js';
+import { Paseo } from './paseo.js';
 
 const V3 = THREE.Vector3;
 const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
@@ -59,7 +62,7 @@ export class Studio {
   frame() {
     this.raf = 0;
     if (this.tween) this.stepTween();
-    this.controls.update(); // con inercia: vuelve a pedir fotograma mientras se mueva
+    if (!this.paseo?.on) this.controls.update(); // con inercia: vuelve a pedir fotograma mientras se mueva
     this.cullWalls(); this.renderer.render(this.scene, this.camera); this.placeLabels();
   }
   resize() {
@@ -71,7 +74,7 @@ export class Studio {
 
   // -------------------------------------------------------------- contenido
   setProject(p, reframe) {
-    this.project = p; if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : levels(p) - 1); this.lost = null;
+    this.project = p; if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : this.scope === 'castle' ? Math.max(0, plantas(p.castle.items) - 1) : levels(p) - 1); this.lost = null;
     if (this.scope === 'yard') this.syncHouse(); else if (this.scope === 'room') this.syncRoom();
     const all = this.shown(), ids = new Set(all.map(i => i.id));
     for (const [id, g] of this.items) if (!ids.has(id)) { this.drop(g); this.items.delete(id); }
@@ -100,7 +103,7 @@ export class Studio {
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
   syncItem(it) {
-    const w = itemWear(this.project, it), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
+    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w));
@@ -108,6 +111,8 @@ export class Studio {
     }
     this.pose(it);
   }
+  /** Con una planta elegida, las piezas huecas del castillo se dibujan cortadas a esa altura. */
+  cortado(it) { return this.scope === 'castle' && this.mode === 'castle' && this.level !== null && it.p?.interior && salas(it).length ? { ...it, p: { ...it.p, corte: Math.min(this.level, salas(it).length - 1) } } : it; }
   pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
   syncRoom() {
     const r = viewRoom(this.project), wi = wearIn(this.project), key = JSON.stringify([r, this.project.house.m.marcos, wi]); if (key === this.roomKey) return; this.roomKey = key;
@@ -152,11 +157,33 @@ export class Studio {
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   refreshCastle() {
-    const L = this.project.castle.items; this.room.visible = this.house.visible = this.plot.visible = false; this.pad.visible = true; for (const i of L) { this.pose(i); const g = this.items.get(i.id); if (g) g.visible = true; }
+    const L = this.project.castle.items; this.room.visible = this.house.visible = this.plot.visible = false; this.pad.visible = true; this.cutCastle(L);
     const B = L.length ? caja(L) : [-12, -12, 12, 12, 10], k = Math.max(12, Math.abs(B[0]), Math.abs(B[1]), B[2], B[3], B[4] * .7) * 1.1; this.pad.scale.setScalar(k * 2.2); this.pad.position.y = -.03;
     this.shine([-k * .9, k * 1.8, k * 1.15]); const sc = this.sun.shadow.camera; Object.assign(sc, { left: -k * 1.5, right: k * 1.5, top: k * 1.5, bottom: -k * 1.5, near: .5, far: k * 6 }); sc.updateProjectionMatrix();
-    this.bad = new Set(); this.lost = null; this.lamps.forEach(l => { l.intensity = 0; }); this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
+    this.bad = new Set(); this.lost = null; this.lightCastle(); this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
+  /** Qué se ve del castillo: entero, o una planta con sus muebles y el resto rebajado a la misma altura. */
+  cutCastle(L) {
+    const cut = this.level, dentro = new Map(); for (const r of L) if (r.p?.interior) for (const i of contenido(L, r)) dentro.set(i.id, r);
+    for (const i of L) {
+      this.syncItem(i); const g = this.items.get(i.id), r = dentro.get(i.id); if (!g) continue; g.scale.y = 1; g.visible = true; for (const m of g.children) m.visible = true;
+      if (cut === null) { if (r) g.visible = !!this.paseo?.on || i.id === this.sel; continue; } // desde fuera, los muebles no se ven y no se dibujan
+      if (r) { const S = salas(r), k = Math.min(cut, S.length - 1), z = i.z - r.z, tope = S[k + 1]?.z ?? 1e9; g.visible = z > S[k].z - .1 && z < tope - .3 && (DEF[i.type].mount === 'suelo' || DEF[i.type].mount === 'encima'); }
+      else if (DEF[i.type].castillo && !salas(i).length && i.p.h && !['cpenon', 'cpatio', 'cfoso', 'cescalinata', 'cpuente', 'cescombros'].includes(i.type)) { if (i.type === 'cgarita' || i.type === 'cbandera') g.visible = false; else { const k = (cut * 4.2 + 1.05) / itemSize(i)[2]; if (k < 1) { g.scale.y = k; for (const m of g.children) if (!/^(muro|suelo|roca)/.test(m.name)) m.visible = false; } } }
+    }
+  }
+  /** De noche o por dentro, las lámparas más cercanas al que mira. */
+  lightCastle() {
+    const L = this.project.castle.items, p = this.camera.position, on = this.paseo?.on || this.level !== null, lit = on ? L.filter(i => DEF[i.type].light && (this.paseo?.on || this.items.get(i.id)?.visible)).map(q => [Math.hypot(q.x - p.x, -q.y - p.z, (q.z + 1 - p.y) * 2), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]) : [], key = lit.map(q => q.id).join();
+    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 5 : 0; l.distance = 9; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); }); return key;
+  }
+  /** Entra a pie en un punto del castillo. */
+  walk(x, y, z, rumbo) {
+    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
+    this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
+    this.paseo.on = true; this.refresh(); this.stuff.updateMatrixWorld(true); this.paseo.start(x, y, z, rumbo); this.on.walk?.(true);
+  }
+  endWalk() { const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }
   /** ¿Se ve una pieza con la planta elegida? El tejado de esa planta no, para poder trabajar dentro. */
   visibleKit(i) { return this.level === null || i.n <= this.level && !(i.n === this.level && this.level && MODULO[i.type].modulo.tejado); }
   refreshKit() {
@@ -286,7 +313,8 @@ export class Studio {
   }
   frameKit(anim, top) {
     const { items, u = 5, h = 8 } = this.mode === 'castle' ? this.project.castle : this.project.kit, B = items.length ? caja(items) : [-2 * u, -2 * u, 2 * u, 2 * u, h]; this.controls.maxPolarAngle = 1.53;
-    this.fit(B.slice(0, 4), B[4], new V3((B[0] + B[2]) / 2, top ? 0 : B[4] * .42, -(B[1] + B[3]) / 2), top ? new V3(0, 1, .0001) : new V3(-.62, .5, 1), anim);
+    if (this.mode === 'castle' && this.level !== null) { const H = items.filter(i => salas(i).length); if (H.length) B.splice(0, 5, ...caja(H).slice(0, 4), Math.max(...H.map(i => i.z)) + this.level * 4 + 1.5); }
+    this.fit(B.slice(0, 4), B[4], new V3((B[0] + B[2]) / 2, top ? 0 : B[4] * .42, -(B[1] + B[3]) / 2), top ? new V3(0, 1, .0001) : this.mode === 'castle' && this.level !== null ? new V3(-.3, 1.15, .85) : new V3(-.62, .5, 1), anim);
   }
   frameHouse(anim, top) {
     const p = this.project, X = p.rooms.map(rect), m = this.level === null ? 2.2 : 1, { w, d } = p.house.plot, L = levels(p) - 1, z = this.level === null ? 0 : base(p, this.level), h = this.level === null ? base(p, L) + levelH(p, L) + (p.house.roof.tipo === 'Plano' ? .4 : 2) : 1.2;
@@ -315,9 +343,9 @@ export class Studio {
   }
   /** Cámara en coordenadas de bob, para que el render salga con el mismo encuadre. */
   bobCamera() {
-    const p = this.camera.position, t = this.controls.target, r = this.project.room;
+    const p = this.camera.position, r = this.project.room; let t = this.controls.target;
     if (this.mode === 'house') return { at: [p.x, -p.z, p.y], look: [t.x, -t.z, t.y], fov: this.camera.fov, house: true, level: this.level };
-    if (this.mode === 'kit' || this.mode === 'castle') { const B = caja(this.list()), x = (B[0] + B[2]) / 2, y = (B[1] + B[3]) / 2; return { at: [p.x - x, -p.z - y, p.y], look: [t.x - x, -t.z - y, t.y], fov: this.camera.fov, kit: true, castle: this.mode === 'castle' }; }
+    if (this.mode === 'kit' || this.mode === 'castle') { if (this.paseo?.on) t = p.clone().add(this.camera.getWorldDirection(new V3()).multiplyScalar(4)); const B = caja(this.list()), x = (B[0] + B[2]) / 2, y = (B[1] + B[3]) / 2, andando = this.mode === 'castle' && !!this.paseo?.on; return { centro: [x, y], andando, at: [p.x - x, -p.z - y, p.y], look: [t.x - x, -t.z - y, t.y], fov: this.camera.fov, kit: true, castle: this.mode === 'castle', ...(this.mode === 'castle' && this.level !== null ? { items: this.list().filter(i => this.items.get(i.id)?.visible).map(i => { const k = this.items.get(i.id).scale.y; return k < .99 ? { ...i, p: { ...i.p, h: i.p.h * k } } : this.cortado(i); }) } : {}) }; }
     const inside = Math.abs(p.x) < r.w / 2 && Math.abs(p.z) < r.d / 2 && p.y < r.h;
     return { at: [p.x, -p.z, p.y], look: [t.x, -t.z, t.y], fov: this.camera.fov, inside, hide: this.view === 'top' ? [] : this.hiddenWalls() };
   }

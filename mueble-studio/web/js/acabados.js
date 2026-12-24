@@ -12,12 +12,25 @@ export const onSurface = (f, used) => { redraw = f; scene = used; };
 /** Mientras se exporta no se descarta nada, aunque no esté en la escena. */
 export async function holding(job) { holds++; try { return await job(); } finally { holds--; } }
 /** Espera a que estén todas las superficies pedidas. */
-export const surfacesReady = () => Promise.all([leaves?.ready, jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : null]);
+export const surfacesReady = () => Promise.all([leaves?.ready, ...cargas, jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : null]);
 let leaves = null;
 /** Textura que comparten todas las plantas; se carga con la primera. */
 export function leafTexture() {
   if (leaves) return leaves.tex; leaves = {}; leaves.ready = new Promise(ok => { leaves.tex = new THREE.TextureLoader().load(new URL('../img/hojas.jpg', import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); });
   leaves.tex.colorSpace = THREE.SRGBColorSpace; leaves.tex.anisotropy = 4; leaves.tex.name = 'Hojas'; return leaves.tex;
+}
+
+const cargas = new Set(), fotos = new Map();
+/** Imagen de img/realista; una sola copia en la gráfica para todos los tintes. */
+function real(archivo, srgb) {
+  if (fotos.has(archivo)) return fotos.get(archivo); let t; const p = new Promise(ok => { t = new THREE.TextureLoader().load(new URL(`../img/realista/${archivo}.webp`, import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); }); cargas.add(p); p.then(() => cargas.delete(p));
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.name = archivo; t.userData = { foto: true }; fotos.set(archivo, t); return t;
+}
+const reales = new Map();
+/** Material con foto y relieve; el color la tiñe. */
+export function realMaterial(d, color) {
+  const key = d.id + color; if (!reales.has(key)) { if (reales.size > 200) { for (const m of reales.values()) m.dispose(); reales.clear(); } reales.set(key, new THREE.MeshStandardMaterial({ color, map: real(d.foto.archivo, true), normalMap: real(d.foto.archivo + '_n'), roughness: d.rough, metalness: 0, name: d.name })); }
+  return reales.get(key);
 }
 
 const mapsOf = m => [m.map, m.normalMap, m.roughnessMap], inScene = () => new Set([...scene()].flatMap(mapsOf));

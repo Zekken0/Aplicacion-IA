@@ -4,7 +4,8 @@ import { pesoDe, PESOS, mark, strip, Palette, textureMB } from './ligero.js';
 import * as THREE from 'three';
 import { buildItem, DEF, itemSize, itemName } from './catalog.js';
 import { distintas } from './kit.js';
-import { setColliders, juntar } from './conjunto.js';
+import { contenido } from './salas.js';
+import { setColliders, juntar, normalizeSet } from './conjunto.js';
 import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
 import { buildHouse, buildPlot, base, rect, itemWear } from './house.js';
 import { box, placed } from './solids.js';
@@ -42,7 +43,13 @@ function merged(root, name) {
   return out;
 }
 const tris = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
-function itemGroup(it, k, p) { const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it)).map(m => mark(m, L[m.name]))); return g; }
+/** De lejos nadie ve las salas: las piezas del castillo van macizas y sin muebles dentro. */
+function deLejos(it) {
+  if (it.p?.interior) return { ...it, p: { ...it.p, interior: false } }; if (it.type !== 'conjunto' || !it.parts.some(q => q.p?.interior)) return it;
+  const fuera = new Set(it.parts.flatMap(q => contenido(it.parts, q))), n = normalizeSet({ ...it, parts: it.parts.filter(q => !fuera.has(q)).map(deLejos) }, it.id); n.castle = it.castle; return n;
+}
+function itemGroup(it, k, p) {
+  if (k < .45) it = deLejos(it); const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it)).map(m => mark(m, L[m.name]))); return g; }
 const put = (root, p, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
 
 const FAR = /^(suelo|forjado|muro|herrajes|barandillas)/;

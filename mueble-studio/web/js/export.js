@@ -9,8 +9,18 @@ import { backend, bob } from './backend.js';
 const load = { glb: () => import('../vendor/jsm/exporters/GLTFExporter.js'), stl: () => import('../vendor/jsm/exporters/STLExporter.js'), obj: () => import('../vendor/jsm/exporters/OBJExporter.js') };
 function group(it, p) { const g = new THREE.Group(); g.name = itemName(it); g.add(...itemMeshes(buildItem(it), it, itemWear(p, it))); return g; }
 /** Imagen al derecho para glTF, que cuenta las filas desde arriba. */
+/** toBlob espera a que el navegador esté ocioso, y con decenas de imágenes puede sumar un minuto. Aquí se comprime en el acto. */
+let enCurso = 0; const original = globalThis.HTMLCanvasElement?.prototype.toBlob;
+function enElActo(ok, type, quality) { const [head, body] = this.toDataURL(type, quality).split(','), s = atob(body), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i); ok(new Blob([u], { type: head.slice(5, head.indexOf(';')) })); }
+async function comprimiendo(job) { if (!enCurso++) HTMLCanvasElement.prototype.toBlob = enElActo; try { return await job(); } finally { if (!--enCurso) HTMLCanvasElement.prototype.toBlob = original; } }
+const reducidas = new WeakMap();
+/** Las fotos de la app se reparten entre muchas piezas: se reducen una sola vez por tamaño. */
+function reducida(im, max) {
+  const n = Math.min(max, im.width), L = reducidas.get(im) || reducidas.set(im, new Map()).get(im); if (L.has(n)) return L.get(n);
+  const c = Object.assign(document.createElement('canvas'), { width: n, height: n }), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n, n); L.set(n, c); return c;
+}
 function upright(t, max) {
-  const { data, width: S } = t.image, c = t.clone(); if (!data) { c.flipY = false; return c; }
+  const { data, width: S } = t.image, c = t.clone(); if (!data) { c.flipY = false; if (t.userData.foto) c.image = reducida(t.image, max); return c; }
   const k = Math.max(1, Math.round(S / max)), n = S / k, out = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let q = 0; q < 4; q++) { let v = 0; for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) v += data[(((n - 1 - y) * k + a) * S + x * k + b) * 4 + q]; out[(y * n + x) * 4 + q] = Math.round(v / k / k); }
   c.image = { data: out, width: n, height: n }; return c;
@@ -36,7 +46,7 @@ export async function glb(root, max = 1024, seen = null, jpeg = false) {
     }
     o.material = done.get(m);
   });
-  return new Blob([await new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max })], { type: 'model/gltf-binary' });
+  return new Blob([await comprimiendo(() => new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max }))], { type: 'model/gltf-binary' });
 }
 /** Exporta un mueble. GLB: metros con texturas. STL/OBJ: milímetros, Z hacia arriba. */
 async function exportItem_(it, format, p) {

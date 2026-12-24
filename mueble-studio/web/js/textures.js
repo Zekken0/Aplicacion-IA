@@ -13,13 +13,14 @@ export function normalizeTex(t, ids = {}) {
 export function itemImages(items, ids = new Set()) { for (const i of items) { ids.add(i.img); for (const k in i.m) ids.add(i.m[k].t?.img); if (i.parts) itemImages(i.parts, ids); } return ids; }
 /** Todas las imágenes que usa un proyecto, como foto o como textura. */
 export function usedImages(p) {
-  const ids = new Set([...p.rooms.flatMap(r => [r.room.floorT?.img, r.room.wallT?.img]), ...Object.values(p.house.m).map(m => m.t?.img), ...Object.values(p.kit?.m || {}).map(m => m.t?.img)]);
-  itemImages([...p.rooms.flatMap(r => r.items), ...p.yard, ...(p.kit?.items || [])], ids);
+  const ids = new Set([...p.rooms.flatMap(r => [r.room.floorT?.img, r.room.wallT?.img]), ...Object.values(p.house.m).map(m => m.t?.img), ...Object.values(p.kit?.m || {}).map(m => m.t?.img), ...Object.values(p.castle?.m || {}).map(m => m.t?.img)]);
+  itemImages([...p.rooms.flatMap(r => r.items), ...p.yard, ...(p.kit?.items || []), ...(p.castle?.items || [])], ids);
   return Object.fromEntries([...ids].filter(k => IMAGES.has(k)).map(k => [k, IMAGES.get(k)]));
 }
 /** Color medio de la imagen, multiplicado por el tinte. */
+const mezcla = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * parseInt(b.slice(i, i + 2), 16) / 255).toString(16).padStart(2, '0')).join('');
 export function meanColor(t, tint) {
-  const q = IMAGES.get(t.img)?.mosaic; if (!q) return tint;
+  if (t.medio) return mezcla(t.medio, tint); const q = IMAGES.get(t.img)?.mosaic; if (!q) return tint;
   const s = [0, 0, 0]; let c = 0; const P = q.palette.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   for (const k of q.cells) if (k >= 0) { P[k].forEach((v, i) => s[i] += v); c++; }
   return '#' + s.map((v, i) => Math.round(v / (c || 1) * parseInt(tint.slice(1 + i * 2, 3 + i * 2), 16) / 255).toString(16).padStart(2, '0')).join('');
@@ -67,9 +68,11 @@ const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33
 const patch = t => t.size * Math.min(8, Math.max(1, Math.ceil(1.2 / t.size / 2) * 2));
 /** Material de bob con la textura. `files` reúne los archivos que hay que enviar con el script. */
 export function bobTexture(t, tint, metal, files, turn = 0) {
-  const q = { ...t, rot: (t.rot + turn) % 360 }, name = `t${t.img}${hash(JSON.stringify([q.size, q.rot, q.soft]))}.hdr`; files.set(name, q);
+  const q = { ...t, rot: (t.rot + turn) % 360 }, name = `t${t.img || t.nombre}${hash(JSON.stringify([q.size, q.rot, q.soft]))}.hdr`; files.set(name, q);
   return `mat("foto", texture="${name}", tscale=${patch(t).toFixed(4)}, color="${tint}", roughness=${t.rough.toFixed(2)}, metallic=${metal}${t.relief ? `, bump_tex="${name}", bump=${(t.relief * 4).toFixed(2)}` : ''})`;
 }
+/** Una de las fotos de la app, como textura para bob. */
+export const fotoTexture = d => ({ nombre: d.id.replace('_', ''), medio: d.foto.medio, src: new URL(`../img/realista/${d.foto.archivo}.webp`, import.meta.url).href, size: d.foto.size, ar: 1, rot: 0, rough: d.rough, relief: .3, soft: false });
 /** Igual, con una superficie calculada y su desgaste. */
 export function bobSurface(s, files, turn = 0) {
   const [size, h] = TILE[s.kind], q = { gen: s, size, ar: size / h, rot: turn }, name = `t${hash(JSON.stringify(q))}.hdr`; if (!files.has(name) && files.size >= 52) return null; files.set(name, q); // el motor admite 60: el resto queda para las imágenes propias
@@ -86,7 +89,7 @@ const LINEAR = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255;
 async function hdr(t, S = 768) {
   if (t.hojas) t = { src: new URL('../img/hojas.jpg', import.meta.url).href, ar: 1, size: 1, rot: 0 };
   let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) im = drawn(t.gen); else { im = new Image(); im.src = t.src || IMAGES.get(t.img).src; await im.decode(); }
-  const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = t.src ? 1 : patch(t);
+  const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = t.nombre ? patch(t) : t.src ? 1 : patch(t);
   const w = t.size / P * S, h0 = w / ar, step = t.soft ? 2 : 1, h = t.rot % 90 ? h0 : S / (step * Math.max(1, Math.round(S / h0 / step))), N = Math.ceil(S / w) + 1, M = Math.ceil(S / h) + 1;
   g.imageSmoothingQuality = 'high'; g.translate(S / 2, S / 2); g.rotate(-t.rot * Math.PI / 180); if (t.rot % 90 === 0) g.translate(-S / 2, -S / 2);
   const a = t.rot % 90 ? -N : 0, b = t.rot % 90 ? -M : 0;

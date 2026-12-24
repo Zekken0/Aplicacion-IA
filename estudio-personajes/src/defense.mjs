@@ -1,9 +1,9 @@
 // Defensa y esquiva. Mismo formato que los ataques (ver attacks.mjs): def marca una defensa, loop una guardia que se mantiene.
 // roll: vuelta completa del cuerpo hacia delante; fly: los pies van con el cuerpo y la cadera se apoya sola en el suelo.
-const at = (z, x = 0, y = 0) => [x, y, z], fx = (id, t, o = {}) => ({ id, t, ...o });
+export const at = (z, x = 0, y = 0) => [x, y, z], fx = (id, t, o = {}) => ({ id, t, ...o });
 const READY = { R: [-.45, .25, .42], L: [.4, .1, .48], aim: [-.22, -.85, .48] };
 // Vuelve a su sitio con dos pasos, un pie detrás del otro. v: [x, z] recorrido por los pies.
-const home = (v, first, t, o) => { const other = first === 'D' ? 'I' : 'D', p = (k, y = 0) => at(v[1] * k, v[0] * k, y), hip = (k, y) => [v[0] * k, y, v[1] * k]; return [
+export const home = (v, first, t, o) => { const other = first === 'D' ? 'I' : 'D', p = (k, y = 0) => at(v[1] * k, v[0] * k, y), hip = (k, y) => [v[0] * k, y, v[1] * k]; return [
   [t, { ...READY, ...o, hip: hip(.8, .12), [first]: p(.5, -.1), [other]: p(1) }], [t + .09, { ...READY, ...o, hip: hip(.45, .09), [first]: p(.05), [other]: p(1) }], [t + .18, { ...READY, ...o, hip: hip(.15, .05), [first]: p(0), [other]: p(.45, -.1) }]]; };
 const side = (s) => ({ def: 1, dodge: 1, name: s > 0 ? 'Esquiva a su izquierda' : 'Esquiva a su derecha', d: .95, fx: [fx('esquivaViento', .2, { scale: 70, front: false }), fx('caida', .47, { scale: 38, bone: s > 0 ? 'pantorrillaI' : 'pantorrillaD' })], f: [
   [.16, { ...READY, lean: [14, 8 * s, 0], hip: [-.06 * s, .2, 0] }],
@@ -54,7 +54,7 @@ export const HUMAN = {
 for (const k of ['Arma', 'Escudo', 'Brazos', 'Magica', 'Coloso']) { const g = HUMAN['guardia' + k], p = g.f[0][1], q = { ...p, hip: [p.hip[0], p.hip[1] + .018, p.hip[2]], lean: [p.lean[0] + 2, p.lean[1], p.lean[2]] }; HUMAN['mantener' + k] = { def: 1, loop: 1, name: k === 'Magica' ? 'Mantener la barrera' : 'Mantener la guardia', d: 1.6, fx: g.holdFx ?? [], f: [[0, p], [.5, q], [1, p]] }; }
 
 // ---------- Criaturas ----------
-const legs = (d, f, t) => ({ delanteraD: { rot: f }, delanteraI: { rot: f * .85 }, garraD: { rot: -f * d }, garraI: { rot: -f * .85 * d }, traseraD: { rot: t }, traseraI: { rot: t * .85 }, pieD: { rot: -t * d }, pieI: { rot: -t * .85 * d } }), wings = (s) => ({ alaD: { side: s }, alaI: { side: s } }), eight = (f) => Object.fromEntries([1, 2, 3, 4].flatMap((i) => [['D', 1], ['I', -1]].map(([s, m]) => [`pata${i}${s}`, f(i, m)])));
+export const legs = (d, f, t) => ({ delanteraD: { rot: f }, delanteraI: { rot: f * .85 }, garraD: { rot: -f * d }, garraI: { rot: -f * .85 * d }, traseraD: { rot: t }, traseraI: { rot: t * .85 }, pieD: { rot: -t * d }, pieI: { rot: -t * .85 * d } }), wings = (s) => ({ alaD: { side: s }, alaI: { side: s } }), eight = (f) => Object.fromEntries([1, 2, 3, 4].flatMap((i) => [['D', 1], ['I', -1]].map(([s, m]) => [`pata${i}${s}`, f(i, m)])));
 const pushed = (g, back) => { const q = structuredClone(g); q.cuerpo = { ...q.cuerpo, z: (q.cuerpo?.z ?? 0) - back }; return q; };
 const guard = (name, pose, fxs, o = {}) => ({ def: 1, name, d: .95, pose, fx: fxs, P: (k, h, L) => { const g = pose(k, h, L); return [[.22, g], [.44, g], [.5, pushed(g, 20 * h * k)], [.72, pushed(g, 5 * h * k)]]; }, ...o });
 const dodge = (name, P, fxs, d = .85) => ({ def: 1, dodge: 1, name, d, fx: fxs, P });

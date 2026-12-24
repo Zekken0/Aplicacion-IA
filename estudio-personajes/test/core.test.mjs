@@ -150,3 +150,17 @@ test('defensa: todos los cuerpos y armas la tienen, vuelve al reposo y la guardi
   }
   assert.ok(K.isDefense('defensa4') && !K.isDefense('atacar') && K.isMove('atacar2') && K.isMove('defensa')); assert.ok('defensa9' in K.defenseTypes(X.presetBase('personaje', 'picaro'), 'humanoide')); assert.ok(!('defensa8' in K.defenseTypes(X.presetBase('monstruo', 'golem'), 'humanoide')), 'un gólem no da volteretas');
 });
+
+test('reacciones: todos los cuerpos las tienen y caer, en el suelo y levantarse encajan', () => {
+  const all = [...Object.keys(X.HEROES).map((k) => X.presetBase('personaje', k)), ...Object.keys(X.MONSTERS).map((k) => X.presetBase('monstruo', k)), ...Object.keys(X.WEAPONS).slice(0, 12).map((k) => X.presetBase('arma', k))];
+  for (const b of all) {
+    const rig = X.rigOf(b), T = K.reactionTypes(b, rig), m = X.metrics(b), bones = X.bonesOf(b);
+    for (const t of ['reaccion', 'reaccion4', 'reaccion5', 'reaccion6']) assert.ok(T[t]?.name, `${b.species} ${t}`);
+    assert.ok(T.reaccion5.loop); assert.ok(!Object.keys(K.chainTypes(b, rig)).some(K.isReaction), 'recibir golpes no entra en combos');
+    if (rig === 'humanoide') continue; // sus poses dependen del dibujo y se comprueban en la prueba de la app
+    const o = { rig, bones, height: m.height, leg: m.leg }, [fall, lie, rise] = ['reaccion4', 'reaccion5', 'reaccion6'].map((t) => K.buildAttack(t, b, o)), end = (a) => C.samplePose(a, a.duration), start = (a) => C.samplePose(a, 0);
+    const join = (p, q) => { for (const id of new Set([...Object.keys(p), ...Object.keys(q)])) for (const c of C.CHANNELS) near(((p[id]?.[c] ?? 0) - (q[id]?.[c] ?? 0)) % 360, 0); };
+    join(end(fall), start(lie)); join(end(lie), start(rise)); join(end(rise), {});
+  }
+  assert.ok(K.isMove('reaccion4') && K.isReaction('reaccion') && !K.isReaction('defensa')); assert.ok(!K.isCombo({ type: 'reaccion' }));
+});

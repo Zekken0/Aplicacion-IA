@@ -5,6 +5,7 @@ import { BONES, REST, angles, cameraMatrix, mul3, rotX, rotY, rotZ, transpose, v
 import { EFFECTS, PALETTES, cleanFx, effect, layer } from './vfx.mjs';
 import { WEAPONS, isShield } from './forge.mjs';
 import { BEASTS, HUMAN, WEAPONS as GUARDS, creatureSlots } from './defense.mjs';
+import { BEASTS as HURT_BEASTS, HUMAN as HURT, WEAPONS as HURT_WEAPONS, reactionSlots } from './reactions.mjs';
 
 const RAD = Math.PI / 180, I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => add(a.map((v) => v * (1 - t)), b, t), on = (m, v) => vec3(m, ...v);
@@ -217,7 +218,7 @@ const H = {
     [.78, { R: [-.65, .4, -.2], L: [.65, .4, -.2], lean: [24, 0, 12], hip: [0, .12, .12], I: step(.3), head: [-20, 6] }]] },
 };
 for (const [a, b] of [['virote', 'apuntar'], ['virotes', 'rafaga']]) H[a] = { ...H[b], name: a === 'virote' ? 'Disparo de virote' : 'Virotes seguidos', fx: H[b].fx.map((q) => ({ ...q, id: 'flecha', scale: 70 })) };
-Object.assign(H, HUMAN);
+Object.assign(H, HUMAN, HURT);
 // Tipo de arma → sus tres ataques
 const CLASS = {
   espada: ['tajo', 'reves', 'estocada'], mandoble: ['hendir', 'barrido', 'giro'], daga: ['punaladas', 'cruzado', 'asalto'], lanza: ['lanzada', 'barridoAsta', 'clavar'], alabarda: ['hendir', 'barridoAsta', 'lanzada'], guadana: ['siega', 'ascendente', 'giro'],
@@ -250,9 +251,11 @@ function tones(base) {
   return { magic, edge: e ? of(e) : base.item === 'espadaMaldita' ? of('oscuro') : of('acero') };
 }
 const MAGIC = new Set(['proyectil', 'cargar', 'ondaMagica', 'estallidoLuz', 'circulo', 'relampago', 'aliento', 'escupir', 'arrojar', 'abanicoProyectiles', 'grito', 'rayoOcular', 'explosion', 'ondaOscura', 'remateMagia', 'barrera']), EDGE = new Set(['remateFilo', 'remateGiro', 'destello', 'estocada', 'trail']);
+// De qué está hecho quien recibe el golpe: piedra, limo o espectro no saltan igual que la carne.
+const MATTER = (b) => (b.kind !== 'monstruo' ? null : b.hide === 'piedra' || b.hide === 'lava' && b.body === 'gigante' ? { id: 'pielPiedra' } : b.species === 'slime' ? { id: 'salpicadura', pal: 'veneno' } : b.species === 'fantasma' ? { id: 'estelaEspectral', magic: 1 } : null);
 function attach(base, spec, D, h) {
-  const fx = effect(spec.id), T = tones(base); if (spec.once) { fx.loop = false; const k = spec.once / fx.duration; fx.duration = spec.once; for (const l of fx.layers) { l.life = Math.min(4, l.life * k); l.mode = 'golpe'; } } else if (spec.stay) { fx.duration = spec.stay; for (const l of fx.layers) l.life = spec.stay; }
-  if (['impacto', 'remateGolpe'].includes(spec.id) && base.forged && ENCH[base.forged.effect]) fx.colors = T.edge; else if (spec.pal) fx.colors = of(spec.pal); else if (spec.magic || MAGIC.has(spec.id)) fx.colors = T.magic; else if (EDGE.has(spec.id)) fx.colors = T.edge; else if (spec.id === 'pisoton' && base.hide === 'lava') fx.colors = of('fuego'); if ((spec.id === 'garras' || spec.beast) && base.kind === 'monstruo') fx.colors = T.magic === undefined ? fx.colors : ramp(mixHex('#f0e6da', T.magic[1], .35));
+  if (spec.body) { const m = MATTER(base); if (m) spec = { ...spec, ...m }; } const fx = effect(spec.id), T = tones(base); if (spec.once) { fx.loop = false; const k = spec.once / fx.duration; fx.duration = spec.once; for (const l of fx.layers) { l.life = Math.min(4, l.life * k); l.mode = 'golpe'; } } else if (spec.stay) { fx.duration = spec.stay; for (const l of fx.layers) l.life = spec.stay; }
+  if (['impacto', 'remateGolpe'].includes(spec.id) && base.forged && ENCH[base.forged.effect]) fx.colors = T.edge; else if (spec.pal) { fx.colors = of(spec.pal); if (spec.body) for (const l of fx.layers) l.colors = null; } else if (spec.magic || MAGIC.has(spec.id)) fx.colors = T.magic; else if (EDGE.has(spec.id)) fx.colors = T.edge; else if (spec.id === 'pisoton' && base.hide === 'lava') fx.colors = of('fuego'); if ((spec.id === 'garras' || spec.beast) && base.kind === 'monstruo') fx.colors = T.magic === undefined ? fx.colors : ramp(mixHex('#f0e6da', T.magic[1], .35));
   if (h && spec.bone === 'cabeza') for (const l of fx.layers) { l.y = clamp(l.y + 34, -300, 200); l.z = clamp(l.z + 30, -200, 200); }
   if (spec.z) for (const l of fx.layers) l.z = clamp(l.z + spec.z * 100, -200, 200);
   return { name: spec.name ?? NAME[spec.id] ?? spec.id, fx: cleanFx(fx), t: +(spec.t * D).toFixed(3), bone: spec.bone ?? '', scale: Math.round(clamp(spec.scale ?? 100, 20, 300) * (spec.bone ? 1 : 1)), front: spec.front !== false, follow: !!spec.follow };
@@ -274,7 +277,7 @@ export function humanAttack(id, base, rest, intensity = 1, seconds) {
   const chest0 = mix(rest.brazoD.p, rest.brazoI.p, .5), lens = Object.fromEntries(['D', 'I'].map((s) => [s, [len(sub(rest['antebrazo' + s].p, rest['brazo' + s].p)), len(sub(rest['mano' + s].p, rest['antebrazo' + s].p)), len(sub(rest['pantorrilla' + s].p, rest['muslo' + s].p)), len(rest['pantorrilla' + s].tip)]])), reach = lens.D[0] + lens.D[1], leg = lens.D[2] + lens.D[3], wlen = len(rest.manoD.tip);
   const home = { R: sub(rest.manoD.p, chest0).map((v) => v / reach), L: sub(rest.manoI.p, chest0).map((v) => v / reach), aim: unit(rest.manoD.tip), aim2: unit(rest.manoI.tip), lean: [0, 0, 0], hip: [0, 0, 0], D: [0, 0, 0], I: [0, 0, 0], yaw: 0, roll: 0, fly: 0, head: null, air: 0, edge: null };
   // Poses clave y, donde el arma recorre mucho ángulo, alguna intermedia para que siga un arco.
-  const list = [...(A.loop ? [] : [[0, { ...home, two: A.f[0][1].two ?? A.two, hit: 0, u: 0 }]]), ...A.f.map(([t, f]) => [t, { ...home, two: A.two, hit: 0, u: t, ...f }])]; if (list.at(-1)[0] < 1) list.push([1, { ...home, yaw: A.yaw ?? 0, roll: A.roll ?? 0, two: list.at(-1)[1].two, hit: list.at(-1)[1].hit, u: 1 }]); const S = [];
+  const list = [...(A.loop || !A.f[0][0] ? [] : [[0, { ...home, two: A.f[0][1].two ?? A.two, hit: 0, u: 0 }]]), ...A.f.map(([t, f]) => [t, { ...home, two: A.two, hit: 0, u: t, ...f }])]; if (list.at(-1)[0] < 1) list.push([1, { ...home, yaw: A.yaw ?? 0, roll: A.roll ?? 0, two: list.at(-1)[1].two, hit: list.at(-1)[1].hit, u: 1 }]); const S = [];
   const turnTo = (a, b, u) => { const la = len(a), lb = len(b); if (la < .05 || lb < .05) return mix(a, b, u); const c = clamp(dot(unit(a), unit(b)), -1, 1), w = Math.acos(c); if (w < .05 || w > 3.05) return mix(a, b, u); const s = Math.sin(w), l = lerp(la, lb, u); return add(unit(a).map((v) => v * l * Math.sin((1 - u) * w) / s), unit(b), l * Math.sin(u * w) / s); }, lerp = (a, b, u) => a + (b - a) * u;
   list.forEach(([t, f], i) => { S.push([t, f]); const nx = list[i + 1]; if (!nx) return; const [t2, g] = nx, ang = Math.max(Math.acos(clamp(dot(unit(f.aim), unit(g.aim)), -1, 1)), Math.acos(clamp(dot(unit(f.R), unit(g.R)), -1, 1)), Math.abs(g.yaw - f.yaw) * RAD, Math.abs(g.roll - f.roll) * RAD), link = f.hit !== g.hit, n = ang > 1.5 ? 3 : ang > .7 || link ? 2 : 1, lift = (s, u) => { const q = mix(f[s], g[s], u); return link && len(sub(f[s], g[s])) > .1 ? add(q, [0, -.09 * Math.sin(u * Math.PI), 0]) : q; };
     for (let j = 1; j < n; j++) { const u = j / n; S.push([lerp(t, t2, u), { R: turnTo(f.R, g.R, u), L: turnTo(f.L, g.L, u), aim: turnTo(f.aim, g.aim, u), aim2: turnTo(f.aim2, g.aim2, u), lean: mix(f.lean, g.lean, u), hip: mix(f.hip, g.hip, u), D: lift('D', u), I: lift('I', u), two: g.two ?? f.two, hit: g.hit, u: link ? 0 : lerp(f.u, g.u, u), yaw: lerp(f.yaw, g.yaw, u), roll: lerp(f.roll, g.roll, u), fly: lerp(f.fly, g.fly, u), head: f.head && g.head ? [lerp(f.head[0], g.head[0], u), lerp(f.head[1], g.head[1], u)] : f.head ?? g.head, air: lerp(f.air, g.air, u), edge: f.edge && g.edge ? mix(f.edge, g.edge, u) : null }]); } });
@@ -285,19 +288,20 @@ export function humanAttack(id, base, rest, intensity = 1, seconds) {
     edges[fast] = side(world[fast].aim, sub(world[fast].tip, world[fast - 1].tip).map((v) => v * flip));
     for (let i = fast + 1; i < to; i++) edges[i] = side(world[i].aim, on(between(world[i - 1].aim, world[i].aim), edges[i - 1])); for (let i = fast - 1; i >= from; i--) edges[i] = side(world[i].aim, on(between(world[i + 1].aim, world[i].aim), edges[i + 1]));
   }
-  S.forEach(([, f], i) => { if (bow || (A.guards ? A.guards.has(f.hit) : A.def)) edges[i] = side(world[i].aim, on(facing(f), f.edge ?? [0, 0, 1])); });
+  S.forEach(([, f], i) => { if (bow || (A.guards ? A.guards.has(f.hit) : A.def || A.re)) edges[i] = side(world[i].aim, on(facing(f), f.edge ?? [0, 0, 1])); });
   const tracks = {}, put = (b, t, m, extra) => { const a = angles(m), s = b.endsWith('I') ? -1 : 1; (tracks[b] ??= []).push({ t: +(t * D).toFixed(4), ...REST, turn: +a[0].toFixed(2), side: +(a[1] * s).toFixed(2), rot: +a[2].toFixed(2), ...extra, ease: 'arco' }); }, last = S.length - 1;
   const frame = (a, e) => { const n = cross(a, e); return [a[0], e[0], n[0], a[1], e[1], n[1], a[2], e[2], n[2]]; };
   S.forEach(([t, f], i) => {
-    const two = gripOf(f), Y = facing(f), end = !A.loop && (i === 0 || i === last) && f.D === home.D, lean = f.lean.map((v) => v * k), L3 = matrixOf([lean[2], lean[1], lean[0]]), Wt = mul3(Y, L3), base0 = rest.cadera.p;
+    const two = gripOf(f), Y = facing(f), end = (i === 0 || i === last) && f.D === home.D, lean = f.lean.map((v) => v * k), L3 = matrixOf([lean[2], lean[1], lean[0]]), Wt = mul3(Y, L3), base0 = rest.cadera.p;
     let hip = on(Y, f.hip.map((v, j) => v * leg * (j === 1 ? 1 : k))); const feet = {}, hipAt = (s) => add(add(base0, hip), on(Y, sub(rest['muslo' + s].p, base0)));
     if (f.fly) { // dando vueltas: la cadera sube lo justo para que lo más bajo del cuerpo roce el suelo
       const rel = (p) => on(Y, on(L3, sub(p, rest.torso.p)))[1] + on(Y, sub(rest.torso.p, base0))[1], tip = on(matrixOf([0, 0, f.head?.[0] ?? 0]), rest.cabeza.tip), low = Math.max(leg * .17, ...['D', 'I'].flatMap((s) => [rel(rest['brazo' + s].p) + leg * .12, on(Y, sub(add(add(rest['pantorrilla' + s].p, rest['pantorrilla' + s].tip), f[s], leg * k), base0))[1]]), rel(add(rest.cabeza.p, tip, .5)) + len(tip) * .5);
       hip = [hip[0], lerp(hip[1], -low - base0[1] + f.hip[1] * leg, f.fly), hip[2]];
     }
     for (const s of ['D', 'I']) feet[s] = add(add(base0, on(Y, sub(add(add(rest['pantorrilla' + s].p, rest['pantorrilla' + s].tip), f[s], leg * k), base0))), [hip[0] * f.fly, hip[1], hip[2] * f.fly], Math.max(f.air, f.fly));
+    if (f.fly) for (const s of ['D', 'I']) feet[s][1] = Math.min(feet[s][1], rest['pantorrilla' + s].p[1] + rest['pantorrilla' + s].tip[1]); // al rodar o levantarse, el pie no pasa del suelo
     if (!f.air) for (let n = 0; n < 6; n++) { let low = 0; for (const s of ['D', 'I']) low = Math.max(low, len(sub(feet[s], hipAt(s))) - (lens[s][2] + lens[s][3]) * .992); if (low <= .3) break; hip = add(hip, [0, low * 1.1, 0]); }
-    put('cadera', t, Y, end ? {} : { x: +hip[0].toFixed(1), y: +hip[1].toFixed(1), z: +hip[2].toFixed(1) }); put('torso', t, L3); const hd = f.head ?? [-lean[0] * .55, -lean[2] * .75]; put('cabeza', t, matrixOf([f.head ? hd[1] - lean[2] * .8 : hd[1], 0, hd[0]]));
+    put('cadera', t, Y, end ? {} : { x: +hip[0].toFixed(1), y: +hip[1].toFixed(1), z: +hip[2].toFixed(1) }); put('torso', t, L3); const hd = f.head ?? [-lean[0] * .55, -lean[2] * .75]; put('cabeza', t, matrixOf([f.head ? hd[1] - lean[2] * .8 : hd[1], 0, hd[0]]), A.re && f.roll && base.body === 'gigante' ? { y: +(-Math.sin(f.roll * RAD) * leg * .3).toFixed(1) } : {}); // los gigantes tienen la cabeza hundida entre los hombros
     const pt = add(add(base0, hip), on(Y, sub(rest.torso.p, base0))), at = (p) => add(pt, on(Wt, sub(p, rest.torso.p))), chest = at(chest0);
     let Hd = add(chest, on(Y, f.R), reach), aim = world[i].aim; const wrist = {};
     for (const s of ['D', 'I']) {
@@ -387,7 +391,7 @@ const W = {
   tajoArma: { name: 'Tajo', d: .7, claw: [[.3, .66, 'hoja']], fx: [], P: (k) => [[.3, { mango: { side: -58 * k, x: -20 * k }, adorno: { side: -14 * k } }], [.5, { mango: { side: 96 * k, x: 26 * k }, hoja: { est: 5 * k }, efecto: { est: 16 * k }, adorno: { side: 40 * k } }], [.68, { mango: { side: 108 * k, x: 26 * k }, adorno: { side: -12 * k } }]] },
   estocadaArma: { name: 'Estocada', d: .6, fx: [flash('destello', .46, { bone: 'hoja', scale: 90 })], P: (k) => [[.32, { mango: { y: 44 * k }, adorno: { side: 10 * k } }], [.5, { mango: { y: -84 * k }, hoja: { est: 6 * k }, efecto: { est: 18 * k } }], [.64, { mango: { y: -78 * k } }]] },
 };
-Object.assign(C, BEASTS); Object.assign(W, GUARDS);
+Object.assign(C, BEASTS, HURT_BEASTS); Object.assign(W, GUARDS, HURT_WEAPONS);
 export function attackIds(base, rig) { if (base.kind === 'efecto') return []; if (rig === 'arma') return ['tajoArma', 'estocadaArma']; if (rig === 'humanoide') return humanMoves(base); const l = [...(KIND[base.species] ?? KIND.lobo)]; if (base.wings && base.wings !== 'nada' && (rig === 'dragon')) l.push('aletazo'); return l; }
 // Plantillas de ataque del cuerpo actual: atacar, atacar2, atacar3…
 export const attackTypes = (base, rig) => Object.fromEntries(attackIds(base, rig).map((id, i) => [i ? 'atacar' + (i + 1) : 'atacar', { name: (rig === 'humanoide' ? H : { ...C, ...W })[id].name, id }]));
@@ -397,16 +401,20 @@ function humanSlots(base) {
   return { 1: 'guardia' + g, 2: 'mantener' + g, 3: shield ? 'paradaEscudo' : 'parada', 4: 'atras', 5: 'izquierda', 6: 'derecha', ...(c === 'coloso' ? {} : { 7: 'agacharse' }), ...(giant || c === 'muerto' ? {} : { 8: 'voltereta' }), ...(!giant && !shield && ['daga', 'garras', 'manos', 'arrojar'].includes(c) ? { 9: 'mortal' } : {}) };
 }
 export const defenseTypes = (base, rig) => (base.kind === 'efecto' ? {} : Object.fromEntries(Object.entries(rig === 'humanoide' ? humanSlots(base) : creatureSlots(base, rig)).map(([n, id]) => { const A = (rig === 'humanoide' ? H : { ...C, ...W })[id]; return ['defensa' + (n === '1' ? '' : n), { name: A.name, id, loop: !!A.loop }]; })));
-export const isDefense = (type) => /^defensa\d*$/.test(type ?? ''), isMove = (type) => isAttack(type) || isDefense(type);
-const moveTypes = (base, rig) => ({ ...attackTypes(base, rig), ...defenseTypes(base, rig) });
+// Reacciones a los golpes: reaccion, reaccion2… (ver reactionSlots).
+export const reactionTypes = (base, rig) => (base.kind === 'efecto' ? {} : Object.fromEntries(Object.entries(reactionSlots(base, rig)).map(([n, id]) => { const A = (rig === 'humanoide' ? H : { ...C, ...W })[id]; return ['reaccion' + (n === '1' ? '' : n), { name: A.name, id, loop: !!A.loop }]; })));
+export const isDefense = (type) => /^defensa\d*$/.test(type ?? ''), isReaction = (type) => /^reaccion\d*$/.test(type ?? ''), isMove = (type) => isAttack(type) || isDefense(type) || isReaction(type);
+const moveTypes = (base, rig) => ({ ...attackTypes(base, rig), ...defenseTypes(base, rig), ...reactionTypes(base, rig) });
 // Lo que se puede encadenar en un combo: ataques y defensas, salvo las guardias en bucle.
-export const chainTypes = (base, rig) => Object.fromEntries(Object.entries(moveTypes(base, rig)).filter(([, t]) => !t.loop));
+export const chainTypes = (base, rig) => Object.fromEntries(Object.entries({ ...attackTypes(base, rig), ...defenseTypes(base, rig) }).filter(([, t]) => !t.loop));
 export const isAttack = (type) => /^atacar\d*$/.test(type ?? '');
 export const ATTACK_NAMES = new Set(['Atacar', ...[H, C, W].flatMap((o) => Object.values(o).map((a) => a.name))]);
 export function buildAttack(type, base, o) { const { id } = moveTypes(base, o.rig)[type]; return { type, ...compose(o.rig === 'humanoide' ? H[id] : { ...C, ...W }[id], base, o) }; }
 function compose(A, base, { rig, bones, joints, angle, pitch, intensity = 1, height = 400, leg = 150 }) {
   if (rig === 'humanoide') return humanAttack(A, base, restOf(joints, angle, pitch), intensity);
-  const frames = [...(A.loop ? [] : [[0, {}]]), ...A.P(intensity, height / 400, leg)]; if (frames.at(-1)[0] < 1) frames.push([1, {}]); const D = A.d, a = { name: A.name, duration: D, loop: !!A.loop, keys: {} }, ids = new Set(bones.map((b) => b.id));
+  const grip = rig === 'arma' && joints?.mango ? restOf(joints, angle, pitch).mango.p[1] : null; // un arma larga cae más que una corta; un escudo, que es ancho, menos
+  const frames = [...A.P(intensity, height / 400, leg, grip === null ? 60 : Math.max(20, -grip - (isShield(base.species) ? 120 : 28)))]; if (A.re && grip !== null && joints.adorno.y - joints.mango.y < 30) for (const f of frames) if (f[1].adorno) { const { adorno, ...pose } = f[1]; f[1] = pose; } // la cuerda de un arco o el emblema de un escudo no cuelgan
+  if (frames[0][0]) frames.unshift([0, {}]); if (frames.at(-1)[0] < 1) frames.push([1, {}]); const D = A.d, a = { name: A.name, duration: D, loop: !!A.loop, keys: {} }, ids = new Set(bones.map((b) => b.id));
   for (const b of new Set(frames.flatMap(([, q]) => Object.keys(q)))) if (ids.has(b)) a.keys[b] = frames.map(([t, q]) => ({ t: t * D, ...REST, ...q[b], ease: 'suave' }));
   const ok = (b) => (b && !ids.has(b) ? '' : b); a.fx = [...(A.claw ?? []).map(([t0, t1, b]) => trail(base, [t0, t1], D, b, rig !== 'arma')), ...A.fx.map((s) => { const e = attach(base, { ...s, bone: ok(s.bone) }, D); if (s.y) for (const l of e.fx.layers) l.y = clamp(l.y + s.y * 100 * height / 260 / (e.scale / 100), -300, 200); return e; })]; return a;
 }

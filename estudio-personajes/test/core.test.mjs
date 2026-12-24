@@ -101,3 +101,11 @@ test('armas: opciones válidas, esqueleto propio y lectura segura de las que lle
   assert.deepEqual([hero.forged.name, hero.forged.species, hero.forged.effect, hero.forged.legK, hero.forged.top], ['Alba', 'jian', 'nada', 160, B.DEFAULT_BASE.top]); assert.equal(hero.forgedOff, null);
   assert.equal(X.cleanBase({ kind: 'arma', species: 'lobo' }).species, 'espadaCorta'); assert.equal(X.cleanBase({ kind: 'monstruo', species: 'jian' }).species in X.MONSTERS, true);
 });
+
+test('efectos: catálogo válido, lectura segura y capas dentro de sus límites', async () => {
+  const F = await import('../src/vfx.mjs');
+  for (const id in F.EFFECTS) { const f = F.effect(id); assert.deepEqual(F.cleanFx(JSON.parse(JSON.stringify(f))), f, id); assert.ok(F.GROUPS[F.EFFECTS[id].group], id); }
+  assert.equal(F.cleanFx(null), null); assert.equal(F.cleanFx({ layers: 3 }), null);
+  const bad = F.cleanFx({ duration: 1e9, colors: ['x'], layers: [{ type: 'particulas', n: 1e9, tex: '__proto__', dir: 'constructor' }, { type: 'toString' }, null] });
+  assert.equal(bad.duration, 6); assert.equal(bad.layers.length, 1); assert.equal(bad.layers[0].n, 90); assert.equal(bad.layers[0].tex, 'circle_05'); assert.equal(bad.layers[0].dir, 'fuera');
+});

@@ -1,6 +1,7 @@
 // Monstruos: criaturas con esqueleto propio, perfiles listos y punto de entrada común para dibujar cualquier personaje.
+import { EFFECTS as VFX } from './vfx.mjs';
 import { RIGS } from './core.mjs';
-import { DEFAULT_BASE, OPTIONS, PARTS, buildHumanoid, hull, makeKit, metrics as humanMetrics, poly, shade } from './base.mjs';
+import { DEFAULT_BASE, OPTIONS, PARTS, buildHumanoid, STAGE, hull, makeKit, metrics as humanMetrics, poly, shade } from './base.mjs';
 import { buildEpic, epicMetrics } from './epic.mjs';
 import { EFFECTS, EMBLEMS, GUARDS, METALS, ORNAMENTS, PLACES, WEAPONS, WEAPON_CLEAR, buildWeapon, isShield } from './forge.mjs';
 import { beastSize, buildBeastEpic, buildBlobEpic, buildFlyerEpic, buildSnakeEpic, buildSpiderEpic } from './beasts.mjs';
@@ -298,21 +299,23 @@ export const MONSTERS = {
 // Familia de cada criatura y, para el acabado sencillo, la especie más parecida que tiene dibujo.
 const CREATURES = { lobo: 'bestia', jabali: 'bestia', oso: 'bestia', dragon: 'bestia', cerbero: 'bestia', sabueso: 'bestia', manticora: 'bestia', grifo: 'bestia', hidra: 'bestia', slime: 'masa', fantasma: 'masa', elemental: 'masa', arana: 'aracnido', escorpion: 'aracnido', murcielago: 'volador', ojo: 'volador', serpiente: 'serpiente' };
 const SIMPLE = { bestia: buildBeast, masa: buildBlob, aracnido: buildSpider, volador: buildFlyer, serpiente: buildSnake }, EPIC = { bestia: buildBeastEpic, masa: buildBlobEpic, aracnido: buildSpiderEpic, volador: buildFlyerEpic, serpiente: buildSnakeEpic }, NEAR = { cerbero: 'lobo', sabueso: 'lobo', manticora: 'oso', grifo: 'dragon', hidra: 'dragon', elemental: 'fantasma', escorpion: 'arana' }, plain = (b) => ({ ...b, species: NEAR[b.species] ?? b.species });
-Object.assign(OPTIONS, { species: { '': 1, ...MONSTERS, ...WEAPONS }, kind: { personaje: 1, monstruo: 1, arma: 1 }, metal: METALS, effect: EFFECTS, guard: GUARDS, orn: ORNAMENTS, emblem: EMBLEMS, place: PLACES });
+Object.assign(OPTIONS, { species: { '': 1, ...MONSTERS, ...WEAPONS, ...VFX }, kind: { personaje: 1, monstruo: 1, arma: 1, efecto: 1 }, metal: METALS, effect: EFFECTS, guard: GUARDS, orn: ORNAMENTS, emblem: EMBLEMS, place: PLACES });
 export { EFFECTS, EFFECT_COLOR, EMBLEMS, GROUPS, GUARDS, METALS, METAL_COLOR, ORNAMENTS, PLACES, WEAPONS, isShield } from './forge.mjs';
 export const isWeapon = (base) => base.kind === 'arma';
+// Un proyecto de efecto no tiene cuerpo: su diseño está en P.fx y usa un esqueleto vacío.
+const isEffect = (base) => base.kind === 'efecto';
 // Lee una base guardada: solo pasan las opciones que existen, los números razonables y los colores válidos.
 export function cleanBase(raw, start = {}) {
   const D = DEFAULT_BASE, base = { ...D, ...start }, hex = /^#[0-9a-f]{6}$/i; if (!raw || typeof raw !== 'object') return base;
   for (const k in D) { const v = raw[k]; if (v == null || D[k] === null) continue; if (k in OPTIONS ? Object.hasOwn(OPTIONS[k], v) : typeof D[k] === 'number' ? Number.isFinite(v) : hex.test(v)) base[k] = typeof D[k] === 'number' ? Math.max(60, Math.min(160, v)) : v; }
-  const cat = { monstruo: MONSTERS, arma: WEAPONS }[base.kind]; if (!cat) base.species = ''; else if (!Object.hasOwn(cat, base.species)) base.species = Object.keys(cat)[0];
-  if (base.kind !== 'arma') for (const k of ['forged', 'forgedOff']) { const f = raw[k]; if (f && typeof f === 'object' && Object.hasOwn(WEAPONS, f.species)) base[k] = { ...cleanBase({ ...f, kind: 'arma' }), name: String(f.name ?? WEAPONS[f.species].name).slice(0, 60) }; }
+  const cat = { monstruo: MONSTERS, arma: WEAPONS, efecto: VFX }[base.kind]; if (!cat) base.species = ''; else if (!Object.hasOwn(cat, base.species)) base.species = Object.keys(cat)[0];
+  if (!isWeapon(base) && !isEffect(base)) for (const k of ['forged', 'forgedOff']) { const f = raw[k]; if (f && typeof f === 'object' && Object.hasOwn(WEAPONS, f.species)) base[k] = { ...cleanBase({ ...f, kind: 'arma' }), name: String(f.name ?? WEAPONS[f.species].name).slice(0, 60) }; }
   return base;
 }
-export const presetBase = (kind, id, style = 'epico') => kind === 'arma' ? { ...DEFAULT_BASE, ...WEAPON_CLEAR, ...WEAPONS[id].base, kind, species: id, style } : ({ ...DEFAULT_BASE, ...CLEAR, ...(kind === 'monstruo' ? MONSTERS : HEROES)[id].base, kind, species: kind === 'monstruo' ? id : '', style });
+export const presetBase = (kind, id, style = 'epico') => kind === 'efecto' ? { ...DEFAULT_BASE, ...WEAPON_CLEAR, kind, species: id, style } : kind === 'arma' ? { ...DEFAULT_BASE, ...WEAPON_CLEAR, ...WEAPONS[id].base, kind, species: id, style } : ({ ...DEFAULT_BASE, ...CLEAR, ...(kind === 'monstruo' ? MONSTERS : HEROES)[id].base, kind, species: kind === 'monstruo' ? id : '', style });
 export const isCreature = (base) => base.kind === 'monstruo' && base.species in CREATURES;
 export function rigOf(base) {
-  if (isWeapon(base)) return 'arma';
+  if (isWeapon(base) || isEffect(base)) return 'arma';
   if (!isCreature(base)) return 'humanoide'; const f = CREATURES[base.species];
   return f === 'bestia' ? (base.wings !== 'nada' ? 'dragon' : 'cuadrupedo') : f;
 }
@@ -320,10 +323,10 @@ const cacheParts = {};
 export const bonesOf = (base) => RIGS[rigOf(base)];
 export const partsOf = (base) => { const r = rigOf(base); return r === 'humanoide' ? PARTS : (cacheParts[r] ??= bonesAsParts(r)); };
 const epic = (b) => b.detail === 'epico';
-export const buildBase = (base, angle, pitch, res) => (isWeapon(base) ? buildWeapon(base, angle, pitch, res, partsOf(base)) : isCreature(base) ? (epic(base) ? EPIC[CREATURES[base.species]](base, angle, pitch, res, partsOf(base), base.wings !== 'nada') : SIMPLE[CREATURES[base.species]](plain(base), angle, pitch)) : epic(base) ? buildEpic(base, angle, pitch, res) : buildHumanoid(base, angle, pitch));
+export const buildBase = (base, angle, pitch, res) => (isEffect(base) ? { parts: [], slots: {}, skirt: false, joints: Object.fromEntries(bonesOf(base).map((b) => [b.id, { x: STAGE.cx, y: STAGE.ground, z: 0, tip: [0, -1, 0] }])) } : isWeapon(base) ? buildWeapon(base, angle, pitch, res, partsOf(base)) : isCreature(base) ? (epic(base) ? EPIC[CREATURES[base.species]](base, angle, pitch, res, partsOf(base), base.wings !== 'nada') : SIMPLE[CREATURES[base.species]](plain(base), angle, pitch)) : epic(base) ? buildEpic(base, angle, pitch, res) : buildHumanoid(base, angle, pitch));
 // Alto del personaje y recorrido vertical de las patas: escalan los movimientos.
 export function metrics(base) {
-  if (isWeapon(base)) return { height: 430, leg: 120 };
+  if (isWeapon(base) || isEffect(base)) return { height: 430, leg: 120 };
   if (!isCreature(base)) return epic(base) ? epicMetrics(base) : humanMetrics(base); const r = rigOf(base);
   if (r === 'cuadrupedo' || r === 'dragon') { const D = epic(base) ? beastSize(base) : beastSpec(plain(base)); return { height: D.leg + D.r * 2 + D.neck + D.head, leg: D.leg }; }
   return { height: { volador: 260, masa: base.species === 'slime' || !epic(base) ? 150 : 250, aracnido: 130, serpiente: 200 }[r], leg: r === 'volador' ? 150 * base.legK / 100 : 58 * base.legK / 100 };

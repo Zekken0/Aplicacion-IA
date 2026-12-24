@@ -18,7 +18,7 @@ add_subdirectory(third_party/glfw EXCLUDE_FROM_ALL)
 find_package(Threads REQUIRED)
 
 file(GLOB_RECURSE EMBED RELATIVE ${CMAKE_SOURCE_DIR} CONFIGURE_DEPENDS shaders/* templates/*)
-list(APPEND EMBED assets/DejaVuSans.ttf assets/climas.txt)
+list(APPEND EMBED assets/DejaVuSans.ttf assets/climas.txt assets/logo.png)
 set(EMBED_CPP ${CMAKE_BINARY_DIR}/embedded.cpp)
 add_custom_command(OUTPUT ${EMBED_CPP}
 	COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -DOUT=${EMBED_CPP} "-DFILES=${EMBED}" -P ${CMAKE_SOURCE_DIR}/cmake/embed.cmake
@@ -31,6 +31,9 @@ add_executable(EntornoStudio WIN32
 target_include_directories(EntornoStudio PRIVATE src ${IMGUI} third_party/stb third_party/glfw/deps)
 target_link_libraries(EntornoStudio PRIVATE glfw Threads::Threads)
 if(WIN32)
+	enable_language(RC)
+	target_sources(EntornoStudio PRIVATE src/icono.rc)
+	set_source_files_properties(src/icono.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/assets/icono.ico)
 	target_link_libraries(EntornoStudio PRIVATE opengl32 comdlg32 shell32 ole32)
 	if(MINGW)
 		target_link_options(EntornoStudio PRIVATE -static)

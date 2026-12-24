@@ -33,7 +33,7 @@ struct App {
 	ParamSet sky = makeSkyParams(), surf = makeSurfaceParams(), water = makeWaterParams();
 	Weather weather;
 	WaterSurface surface; std::vector<Floater> floaters; Renderer renderer;
-	Tool tool = SkyTool;
+	Tool tool = SkyTool; GLuint logo = 0;
 	Camera camSky, camObj, camWater;
 	float time = 0; bool paused = false;
 	int shape = 0; Mesh custom; std::string customName;
@@ -217,6 +217,7 @@ void App::ui(int w, int h) {
 	ImGuiWindowFlags fl = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
 	const float bar = 46, side = std::min(370.f, w * 0.4f);
 	ImGui::SetNextWindowPos({0, 0}); ImGui::SetNextWindowSize({(float)w, bar}); ImGui::Begin("barra", nullptr, fl);
+	if (logo) { ImGui::Image((ImTextureID)(intptr_t)logo, {32, 32}); tip("Entorno Studio"); ImGui::SameLine(0, 12); }
 	const char* tabs[] = {"Cielo", "Shaders", "Agua", "Exportar"};
 	for (int i = 0; i < 4; i++) {
 		if (i) ImGui::SameLine();
@@ -310,6 +311,14 @@ static int run(int argc, char** argv) {
 	glfwSetWindowUserPointer(win, &app);
 	glfwSetDropCallback(win, [](GLFWwindow* w, int n, const char** p) { if (n > 0) ((App*)glfwGetWindowUserPointer(w))->drop(p[0]); });
 	ImGui_ImplGlfw_InitForOpenGL(win, true); ImGui_ImplOpenGL3_Init("#version 330 core");
+	{   // logotipo: en la barra de arriba y como icono de la ventana
+		auto& f = embeddedFile("assets/logo.png"); int w, h, n; unsigned char* px = stbi_load_from_memory(f.data, (int)f.size, &w, &h, &n, 4); if (!px) throw std::runtime_error("No se pudo leer el logotipo");
+#ifndef _WIN32
+		GLFWimage icon{w, h, px}; glfwSetWindowIcon(win, 1, &icon);   // en Windows ya sale del .exe, con todos los tamaños
+#endif
+		glGenTextures(1, &app.logo); glBindTexture(GL_TEXTURE_2D, app.logo); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); glGenerateMipmap(GL_TEXTURE_2D);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); stbi_image_free(px);
+	}
 	app.renderer.init(app.sky, app.surf, app.water); app.resetFloaters(); app.waterView(App::FromAbove);
 	if (!project.empty()) app.open(project);
 	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : s.rfind("material:", 0) == 0 ? app.surf.apply(s.substr(9)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);

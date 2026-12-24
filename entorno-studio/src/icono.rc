@@ -1,0 +1,2 @@
+// GLFW usa este nombre para el icono de la ventana; el Explorador toma el primero que encuentra
+GLFW_ICON ICON "../assets/icono.ico"

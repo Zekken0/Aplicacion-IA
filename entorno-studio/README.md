@@ -1,4 +1,4 @@
-# Entorno Studio
+# <img src="assets/logo.png" width="48" alt=""> Entorno Studio
 
 Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **materiales** y **agua** y llevarlos a tu motor de videojuegos.
 

@@ -1,6 +1,6 @@
 # Estudio de Personajes
 
-Aplicación de escritorio para crear personajes y monstruos 2D y 2.5D y animarlos en 8 direcciones. No usa IA ni internet.
+Aplicación de escritorio para crear personajes y monstruos 2D y 2.5D y animarlos en 8 direcciones. Funciona sin internet, salvo la opción «Crear desde una imagen».
 
 ## Secciones
 - **Personajes:** 16 perfiles medievales (campesino, herrero, guerrero, caballero, mago…) sobre 12 cuerpos.
@@ -14,6 +14,9 @@ Cada sección tiene su propio proyecto, historial y archivo.
 3. **Articulaciones:** corriges hombros, codos, rodillas… si tu dibujo cambia las proporciones.
 4. **Animar:** añades movimientos listos o creas poses. Se animan las 8 direcciones a la vez.
 5. **Exportar:** hoja de sprites PNG con JSON (formato de Aseprite) o GIF.
+
+## Crear desde una imagen (opcional)
+Gemini mira una foto o un dibujo y elige cuerpo, ropa, equipo y colores; el programa monta con eso una base editable. No genera imágenes. Necesita una clave propia de Gemini, que se cifra con el llavero del sistema (sin llavero, solo se recuerda hasta cerrar). La imagen se envía a Google con `store: false`.
 
 ## Desarrollo
 Necesita Node 22 o posterior.
@@ -29,4 +32,5 @@ Necesita Node 22 o posterior.
 - `src/base.mjs`: herramientas de dibujo, estilos y cuerpos humanoides, desde cualquier dirección.
 - `src/filters.mjs`: filtros de acabado al exportar (nítido, suave, pixelado, paletas, contorno y color).
 - `src/creatures.mjs`: criaturas y catálogo de perfiles y monstruos.
+- `src/vision.mjs`: qué se pregunta a la IA y cómo se convierte la respuesta en una base. `gemini.js`: conexión y clave.
 - `src/app.mjs`: interfaz. `main.js` y `preload.js`: ventana, menús y archivos.

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../src/core.mjs';
 import * as F from '../src/filters.mjs';
+import * as I from '../src/vision.mjs';
+import * as X from '../src/creatures.mjs';
 import * as V from '../src/moves.mjs';
 const make = (type, rig = 'humanoide') => V.makeAnimation(type, { rig, bones: C.RIGS[rig] });
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≠ ${b}`);
@@ -78,4 +80,12 @@ test('filtros: paleta cerrada, contorno por fuera y transparencia intacta', () =
   const o = im(); F.applyLook(o, { ...F.DEFAULT_LOOK, outline: 1, outlineColor: '#010203' }); assert.deepEqual(at(o, 1, 3), [1, 2, 3, 255]); assert.equal(at(o, 0, 3)[3], 0); assert.deepEqual(at(o, 3, 3), at(im(), 3, 3));
   const g = im(); F.applyLook(g, { ...F.DEFAULT_LOOK, sat: -100 }); const q = at(g, 3, 3); assert.ok(Math.abs(q[0] - q[1]) < 3 && Math.abs(q[1] - q[2]) < 3);
   assert.deepEqual(F.cleanLook({ finish: 'x', px: 99, hue: 'a' }), { ...F.DEFAULT_LOOK, px: 8 });
+});
+
+test('imagen a personaje: respuesta válida, criatura, valores malos e imagen sin personaje', () => {
+  const s = I.schema(); assert.deepEqual(s.required, Object.keys(s.properties)); for (const p of Object.values(s.properties)) if (p.enum) assert.ok(p.enum.length && !p.enum.includes(''));
+  const a = { hay_personaje: true, kind: 'personaje', species: 'ninguna', body: 'esbelto', outfit: 'toga', hair: 'largo', skin: '#8D5A3B', top: 'azul', headK: 999, legK: 103, vista: 'derecha', caja: [100, 200, 900, 700], faltan: ['gafas', 3] }, r = I.toProposal(a, 'comic');
+  assert.deepEqual([r.base.body, r.base.outfit, r.base.skin, r.base.top, r.base.headK, r.base.legK, r.base.style, r.dir], ['esbelto', 'toga', '#8d5a3b', X.HEROES.aldeano.base.top, 160, 105, 'comic', 'E']); assert.deepEqual(r.missing, ['gafas']); near(r.box.h, .8);
+  const d = I.toProposal({ kind: 'monstruo', species: 'arana', skin: '#112233', wings: 'alas', headgear: 'corona', outfit: 'toga', caja: [5] }); assert.equal(X.rigOf(d.base), 'aracnido'); assert.deepEqual([d.base.skin, d.base.wings, d.base.headgear, d.base.outfit, d.box, d.dir], ['#112233', 'nada', 'nada', 'basica', null, 'S']);
+  assert.equal(I.toProposal({ hay_personaje: false }), null); assert.equal(I.toProposal('x'), null); assert.equal(I.toProposal({ kind: 'monstruo', species: '__proto__' }).base.kind, 'personaje');
 });

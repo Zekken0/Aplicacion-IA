@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const gemini = require('./gemini');
 
 let win, dirty = false, closing = false, projectPath = {};
 const PROJECT_FILTER = [{ name: 'Proyecto de personaje', extensions: ['personaje'] }];
@@ -82,6 +83,14 @@ ipcMain.handle('export', async (_e, { name, files }) => {
 });
 let lastExport = null;
 ipcMain.on('show-export', () => { if (lastExport) shell.showItemInFolder(lastExport); });
+
+// Los errores viajan como dato para que la interfaz enseñe solo el mensaje.
+const safely = (fn) => async (_e, arg) => { try { return { value: await fn(arg) }; } catch (e) { return { error: e.message }; } };
+ipcMain.handle('ai-status', safely(gemini.status));
+ipcMain.handle('ai-key', safely(gemini.setKey));
+ipcMain.handle('ai-look', safely(gemini.look));
+ipcMain.on('ai-cancel', () => gemini.cancel());
+ipcMain.on('ai-get-key', () => shell.openExternal('https://aistudio.google.com/api-keys'));
 
 app.whenReady().then(() => { buildMenu(); createWindow(); });
 app.on('window-all-closed', () => app.quit());

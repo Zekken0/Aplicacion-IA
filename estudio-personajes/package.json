@@ -1,7 +1,7 @@
 {
   "name": "estudio-personajes",
   "productName": "Estudio de Personajes",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Crea personajes y monstruos 2D y anímalos con un flujo guiado, manual o automático.",
   "author": "Estudio de Personajes",
   "private": true,
@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "app.estudio.personajes",
-    "files": ["main.js", "preload.js", "src/**/*", "!node_modules/**/*.map", "!node_modules/**/*.d.ts"],
+    "files": ["main.js", "preload.js", "gemini.js", "src/**/*", "!node_modules/**/*.map", "!node_modules/**/*.d.ts"],
     "win": { "target": ["nsis", "portable"] },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EstudioPersonajes-Instalador-${version}.${ext}" },
     "portable": { "artifactName": "EstudioPersonajes-Portable-${version}.${ext}" },

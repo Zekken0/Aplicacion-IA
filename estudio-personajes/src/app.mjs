@@ -2,6 +2,7 @@ import * as C from './core.mjs';
 import * as B from './base.mjs';
 import * as X from './creatures.mjs';
 import * as V from './moves.mjs';
+import * as I from './vision.mjs';
 import * as F from './filters.mjs';
 import { GIFEncoder, quantize, applyPalette } from '../node_modules/gifenc/dist/gifenc.esm.js';
 
@@ -285,9 +286,50 @@ function figure() { const l = baseOf(S.dir).parts.filter((p) => p.id !== 'objeto
 async function addSketch(file) {
   file ??= (await pickFiles('image/png,image/jpeg,image/webp'))[0]; if (!file) return;
   const c = await readImage(file); removeBackground(c); const t = B.trim(c, 1); if (!t) return toast('La imagen está vacía.', true);
-  const f = figure(), k = f.h / t.h, img = uid(); images.set(img, t.canvas);
-  edit(() => { P.sketch[S.dir] = { img, w: t.w * k, h: f.h, x: f.x + f.w / 2 - t.w * k / 2, y: f.y }; }); S.showSketch = true; render();
+  edit(() => fitSketch(t));
 }
+// ---------- Crear desde una imagen (Gemini) ----------
+const ask = async (p) => { const r = await p; if (r.error) throw new Error(r.error); return r.value; };
+const ai = { file: null, image: null, result: null, busy: false, error: '', status: { hasKey: false }, sketch: true, editKey: false };
+async function openAI(file) {
+  Object.assign(ai, { image: null, result: null, busy: false, error: '', editKey: false, status: await ask(desk.aiStatus()) });
+  if (file) await pickAI(file); drawAI(); if (!$('#ai').open) $('#ai').showModal();
+}
+async function pickAI(file) { file ??= (await pickFiles('image/png,image/jpeg,image/webp'))[0]; if (!file) return; ai.result = null; ai.error = ''; try { ai.image = await readImage(file); } catch { ai.error = 'No se puede leer esa imagen. Usa PNG, JPG o WebP.'; } }
+async function lookAI() {
+  const k = Math.min(1, 1280 / Math.max(ai.image.width, ai.image.height)), c = newCanvas(Math.max(1, Math.round(ai.image.width * k)), Math.max(1, Math.round(ai.image.height * k))), g = c.getContext('2d'), turn = (ai.turn = {});
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(ai.image, 0, 0, c.width, c.height); Object.assign(ai, { busy: true, error: '', result: null }); drawAI();
+  try {
+    const a = await ask(desk.aiLook({ image: c.toDataURL('image/jpeg', .9).split(',')[1], prompt: I.PROMPT, schema: I.schema() })); if (ai.turn !== turn) return;
+    if (a) { ai.result = I.toProposal(a, P.base.style); if (!ai.result) ai.error = 'No se ve ningún personaje en la imagen. Prueba con otra.'; }
+  } catch (e) { if (ai.turn !== turn) return; ai.error = e.message[0].toUpperCase() + e.message.slice(1); }
+  ai.busy = false; drawAI();
+}
+function closeAI() { ai.turn = null; if (ai.busy) desk.aiCancel(); ai.busy = false; ai.image = ai.result = null; $('#ai').close(); }
+function applyAI() {
+  const { base, dir, box } = ai.result, img = ai.image, sketch = ai.sketch; closeAI(); toSection(base.kind);
+  if ((Object.keys(P.paint).length || Object.keys(P.sketch).length) && !confirm('Se quitará lo que has dibujado en este proyecto. ¿Continuar? Podrás deshacerlo.')) return;
+  let cut = null; if (sketch) { const m = .02, b = box ?? { x: 0, y: 0, w: 1, h: 1 }, x0 = Math.max(0, b.x - m) * img.width, y0 = Math.max(0, b.y - m) * img.height, w = Math.min(1, b.x + b.w + m) * img.width - x0, H = Math.min(1, b.y + b.h + m) * img.height - y0, c = newCanvas(Math.max(1, Math.round(w)), Math.max(1, Math.round(H))); c.getContext('2d').drawImage(img, -x0, -y0); removeBackground(c); cut = B.trim(c, 1); }
+  edit(() => {
+    Object.assign(P, { base, paint: {}, joints: {}, hidden: {}, sketch: {}, guide: false }); S.dir = dir; S.step = 'base'; S.anim = 0; S.key = null;
+    P.anims = P.anims.filter((a) => a.type in templates()).map(rebuild); if (cut) fitSketch(cut);
+  });
+  toast(cut ? 'Personaje creado. Cambia lo que quieras; en «Dibujar» tienes la imagen para calcar los detalles.' : 'Personaje creado. Ahora puedes cambiar lo que quieras.');
+}
+function drawAI() {
+  const { image, result, busy, status } = ai, needKey = !status.hasKey || ai.editKey, field = h('input', { type: 'password', id: 'ai-key', autocomplete: 'off', placeholder: 'Pega aquí tu clave' });
+  const save = async () => { try { ai.error = ''; ai.status = await ask(desk.aiKey(field.value)); ai.editKey = false; } catch (e) { ai.error = 'No se ha guardado: ' + e.message; } drawAI(); };
+  const show = (c, label) => h('figure', {}, c, h('figcaption', {}, label)), thumb = () => { const c = newCanvas(260, 260), k = Math.min(1, 250 / Math.max(image.width, image.height)); c.getContext('2d').drawImage(image, 130 - image.width * k / 2, 130 - image.height * k / 2, image.width * k, image.height * k); return c; };
+  const made = () => { const c = newCanvas(260, 260); paintBase(c, result.base, C.dirById(result.dir).angle); return c; };
+  $('#ai').replaceChildren(h('h2', { id: 'ai-title' }, 'Crear desde una imagen'), h('p', {}, 'Gemini mira la foto o el dibujo y prepara un primer personaje con las piezas del programa. Después lo cambias todo a tu gusto.'),
+    ...(needKey ? [h('label', { for: 'ai-key' }, 'Clave de Gemini'), h('div', { class: 'row' }, field, btn('Guardar clave', save, { class: 'main' })), h('p', {}, 'Es gratuita y se crea con una cuenta de Google. Se guarda cifrada en este ordenador.'), btn('Conseguir una clave', () => desk.aiGetKey())]
+      : [h('div', { class: 'pair' }, image ? show(thumb(), 'Tu imagen') : h('button', { class: 'drop', onclick: async () => { await pickAI(); drawAI(); } }, 'Elegir imagen'), result ? show(made(), 'Primera versión') : h('div', { class: 'wait', role: 'status' }, busy ? 'Gemini está mirando la imagen…' : 'Aquí verás el resultado')),
+        result?.missing.length > 0 && h('p', { class: 'missing' }, 'Para dibujar tú encima: ' + result.missing.join(', ') + '.'), result && check('Dejar la imagen como boceto para calcar', ai.sketch, (v) => (ai.sketch = v)),
+        h('p', {}, 'La imagen se envía a Google. Con una clave gratuita, Google puede usarla para mejorar sus productos: no envíes fotos de otras personas sin su permiso.')].filter(Boolean)),
+    ai.error ? h('p', { class: 'bad', role: 'alert' }, ai.error) : '',
+    h('div', { class: 'foot' }, !needKey && !busy && btn('Cambiar clave', () => { ai.editKey = true; drawAI(); }), h('span'), btn('Cancelar', closeAI), !needKey && image && !busy && btn('Otra imagen', async () => { await pickAI(); drawAI(); }), !needKey && image && !busy && btn(result ? 'Probar otra vez' : 'Crear personaje', lookAI, { class: result ? '' : 'main' }), result && btn('Usar este personaje', () => run(applyAI), { class: 'main' })));
+}
+function fitSketch(t) { const f = figure(), k = f.h / t.h, img = uid(); images.set(img, t.canvas); P.sketch[S.dir] = { img, w: t.w * k, h: f.h, x: f.x + f.w / 2 - t.w * k / 2, y: f.y }; S.showSketch = true; }
 function splitSketch() {
   const sk = P.sketch[S.dir], v = viewOf(S.dir), src = full(); place(src.getContext('2d'), sk);
   const w = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, w, H).data, out = {};
@@ -376,7 +418,9 @@ cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', 
 cv.addEventListener('pointerleave', () => { cursor = null; if (S.step === 'dibujo') draw(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const v = viewport(), z = clamp(zoom * Math.exp(-e.deltaY * .0015), .4, 12), k = z / zoom, mx = e.clientX - v.r.left, my = e.clientY - v.r.top, cx = v.r.width / 2, cy = v.r.height / 2; pan = [(pan[0] + cx - mx) * k + mx - cx, (pan[1] + cy - my) * k + my - cy]; zoom = z; draw(); }, { passive: false });
 $('#stage').addEventListener('dragover', (e) => e.preventDefault()); addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('drop', (e) => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!f.length) return; S.step = 'dibujo'; run(() => (f.length > 1 || /\.psd$/i.test(f[0].name) ? importParts(f) : addSketch(f[0]))); });
+addEventListener('drop', (e) => { e.preventDefault(); const f = [...e.dataTransfer.files]; if (!f.length) return; if ($('#ai').open) { if (!ai.busy && ai.status.hasKey) run(async () => { await pickAI(f[0]); drawAI(); }); return; } S.step = 'dibujo'; run(() => (f.length > 1 || /\.psd$/i.test(f[0].name) ? importParts(f) : addSketch(f[0]))); });
+
+$('#ai').addEventListener('cancel', (e) => { e.preventDefault(); closeAI(); });
 
 // ---------- Interfaz ----------
 function h(tag, props = {}, ...kids) {
@@ -400,10 +444,14 @@ function card(kind, id, style, use = '') {
   c = newCanvas(150, 150); cards.set(k, c); queue.push([c, kind, id, style]); if (queue.length === 1) setTimeout(nextCard); return c;
 }
 function nextCard() {
-  const [c, kind, id, style] = queue[0], base = X.presetBase(kind, id, style), b = X.buildBase(base, 35, 18), l = b.parts, M = C.solve(b.joints, {}, 35, 18, X.bonesOf(base));
-  const x0 = Math.min(...l.map((p) => p.x)), y0 = Math.min(...l.map((p) => p.y)), w = Math.max(...l.map((p) => p.x + p.w)) - x0, H = Math.max(...l.map((p) => p.y + p.h)) - y0, k = 142 / Math.max(w, H), g = c.getContext('2d');
-  g.setTransform(k, 0, 0, k, 75 - (x0 + w / 2) * k, 75 - (y0 + H / 2) * k); g.imageSmoothingQuality = 'high'; for (const p of C.drawOrder(l, M, b.skirt)) g.drawImage(p.canvas, p.x, p.y, p.w, p.h);
+  const [c, kind, id, style] = queue[0]; paintBase(c, X.presetBase(kind, id, style), 35);
   queue.shift(); if (queue.length) setTimeout(nextCard);
+}
+// Miniatura de una base cualquiera, ajustada al lienzo.
+function paintBase(c, base, angle) {
+  const b = X.buildBase(base, angle, 18), l = b.parts, M = C.solve(b.joints, {}, angle, 18, X.bonesOf(base));
+  const x0 = Math.min(...l.map((p) => p.x)), y0 = Math.min(...l.map((p) => p.y)), w = Math.max(...l.map((p) => p.x + p.w)) - x0, H = Math.max(...l.map((p) => p.y + p.h)) - y0, m = c.width / 2, k = c.width * .947 / Math.max(w, H), g = c.getContext('2d');
+  g.setTransform(k, 0, 0, k, m - (x0 + w / 2) * k, m - (y0 + H / 2) * k); g.imageSmoothingQuality = 'high'; for (const p of C.drawOrder(l, M, b.skirt)) g.drawImage(p.canvas, p.x, p.y, p.w, p.h);
 }
 function random() {
   const any = (l) => l[Math.floor(Math.random() * l.length)], key = (o) => any(Object.keys(o)), col = (s, l) => { const H = Math.random() * 6, c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(H % 2 - 1)), m = l - c / 2; return '#' + [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(H)].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join(''); }, n = (a, b) => a + 5 * Math.floor(Math.random() * ((b - a) / 5 + 1));
@@ -419,6 +467,7 @@ const PANELS = {
     const names = Object.fromEntries(Object.entries(B.BODIES).map(([k, v]) => [k, v.name])), K = (label, k, min, max) => slider(label, b[k], min, max, 5, null, (v) => changeBase({ [k]: v }), '%');
     const isPreset = (id) => Object.entries(cat[id].base).every(([k, v]) => b[k] === v) && (!mon || b.species === id);
     return [h('h2', {}, mon ? 'Elige un monstruo' : 'Elige un perfil'), h('p', {}, 'Es solo el punto de partida: puedes cambiarlo todo y dibujar encima.'),
+      btn('Crear desde una imagen (IA)', () => run(() => openAI()), { class: 'main full', style: 'margin-bottom:10px' }),
       h('div', { class: 'cards' }, Object.entries(cat).map(([id, q]) => h('button', { onclick: () => changeBase({ ...X.presetBase(section, id, b.style) }), 'aria-pressed': String(isPreset(id)) }, card(section, id, b.style), q.name))),
       h('h3', {}, 'Estilo de dibujo'), h('div', { class: 'cards' }, Object.entries(B.STYLES).map(([k, v]) => h('button', { onclick: () => changeBase({ style: k }), 'aria-pressed': String(b.style === k) }, card(section, START[section], k, 'estilo'), v.name))),
       h('h3', {}, 'Vista del juego'), h('div', { class: 'grid2' }, [[0, 'Lateral'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))), slider('Inclinación', P.pitch, 0, 60, 5, null, (v) => changeBase({}, v), '°'),
@@ -632,7 +681,7 @@ async function open() {
   loaded.forEach((v, k) => images.set(k, v)); delete p.images; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, look: F.cleanLook(p.look), palette: (Array.isArray(p.palette) ? p.palette : []).filter((c) => hex.test(c)).slice(0, 12), base, pitch: clamp(p.pitch, 0, 60) });
 }
 const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, section === 'monstruo' ? 'personaje' : 'monstruo']) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
-desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text]')) return document.execCommand(c); if (work) return; run(CMD[c]); });
+desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text],input[type=password]')) return document.execCommand(c); if (work || $('#ai').open) return; run(CMD[c]); });
 for (const id of ['undo', 'redo', 'open', 'save']) $('#' + id).onclick = () => run(CMD[id]);
 $('#name').onchange = (e) => { const v = e.target.value.trim(); if (v && v !== P.name) edit(() => (P.name = v)); else e.target.value = P.name; };
 addEventListener('keydown', (e) => {

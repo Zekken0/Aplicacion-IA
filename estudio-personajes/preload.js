@@ -8,5 +8,10 @@ contextBridge.exposeInMainWorld('desktop', {
   openProject: () => ipcRenderer.invoke('open-project'),
   saveProject: (data) => ipcRenderer.invoke('save-project', data),
   exportFiles: (data) => ipcRenderer.invoke('export', data),
+  aiStatus: () => ipcRenderer.invoke('ai-status'),
+  aiKey: (key) => ipcRenderer.invoke('ai-key', key),
+  aiLook: (request) => ipcRenderer.invoke('ai-look', request),
+  aiCancel: () => ipcRenderer.send('ai-cancel'),
+  aiGetKey: () => ipcRenderer.send('ai-get-key'),
   showExport: () => ipcRenderer.send('show-export'),
 });

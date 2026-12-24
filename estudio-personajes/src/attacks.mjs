@@ -247,10 +247,10 @@ function tones(base) {
   const e = base.forged && ENCH[base.forged.effect], own = SPECIES[base.species], magic = e ? of(e) : own && own !== 'tierra' ? of(own) : ramp(['liche', 'nigromante'].includes(base.species) || base.item === 'bastonCraneo' ? base.eyes : base.item === 'baston' ? base.accent : base.kind === 'monstruo' ? base.eyes : '#8fb8ff');
   return { magic, edge: e ? of(e) : base.item === 'espadaMaldita' ? of('oscuro') : of('acero') };
 }
-const MAGIC = new Set(['proyectil', 'cargar', 'ondaMagica', 'estallidoLuz', 'circulo', 'relampago', 'aliento', 'escupir', 'arrojar', 'abanicoProyectiles', 'grito', 'rayoOcular', 'explosion', 'ondaOscura']), EDGE = new Set(['destello', 'estocada', 'trail']);
+const MAGIC = new Set(['proyectil', 'cargar', 'ondaMagica', 'estallidoLuz', 'circulo', 'relampago', 'aliento', 'escupir', 'arrojar', 'abanicoProyectiles', 'grito', 'rayoOcular', 'explosion', 'ondaOscura', 'remateMagia']), EDGE = new Set(['remateFilo', 'remateGiro', 'destello', 'estocada', 'trail']);
 function attach(base, spec, D, h) {
   const fx = effect(spec.id), T = tones(base); if (spec.once) { fx.loop = false; const k = spec.once / fx.duration; fx.duration = spec.once; for (const l of fx.layers) { l.life = Math.min(4, l.life * k); if (l.type === 'circulo') l.mode = 'golpe'; } }
-  if (spec.pal) fx.colors = of(spec.pal); else if (MAGIC.has(spec.id)) fx.colors = T.magic; else if (EDGE.has(spec.id)) fx.colors = T.edge; else if (spec.id === 'pisoton' && base.hide === 'lava') fx.colors = of('fuego'); if (spec.id === 'garras' && base.kind === 'monstruo') fx.colors = T.magic === undefined ? fx.colors : ramp(mixHex('#f0e6da', T.magic[1], .35));
+  if (['impacto', 'remateGolpe'].includes(spec.id) && base.forged && ENCH[base.forged.effect]) fx.colors = T.edge; else if (spec.pal) fx.colors = of(spec.pal); else if (MAGIC.has(spec.id)) fx.colors = T.magic; else if (EDGE.has(spec.id)) fx.colors = T.edge; else if (spec.id === 'pisoton' && base.hide === 'lava') fx.colors = of('fuego'); if ((spec.id === 'garras' || spec.beast) && base.kind === 'monstruo') fx.colors = T.magic === undefined ? fx.colors : ramp(mixHex('#f0e6da', T.magic[1], .35));
   if (h && spec.bone === 'cabeza') for (const l of fx.layers) { l.y = clamp(l.y + 34, -300, 200); l.z = clamp(l.z + 30, -200, 200); }
   if (spec.z) for (const l of fx.layers) l.z = clamp(l.z + spec.z * 100, -200, 200);
   return { name: spec.name ?? NAME[spec.id] ?? spec.id, fx: cleanFx(fx), t: +(spec.t * D).toFixed(3), bone: spec.bone ?? '', scale: Math.round(clamp(spec.scale ?? 100, 20, 300) * (spec.bone ? 1 : 1)), front: spec.front !== false, follow: !!spec.follow };
@@ -412,16 +412,17 @@ export function buildCombo(hits, base, o, { pace = 100, finish = true, own = {} 
   hits.forEach((type, n) => {
     const { id, name } = T[type], A = human ? H[id] : { ...C, ...W }[id], last = n === hits.length - 1, big = last && finish, full = human ? A.f : A.P(k, (o.height ?? 400) / 400, o.leg ?? 150), f = full.filter(([q]) => q < 1), D = A.d / speed, wind = f[0][0], end = f.at(-1)[0], before = f.at(-2)?.[0] ?? wind;
     // Al enlazar se acorta la preparación y se recorta la pausa del final, salvo en los ataques sostenidos y en los que giran.
-    const lead = wind * D * (n ? big ? .95 : .7 : 1), spin = (human ? f.at(-1)[1].yaw : f.at(-1)[1].cuerpo?.turn) ?? 0, keep = last || HOLD.has(id) || Math.abs(spin) > 180 ? 1 : .35, begin = t, at = (q) => begin + (q < wind ? q / wind * lead : lead + (Math.min(q, before) - wind) * D + Math.max(0, Math.min(q, end) - before) * D * keep + Math.max(0, q - end) * D * (last ? 1 : 0)), swing = f.at(-1)[1];
+    const lead = wind * D * (n ? big ? .95 : .7 : 1), spin = (human ? f.at(-1)[1].yaw : f.at(-1)[1].cuerpo?.turn) ?? 0, contact = f.find(([q]) => q >= ((A.fx.find((e) => e.t > wind) ?? { t: .5 }).t))?.[0] ?? end, stop = (big ? .085 : .035) / speed * (HOLD.has(id) || Math.abs(spin) > 180 || contact >= end ? 0 : 1), keep = last || HOLD.has(id) || Math.abs(spin) > 180 ? 1 : .35, begin = t, grow = big ? 1.3 : 1 + Math.min(3, n) * .07, at = (q) => (q > contact + 1e-6 ? stop : 0) + begin + (q < wind ? q / wind * lead : lead + (Math.min(q, before) - wind) * D + Math.max(0, Math.min(q, end) - before) * D * keep + Math.max(0, q - end) * D * (last ? 1 : 0)), swing = f.at(-1)[1];
     f.forEach(([q, pose], i) => {
       const p = human ? { ...pose, two: A.two, hit: n, u: q, yaw: (pose.yaw ?? 0) + yaw } : shift(pose, yaw);
       if (human && !i && prev) { const z = [0, 0, 0]; p.hip = mix(pose.hip ?? z, prev.hip ?? z, .4); for (const s of ['D', 'I']) p[s] = mix(pose[s] ?? z, prev[s] ?? z, .55); }
-      list.push([at(q), p]);
+      list.push([at(q), p]); if (stop && q === contact) list.push([at(q) + stop, p]); // un instante de pausa al conectar
     });
     prev = swing; yaw += 360 * Math.round(spin / 360); if (last && human && full.at(-1)[0] === 1) list.push([at(1), { yaw, two: A.two, hit: n, u: 1 }]);
     marks.push({ name, from: begin, to: at(1), hit: at((A.fx.find((q) => q.t > wind) ?? { t: .5 }).t) }); t = at(1);
-    if (own[type]) { mine.push(...own[type].fx.map((e) => { const q = structuredClone(e); q.t = at(e.t / own[type].span); if (big) q.scale = Math.min(300, Math.round(q.scale * 1.25)); if (q.fx.layers.some((l) => l.type === 'estela')) { q.fx.duration = Math.max(.1, q.fx.duration * A.d / own[type].span / speed); for (const l of q.fx.layers) l.life = q.fx.duration; } return q; })); return; }
-    for (const q of A.fx) fx.push({ ...q, t: at(q.t), scale: (q.scale ?? 100) * (big ? 1.25 : 1), ...(q.once ? { once: q.once / speed } : {}) });
+    if (own[type]) { mine.push(...own[type].fx.map((e) => { const q = structuredClone(e); q.t = at(e.t / own[type].span); q.scale = Math.min(300, Math.round(q.scale * grow)); if (q.fx.layers.some((l) => l.type === 'estela')) { q.fx.duration = Math.max(.1, q.fx.duration * A.d / own[type].span / speed); for (const l of q.fx.layers) l.life = q.fx.duration; } return q; })); return; }
+    for (const q of A.fx) fx.push({ ...q, t: at(q.t), scale: (q.scale ?? 100) * grow, ...(q.once ? { once: q.once / speed } : {}) });
+    const extra = big && finisher(A, at); if (extra) fx.push({ ...extra, bone: extra.bone === BODY ? (human ? 'torso' : 'cuerpo') : extra.bone });
     [A.trail, A.trail2].forEach((q, i) => q && trails[i].push(q.map(at))); for (const [a, b, bone] of [A.claws, A.claw].flat().filter(Boolean)) claws.push([at(a), at(b), bone]);
   });
   const D = t, u = (q) => q / D, M = { name: 'Combo', d: D, fx: fx.map((q) => ({ ...q, t: u(q.t) })), claws: claws.map(([a, b, c]) => [u(a), u(b), c]) }; M.claw = M.claws; const frames = list.map(([q, p]) => [u(q), p]); if (!human && yaw) frames.push([1, { cuerpo: { turn: yaw } }]);
@@ -429,5 +430,11 @@ export function buildCombo(hits, base, o, { pace = 100, finish = true, own = {} 
   const a = compose(M, base, o), f = a.duration / D; a.fx.push(...mine.map((e) => ({ ...e, t: +(e.t * f).toFixed(3) }))); a.fx.sort((p, q) => p.t - q.t);
   return { type: 'combo', hits, pace, finish, ...a, steps: marks.map((m) => ({ name: m.name, from: +(m.from * f).toFixed(3), hit: +(m.hit * f).toFixed(3), to: +(m.to * f).toFixed(3) })) };
 }
+// Efecto extra del último golpe, según lo que golpea: el suelo, la magia, el filo o el peso.
+function finisher(A, at) {
+  const main = [...A.fx].reverse().find((q) => GROUND.has(q.id)) ?? A.fx.findLast((q) => q.id !== 'cargar' && q.id !== 'circulo') ?? { id: 'destello', t: .5, bone: 'hoja' }, sort = GROUND.has(main.id) ? 'remateSuelo' : main.id === 'polvoGiro' ? 'remateGiro' : CUT.has(main.id) ? 'remateFilo' : MAGIC.has(main.id) || main.id === 'relampago' || main.id === 'explosion' ? 'remateMagia' : 'remateGolpe', far = { proyectil: 2, fogonazo: 1.9, arrojar: 1.9, abanicoProyectiles: 1.7, flecha: 1.9 }[main.id] ?? 0;
+  if (FULL.has(main.id)) return null; const { z, y, pal } = main, bone = main.id === 'polvoGiro' ? BODY : main.bone; return { id: sort, t: at(main.t) + ({ proyectil: .42, fogonazo: .08, arrojar: .14, abanicoProyectiles: .14, flecha: .12 }[main.id] ?? 0), bone, scale: { remateSuelo: 95, remateGiro: 90, remateFilo: 72 }[sort] ?? (main.id === 'estallidoLuz' ? 42 : 78), beast: main.id === 'garras' || main.id === 'mordisco', front: sort !== 'remateSuelo', ...(z || far ? { z: (z ?? 0) + far } : {}), ...(y ? { y } : {}), ...(pal ? { pal } : main.id === 'bloqueo' ? { pal: 'hielo' } : {}) };
+}
+const BODY = '*', FULL = new Set(['telarana', 'escupir', 'aliento', 'grito', 'rayoOcular', 'ondaOscura', 'vendaval']), GROUND = new Set(['pisoton', 'caida', 'lluviaFlechas']), CUT = new Set(['destello', 'estocada', 'garras', 'latigazo', 'flecha', 'mordisco', 'polvoGiro', 'arrojar', 'abanicoProyectiles']);
 const HOLD = new Set(['aliento', 'rayoOjo', 'chillido', 'lamento', 'agarrar', 'invocar']);
 const shift = (pose, turn) => (turn ? { ...pose, cuerpo: { ...pose.cuerpo, turn: (pose.cuerpo?.turn ?? 0) + turn } } : pose);

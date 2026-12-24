@@ -130,3 +130,13 @@ test('combos: encadenan los golpes sin volver al reposo y llegan etiquetados a l
   const W = C.sheetLayout([a], ['S', 'E'], 12, 100, 100, 1000); assert.ok(W.size.w <= 1000); assert.equal(new Set(W.frames.map((f) => f.x + ',' + f.y)).size, W.frames.length);
   const d = a.duration; C.setDuration(a, d * 2); near(a.steps[2].to, 2 * d, .01);
 });
+test('combos: cada golpe lleva su efecto y el remate añade el suyo', () => {
+  for (const id of ['lobo', 'dragon', 'arana', 'oso']) {
+    const base = X.presetBase('monstruo', id), rig = X.rigOf(base), o = { rig, bones: X.bonesOf(base), height: 200, leg: 80 };
+    for (const c of K.readyCombos(base, rig)) {
+      const a = K.buildCombo(c.hits, base, o), plain = K.buildCombo(c.hits, base, o, { finish: false });
+      for (const s of a.steps) assert.ok(a.fx.some((e) => e.t >= s.from - .06 && e.t < s.to), `${id}: ${s.name} sin efecto`);
+      assert.ok(a.fx.length >= plain.fx.length); assert.ok(!plain.fx.some((e) => /^Remate/.test(e.name)));
+    }
+  }
+});

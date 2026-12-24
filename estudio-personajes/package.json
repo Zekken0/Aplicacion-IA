@@ -1,0 +1,33 @@
+{
+  "name": "estudio-personajes",
+  "productName": "Estudio de Personajes",
+  "version": "0.1.0",
+  "description": "Crea personajes 2D y anímalos con un flujo guiado, manual o automático.",
+  "author": "Estudio de Personajes",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/core.test.mjs",
+    "test:app": "node test/app.mjs",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "app.estudio.personajes",
+    "files": ["main.js", "preload.js", "src/**/*", "!node_modules/**/*.map", "!node_modules/**/*.d.ts"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EstudioPersonajes-Instalador-${version}.${ext}" },
+    "portable": { "artifactName": "EstudioPersonajes-Portable-${version}.${ext}" },
+    "mac": { "target": "dmg", "category": "public.app-category.graphics-design" },
+    "linux": { "target": "AppImage", "category": "Graphics" }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "ag-psd": "^34.2.8",
+    "gifenc": "^1.0.3"
+  }
+}

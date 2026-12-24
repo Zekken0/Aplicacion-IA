@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Estudio de Personajes</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src data: blob:">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><input id="name" aria-label="Nombre del personaje" maxlength="60"><nav id="steps" aria-label="Flujo de trabajo"></nav>
+<div class="acts"><button id="undo" title="Deshacer (Ctrl+Z)">Deshacer</button><button id="redo" title="Rehacer (Ctrl+Mayús+Z)">Rehacer</button><button id="open">Abrir</button><button id="save">Guardar</button></div></header>
+<main><aside id="left"></aside>
+<section id="stage"><canvas id="view" tabindex="0" aria-label="Lienzo del personaje"></canvas><p id="hint"></p></section>
+<aside id="right"><div id="compass" role="group" aria-label="Dirección del personaje"></div><div id="props"></div></aside></main>
+<footer id="timeline" hidden></footer>
+<div id="toast" role="status" hidden></div>
+<script src="../node_modules/ag-psd/dist/bundle.js"></script><script type="module" src="app.mjs"></script>
+</body></html>

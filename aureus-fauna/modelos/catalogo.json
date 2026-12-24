@@ -19,8 +19,8 @@
 "planear",
 "aletear"
 ],
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
 "id": "arpia",
@@ -632,6 +632,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "ganso",
 "nombre": "Ganso común",
 "cient": "Anser anser",
@@ -659,10 +660,10 @@
 "titulo": "GOOSE - Realistic 3D Model (DEMO FREE)",
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0"
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "ganso_blanco",
 "nombre": "Ganso doméstico",
 "cient": "Anser anser domesticus",
@@ -691,10 +692,10 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "ganso_canada",
 "nombre": "Ganso de Canadá",
 "cient": "Branta canadensis",
@@ -723,8 +724,7 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "azulejo",
@@ -844,6 +844,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "cisne_mudo",
 "nombre": "Cisne mudo",
 "cient": "Cygnus olor",
@@ -872,8 +873,7 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "atun",
@@ -1796,10 +1796,11 @@
 "fuente": "https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b",
 "licencia": "CC-BY-4.0"
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
+"anime": true,
 "id": "vaca",
 "nombre": "Vaca",
 "cient": "Bos taurus",
@@ -1842,8 +1843,7 @@
 "titulo": "Animated-cow",
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0"
-},
-"anime": true
+}
 },
 {
 "id": "chital",
@@ -1967,14 +1967,14 @@
 "medida": 0.16,
 "eje": "alto",
 "centro": [
-0.0197,
-0.058,
--0.1051
+0.0015,
+0.0568,
+-0.0973
 ],
 "caja": [
-0.1303,
-0.1263,
-0.4715
+0.0884,
+0.1141,
+0.4899
 ],
 "clips": [
 "mirar",
@@ -2042,6 +2042,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "oso_polar",
 "nombre": "Oso polar",
 "cient": "Ursus maritimus",
@@ -2049,14 +2050,14 @@
 "medida": 2.222,
 "eje": "largo",
 "centro": [
-0.0126,
-0.6539,
-0.1827
+0.0125,
+0.655,
+0.1872
 ],
 "caja": [
-0.9365,
-1.3326,
-2.3571
+0.9363,
+1.3309,
+2.3481
 ],
 "clips": [
 "jadear",
@@ -2081,8 +2082,7 @@
 "titulo": "PolarBear - Stylized 3D Model",
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0"
-},
-"anime": true
+}
 },
 {
 "id": "ciervo_rojo",
@@ -2499,6 +2499,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "oso_pardo",
 "nombre": "Oso pardo",
 "cient": "Ursus arctos",
@@ -2506,14 +2507,14 @@
 "medida": 1.875,
 "eje": "largo",
 "centro": [
-0.0116,
-0.6267,
-0.0794
+0.0109,
+0.6269,
+0.0837
 ],
 "caja": [
-0.8616,
-1.2735,
-1.9911
+0.8603,
+1.2698,
+1.9824
 ],
 "clips": [
 "jadear",
@@ -2539,10 +2540,10 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "oso_negro",
 "nombre": "Oso negro",
 "cient": "Ursus americanus",
@@ -2550,14 +2551,14 @@
 "medida": 1.538,
 "eje": "largo",
 "centro": [
-0.0093,
-0.4841,
-0.0752
+0.0088,
+0.4852,
+0.0787
 ],
 "caja": [
-0.693,
-0.9866,
-1.6243
+0.692,
+0.9849,
+1.6173
 ],
 "clips": [
 "jadear",
@@ -2583,10 +2584,10 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "panda",
 "nombre": "Panda gigante",
 "cient": "Ailuropoda melanoleuca",
@@ -2594,14 +2595,14 @@
 "medida": 1.607,
 "eje": "largo",
 "centro": [
-0.0102,
-0.5095,
-0.0663
+0.0097,
+0.5109,
+0.0717
 ],
 "caja": [
-0.7957,
+0.7948,
 1.0383,
-1.6941
+1.6833
 ],
 "clips": [
 "jadear",
@@ -2627,10 +2628,10 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "osezno",
 "nombre": "Osezno pardo",
 "cient": "Ursus arctos",
@@ -2638,14 +2639,14 @@
 "medida": 0.828,
 "eje": "largo",
 "centro": [
-0.006,
-0.2636,
-0.0274
+0.0057,
+0.2648,
+0.0296
 ],
 "caja": [
-0.3741,
-0.5397,
-0.8731
+0.3735,
+0.5391,
+0.8687
 ],
 "clips": [
 "jadear",
@@ -2671,8 +2672,7 @@
 "fuente": "https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "lobo_artico",
@@ -2714,8 +2714,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
 "id": "lobo_negro",
@@ -2757,8 +2757,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
 "id": "coyote",
@@ -2800,8 +2800,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
 "id": "zorro_rojo",
@@ -2843,8 +2843,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
 "id": "zorro_artico",
@@ -2886,10 +2886,11 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"ligera": true,
-"anime": true
+"anime": true,
+"ligera": true
 },
 {
+"anime": true,
 "id": "vaca_frisona",
 "nombre": "Vaca frisona",
 "cient": "Bos taurus",
@@ -2897,14 +2898,14 @@
 "medida": 2.651,
 "eje": "largo",
 "centro": [
-0.0074,
-0.7419,
--0.2006
+0.0059,
+0.7422,
+-0.1918
 ],
 "caja": [
-0.8125,
-1.5034,
-2.8011
+0.8096,
+1.5029,
+2.7911
 ],
 "clips": [
 "reposo",
@@ -2933,10 +2934,10 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "toro_angus",
 "nombre": "Toro angus",
 "cient": "Bos taurus",
@@ -2944,14 +2945,14 @@
 "medida": 2.651,
 "eje": "largo",
 "centro": [
-0.0062,
-0.7453,
--0.2005
+0.0049,
+0.7456,
+-0.1916
 ],
 "caja": [
-0.8152,
-1.5076,
-2.8015
+0.812,
+1.507,
+2.7916
 ],
 "clips": [
 "reposo",
@@ -2980,10 +2981,10 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "vaca_jersey",
 "nombre": "Vaca jersey",
 "cient": "Bos taurus",
@@ -2991,14 +2992,14 @@
 "medida": 2.439,
 "eje": "largo",
 "centro": [
-0.0068,
-0.6826,
--0.1846
+0.0054,
+0.6828,
+-0.1764
 ],
 "caja": [
-0.7475,
-1.3831,
-2.577
+0.7448,
+1.3827,
+2.5678
 ],
 "clips": [
 "reposo",
@@ -3027,10 +3028,10 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "ternero",
 "nombre": "Ternero",
 "cient": "Bos taurus",
@@ -3038,14 +3039,14 @@
 "medida": 1.253,
 "eje": "largo",
 "centro": [
-0.0044,
-0.4449,
--0.2841
+0.0034,
+0.4451,
+-0.2792
 ],
 "caja": [
-0.3931,
-0.9032,
-1.3474
+0.391,
+0.9021,
+1.3418
 ],
 "clips": [
 "reposo",
@@ -3074,8 +3075,7 @@
 "fuente": "https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "muflon",
@@ -3440,6 +3440,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "cocodrilo",
 "nombre": "Aligátor americano",
 "cient": "Alligator mississippiensis",
@@ -3447,14 +3448,14 @@
 "medida": 3.393,
 "eje": "largo",
 "centro": [
--0.048,
-0.3676,
--0.055
+-0.0502,
+0.3666,
+-0.0568
 ],
 "caja": [
-1.2477,
-0.7108,
-3.4491
+1.2522,
+0.7128,
+3.4525
 ],
 "clips": [
 "reposo",
@@ -3482,8 +3483,7 @@
 "titulo": "Crocodile - Stylized 3D Model",
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0"
-},
-"anime": true
+}
 },
 {
 "id": "rana",
@@ -3516,6 +3516,7 @@
 "anime": true
 },
 {
+"anime": true,
 "id": "cocodrilo_nilo",
 "nombre": "Cocodrilo del Nilo",
 "cient": "Crocodylus niloticus",
@@ -3523,14 +3524,14 @@
 "medida": 3.935,
 "eje": "largo",
 "centro": [
--0.0521,
-0.4039,
-0.0089
+-0.0414,
+0.4082,
+0.0138
 ],
 "caja": [
-1.3944,
-0.7804,
-3.9878
+1.3857,
+0.7752,
+3.9782
 ],
 "clips": [
 "reposo",
@@ -3559,10 +3560,10 @@
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "aligator_blanco",
 "nombre": "Aligátor blanco",
 "cient": "Alligator mississippiensis",
@@ -3570,14 +3571,14 @@
 "medida": 3.393,
 "eje": "largo",
 "centro": [
--0.0479,
-0.3676,
--0.0549
+-0.0384,
+0.3711,
+-0.0489
 ],
 "caja": [
-1.2477,
-0.7107,
-3.4492
+1.2402,
+0.7038,
+3.4376
 ],
 "clips": [
 "reposo",
@@ -3606,8 +3607,7 @@
 "fuente": "https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1",
 "licencia": "CC-BY-NC-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "rana_ojos_rojos",

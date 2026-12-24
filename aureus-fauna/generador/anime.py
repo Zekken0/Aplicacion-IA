@@ -192,7 +192,7 @@ def lobo(id):
 
 # ---------------------------------------------------------------- piezas generadas
 def pasar(partes, esq, clips, fps):
-    with tempfile.TemporaryDirectory() as t: r = Path(t) / 'x.glb'; guardar_glb(r, partes, esq, clips, fps); return glb.leer(r, 'todos')
+    with tempfile.TemporaryDirectory() as t: r = Path(t) / 'x.glb'; guardar_glb(r, partes, esq, clips, fps); return glb.leer(r, 'todos', fps=fps)
 
 
 def aplanar(im, k=6, junta=.085, sat=1.22, suave=1.6, semilla=0):
@@ -550,6 +550,9 @@ def terrestre(id):
     for o, L in ((I, 1), (D, -1)): k = np.linalg.norm(P - o, axis=1); k = np.argsort(k)[:max(12, int((k < R * 1.2).sum()))]; n = N[k][N[k] @ (ej * L) > 0]; n = uni(uni(n.sum(0) if len(n) else ej * L) + ej * L * .8 + fw * .25); lados.append((o, n, up))
     a, b = IRIS.get(id, IRIS.get(base, CAFE)); raja = base == 'cocodrilo'; rana = base == 'rana'; enf = dict(cocodrilo=.55, oso_polar=.30, carnero=.12).get(base, .10 if id in ('uapiti', 'ciervo_rojo', 'alce', 'reno', 'toro_angus') else -.02); enf = -.02 if id in ('panda', 'osezno') else enf
     ojo(m, None, None, None, R * (1.25 if id in ('osezno', 'cervatillo', 'ternero', 'panda') else 1), dibujo_ojo(a, b, parpado=.10, enfado=enf, redondo=not raja, pupila=(.10, .46) if raja else (.36, .22) if rana else (.42, .16) if base == 'carnero' else (.30, .36)), hh, ['cuerpo'], 1.0, .70 if id in ('oveja', 'oveja_negra', 'carnero') else .48 if base == 'carnero' else .30 if base in ('chital', 'ganso', 'cocodrilo', 'vaca') else .14, lados)
+    if base == 'ganso':      # las puntas de las alas son laminas: a doble cara, para que por debajo no asome la tinta
+        for x in m.mallas:
+            if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], doble=True)
     if gorro:      # debajo de la lana postiza la piel tiene huecos: a doble cara, para que no asome la tinta del otro lado
         for x in m.mallas:
             if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], doble=True)
@@ -591,11 +594,12 @@ def terrestres():
 
 
 def hacer(id):
+    from fijar_ojos import fijar, mismo_ritmo
     import json
     cat = {x['id']: x for x in json.loads((SAL / 'catalogo.json').read_text())}
     try: m, ini = especies()[id](id)
     except Exception as e: import traceback; return f"ERROR {id}: {traceback.format_exc()[-700:]}"
-    ini = cat[id]['clips'][-1]; m.clips = {c: m.clips[c] for c in cat[id]['clips']}; (SAL / 'anime').mkdir(exist_ok=True); r = SAL / 'anime' / f'{id}.glb'; tierra = 'credito' in cat[id]; glb.guardar(m, r, dict(credito=cat[id]['credito']) if tierra else None, 2048 if especies()[id] is lobo else 1024, ini, 2 if tierra else 1); return f"{id}: {sum(len(x['f']) for x in m.mallas)} triangulos, {r.stat().st_size / 1e6:.1f} MB"
+    ini = cat[id]['clips'][-1]; m.clips = {c: m.clips[c] for c in cat[id]['clips']}; (SAL / 'anime').mkdir(exist_ok=True); r = SAL / 'anime' / f'{id}.glb'; tierra = 'credito' in cat[id]; glb.guardar(m, r, dict(credito=cat[id]['credito']) if tierra else None, 2048 if especies()[id] is lobo else 1024, ini, 2 if tierra else 1); fijar(r); mismo_ritmo(r, SAL / f'{id}.glb'); return f"{id}: {sum(len(x['f']) for x in m.mallas)} triangulos, {r.stat().st_size / 1e6:.1f} MB"
 
 
 if __name__ == '__main__':

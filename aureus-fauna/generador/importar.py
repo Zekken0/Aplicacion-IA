@@ -23,7 +23,7 @@ F = dict(
     lobo_gris=dict(nombre='Lobo gris', cient='Canis lupus', clips=dict(reposo='01_Idle', olfatear='05_Sniff', sentarse='06_Sit', echarse='07_Lie', aullar='08_Howl', grunir='09_Snarl', morder='10_Bite', trotar='03_Trot', correr='04_Gallop', caminar='02_Walk'), una='morder', ligero=dict(Wolf_Fur=.2, Wolf_Head=.3, Wolf_Mouth=.16, Wolf_Eye=.2, Wolf_Skin=.7)),
     oso_polar=dict(nombre='Oso polar', cient='Ursus maritimus', giro=X_A_Z, escala=1.75, clips=dict(jadear=b+'Idle', reposo=b+'Idle2', olfatear=b+'Idle3', atacar=b+'Attack', zarpazo=b+'Attack2', embestir=b+'Attack3', morir=b+'Die', correr=b+'Run', caminar=b+'Walk'), una='atacar zarpazo embestir morir'),
     cocodrilo=dict(nombre='Aligátor americano', cient='Alligator mississippiensis', giro=X_A_Z, escala=1.3, clips=dict(reposo=k('Idle'), descansar=k('SleepLoop'), bostezar=k('Yawning'), morder=k('Bite'), atacar=k('Attack'), coletazo=k('TailWhip'), levantarse=k('GetUp'), morir=k('Die'), correr=k('Running')), rug=.62, una='bostezar morder atacar coletazo levantarse morir', lento=dict(caminar=('correr', 2.1))),
-    ganso=dict(nombre='Ganso común', cient='Anser anser', clips=dict(reposo='Goose|Goose_Idle', volar='Goose|Goose_Z_FlyFlapping', pastar='Goose|Goose_WalkGrazing')),
+    ganso=dict(nombre='Ganso común', cient='Anser anser', fps=48, clips=dict(reposo='Goose|Goose_Idle', volar='Goose|Goose_Z_FlyFlapping', pastar='Goose|Goose_WalkGrazing')),
     petirrojo=dict(nombre='Petirrojo europeo', cient='Erithacus rubecula', escala=.085, rug=.8, corte=.3, sin=('Plane', 'Cylinder'), clips=dict(reposo='Bird|land_idle_A1', mirar='Bird|land_idle_A2', saltar='Bird|land_hop_1', despegar='Bird|land_fly_start_A', aterrizar='Bird|land_fly_end_A', volar='Bird|air_fly_A0'), una='despegar aterrizar', inicio='reposo'),
     rana=dict(nombre='Rana verde', cient='Pelophylax perezi', escala=.04, clips=dict(saltar='metarig|jump'), quieto='saltar'),
 )
@@ -59,7 +59,7 @@ def estirar(G, f):
 
 
 def convertir(origen, id):
-    f = F[id]; C = f.get('giro', np.eye(4)).copy(); C[:3] *= f.get('escala', 1); m = glb.leer(f'{origen}/{id}.glb', f['clips'], C, f.get('sin', ()), f.get('quieto', '').split())
+    f = F[id]; C = f.get('giro', np.eye(4)).copy(); C[:3] *= f.get('escala', 1); m = glb.leer(f'{origen}/{id}.glb', f['clips'], C, f.get('sin', ()), f.get('quieto', '').split(), f.get('fps'))
     if id == 'rana':
         # Reposo: la postura de salida del salto, con la garganta y el vientre respirando.
         G = np.repeat(m.clips['saltar'][:1], 61, 0); L = m.locales(G); s = 1 + .05 * np.sin(np.linspace(0, 4 * np.pi, 61))
@@ -84,7 +84,7 @@ def convertir(origen, id):
 
 def al_catalogo(fichas):
     p = SAL / 'catalogo.json'; cat = json.loads(p.read_text()); nuevas = {x['id']: x for x in fichas}
-    cat = [nuevas.pop(x['id'], x) for x in cat] + list(nuevas.values()); orden = {g: i for i, g in enumerate(dict.fromkeys(x['grupo'] for x in cat))}
+    cat = [dict({k: v for k, v in x.items() if k in ('anime', 'ligera')}, **nuevas.pop(x['id'])) if x['id'] in nuevas else x for x in cat] + list(nuevas.values()); orden = {g: i for i, g in enumerate(dict.fromkeys(x['grupo'] for x in cat))}
     p.write_text(json.dumps(sorted(cat, key=lambda x: orden[x['grupo']]), ensure_ascii=False, indent=0))
 
 

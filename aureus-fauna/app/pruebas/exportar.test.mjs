@@ -41,6 +41,13 @@ for (const parte of [0, 1, 2]) test(`anime: los 120 son válidos y se mueven igu
     assert.ok(x.anime, x.id); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); const n = j.materials.map(m => m.name); assert.ok(n.some(m => m.startsWith('linea')) && n.includes('ojo'), x.id);
   }
 });
+// Duracion y fotogramas de cada clip, y cuanto se abre el bucle (0 = el ultimo fotograma es igual al primero).
+const ritmo = f => { const b = fs.readFileSync(f), j = json(b), d0 = 28 + b.readUInt32LE(12); return Object.fromEntries(j.animations.map(a => { let dur = 0, n = 0, salto = 0; for (const c of a.channels) { const s = a.samplers[c.sampler], t = j.accessors[s.input], o = j.accessors[s.output], v = j.bufferViews[o.bufferView]; dur = Math.max(dur, t.max[0]); n = Math.max(n, t.count);
+  if (c.target.path === 'rotation') { const i = d0 + (v.byteOffset || 0) + (o.byteOffset || 0), real = o.componentType === 5126, w = real ? 4 : 2, p = v.byteStride || 4 * w, q = k => [0, 1, 2, 3].map(h => real ? b.readFloatLE(i + k * p + h * w) : b.readInt16LE(i + k * p + h * w) / 32767), x = q(0), y = q(o.count - 1); salto = Math.max(salto, 2 * Math.acos(Math.min(1, Math.abs(x.reduce((z, e, h) => z + e * y[h], 0)))) * 57.3); } } return [a.name, { dur, n, salto }]; })); };
+test('movimiento: el anime va al mismo ritmo que el realista y los ciclos cierran sin salto', () => {
+  for (const x of cat) { const R = ritmo(path.join(modelos, x.id + '.glb')), A = ritmo(path.join(modelos, 'anime', x.id + '.glb')); for (const c in R) { assert.ok(Math.abs(R[c].dur - A[c].dur) < .02, `${x.id} ${c}: ${R[c].dur} s y ${A[c].dur} s`);
+    if (['caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear'].includes(c)) for (const [m, e] of [[R, 'realista'], [A, 'anime']]) { assert.ok(m[c].salto < 2, `${x.id} ${c} ${e}: salto de ${m[c].salto.toFixed(1)} grados`); assert.ok(m[c].n >= R[c].n * .95, `${x.id} ${c} ${e}: ${m[c].n} fotogramas de ${R[c].n}`); } } }
+});
 test('anime: se exporta junto al realista, con créditos y sombra propia', async () => {
   const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const o = { modelos, motor: 'godot', ids: ['panda'], carpeta: c }; const r = await exportar({ ...o, anime: true }), d = path.join(c, 'aureus_fauna');
   assert.ok(r.creditos); assert.ok(!fs.existsSync(path.join(d, 'panda.tscn')));

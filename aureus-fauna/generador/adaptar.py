@@ -130,7 +130,7 @@ def rata(o):
         c = t[np.abs(t[:, 2] - z) < .03]
         if len(c): c = c[c[:, 0] > c[:, 0].max() - .10]; cola.append(tuple((c.min(0) + c.max(0)) / 2))
     H = [('raiz', None, (0, 0, -.2)), ('cadera', 'raiz', (0, .16, -.27)), ('lomo', 'cadera', (0, .33, -.27)), ('pecho', 'lomo', (0, .47, -.15)), ('cuello', 'pecho', (0, .60, -.05)), ('cabeza', 'cuello', (0, .69, .03)), ('hocico', 'cabeza', (0, .70, .27))]
-    for l, s in (('_i', 1), ('_d', -1)): H += [('brazo' + l, 'pecho', (s * .085, .42, 0)), ('codo' + l, 'brazo' + l, (s * .09, .33, 0)), ('mano' + l, 'codo' + l, (s * .08, .27, .055)), ('oreja' + l, 'cabeza', (s * .10, .73, .05)), ('muslo' + l, 'cadera', (s * .13, .20, -.17)), ('pie' + l, 'raiz', (s * .13, .035, -.13))]
+    for l, s in (('_i', 1), ('_d', -1)): H += [('brazo' + l, 'pecho', (s * .085, .42, 0)), ('codo' + l, 'brazo' + l, (.105 if s > 0 else -.085, .36, 0)), ('mano' + l, 'codo' + l, (.115 if s > 0 else -.068, .29, .045)), ('oreja' + l, 'cabeza', (s * .10, .73, .05)), ('muslo' + l, 'cadera', (s * .13, .20, -.17)), ('pie' + l, 'raiz', (s * .15, .035, -.17))]
     H += [(f'cola{i}', f'cola{i-1}' if i else 'raiz', c) for i, c in enumerate(cola)]
     nm = [h[0] for h in H]; id = {n: i for i, n in enumerate(nm)}; m.nombres, m.padre = nm, [id[h[1]] if h[1] else -1 for h in H]; P = np.array([h[2] for h in H], float); m.G0 = np.tile(np.eye(4), (len(H), 1, 1)); m.G0[:, :3, 3] = P
     # Segmento y grosor de cada hueso: el peso cae con la distancia medida en grosores.
@@ -148,7 +148,12 @@ def rata(o):
         elif b.startswith('cola'): E[i] = P[i] + (P[i] - P[i - 1])
     d = E - P; f = np.clip(((p[:, None] - P) * d).sum(2) / np.maximum((d ** 2).sum(1), 1e-9), 0, 1); D = np.linalg.norm(p[:, None] - P - f[..., None] * d, axis=2) / gr; W = 1 / np.maximum(D, .15) ** 5; W[:, 0] = 0
     encola = (p[:, 1] < .115) & (p[:, 0] > .21) & ((p[:, 0] > .33) | (p[:, 2] < -.28)); q = np.array([n.startswith('cola') for n in nm]); W[np.ix_(encola, ~q)] = 0; W[np.ix_(~encola & ((p[:, 1] > .13) | (p[:, 2] > -.28)), q)] = 0; mano = (p[:, 1] < .36) & (p[:, 2] > .0) & (p[:, 1] > .14); W[np.ix_(~(mano | (p[:, 2] > -.06) & (p[:, 1] < .5)), [n.startswith(('codo', 'mano')) for n in nm])] = 0
-    W = suavizar(W / W.sum(1, keepdims=True), A, 5); poner_pesos(m, W, r)
+    # Manos y pies: cada uno es solo de su propio lado, para que los dedos no se estiren hacia la otra mano ni hacia la barriga.
+    W /= W.sum(1, keepdims=True)
+    for l, s in (('_i', 1), ('_d', -1)):
+        i = np.flatnonzero((p[:, 1] < .335) & (p[:, 1] > .17) & (p[:, 2] > 0) & (p[:, 0] * s > .015)); f = np.clip((P[id['mano' + l], 1] + .02 - p[i, 1]) / .035, 0, 1); W[i] = 0; W[i, id['mano' + l]] = f; W[i, id['codo' + l]] = 1 - f
+        i = np.flatnonzero((p[:, 1] < .075) & (p[:, 2] > -.215) & (p[:, 0] * s > .065) & (p[:, 0] * s < .262)); W[i] = 0; W[i, id['pie' + l]] = 1
+    W = suavizar(W, A, 4); poner_pesos(m, W, r)
     F0 = glb.FPS
     def clip(seg, f):
         n = int(seg * F0) + 1; t = np.linspace(0, 1, n); L = np.tile(m.locales(m.G0), (n, 1, 1, 1)); g = {}; esc = {}; f(t, g, esc)
@@ -164,28 +169,30 @@ def rata(o):
     def olfatear(t, g, esc): b = bulto(t, .05, .95); respira(t, esc, 8); g['lomo'] = (6 * b, 0, 0); g['cuello'] = (-14 * b + 4 * S(t, 3) * b, 14 * S(t, 1) * b, 0); g['cabeza'] = (-10 * b + 3 * S(t, 6) * b, 10 * S(t, 1) * b, 0); g['hocico'] = (4 * S(t, 30) * b, 0, 0); g['oreja'] = (0, -10 * b, 0); cola_(t, g, 4, 1)
     def asearse(t, g, esc): b = bulto(t, .04, .96); s = S(t, 9) * b; respira(t, esc, 6); g['brazo'] = (-38 * b + 8 * s, 0, -8 * b); g['codo'] = (-72 * b + 12 * s, 0, 0); g['mano'] = (-10 * b + 10 * s, 0, 0); g['lomo'] = (5 * b, 0, 0); g['cuello'] = (14 * b, 0, 0); g['cabeza'] = (20 * b + 5 * s, 6 * S(t, 3) * b, 8 * S(t, 3) * b); cola_(t, g, 3, 1)
     def mirar(t, g, esc): b = bulto(t, .06, .45) - bulto(t, .52, .92); respira(t, esc, 5); g['cuello'] = (0, 18 * b, 0); g['cabeza'] = (-4 * abs(b), 30 * b, 0); g['lomo'] = (0, 5 * b, 0); g['oreja'] = (0, 10 * S(t, 4), 0); cola_(t, g, 5, 1)
-    m.clips = dict(mirar=clip(5, mirar), olfatear=clip(5, olfatear), asearse=clip(4, asearse), quieta=andar(m, id, P, cola, 4, 0, 0), reposo=clip(6, reposo), correr=andar(m, id, P, cola, .3, .20, 1), caminar=andar(m, id, P, cola, .6, .13, 1)); return m
+    m.clips = dict(mirar=clip(5, mirar), olfatear=clip(5, olfatear), asearse=clip(4, asearse), quieta=andar(m, id, P, cola, 4, 0, 0), reposo=clip(6, reposo), correr=andar(m, id, P, cola, .40, .30, 1), caminar=andar(m, id, P, cola, .67, .19, 1)); return m
 
 
 def andar(m, id, P, cola, seg, paso, mov):
     """A cuatro patas: el tronco se inclina, las manos y los pies siguen un ciclo sobre el suelo y la cola queda atras.
     paso: largo del paso (en unidades del original). mov: 0 parada, 1 andando."""
     n = max(int(seg * glb.FPS), 8) + 1; t = np.linspace(0, 1, n); J = len(m.nombres); L0 = m.locales(m.G0); G = np.tile(m.G0, (n, 1, 1, 1)); rx = lambda a: Rot.from_euler('x', np.broadcast_to(a, (n,))[:, None], degrees=True).as_matrix(); ry = lambda a: Rot.from_euler('y', np.broadcast_to(a, (n,))[:, None], degrees=True).as_matrix(); S = lambda k, f=0: np.sin(2 * np.pi * (k * t + f)); corre = paso > .15
-    # Inclinacion total de cada tramo del tronco (0 = sentada) y vaiven.
-    k = 1 if mov else 2; bal = mov * (6 if corre else 3); giro = mov * (2 if corre else 7); incl = dict(cadera=28, lomo=58, pecho=66, cuello=38, cabeza=8, hocico=8 if mov else 8 + 2.5 * S(20))
-    base = dict(cadera=np.stack([0 * t, .235 + mov * (.018 if corre else .008) * S(2 if not corre else 1, .1) + (1 - mov) * .003 * S(2), -.25 + 0 * t], 1)); D = {}
+    # Inclinacion total de cada tramo del tronco (0 = sentada) y vaiven. Al correr, el lomo se encoge y se estira en cada salto.
+    enc = S(1, .06) if corre else 0 * t      # 1 encogida (pies delante), -1 estirada
+    incl = dict(cadera=50 - 10 * enc, lomo=44 + 4 * enc, pecho=66 + 12 * enc, cuello=50 + 6 * enc, cabeza=20 + 0 * t, hocico=20 + (0 if mov else 2.5) * S(20)); bal = 0 if corre else 2 * mov; giro = mov * (1 if corre else 6); est = 1.14 - .05 * enc
+    base = dict(cadera=np.stack([0 * t + mov * (0 if corre else .010) * S(1, .25), .212 + (.030 * S(1, .80) if corre else mov * .007 * S(2, .1) + (1 - mov) * .003 * S(2)), -.27 + .02 * enc], 1)); D = {}
     for h, pa in (('cadera', None), ('lomo', 'cadera'), ('pecho', 'lomo'), ('cuello', 'pecho'), ('cabeza', 'cuello'), ('hocico', 'cabeza')):
-        i = id[h]; fase = dict(cadera=0, lomo=-.08, pecho=-.18, cuello=-.3, cabeza=-.35, hocico=-.35)[h]; lado = dict(cadera=1, lomo=.3, pecho=-.8, cuello=-.4, cabeza=0, hocico=0)[h]
-        D[h] = ry(giro * lado * S(1, fase) + (1 - mov) * (h == 'cabeza') * 8 * S(1)) @ rx(incl[h] + bal * S(1, fase) * (h != 'hocico')); c = base['cadera'] if pa is None else G[:, id[pa], :3, 3] + np.einsum('nab,b->na', G[:, id[pa], :3, :3], P[i] - P[id[pa]]); G[:, i, :3, :3] = D[h]; G[:, i, :3, 3] = c
+        i = id[h]; fase = dict(cadera=0, lomo=-.05, pecho=-.12, cuello=-.2, cabeza=-.25, hocico=-.25)[h]; lado = dict(cadera=1, lomo=.3, pecho=-.7, cuello=-.35, cabeza=0, hocico=0)[h]; e = est if h in ('lomo', 'pecho') else 1.
+        D[h] = ry(giro * lado * S(1, fase) + (1 - mov) * (h == 'cabeza') * 8 * S(1)) @ rx(incl[h] + bal * S(2, fase) * (h not in ('hocico', 'cabeza'))); c = base['cadera'] if pa is None else G[:, id[pa], :3, 3] + np.einsum('nab,b->na', G[:, id[pa], :3, :3], P[i] - P[id[pa]]) * np.reshape(e, (-1, 1)); G[:, i, :3, :3] = D[h]; G[:, i, :3, 3] = c
     for o in ('oreja_i', 'oreja_d'): i = id[o]; G[:, i, :3, :3] = D['cabeza']; G[:, i, :3, 3] = G[:, id['cabeza'], :3, 3] + np.einsum('nab,b->na', D['cabeza'], P[i] - P[id['cabeza']])
     def ciclo(f):
         """Posicion del paso (-.5 a .5) y altura: apoyo hacia atras, vuelo hacia delante."""
-        q = (t + f) % 1; ap = .45 if corre else .62; v = np.clip((q - ap) / (1 - ap), 0, 1); s = v * v * (3 - 2 * v); return np.where(q < ap, .5 - q / ap, -.5 + s) * mov, np.sin(np.pi * v) * mov
-    for l, s, fi, fd in (('_i', 1, 0, .5 if not corre else .42), ('_d', -1, .5 if not corre else .12, 0 if not corre else .55)):
-        z, a = ciclo(fi); pie, mus = id['pie' + l], id['muslo' + l]; G[:, pie, :3, 3] = np.stack([s * .115 + 0 * t, P[pie, 1] + a * .055, -.21 + z * paso], 1); G[:, pie, :3, :3] = rx(32 * a - 18 * np.clip(-z - .25, 0, 1) * 2 * -1)
-        ca = G[:, id['cadera'], :3, 3] + np.einsum('nab,b->na', D['cadera'], (P[mus] - P[id['cadera']]) * (.92, 1, 1)); G[:, mus, :3, 3] = ca * .6 + (G[:, pie, :3, 3] + (0, .165, -.03)) * .4; G[:, mus, :3, :3] = rx(12 - 60 * z * paso)
+        q = (t + f) % 1; ap = .36 if corre else .62; v = np.clip((q - ap) / (1 - ap), 0, 1); s = v * v * (3 - 2 * v); return np.where(q < ap, .5 - q / ap, -.5 + s) * mov, np.sin(np.pi * v ** .8) * mov
+    # Andando: cada mano sigue al pie de su lado. Corriendo: salto, con los dos pies casi juntos y despues las dos manos.
+    for l, s, fi, fd in (('_i', 1, .72, .16), ('_d', -1, .66, .27)) if corre else (('_i', 1, 0, .78), ('_d', -1, .5, .28)):
+        z, a = ciclo(fi); pie, mus = id['pie' + l], id['muslo' + l]; ang = 12 * a + 55 * np.clip(-z - .25, 0, 1) * (1 - .5 * a); G[:, pie, :3, 3] = np.stack([s * .125 + 0 * t, P[pie, 1] + a * (.060 if corre else .035) + .13 * np.sin(np.radians(ang)), -.275 + z * paso], 1); G[:, pie, :3, :3] = rx(ang)
+        ca = G[:, id['cadera'], :3, 3] + np.einsum('nab,b->na', D['cadera'], (P[mus] - P[id['cadera']]) * (.86, 1, 1)); G[:, mus, :3, 3] = ca * .6 + (G[:, pie, :3, 3] + (0, .165, -.03)) * .4; G[:, mus, :3, :3] = rx(20 - 110 * z * paso)
         # Brazo: dos tramos resueltos hasta la muneca; la palma queda plana.
-        z, a = ciclo(fd); br, co, ma = id['brazo' + l], id['codo' + l], id['mano' + l]; hom = G[:, id['pecho'], :3, 3] + np.einsum('nab,b->na', D['pecho'], P[br] - P[id['pecho']]); hom[:, 1] = np.maximum(hom[:, 1], .16); mu = np.stack([s * .07 + 0 * t, .034 + a * .05, hom[:, 2] + .02 + z * paso], 1); v = mu - hom; d = np.linalg.norm(v, axis=1); l1, l2 = np.linalg.norm(P[co] - P[br]), np.linalg.norm(P[ma] - P[co]); e = np.maximum(1, d / (l1 + l2) * 1.02); A1, A2 = l1 * e, l2 * e; x = (A1 ** 2 - A2 ** 2 + d ** 2) / (2 * d); h = np.sqrt(np.maximum(A1 ** 2 - x ** 2, 0)); u = v / d[:, None]; w = np.cross(u, [1., 0, 0]); w *= np.sign(-w[:, 2:]); w /= np.linalg.norm(w, axis=1, keepdims=True); cod = hom + u * x[:, None] + w * h[:, None]
+        z, a = ciclo(fd); br, co, ma = id['brazo' + l], id['codo' + l], id['mano' + l]; hom = G[:, id['pecho'], :3, 3] + np.einsum('nab,b->na', D['pecho'], P[br] - P[id['pecho']]); hom += (0, .02, .055); hom[:, 1] = np.maximum(hom[:, 1], .185); mu = np.stack([s * .07 + 0 * t, .034 + a * (.075 if corre else .045), (.125 if mov else .135) + z * paso * .85], 1); v = mu - hom; d = np.linalg.norm(v, axis=1); l1, l2 = np.linalg.norm(P[co] - P[br]), np.linalg.norm(P[ma] - P[co]); e = np.maximum(1, d / (l1 + l2) * 1.02); A1, A2 = l1 * e, l2 * e; x = (A1 ** 2 - A2 ** 2 + d ** 2) / (2 * d); h = np.sqrt(np.maximum(A1 ** 2 - x ** 2, 0)); u = v / d[:, None]; w = np.cross(u, [1., 0, 0]); w *= np.sign(-w[:, 2:]); w /= np.linalg.norm(w, axis=1, keepdims=True); cod = hom + u * x[:, None] + w * h[:, None]
         for i, a0, b0, r0 in ((br, hom, cod, P[co] - P[br]), (co, cod, mu, P[ma] - P[co])): G[:, i, :3, 3] = a0; G[:, i, :3, :3] = np.stack([Rot.align_vectors(q[None], r0[None])[0].as_matrix() for q in b0 - a0])
         G[:, ma, :3, 3] = mu; G[:, ma, :3, :3] = rx(-72 + 45 * a)
     # Cola: tramos rectos hacia atras, a ras del suelo, con una onda.

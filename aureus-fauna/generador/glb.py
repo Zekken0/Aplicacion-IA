@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 FPS = 30
+CICLOS = ('caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear')
+LENTOS = ('reposo', 'pastar', 'descansar', 'alerta', 'acechar', 'mirar', 'olfatear', 'quieta', 'jadear', 'sentarse', 'echarse', 'levantarse', 'aullar', 'grunir', 'bostezar', 'planear')
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 
@@ -31,8 +33,9 @@ def rigida(M):
 
 
 class Modelo:
+    fps = FPS
     def copia(s):
-        m = Modelo(); m.mallas = [dict(x, mat=dict(x['mat'])) for x in s.mallas]; m.nombres, m.padre, m.G0, m.clips = list(s.nombres), list(s.padre), s.G0.copy(), dict(s.clips); return m
+        m = Modelo(); m.mallas = [dict(x, mat=dict(x['mat'])) for x in s.mallas]; m.nombres, m.padre, m.G0, m.clips = list(s.nombres), list(s.padre), s.G0.copy(), dict(s.clips); m.fps = s.fps; return m
 
     def locales(s, G):
         L = G.copy(); inv = np.linalg.inv(G)
@@ -58,8 +61,9 @@ def partir(L):
     return L[..., :3, 3], rigida(np.concatenate([np.concatenate([R, np.zeros(R.shape[:-1] + (1,))], -1), np.broadcast_to([0, 0, 0, 1.], R.shape[:-2] + (1, 4))], -2))[..., :3, :3], e
 
 
-def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
-    """clips: {nombre nuevo: nombre original}. C: matriz de conversion final. sin: mallas o materiales que se quitan. quieto: clips que avanzan y deben quedarse en el sitio."""
+def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=(), fps=None):
+    """clips: {nombre nuevo: nombre original}. C: matriz de conversion final. sin: mallas o materiales que se quitan. quieto: clips que avanzan y deben quedarse en el sitio.
+    fps: fotogramas por segundo que se toman; si no se dice, los del archivo (o FPS si no son regulares)."""
     b = Path(ruta).read_bytes(); L = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20+L]); B = b[28+L:]
     def acc(i):
         a = j['accessors'][i]; n = NC[a['type']]; t = CT[a['componentType']]; bv = j['bufferViews'][a['bufferView']]; o = bv.get('byteOffset', 0) + a.get('byteOffset', 0); st = bv.get('byteStride', 0) or n * t().nbytes
@@ -134,8 +138,14 @@ def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
     for x in m.mallas: x['j'] = inv[x['j']]
     m.todos = {a['name']: max(j['accessors'][s['input']]['max'][0] for s in a['samplers']) for a in j.get('animations', [])}
     if clips == 'todos': clips = {a['name']: a['name'] for a in j.get('animations', [])}
+    m.fps = float(fps or FPS)
+    if clips and not fps:
+        v = []
+        for t in (acc(max((s['input'] for s in a['samplers']), key=lambda i: j['accessors'][i]['count']))[:, 0] for a in j['animations'] if a['name'] in clips.values()):
+            if len(t) > 4 and np.ptp(np.diff(t)) < .02 * np.diff(t).mean(): v.append((len(t) - 1) / float(t[-1]))
+        m.fps = max(v, default=FPS)      # los clips lentos se guardan a la mitad: manda el mas rapido
     for nuevo, viejo in (clips or {}).items():
-        a = next(a for a in j['animations'] if a['name'] == viejo); dur = m.todos[viejo]; F = max(2, round(dur * FPS) + 1); ts = np.linspace(0, dur, F)
+        a = next(a for a in j['animations'] if a['name'] == viejo); dur = m.todos[viejo]; F = max(2, round(dur * m.fps) + 1); ts = np.linspace(0, dur, F)
         T, Q, E = (np.repeat(x[None], F, 0) for x in (T0, Q0, S0))
         for c in a['channels']:
             s = a['samplers'][c['sampler']]; i = c['target']['node']; pth = c['target']['path']; ti = acc(s['input'])[:, 0]; y = acc(s['output']).astype(float)
@@ -156,8 +166,18 @@ def leer(ruta, clips=None, C=np.eye(4), sin=(), quieto=()):
     return m
 
 
+def cerrar(m, G):
+    """Si a un ciclo le faltan los ultimos fotogramas (al repetirse da un salto), los completa hasta volver al primero."""
+    P = G[:, :, :3, 3]; o = np.median(P[-1] - P[0], 0)
+    if np.linalg.norm(P[-1] - P[0] - o, axis=1).max() < .3 * np.linalg.norm(o): G = G.copy(); G[..., :3, 3] -= (np.linspace(0, 1, len(G))[:, None] * o)[:, None]; return G      # se mueve entero: se reparte
+    d = np.linalg.norm(P[0] - P[-1], axis=1); b = d.argmax(); talla = np.ptp(P[0], 0).max()
+    if d[b] < .006 * talla or d[b] > .15 * talla or (P[0, b] - P[-1, b]) @ (P[1, b] - P[0, b] + P[-1, b] - P[-2, b]) <= 0: return G
+    k = int(np.clip(round(2 * d[b] / (np.linalg.norm(P[1, b] - P[0, b]) + np.linalg.norm(P[-1, b] - P[-2, b]))), 1, 8)); L = m.locales(G[[-1, 0]]); t, r, e = partir(L); w = np.linspace(0, 1, k + 1)[1:, None, None]; q = mat_quat(r); q[1] *= np.where((q[0] * q[1]).sum(-1) < 0, -1, 1)[:, None]; mz = lambda x: x[0] * (1 - w) + x[1] * w
+    N = np.zeros((k,) + L.shape[1:]); N[..., 3, 3] = 1; Q = mz(q); N[..., :3, :3] = quat_mat(Q / np.linalg.norm(Q, axis=-1, keepdims=True)) * mz(e)[..., None, :]; N[..., :3, 3] = mz(t); return np.concatenate([G, m.globales(N)])
+
+
 def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
-    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`. paso: se guarda un fotograma de cada `paso`."""
+    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`. paso: en los clips lentos se guarda un fotograma de cada `paso`."""
     B = bytearray(); bv, ac, im, tx, mt, ims = [], [], [], [], [], {}
     def vista(d, **k):
         B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), **k)); B.extend(d); return len(bv) - 1
@@ -199,9 +219,10 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
     ibm = np.linalg.inv(m.G0).transpose(0, 2, 1).astype(np.float32).reshape(-1, 16); ibm[:, [3, 7, 11]] = 0; ibm[:, 15] = 1
     nodos += [dict(name='Cuerpo', mesh=0, skin=0), dict(name='Animal', children=raices + [J])]; an = []
     for c, G in m.clips.items():
-        sel = np.unique(np.r_[np.arange(0, len(G), paso), len(G) - 1]); L = m.locales(G[sel]); F = len(L); ti = {}; ch, sa = [], []
+        if c in CICLOS: G = cerrar(m, G)
+        sel = np.unique(np.r_[np.arange(0, len(G), paso if c in LENTOS else 1), len(G) - 1]); L = m.locales(G[sel]); F = len(L); ti = {}; ch, sa = [], []
         def tiempo(k):
-            if k not in ti: ti[k] = acc((sel.astype(np.float32) / FPS)[:: 1 if k == F else F - 1], 'SCALAR', True)
+            if k not in ti: ti[k] = acc((sel.astype(np.float32) / m.fps)[:: 1 if k == F else F - 1], 'SCALAR', True)
             return ti[k]
         TT, RR, EE = partir(L); q = mat_quat(RR)
         esc_p = [np.linalg.norm(G[0, p, :3, 0]) if (p := m.padre[k]) >= 0 else 1 for k in range(J)]      # la tolerancia es en metros, aunque el padre este escalado

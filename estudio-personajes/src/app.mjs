@@ -440,16 +440,16 @@ function go(id) { S.step = id; S.playing = id === 'export' && !!anim(); S.key = 
 // Miniaturas de perfiles y estilos: se dibujan de una en una para no congelar la ventana.
 const cards = new Map(), queue = [];
 function card(kind, id, style, use = '') {
-  const k = kind + id + style + use; let c = cards.get(k); if (c) return c;
-  c = newCanvas(150, 150); cards.set(k, c); queue.push([c, kind, id, style]); if (queue.length === 1) setTimeout(nextCard); return c;
+  const detail = P.base.detail, k = kind + id + style + use + detail; let c = cards.get(k); if (c) return c;
+  c = newCanvas(150, 150); cards.set(k, c); queue.push([c, { ...X.presetBase(kind, id, style), detail }]); if (queue.length === 1) setTimeout(nextCard); return c;
 }
 function nextCard() {
-  const [c, kind, id, style] = queue[0]; paintBase(c, X.presetBase(kind, id, style), 35);
+  paintBase(...queue[0], 35);
   queue.shift(); if (queue.length) setTimeout(nextCard);
 }
 // Miniatura de una base cualquiera, ajustada al lienzo.
 function paintBase(c, base, angle) {
-  const b = X.buildBase(base, angle, 18), l = b.parts, M = C.solve(b.joints, {}, angle, 18, X.bonesOf(base));
+  const b = X.buildBase(base, angle, 18, 2), l = b.parts, M = C.solve(b.joints, {}, angle, 18, X.bonesOf(base));
   const x0 = Math.min(...l.map((p) => p.x)), y0 = Math.min(...l.map((p) => p.y)), w = Math.max(...l.map((p) => p.x + p.w)) - x0, H = Math.max(...l.map((p) => p.y + p.h)) - y0, m = c.width / 2, k = c.width * .947 / Math.max(w, H), g = c.getContext('2d');
   g.setTransform(k, 0, 0, k, m - (x0 + w / 2) * k, m - (y0 + H / 2) * k); g.imageSmoothingQuality = 'high'; for (const p of C.drawOrder(l, M, b.skirt)) g.drawImage(p.canvas, p.x, p.y, p.w, p.h);
 }
@@ -468,13 +468,14 @@ const PANELS = {
     const isPreset = (id) => Object.entries(cat[id].base).every(([k, v]) => b[k] === v) && (!mon || b.species === id);
     return [h('h2', {}, mon ? 'Elige un monstruo' : 'Elige un perfil'), h('p', {}, 'Es solo el punto de partida: puedes cambiarlo todo y dibujar encima.'),
       btn('Crear desde una imagen (IA)', () => run(() => openAI()), { class: 'main full', style: 'margin-bottom:10px' }),
-      h('div', { class: 'cards' }, Object.entries(cat).map(([id, q]) => h('button', { onclick: () => changeBase({ ...X.presetBase(section, id, b.style) }), 'aria-pressed': String(isPreset(id)) }, card(section, id, b.style), q.name))),
+      h('div', { class: 'cards' }, Object.entries(cat).map(([id, q]) => h('button', { onclick: () => changeBase({ ...X.presetBase(section, id, b.style), detail: b.detail }), 'aria-pressed': String(isPreset(id)) }, card(section, id, b.style), q.name))),
+      h('h3', {}, 'Acabado'), h('div', { class: 'grid2' }, Object.entries(B.DETAIL).map(([k, n]) => btn(n, () => changeBase({ detail: k }), { 'aria-pressed': String(b.detail === k) }))),
       h('h3', {}, 'Estilo de dibujo'), h('div', { class: 'cards' }, Object.entries(B.STYLES).map(([k, v]) => h('button', { onclick: () => changeBase({ style: k }), 'aria-pressed': String(b.style === k) }, card(section, START[section], k, 'estilo'), v.name))),
       h('h3', {}, 'Vista del juego'), h('div', { class: 'grid2' }, [[0, 'Lateral'], [30, 'Cenital 3/4'], [45, 'Isométrica'], [60, 'Muy cenital']].map(([v, n]) => btn(n, () => changeBase({}, v), { 'aria-pressed': String(P.pitch === v) }))), slider('Inclinación', P.pitch, 0, 60, 5, null, (v) => changeBase({}, v), '°'),
       h('h3', {}, 'Proporciones'), !creature && opt('Cuerpo', 'body', names), K('Cabeza', 'headK', 60, 160), K('Complexión', 'bulk', 70, 150), K(['volador'].includes(X.rigOf(b)) ? 'Altura de vuelo' : ['masa', 'serpiente'].includes(X.rigOf(b)) ? 'Altura' : 'Piernas', 'legK', 60, 150),
-      creature ? [h('h3', {}, 'Rasgos'), opt('Cuernos', 'headgear', { nada: 'No', cuernos: 'Sí' }), b.species !== 'fantasma' && opt('Púas', 'spikes'), ['cuadrupedo', 'dragon'].includes(X.rigOf(b)) && opt('Alas', 'wings'), h('h3', {}, 'Colores'), colors([['skin', 'Cuerpo'], ['accent', 'Detalles'], ['eyes', 'Ojos']])]
+      creature ? [h('h3', {}, 'Rasgos'), opt('Cuernos', 'headgear', { nada: 'No', cuernos: 'Sí' }), b.species !== 'fantasma' && opt('Púas', 'spikes'), b.detail === 'epico' && opt('Superficie', 'hide'), ['cuadrupedo', 'dragon'].includes(X.rigOf(b)) && opt('Alas', 'wings'), h('h3', {}, 'Colores'), colors([['skin', 'Cuerpo'], ['accent', 'Detalles'], ['eyes', 'Ojos']])]
         : [h('h3', {}, 'Ropa y equipo'), opt('Ropa', 'outfit'), opt('En la cabeza', 'headgear'), opt('En la espalda', 'back'), opt('Mano derecha', 'item'), opt('Mano izquierda', 'offhand'),
-          h('h3', {}, 'Rasgos'), opt('Pelo', 'hair'), opt('Barba', 'beard'), opt('Ojos', 'eyeStyle'), opt('Orejas', 'ears'), opt('Boca', 'mouth'), mon && opt('Hocico', 'snout'),
+          h('h3', {}, 'Rasgos'), opt('Pelo', 'hair'), opt('Barba', 'beard'), opt('Ojos', 'eyeStyle'), opt('Orejas', 'ears'), opt('Boca', 'mouth'), mon && opt('Hocico', 'snout'), mon && b.detail === 'epico' && opt('Superficie', 'hide'),
           h('h3', {}, 'Colores'), colors([['skin', 'Piel'], ['hairColor', 'Pelo'], ['eyes', 'Ojos'], ['top', 'Torso'], ['bottom', 'Piernas'], ['boots', 'Botas'], ['accent', 'Detalles']])],
       btn('Combinar al azar', () => changeBase(random()), { class: 'full', style: 'margin-top:12px' }), next('dibujo', 'Dibujar encima')];
   },
@@ -675,6 +676,7 @@ async function open() {
   const f = await desk.openProject(); if (!f) return;
   let p; try { p = JSON.parse(f.text); } catch { throw new Error('el archivo no es un proyecto válido.'); } C.validateProject(p);
   const D = B.DEFAULT_BASE, hex = /^#[0-9a-f]{6}$/i, base = { ...D }, loaded = new Map();
+  base.detail = 'sencillo'; // los proyectos anteriores a la 0.5 no lo guardan
   for (const k in D) { const v = p.base[k]; if (v === undefined) continue; if (k in B.OPTIONS ? Object.hasOwn(B.OPTIONS[k], v) : typeof D[k] === 'number' ? Number.isFinite(v) : hex.test(v)) base[k] = typeof D[k] === 'number' ? clamp(v, 60, 160) : v; }
   for (const [id, url] of Object.entries(p.images)) { const im = new Image(); im.src = url; await im.decode(); const c = newCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); loaded.set(id, c); }
   toSection(base.kind); if (!sure()) return;

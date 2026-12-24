@@ -1,6 +1,8 @@
 // Monstruos: criaturas con esqueleto propio, perfiles listos y punto de entrada común para dibujar cualquier personaje.
 import { RIGS } from './core.mjs';
 import { DEFAULT_BASE, OPTIONS, PARTS, buildHumanoid, hull, makeKit, metrics as humanMetrics, poly, shade } from './base.mjs';
+import { buildEpic, epicMetrics } from './epic.mjs';
+import { beastSize, buildBeastEpic, buildBlobEpic, buildFlyerEpic, buildSnakeEpic, buildSpiderEpic } from './beasts.mjs';
 
 const TOOTH = '#f4ecd6', DARK = '#17131c';
 const same = (id, name) => [id, name, id], bonesAsParts = (rig, extra = []) => [...RIGS[rig].map((b) => ({ id: b.id, name: b.name, bone: b.id })), ...extra.map(([id, name, bone]) => ({ id, name, bone }))];
@@ -225,62 +227,91 @@ function buildSnake(base, angle, pitch) {
 }
 
 // ---------- Catálogo ----------
-export const SPIKES = { nada: 'No', espinas: 'Sí' }, WINGED = { nada: 'No', alas: 'Sí' };
+export const SPIKES = { nada: 'No', espinas: 'Sí' }, WINGED = { nada: 'No', alas: 'De membrana', plumas: 'De plumas' };
 Object.assign(DEFAULT_BASE, { spikes: 'nada', wings: 'nada' }); Object.assign(OPTIONS, { spikes: SPIKES, wings: WINGED });
 const preset = (name, patch) => ({ name, base: patch });
-const CLEAR = { headK: 100, bulk: 100, legK: 100, item: 'nada', offhand: 'nada', headgear: 'nada', back: 'nada', beard: 'nada', mouth: 'normal', snout: 'nada', ears: 'normal', eyeStyle: 'normal', outfit: 'basica', hair: 'corto', spikes: 'nada', wings: 'nada', eyes: '#2b2f3a', skin: '#e9b48c' };
+const CLEAR = { headK: 100, bulk: 100, legK: 100, item: 'nada', offhand: 'nada', headgear: 'nada', back: 'nada', beard: 'nada', mouth: 'normal', snout: 'nada', ears: 'normal', eyeStyle: 'normal', outfit: 'basica', hair: 'corto', hide: 'normal', spikes: 'nada', wings: 'nada', eyes: '#2b2f3a', skin: '#e9b48c' };
 export const HEROES = {
-  aldeano: preset('Aldeano', { body: 'normal', outfit: 'tunica', hair: 'corto', hairColor: '#6b4428', top: '#8a7a4f', bottom: '#5a4634', boots: '#4a3526', accent: '#a9502f' }),
-  campesino: preset('Campesino', { body: 'normal', outfit: 'peto', hair: 'corto', headgear: 'paja', item: 'horca', hairColor: '#7a4c2b', top: '#d9c79a', bottom: '#4b6a86', boots: '#5b3b2c', accent: '#a9402f' }),
-  granjera: preset('Granjera', { body: 'curvas', outfit: 'delantal', hair: 'coleta', headgear: 'panuelo', offhand: 'cubo', hairColor: '#a3582c', top: '#7f9a5b', bottom: '#8a5648', boots: '#5b3b2c', accent: '#c4583f' }),
-  lenador: preset('Leñador', { body: 'robusto', outfit: 'cuero', hair: 'corto', beard: 'larga', item: 'hacha', hairColor: '#8a3f1f', top: '#a03a2f', bottom: '#3c4a3a', boots: '#3d2c22', accent: '#5c6b3a' }),
-  herrero: preset('Herrero', { body: 'robusto', outfit: 'delantal', hair: 'calvo', beard: 'corta', item: 'martillo', skin: '#c98a5e', hairColor: '#2b2326', top: '#5d5148', bottom: '#4a4038', boots: '#2f2622' }),
-  tabernera: preset('Tabernera', { body: 'atletica', outfit: 'vestido', hair: 'mono', hairColor: '#c98a3a', top: '#5b7f6a', bottom: '#3c4a3a', boots: '#5b3b2c', offhand: 'farol' }),
-  guerrero: preset('Guerrero', { body: 'heroico', outfit: 'cuero', hair: 'coleta', beard: 'corta', item: 'espada', offhand: 'escudo', hairColor: '#5a3620', top: '#7a2f2a', bottom: '#4a4038', boots: '#3d2c22', accent: '#a5392f' }),
-  barbaro: preset('Bárbaro', { body: 'gigante', outfit: 'tirantes', hair: 'largo', beard: 'larga', headgear: 'cuernos', item: 'hacha', hairColor: '#b5652a', skin: '#d99a70', top: '#6b4a32', bottom: '#5a4634', boots: '#7a5a3a' }),
-  caballero: preset('Caballero', { body: 'heroico', outfit: 'armadura', headgear: 'yelmo', item: 'espada', offhand: 'escudoLargo', back: 'capa', top: '#2f5b93', bottom: '#3c4452', accent: '#2f5b93' }),
-  paladin: preset('Paladín', { body: 'robusto', outfit: 'armadura', headgear: 'casco', item: 'maza', offhand: 'escudoLargo', back: 'capa', beard: 'corta', hairColor: '#d9a441', top: '#e2c46a', bottom: '#5a606c', accent: '#d9b84a' }),
-  mago: preset('Mago', { body: 'esbelto', outfit: 'toga', headgear: 'sombrero', hair: 'largo', beard: 'larga', item: 'baston', hairColor: '#d5d8de', top: '#4a3f8a', bottom: '#33335c', boots: '#3a2f4a', accent: '#6f5fc4' }),
-  hechicera: preset('Hechicera', { body: 'atletica', outfit: 'toga', hair: 'largo', item: 'baston', back: 'capa', eyeStyle: 'grandes', hairColor: '#7a2f4f', top: '#8a2f4f', bottom: '#4c2a44', boots: '#3a2433', accent: '#d08a3f' }),
-  picaro: preset('Pícaro', { body: 'esbelto', outfit: 'cuero', headgear: 'capucha', item: 'daga', back: 'capa', hairColor: '#2b2326', top: '#3f4a44', bottom: '#2f3338', boots: '#2b2320', accent: '#35564a' }),
-  elfa: preset('Elfa', { body: 'atletica', outfit: 'tunica', hair: 'largo', ears: 'elfo', item: 'lanza', eyeStyle: 'grandes', hairColor: '#e0c072', top: '#4f7f4a', bottom: '#6b5a3f', boots: '#5b4630', eyes: '#2f6a4a', accent: '#8fae5a' }),
-  enano: preset('Enano', { body: 'enano', outfit: 'armadura', headgear: 'casco', beard: 'larga', item: 'hacha', hairColor: '#c0672a', top: '#8a5a2f', bottom: '#4a4038', accent: '#c9973f' }),
-  rey: preset('Rey', { body: 'normal', outfit: 'toga', headgear: 'corona', beard: 'corta', back: 'capa', hairColor: '#8d8f96', top: '#8a2a35', bottom: '#4c2a44', boots: '#3d2c22', accent: '#b8893a' }),
+  guerrero: preset('Guerrero', { body: 'heroico', outfit: 'cuero', hair: 'largo', beard: 'corta', item: 'espada', offhand: 'escudo', hairColor: '#3b2a20', top: '#5e2622', bottom: '#3a3430', boots: '#3a2a20', accent: '#8a2f28' }),
+  caballero: preset('Caballero', { body: 'heroico', outfit: 'armadura', headgear: 'yelmo', item: 'espada', offhand: 'escudoLargo', back: 'capa', top: '#27466f', bottom: '#2c323c', accent: '#27466f' }),
+  caballeroOscuro: preset('Caballero oscuro', { body: 'heroico', outfit: 'placas', headgear: 'cornudo', item: 'espadaMaldita', back: 'capaRota', eyeStyle: 'brillantes', eyes: '#ff5a2a', top: '#363a45', bottom: '#24222a', accent: '#8a2430', bulk: 110 }),
+  paladin: preset('Paladín', { body: 'robusto', outfit: 'armadura', headgear: 'granYelmo', item: 'martillo', offhand: 'escudoLargo', back: 'capaPiel', top: '#c9b987', bottom: '#3c414b', boots: '#5a4634', accent: '#8f7430', eyes: '#ffe9a8' }),
+  templario: preset('Templario', { body: 'heroico', outfit: 'malla', headgear: 'granYelmo', item: 'mandoble', back: 'capa', top: '#8a2028', bottom: '#4a443c', boots: '#3a2c22', accent: '#c9c1ae' }),
+  barbaro: preset('Bárbaro', { body: 'gigante', outfit: 'pieles', hair: 'melena', beard: 'larga', headgear: 'cuernos', item: 'hachaDoble', hairColor: '#8a4a22', skin: '#c4875f', top: '#5a4634', bottom: '#4a3a2c', boots: '#5e4630', accent: '#5b2a22' }),
+  berserker: preset('Berserker', { body: 'heroico', outfit: 'pieles', headgear: 'craneo', hair: 'melena', beard: 'larga', item: 'hacha', offhand: 'daga', eyeStyle: 'brillantes', eyes: '#ff3b2f', hairColor: '#2b2420', skin: '#b58667', bottom: '#38302a', boots: '#4a3a2e', accent: '#40332a', bulk: 115 }),
+  valquiria: preset('Valquiria', { body: 'atletica', outfit: 'armadura', headgear: 'alado', hair: 'trenzas', item: 'lanza', offhand: 'escudo', back: 'alasPlumas', hairColor: '#c9a86a', top: '#3b4f74', bottom: '#33384a', accent: '#d8d4ca' }),
+  samurai: preset('Samurái', { body: 'normal', outfit: 'placas', headgear: 'kabuto', item: 'katana', back: 'capaRota', eyes: '#2b2320', top: '#6b2226', bottom: '#26242b', boots: '#2b2320', accent: '#b08a42' }),
+  gladiador: preset('Gladiador', { body: 'heroico', outfit: 'tirantes', headgear: 'casco', item: 'tridente', offhand: 'escudo', skin: '#b87f58', top: '#5e4230', bottom: '#4a3a30', boots: '#6b4a32', accent: '#7a2a24', bulk: 110 }),
+  mago: preset('Archimago', { body: 'esbelto', outfit: 'toga', headgear: 'sombrero', hair: 'largo', beard: 'larga', item: 'baston', back: 'capa', hairColor: '#c9cbd0', top: '#2f2f5e', bottom: '#26263f', boots: '#2b2433', accent: '#5fb4e8', eyes: '#8fd0ff' }),
+  hechicera: preset('Hechicera', { body: 'atletica', outfit: 'vestido', hair: 'largo', headgear: 'corona', item: 'baston', offhand: 'llama', back: 'capaRota', hairColor: '#2a1c26', skin: '#dcb196', top: '#4e1d38', bottom: '#2c1a2c', boots: '#241a22', accent: '#d0683a', eyes: '#c96a2a' }),
+  nigromante: preset('Nigromante', { body: 'esbelto', outfit: 'toga', headgear: 'capucha', item: 'bastonCraneo', offhand: 'libro', back: 'capaRota', eyeStyle: 'brillantes', eyes: '#7dff8a', skin: '#a9a594', hairColor: '#2b2326', top: '#23262b', bottom: '#1d1f24', boots: '#1f1b1f', accent: '#3f8f58' }),
+  picaro: preset('Asesino', { body: 'normal', outfit: 'cazador', headgear: 'capucha', item: 'daga', offhand: 'daga', back: 'capaRota', hairColor: '#1f1b1c', top: '#2c2f33', bottom: '#24262a', boots: '#261f1c', accent: '#26302e', eyes: '#c9b27a' }),
+  cazador: preset('Cazador de monstruos', { body: 'normal', outfit: 'cazador', headgear: 'ala', hair: 'largo', beard: 'corta', item: 'espada', back: 'espadon', hairColor: '#b9b6ae', top: '#2e2620', bottom: '#2c2a2a', boots: '#33261e', accent: '#6b2a22', eyes: '#d8a93a' }),
+  elfa: preset('Arquera élfica', { body: 'atletica', outfit: 'cuero', hair: 'trenzas', ears: 'elfo', item: 'arco', back: 'carcaj', hairColor: '#cdb482', top: '#33472f', bottom: '#3e3a2c', boots: '#46362a', eyes: '#3f8a5a', accent: '#6f8a4a' }),
+  druida: preset('Druida', { body: 'robusto', outfit: 'habito', headgear: 'craneo', beard: 'larga', item: 'baston', back: 'capaPiel', hairColor: '#6b5a44', top: '#3f4a30', bottom: '#33301f', boots: '#4a3a28', accent: '#8fbf4a', eyes: '#a8e05a' }),
+  monje: preset('Inquisidor', { body: 'normal', outfit: 'habito', headgear: 'capucha', item: 'maza', offhand: 'farol', top: '#5a4a3a', bottom: '#3a3028', boots: '#33281f', accent: '#7a2626', hairColor: '#4a3a2c', eyes: '#3a2f2a' }),
+  enano: preset('Enano de guerra', { body: 'enano', outfit: 'armadura', headgear: 'casco', beard: 'larga', item: 'hachaDoble', hairColor: '#8a4522', top: '#4f2c24', bottom: '#38322c', accent: '#9c7434' }),
+  rey: preset('Rey guerrero', { body: 'heroico', outfit: 'placas', headgear: 'corona', hair: 'largo', beard: 'larga', item: 'mandoble', back: 'capaPiel', hairColor: '#77736c', top: '#4b4d55', bottom: '#331d22', boots: '#6b5a48', accent: '#7a1f2a', eyes: '#4a5a6a' }),
+  guardia: preset('Guardia', { body: 'normal', outfit: 'malla', headgear: 'casco', item: 'alabarda', top: '#c0a860', bottom: '#3a3a40', boots: '#3a2c22', accent: '#2f4f45' }),
+  campesino: preset('Campesino', { body: 'normal', outfit: 'peto', hair: 'corto', headgear: 'paja', beard: 'corta', item: 'horca', hairColor: '#4a3524', skin: '#c08a64', top: '#8a7f66', bottom: '#4a5058', boots: '#3f2f24', accent: '#5a3a2a' }),
+  granjera: preset('Granjera', { body: 'curvas', outfit: 'delantal', hair: 'trenzas', headgear: 'panuelo', offhand: 'cubo', item: 'azada', hairColor: '#5e3a24', skin: '#cf9f7a', top: '#5b6248', bottom: '#584038', boots: '#3f2f24', accent: '#7a3a2e' }),
+  lenador: preset('Leñador', { body: 'robusto', outfit: 'tirantes', hair: 'corto', beard: 'larga', item: 'hacha', hairColor: '#4e2c1a', skin: '#bd8861', top: '#5a4030', bottom: '#33392f', boots: '#33261d', accent: '#4a5230' }),
+  herrero: preset('Herrero', { body: 'robusto', outfit: 'delantal', hair: 'calvo', beard: 'larga', item: 'martillo', skin: '#9a6644', hairColor: '#241f1f', top: '#4a423b', bottom: '#3a332d', boots: '#2b231f', accent: '#7a4a2a' }),
+  aldeano: preset('Aldeano', { body: 'normal', outfit: 'tunica', hair: 'corto', back: 'mochila', hairColor: '#4a3424', skin: '#c99872', top: '#6a5f42', bottom: '#463a2e', boots: '#3a2c22', accent: '#5e3d28' }),
 };
 export const MONSTERS = {
-  lobo: preset('Lobo', { skin: '#7c8494', accent: '#d5d8de', eyes: '#f2c14a' }),
-  jabali: preset('Jabalí', { skin: '#7a563f', accent: '#b58c68', eyes: '#e2603f', spikes: 'espinas' }),
-  oso: preset('Oso', { skin: '#6b4630', accent: '#a57c57', eyes: '#e8a63f' }),
-  dragon: preset('Dragón', { skin: '#a83b35', accent: '#e8b45a', eyes: '#f7e36a', headgear: 'cuernos', spikes: 'espinas', wings: 'alas' }),
-  slime: preset('Slime', { skin: '#5fc27a', accent: '#c9f29a', eyes: '#f7f3e3' }),
-  fantasma: preset('Fantasma', { skin: '#dfe6f5', accent: '#8fa6d8', eyes: '#8fd8ff' }),
-  arana: preset('Araña', { skin: '#453a55', accent: '#d8513f', eyes: '#e5484d' }),
-  murcielago: preset('Murciélago', { skin: '#5a4468', accent: '#a8627a', eyes: '#f2c14a' }),
-  ojo: preset('Ojo flotante', { skin: '#8a4a7a', accent: '#c9728f', eyes: '#58a86a' }),
-  serpiente: preset('Serpiente', { skin: '#6f9a4a', accent: '#e3c65a', eyes: '#f2a33d' }),
-  orco: preset('Orco', { body: 'gigante', skin: '#7f9f58', outfit: 'cuero', hair: 'coleta', ears: 'elfo', mouth: 'colmillos', item: 'hacha', hairColor: '#2b2326', top: '#5a4634', bottom: '#4a4038', boots: '#3d2c22', eyes: '#a3261f', headK: 125 }),
-  duende: preset('Duende', { body: 'duende', skin: '#93b858', outfit: 'tirantes', hair: 'cresta', ears: 'elfo', mouth: 'dientes', item: 'daga', hairColor: '#7a2f2a', top: '#7a5a3a', bottom: '#5a4634', boots: '#4a3526', eyes: '#8a1f1f' }),
-  esqueleto: preset('Esqueleto', { body: 'esbelto', skin: '#e6dfc8', outfit: 'huesos', hair: 'calvo', eyeStyle: 'cuencas', item: 'espada', offhand: 'escudo', eyes: '#e5484d', boots: '#5b4630', accent: '#6b3f3a' }),
-  zombi: preset('Zombi', { body: 'normal', skin: '#8fa383', outfit: 'tirantes', hair: 'rizado', mouth: 'dientes', eyeStyle: 'cuencas', hairColor: '#4a4a3f', top: '#6b6a55', bottom: '#4b4a5a', boots: '#3d3a33', eyes: '#e8e06a' }),
-  demonio: preset('Demonio', { body: 'heroico', skin: '#b5403a', outfit: 'tirantes', hair: 'calvo', ears: 'elfo', headgear: 'cuernos', back: 'alas', mouth: 'colmillos', item: 'horca', top: '#3a2230', bottom: '#2f2028', boots: '#231a1f', eyes: '#f2c14a', accent: '#7a2433' }),
-  minotauro: preset('Minotauro', { body: 'gigante', skin: '#7a5238', outfit: 'cuero', hair: 'puntas', ears: 'elfo', headgear: 'cuernos', snout: 'hocico', item: 'martillo', hairColor: '#3a2620', top: '#5a4634', bottom: '#4a3526', boots: '#2b2320', eyes: '#c2362b', headK: 140 }),
-  golem: preset('Gólem', { body: 'gigante', skin: '#8d9099', outfit: 'tirantes', hair: 'calvo', ears: 'ninguna', eyeStyle: 'cuencas', top: '#7b7f8a', bottom: '#6d717c', boots: '#5d616b', eyes: '#6fd8ff', headK: 90, bulk: 120 }),
+  demonio: preset('Señor demonio', { body: 'gigante', skin: '#7e2622', outfit: 'pieles', hide: 'escamas', hair: 'calvo', ears: 'elfo', headgear: 'cuernos', back: 'alas', mouth: 'dientes', eyeStyle: 'brillantes', item: 'espadaMaldita', top: '#2a1a20', bottom: '#241a1e', boots: '#33241f', eyes: '#ffb43a', accent: '#4a1a1e' }),
+  caballeroMuerte: preset('Caballero de la muerte', { body: 'heroico', skin: '#c9c0a4', hide: 'hueso', outfit: 'placas', headgear: 'corona', hair: 'calvo', eyeStyle: 'cuencas', item: 'mandoble', back: 'capaRota', offhand: 'escudoPuas', eyes: '#62d8ff', top: '#3d434f', bottom: '#20242c', boots: '#22252c', accent: '#2f4a66', bulk: 115 }),
+  liche: preset('Liche', { body: 'esbelto', skin: '#bdb595', hide: 'hueso', outfit: 'toga', hair: 'calvo', headgear: 'corona', eyeStyle: 'cuencas', item: 'bastonCraneo', offhand: 'llama', back: 'capaRota', eyes: '#6dffb0', top: '#2d2440', bottom: '#221c30', boots: '#1f1b28', accent: '#3fae7a' }),
+  segador: preset('Segador', { body: 'esbelto', skin: '#c9c0a4', hide: 'hueso', outfit: 'toga', hair: 'calvo', headgear: 'capucha', eyeStyle: 'cuencas', item: 'guadana', back: 'capaRota', eyes: '#ff4a3a', top: '#1f2025', bottom: '#18181c', boots: '#18181c', accent: '#26262c', bulk: 110 }),
+  esqueleto: preset('Esqueleto guerrero', { body: 'normal', skin: '#cfc5a8', hide: 'hueso', outfit: 'huesos', hair: 'calvo', headgear: 'casco', eyeStyle: 'cuencas', item: 'espada', offhand: 'escudo', eyes: '#ff5a3a', boots: '#4a3828', accent: '#4e2a28' }),
+  hombreLobo: preset('Hombre lobo', { body: 'heroico', skin: '#4a4644', hide: 'pelaje', outfit: 'desnudo', hair: 'melena', hairColor: '#2c2a2a', snout: 'lobo', mouth: 'dientes', eyes: '#ffcf3a', bulk: 125, headK: 115 }),
+  minotauro: preset('Minotauro', { body: 'gigante', skin: '#5a3a28', hide: 'pelaje', outfit: 'pieles', hair: 'melena', headgear: 'cuernos', snout: 'toro', item: 'hachaDoble', hairColor: '#2a1c16', bottom: '#3a2a20', boots: '#4a3626', eyes: '#ff4a2a', accent: '#5b2a22', headK: 125 }),
+  orco: preset('Orco', { body: 'gigante', skin: '#5f7346', outfit: 'pieles', hair: 'cresta', ears: 'elfo', mouth: 'colmillos', item: 'hachaDoble', hairColor: '#1f1b1b', top: '#4a3828', bottom: '#38302a', boots: '#3f3024', eyes: '#c23a1f', accent: '#4e2420', headK: 112 }),
+  ogro: preset('Ogro', { body: 'gigante', skin: '#8a7a68', outfit: 'tirantes', hair: 'calvo', mouth: 'colmillos', item: 'maza', top: '#4a3a2c', bottom: '#3a3028', boots: '#33281f', eyes: '#d8b03a', bulk: 145, headK: 118, legK: 80 }),
+  vampiro: preset('Vampiro', { body: 'heroico', skin: '#c2b8b2', outfit: 'cazador', hair: 'largo', back: 'capa', mouth: 'dientes', eyeStyle: 'brillantes', item: 'espada', hairColor: '#1a171b', top: '#241c24', bottom: '#1c1a20', boots: '#1c181a', eyes: '#ff2f3a', accent: '#5a1420' }),
+  gargola: preset('Gárgola', { body: 'heroico', skin: '#6f7178', hide: 'piedra', outfit: 'desnudo', hair: 'calvo', ears: 'elfo', headgear: 'cuernos', back: 'alas', mouth: 'dientes', eyeStyle: 'brillantes', eyes: '#ff8a3a', accent: '#5a5c64', bulk: 120 }),
+  zombi: preset('No muerto', { body: 'normal', skin: '#76806a', outfit: 'tirantes', hair: 'largo', mouth: 'dientes', eyeStyle: 'cuencas', hairColor: '#2f2d2a', top: '#4a4438', bottom: '#33323a', boots: '#2b2823', eyes: '#d8e06a' }),
+  duende: preset('Trasgo', { body: 'duende', skin: '#6d7f45', outfit: 'cuero', hair: 'calvo', ears: 'elfo', mouth: 'dientes', eyeStyle: 'brillantes', item: 'daga', offhand: 'daga', headgear: 'capucha', top: '#4a3828', bottom: '#38302a', boots: '#33271f', eyes: '#ffcf3a', accent: '#4e3a2a' }),
+  reptil: preset('Hombre lagarto', { body: 'heroico', skin: '#4d6b4a', hide: 'escamas', outfit: 'tirantes', hair: 'calvo', snout: 'reptil', mouth: 'dientes', item: 'tridente', offhand: 'escudo', top: '#5a4630', bottom: '#4a3a2a', eyes: '#ffb52e', accent: '#7a4a2a', headK: 105 }),
+  golem: preset('Gólem', { body: 'gigante', skin: '#74767c', hide: 'piedra', outfit: 'desnudo', hair: 'calvo', ears: 'ninguna', eyeStyle: 'cuencas', eyes: '#6fd8ff', headK: 95, bulk: 140, legK: 85 }),
+  golemLava: preset('Gólem de lava', { body: 'gigante', skin: '#5a4a48', hide: 'lava', outfit: 'desnudo', hair: 'calvo', ears: 'ninguna', headgear: 'cuernos', eyeStyle: 'cuencas', eyes: '#ff7a24', bulk: 140 }),
+  dragon: preset('Dragón', { skin: '#6e2320', accent: '#a9713a', eyes: '#ffd34a', headgear: 'cuernos', spikes: 'espinas', wings: 'alas' }),
+  hidra: preset('Hidra', { skin: '#33544f', accent: '#8f9a5a', eyes: '#ffe04a', spikes: 'espinas' }),
+  cerbero: preset('Cerbero', { skin: '#33292a', accent: '#5a3a30', eyes: '#ff5a24' }),
+  manticora: preset('Mantícora', { skin: '#8a5a34', accent: '#4a2a1c', eyes: '#ffb52e', wings: 'alas', headgear: 'cuernos' }),
+  grifo: preset('Grifo', { skin: '#7a5a38', accent: '#cbbd9c', eyes: '#ffc83a', wings: 'plumas' }),
+  sabueso: preset('Sabueso infernal', { skin: '#6a4a44', hide: 'lava', accent: '#8a2f1f', eyes: '#ff8a24', spikes: 'espinas', headgear: 'cuernos' }),
+  lobo: preset('Lobo huargo', { skin: '#5a5f68', accent: '#9a9ca0', eyes: '#ffc83a' }),
+  jabali: preset('Jabalí de guerra', { skin: '#4a3a30', accent: '#7a6450', eyes: '#ff5a3a', spikes: 'espinas' }),
+  oso: preset('Oso salvaje', { skin: '#4a3426', accent: '#7a5a40', eyes: '#e8a63f' }),
+  serpiente: preset('Serpiente', { skin: '#465a34', accent: '#a9904a', eyes: '#ffb52e' }),
+  arana: preset('Araña', { skin: '#2f2a35', accent: '#a83a2a', eyes: '#ff3a3f' }),
+  escorpion: preset('Escorpión', { skin: '#3a2a26', accent: '#a85a24', eyes: '#ff8a3a' }),
+  murcielago: preset('Murciélago vampiro', { skin: '#3a3038', accent: '#5e2a34', eyes: '#ff5a3a' }),
+  ojo: preset('Ojo abisal', { skin: '#5a3048', accent: '#6e2f48', eyes: '#e8c23a', spikes: 'espinas' }),
+  fantasma: preset('Espectro', { skin: '#3d4650', accent: '#5a7a8a', eyes: '#7df0ff' }),
+  slime: preset('Limo devorador', { skin: '#4f8a4a', accent: '#a8d86a', eyes: '#ffe04a' }),
+  elemental: preset('Elemental de fuego', { skin: '#5a4440', accent: '#c25a24', eyes: '#ff7a24' }),
 };
-const CREATURES = { lobo: buildBeast, jabali: buildBeast, oso: buildBeast, dragon: buildBeast, slime: buildBlob, fantasma: buildBlob, arana: buildSpider, murcielago: buildFlyer, ojo: buildFlyer, serpiente: buildSnake };
+// Familia de cada criatura y, para el acabado sencillo, la especie más parecida que tiene dibujo.
+const CREATURES = { lobo: 'bestia', jabali: 'bestia', oso: 'bestia', dragon: 'bestia', cerbero: 'bestia', sabueso: 'bestia', manticora: 'bestia', grifo: 'bestia', hidra: 'bestia', slime: 'masa', fantasma: 'masa', elemental: 'masa', arana: 'aracnido', escorpion: 'aracnido', murcielago: 'volador', ojo: 'volador', serpiente: 'serpiente' };
+const SIMPLE = { bestia: buildBeast, masa: buildBlob, aracnido: buildSpider, volador: buildFlyer, serpiente: buildSnake }, EPIC = { bestia: buildBeastEpic, masa: buildBlobEpic, aracnido: buildSpiderEpic, volador: buildFlyerEpic, serpiente: buildSnakeEpic }, NEAR = { cerbero: 'lobo', sabueso: 'lobo', manticora: 'oso', grifo: 'dragon', hidra: 'dragon', elemental: 'fantasma', escorpion: 'arana' }, plain = (b) => ({ ...b, species: NEAR[b.species] ?? b.species });
 Object.assign(OPTIONS, { species: { '': 1, ...MONSTERS }, kind: { personaje: 1, monstruo: 1 } });
-export const presetBase = (kind, id, style = 'contorno') => ({ ...DEFAULT_BASE, ...CLEAR, ...(kind === 'monstruo' ? MONSTERS : HEROES)[id].base, kind, species: kind === 'monstruo' ? id : '', style });
+export const presetBase = (kind, id, style = 'epico') => ({ ...DEFAULT_BASE, ...CLEAR, ...(kind === 'monstruo' ? MONSTERS : HEROES)[id].base, kind, species: kind === 'monstruo' ? id : '', style });
 export const isCreature = (base) => base.kind === 'monstruo' && base.species in CREATURES;
 export function rigOf(base) {
   if (!isCreature(base)) return 'humanoide'; const f = CREATURES[base.species];
-  return f === buildBeast ? (base.wings === 'alas' ? 'dragon' : 'cuadrupedo') : f === buildBlob ? 'masa' : f === buildSpider ? 'aracnido' : f === buildFlyer ? 'volador' : 'serpiente';
+  return f === 'bestia' ? (base.wings !== 'nada' ? 'dragon' : 'cuadrupedo') : f;
 }
 const cacheParts = {};
 export const bonesOf = (base) => RIGS[rigOf(base)];
 export const partsOf = (base) => { const r = rigOf(base); return r === 'humanoide' ? PARTS : (cacheParts[r] ??= bonesAsParts(r)); };
-export const buildBase = (base, angle, pitch) => (isCreature(base) ? CREATURES[base.species] : buildHumanoid)(base, angle, pitch);
+const epic = (b) => b.detail === 'epico';
+export const buildBase = (base, angle, pitch, res) => (isCreature(base) ? (epic(base) ? EPIC[CREATURES[base.species]](base, angle, pitch, res, partsOf(base), base.wings !== 'nada') : SIMPLE[CREATURES[base.species]](plain(base), angle, pitch)) : epic(base) ? buildEpic(base, angle, pitch, res) : buildHumanoid(base, angle, pitch));
 // Alto del personaje y recorrido vertical de las patas: escalan los movimientos.
 export function metrics(base) {
-  if (!isCreature(base)) return humanMetrics(base); const r = rigOf(base);
-  if (r === 'cuadrupedo' || r === 'dragon') { const D = beastSpec(base); return { height: D.leg + D.r * 2 + D.neck + D.head, leg: D.leg }; }
-  return { height: { volador: 260, masa: 150, aracnido: 130, serpiente: 200 }[r], leg: r === 'volador' ? 150 * base.legK / 100 : 58 * base.legK / 100 };
+  if (!isCreature(base)) return epic(base) ? epicMetrics(base) : humanMetrics(base); const r = rigOf(base);
+  if (r === 'cuadrupedo' || r === 'dragon') { const D = epic(base) ? beastSize(base) : beastSpec(plain(base)); return { height: D.leg + D.r * 2 + D.neck + D.head, leg: D.leg }; }
+  return { height: { volador: 260, masa: base.species === 'slime' || !epic(base) ? 150 : 250, aracnido: 130, serpiente: 200 }[r], leg: r === 'volador' ? 150 * base.legK / 100 : 58 * base.legK / 100 };
 }

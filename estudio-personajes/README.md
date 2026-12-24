@@ -3,13 +3,14 @@
 Aplicación de escritorio para crear personajes y monstruos 2D y 2.5D y animarlos en 8 direcciones. Funciona sin internet, salvo la opción «Crear desde una imagen».
 
 ## Secciones
-- **Personajes:** 16 perfiles medievales (campesino, herrero, guerrero, caballero, mago…) sobre 12 cuerpos.
-- **Monstruos:** 10 criaturas con esqueleto propio (lobo, dragón, araña, slime…) y 7 monstruos humanoides (orco, esqueleto…).
+- **Personajes:** 26 perfiles (caballero oscuro, valquiria, samurái, nigromante, archimago, cazador de monstruos, herrero…) sobre 12 cuerpos.
+- **Monstruos:** 17 criaturas con esqueleto propio (dragón, hidra, cerbero, grifo, escorpión, espectro…) y 16 monstruos humanoides (liche, segador, minotauro, hombre lobo, gólem…).
+- **Dos acabados:** épico (figuras esculpidas con luz, metal, cuero, pelaje y escamas) y sencillo (el dibujo plano de las primeras versiones).
 
 Cada sección tiene su propio proyecto, historial y archivo.
 
 ## Flujo
-1. **Base:** eliges un perfil, uno de los 10 estilos de dibujo, la inclinación de cámara, proporciones, ropa y colores.
+1. **Base:** eliges un perfil, el acabado, uno de los 11 estilos de dibujo, la inclinación de cámara, proporciones, ropa y colores.
 2. **Dibujar:** pintas encima, calcas un boceto o importas piezas PNG/PSD. Puedes llevar el dibujo a las demás direcciones.
 3. **Articulaciones:** corriges hombros, codos, rodillas… si tu dibujo cambia las proporciones.
 4. **Animar:** añades movimientos listos o creas poses. Se animan las 8 direcciones a la vez.
@@ -31,6 +32,8 @@ Necesita Node 22 o posterior.
 - `src/moves.mjs`: movimientos listos de cada esqueleto.
 - `src/base.mjs`: herramientas de dibujo, estilos y cuerpos humanoides, desde cualquier dirección.
 - `src/filters.mjs`: filtros de acabado al exportar (nítido, suave, pixelado, paletas, contorno y color).
+- `src/sculpt.mjs`: motor que convierte volúmenes 3D en piezas 2D con materiales, luz y contorno.
+- `src/epic.mjs`, `src/beasts.mjs`: humanoides y criaturas del acabado épico.
 - `src/creatures.mjs`: criaturas y catálogo de perfiles y monstruos.
 - `src/vision.mjs`: qué se pregunta a la IA y cómo se convierte la respuesta en una base. `gemini.js`: conexión y clave.
 - `src/app.mjs`: interfaz. `main.js` y `preload.js`: ventana, menús y archivos.

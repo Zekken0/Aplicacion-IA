@@ -19,6 +19,7 @@ export const BODIES = {
 };
 // line: grosor del contorno; ink: su color; shadow: suave, dura, volumen o ninguna; map: cómo trata los colores.
 export const STYLES = {
+  epico: { name: 'Épico', line: 3.2, ink: '#120f18', shadow: 'dura' },
   contorno: { name: 'Contorno', line: 3.2, shadow: 'suave' },
   comic: { name: 'Cómic', line: 5, ink: '#15131c', shadow: 'dura' },
   plano: { name: 'Plano', line: 0, shadow: 'suave' },
@@ -30,19 +31,21 @@ export const STYLES = {
   silueta: { name: 'Silueta', line: 0, shadow: 'ninguna', map: 'silueta' },
   maniqui: { name: 'Maniquí', line: 1.6, ink: '#7d8696', shadow: 'suave', map: 'maniqui' },
 };
-export const HAIRS = { corto: 'Corto', puntas: 'En puntas', largo: 'Largo', coleta: 'Coleta', mono: 'Moño', cresta: 'Cresta', rizado: 'Rizado', calvo: 'Sin pelo' };
-export const ITEMS = { nada: 'Nada', espada: 'Espada', daga: 'Daga', hacha: 'Hacha', maza: 'Maza', martillo: 'Martillo', lanza: 'Lanza', baston: 'Bastón', horca: 'Horca', azada: 'Azada' };
-export const OFFHAND = { nada: 'Nada', escudo: 'Escudo redondo', escudoLargo: 'Escudo largo', cubo: 'Cubo', farol: 'Farol' };
-export const OUTFITS = { basica: 'Camisa', tirantes: 'Sin mangas', tunica: 'Túnica', toga: 'Toga larga', vestido: 'Vestido', peto: 'Peto de campo', delantal: 'Delantal', cuero: 'Cuero', armadura: 'Armadura', huesos: 'Huesos' };
+export const HAIRS = { corto: 'Corto', puntas: 'En puntas', largo: 'Largo', coleta: 'Coleta', mono: 'Moño', cresta: 'Cresta', rizado: 'Rizado', calvo: 'Sin pelo', melena: 'Melena salvaje', trenzas: 'Trenzas' };
+export const ITEMS = { nada: 'Nada', espada: 'Espada', daga: 'Daga', hacha: 'Hacha', maza: 'Maza', martillo: 'Martillo', lanza: 'Lanza', baston: 'Bastón', horca: 'Horca', azada: 'Azada', mandoble: 'Mandoble', espadaMaldita: 'Espada maldita', katana: 'Katana', hachaDoble: 'Hacha doble', alabarda: 'Alabarda', guadana: 'Guadaña', tridente: 'Tridente', arco: 'Arco', bastonCraneo: 'Bastón de calavera' };
+export const OFFHAND = { nada: 'Nada', escudo: 'Escudo redondo', escudoLargo: 'Escudo largo', cubo: 'Cubo', farol: 'Farol', escudoPuas: 'Escudo con púas', daga: 'Daga', libro: 'Libro de hechizos', llama: 'Llama mágica' };
+export const OUTFITS = { basica: 'Camisa', tirantes: 'Sin mangas', tunica: 'Túnica', toga: 'Toga larga', vestido: 'Vestido', peto: 'Peto de campo', delantal: 'Delantal', cuero: 'Cuero', armadura: 'Armadura de placas', placas: 'Armadura oscura', malla: 'Cota de malla', pieles: 'Pieles', cazador: 'Abrigo de cazador', habito: 'Hábito', desnudo: 'Sin ropa (criaturas)', huesos: 'Huesos' };
 export const EARS = { normal: 'Normales', elfo: 'Puntiagudas', gato: 'De gato', ninguna: 'Sin orejas' };
-export const HEADGEAR = { nada: 'Nada', cuernos: 'Cuernos', casco: 'Casco', yelmo: 'Yelmo cerrado', corona: 'Corona', paja: 'Sombrero de paja', panuelo: 'Pañuelo', capucha: 'Capucha', sombrero: 'Sombrero de mago' };
-export const BACKS = { nada: 'Nada', capa: 'Capa', mochila: 'Mochila', alas: 'Alas' };
-export const EYES = { normal: 'Normales', grandes: 'Grandes', puntos: 'Puntos', cuencas: 'Cuencas vacías' };
+export const HEADGEAR = { nada: 'Nada', cuernos: 'Cuernos', casco: 'Casco', yelmo: 'Yelmo cerrado', corona: 'Corona', paja: 'Sombrero de paja', panuelo: 'Pañuelo', capucha: 'Capucha', sombrero: 'Sombrero de mago', granYelmo: 'Gran yelmo', cornudo: 'Yelmo con cuernos', alado: 'Casco alado', kabuto: 'Kabuto', craneo: 'Cráneo de bestia', ala: 'Sombrero de ala ancha', mascara: 'Máscara' };
+export const BACKS = { nada: 'Nada', capa: 'Capa', mochila: 'Mochila', alas: 'Alas de murciélago', capaRota: 'Capa rasgada', capaPiel: 'Capa con pieles', alasPlumas: 'Alas de plumas', carcaj: 'Carcaj', espadon: 'Espadón a la espalda' };
+export const EYES = { normal: 'Normales', grandes: 'Grandes', puntos: 'Puntos', cuencas: 'Cuencas vacías', brillantes: 'Brillantes' };
 export const BEARDS = { nada: 'Nada', corta: 'Corta', larga: 'Larga' };
 export const MOUTHS = { normal: 'Normal', colmillos: 'Colmillos', dientes: 'Dientes' };
-export const SNOUTS = { nada: 'No', hocico: 'Sí' };
-export const OPTIONS = { offhand: OFFHAND, mouth: MOUTHS, snout: SNOUTS, body: BODIES, style: STYLES, hair: HAIRS, item: ITEMS, outfit: OUTFITS, ears: EARS, headgear: HEADGEAR, back: BACKS, eyeStyle: EYES, beard: BEARDS };
-export const DEFAULT_BASE = { kind: 'personaje', species: '', headK: 100, bulk: 100, legK: 100, offhand: 'nada', mouth: 'normal', snout: 'nada', body: 'normal', style: 'contorno', hair: 'corto', item: 'nada', outfit: 'basica', ears: 'normal', headgear: 'nada', back: 'nada', eyeStyle: 'normal', beard: 'nada',
+export const SNOUTS = { nada: 'No', hocico: 'Automático', lobo: 'De lobo', toro: 'De toro', reptil: 'De reptil', oso: 'De oso', jabali: 'De jabalí' };
+export const HIDES = { normal: 'Normal', pelaje: 'Pelaje', escamas: 'Escamas', piedra: 'Piedra', lava: 'Lava', hueso: 'Hueso', espectral: 'Espectral' };
+export const DETAIL = { epico: 'Épico', sencillo: 'Sencillo' };
+export const OPTIONS = { detail: DETAIL, hide: HIDES, offhand: OFFHAND, mouth: MOUTHS, snout: SNOUTS, body: BODIES, style: STYLES, hair: HAIRS, item: ITEMS, outfit: OUTFITS, ears: EARS, headgear: HEADGEAR, back: BACKS, eyeStyle: EYES, beard: BEARDS };
+export const DEFAULT_BASE = { detail: 'epico', hide: 'normal', kind: 'personaje', species: '', headK: 100, bulk: 100, legK: 100, offhand: 'nada', mouth: 'normal', snout: 'nada', body: 'normal', style: 'contorno', hair: 'corto', item: 'nada', outfit: 'basica', ears: 'normal', headgear: 'nada', back: 'nada', eyeStyle: 'normal', beard: 'nada',
   skin: '#e9b48c', hairColor: '#4a2f2a', top: '#c8453b', bottom: '#33425c', boots: '#5b3b2c', eyes: '#2b2f3a', accent: '#3f6d8e' };
 
 export const PARTS = [
@@ -57,7 +60,7 @@ export const RAD = Math.PI / 180;
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const toHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 export const shade = (hex, f) => toHex(rgb(hex).map((v) => v + ((f < 0 ? 0 : 255) - v) * Math.abs(f)));
-function mapColor(mode, hex) {
+export function mapColor(mode, hex) {
   const c = rgb(hex), l = c[0] * .3 + c[1] * .59 + c[2] * .11;
   if (mode === 'maniqui') return '#c9ced8';
   if (mode === 'silueta') return '#23232e';
@@ -159,7 +162,10 @@ export function makeKit(base, angle, pitch, defs) {
   return { C, P, st, line, man, sil, col, ink, parts, facing, part, fill, fillAll, capsule, tube, ell, on, rings, rings3, wing, joint };
 }
 
-export function buildHumanoid(base, angle, pitch) {
+// El acabado sencillo no tiene dibujo para las opciones épicas: usa la más parecida.
+const NEAR = { item: { mandoble: 'espada', espadaMaldita: 'espada', katana: 'espada', hachaDoble: 'hacha', alabarda: 'lanza', guadana: 'hacha', tridente: 'horca', arco: 'lanza', bastonCraneo: 'baston' }, offhand: { escudoPuas: 'escudoLargo', daga: 'nada', libro: 'nada', llama: 'farol' }, outfit: { placas: 'armadura', malla: 'armadura', pieles: 'tirantes', cazador: 'cuero', habito: 'toga', desnudo: 'tirantes' }, headgear: { granYelmo: 'yelmo', cornudo: 'yelmo', alado: 'casco', kabuto: 'casco', craneo: 'cuernos', ala: 'paja', mascara: 'nada' }, back: { capaRota: 'capa', capaPiel: 'capa', alasPlumas: 'alas', carcaj: 'mochila', espadon: 'nada' }, eyeStyle: { brillantes: 'normal' }, hair: { melena: 'largo', trenzas: 'largo' }, snout: { lobo: 'hocico', toro: 'hocico', reptil: 'hocico', oso: 'hocico', jabali: 'hocico' } };
+export function buildHumanoid(full, angle, pitch) {
+  const base = { ...full }; for (const k in NEAR) base[k] = NEAR[k][base[k]] ?? base[k];
   const { B, foot, hip, neck, headY } = metrics(base), kit = makeKit(base, angle, pitch, PARTS), { C, P, line, man, sil, col, ink, parts, facing, part, fill, fillAll, capsule, tube, rings, rings3, wing } = kit;
   const fit = base.outfit, W = B.hips, METAL = '#b4bfcc', LEATHER = '#8a5d3b', armor = fit === 'armadura', bones = fit === 'huesos', robe = fit === 'toga' || fit === 'vestido', skirt = robe || fit === 'tunica' || fit === 'delantal' || fit === 'cuero';
   const { skin, hairColor: hairC, top, accent } = base, bottom = bones ? skin : base.bottom, boots = bones ? skin : armor ? shade(METAL, -.12) : base.boots, sleeve = fit === 'tirantes' || fit === 'cuero' || bones ? skin : top;

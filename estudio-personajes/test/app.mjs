@@ -12,7 +12,7 @@ const saveTo = (f) => app.evaluate(({ dialog }, p) => { dialog.showSaveDialog = 
 const at = async (x, y) => w.evaluate(([x, y]) => { const c = document.querySelector('#view'), r = c.getBoundingClientRect(), [s, vx, vy] = c.dataset.view.split(',').map(Number); return [r.left + vx + x * s, r.top + vy + y * s]; }, [x, y]);
 const stroke = async (...pts) => { const [a, ...r] = pts; await w.mouse.move(...await at(...a)); await w.mouse.down(); for (const p of r) await w.mouse.move(...await at(...p), { steps: 6 }); await w.mouse.up(); };
 
-await click('Caballero'); await click('Cómic'); await click('Guerrero'); await w.getByRole('combobox', { name: 'Cuerpo' }).selectOption('heroico'); await click('Contorno'); await w.waitForTimeout(2500); await shot('1-base');
+await click('Caballero'); await click('Cómic'); await click('Guerrero'); await w.getByRole('combobox', { name: 'Cuerpo' }).selectOption('heroico'); await click('Contorno'); await w.waitForTimeout(6000); await shot('1-base'); await click('Sencillo');
 await click('Dibujar encima');
 await stroke([240, 330], [272, 350]); await stroke([240, 350], [272, 330]);
 await w.getByText('dibujado').first().waitFor(); await shot('2-dibujo');
@@ -53,11 +53,14 @@ const proj = path.join(out, 'heroe.personaje'); await saveTo(proj); await click(
 await w.locator('#name').fill('Otro'); await w.locator('#name').press('Tab');
 await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, proj); await click('Abrir'); await w.waitForFunction(() => document.querySelector('#name').value === 'Mi personaje');
 assert.ok(await w.locator('#compass i:visible').count() >= 3, 'el dibujo se conserva al reabrir'); await w.locator('[data-step=export]').click(); assert.equal(await w.getByRole('button', { name: 'Pixelado' }).getAttribute('aria-pressed'), 'true', 'los filtros se guardan con el proyecto');
+// Un proyecto anterior a la 0.5 no guarda el acabado: debe abrirse con el sencillo, no cambiar de aspecto
+const old = JSON.parse(fs.readFileSync(proj)); delete old.base.detail; delete old.base.hide; const oldFile = path.join(out, 'antiguo.personaje'); fs.writeFileSync(oldFile, JSON.stringify(old)); await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, oldFile);
+await click('Abrir'); await w.waitForTimeout(500); await w.locator('[data-step=base]').click(); assert.equal(await w.getByRole('button', { name: 'Sencillo', exact: true }).getAttribute('aria-pressed'), 'true', 'el proyecto antiguo conserva su acabado'); await w.locator('[data-step=export]').click();
 const bad = path.join(out, 'malo.personaje'); fs.writeFileSync(bad, '{"a":1}'); await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, bad); await click('Abrir'); await w.getByText('no es un proyecto válido').waitFor(); assert.equal(await w.locator('#name').inputValue(), 'Mi personaje');
 // Sección de monstruos: proyecto propio y esqueleto distinto
-await click('Monstruos'); assert.equal(await w.locator('#name').inputValue(), 'Mi monstruo'); await w.waitForTimeout(2500); await click('Dragón'); await shot('7-monstruos');
+await click('Monstruos'); assert.equal(await w.locator('#name').inputValue(), 'Mi monstruo'); await click('Dragón'); await w.waitForTimeout(8000); await shot('7-monstruos');
 await w.locator('[data-step=anim]').click(); await click('Añadir todos'); await w.waitForTimeout(300); assert.ok(await w.locator('.tl-row').getByText('Ala derecha').count()); await shot('8-dragon');
-await w.locator('[data-step=base]').click(); for (const m of ['Araña', 'Serpiente', 'Slime', 'Murciélago', 'Orco', 'Lobo']) await click(m);
+await w.locator('[data-step=base]').click(); for (const m of ['Araña', 'Serpiente', 'Limo devorador', 'Murciélago vampiro', 'Hidra', 'Escorpión', 'Orco', 'Lobo huargo']) await click(m);
 await w.locator('[data-step=export]').click(); await saveTo(path.join(out, 'lobo.png')); await w.getByLabel('Alto en píxeles').selectOption('48'); await w.getByRole('combobox', { name: 'Movimientos' }).selectOption('juntos'); await w.click('#exp-sheet'); await w.getByText('Guardado: lobo.png').waitFor({ timeout: 60000 });
 assert.ok(JSON.parse(fs.readFileSync(path.join(out, 'lobo.json'))).meta.frameTags.length >= 40);
 await saveTo(path.join(out, 'lobo.personaje')); await click('Guardar'); await w.getByText('Guardado: lobo.personaje').waitFor();

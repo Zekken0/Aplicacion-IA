@@ -3,7 +3,7 @@ import * as B from './base.mjs';
 import * as X from './creatures.mjs';
 
 const VIEWS = { frente: 'S', frente_derecha: 'SE', derecha: 'E', espalda_derecha: 'NE', espalda: 'N', espalda_izquierda: 'NW', izquierda: 'W', frente_izquierda: 'SW' };
-const FIELDS = { outfit: 'Ropa', headgear: 'En la cabeza', back: 'En la espalda', item: 'Objeto en la mano derecha del personaje', offhand: 'Objeto en su mano izquierda', hair: 'Pelo', beard: 'Barba', eyeStyle: 'Ojos', ears: 'Orejas', mouth: 'Boca', snout: 'Hocico de animal', spikes: 'Púas (solo criaturas)', wings: 'Alas (solo lobo, jabalí, oso o dragón)' };
+const FIELDS = { outfit: 'Ropa', headgear: 'En la cabeza', back: 'En la espalda', item: 'Objeto en la mano derecha del personaje', offhand: 'Objeto en su mano izquierda', hair: 'Pelo', beard: 'Barba', eyeStyle: 'Ojos', ears: 'Orejas', mouth: 'Boca', snout: 'Hocico de animal', spikes: 'Púas (solo criaturas)', wings: 'Alas (solo criaturas de cuatro patas)', hide: 'Superficie del cuerpo; normal si es una persona' };
 const COLORS = { skin: 'piel, o cuerpo de la criatura', hairColor: 'pelo y barba', eyes: 'iris', top: 'ropa del torso', bottom: 'pantalón o parte inferior', boots: 'calzado', accent: 'detalles: cinturón, capa, adornos; en criaturas, vientre o marcas' };
 const RANGES = { headK: [60, 160, 'Tamaño de la cabeza en % respecto al normal de ese cuerpo'], bulk: [70, 150, 'Anchura del cuerpo en %'], legK: [60, 150, 'Largo de las piernas en %'] };
 const list = (o) => Object.entries(o).map(([k, v]) => `${k} = ${v.name ?? v}`).join('; ');
@@ -32,10 +32,10 @@ export const PROMPT = `Eres quien prepara personajes para un editor de sprites d
 
 const hex = (v) => (typeof v === 'string' && /^#?[0-9a-f]{6}$/i.test(v.trim()) ? '#' + v.trim().replace('#', '').toLowerCase() : null);
 // Devuelve null si no hay personaje. Lo que venga mal se sustituye por el valor del perfil de partida.
-export function toProposal(a, style = 'contorno') {
+export function toProposal(a, style = 'epico') {
   if (!a || typeof a !== 'object' || a.hay_personaje === false) return null;
   const monster = a.kind === 'monstruo' && Object.hasOwn(X.MONSTERS, a.species), base = X.presetBase(monster ? 'monstruo' : 'personaje', monster ? a.species : 'aldeano', style), creature = X.isCreature(base);
-  const uses = creature ? ['headgear', 'spikes', 'wings', 'skin', 'accent', 'eyes'] : ['body', ...Object.keys(FIELDS).filter((k) => !['spikes', 'wings'].includes(k)), ...Object.keys(COLORS)];
+  const uses = creature ? ['headgear', 'spikes', 'wings', 'hide', 'skin', 'accent', 'eyes'] : ['body', ...Object.keys(FIELDS).filter((k) => !['spikes', 'wings', ...(monster ? [] : ['hide'])].includes(k)), ...Object.keys(COLORS)];
   for (const k of uses) if (k in COLORS) base[k] = hex(a[k]) ?? base[k]; else if (Object.hasOwn(B.OPTIONS[k], a[k])) base[k] = a[k];
   if (creature) { if (base.headgear !== 'cuernos') base.headgear = 'nada'; if (!['cuadrupedo', 'dragon'].includes(X.rigOf(base))) base.wings = 'nada'; }
   for (const [k, [lo, hi]] of Object.entries(RANGES)) if (Number.isFinite(a[k])) base[k] = Math.round(Math.max(lo, Math.min(hi, a[k])) / 5) * 5;

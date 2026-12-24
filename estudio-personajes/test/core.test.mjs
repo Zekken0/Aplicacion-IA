@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as B from '../src/base.mjs';
 import * as C from '../src/core.mjs';
 import * as F from '../src/filters.mjs';
 import * as I from '../src/vision.mjs';
@@ -88,4 +89,8 @@ test('imagen a personaje: respuesta válida, criatura, valores malos e imagen si
   assert.deepEqual([r.base.body, r.base.outfit, r.base.skin, r.base.top, r.base.headK, r.base.legK, r.base.style, r.dir], ['esbelto', 'toga', '#8d5a3b', X.HEROES.aldeano.base.top, 160, 105, 'comic', 'E']); assert.deepEqual(r.missing, ['gafas']); near(r.box.h, .8);
   const d = I.toProposal({ kind: 'monstruo', species: 'arana', skin: '#112233', wings: 'alas', headgear: 'corona', outfit: 'toga', caja: [5] }); assert.equal(X.rigOf(d.base), 'aracnido'); assert.deepEqual([d.base.skin, d.base.wings, d.base.headgear, d.base.outfit, d.box, d.dir], ['#112233', 'nada', 'nada', 'basica', null, 'S']);
   assert.equal(I.toProposal({ hay_personaje: false }), null); assert.equal(I.toProposal('x'), null); assert.equal(I.toProposal({ kind: 'monstruo', species: '__proto__' }).base.kind, 'personaje');
+});
+
+test('perfiles: todas las opciones existen y cada especie tiene su familia', () => {
+  for (const [kind, cat] of [['personaje', X.HEROES], ['monstruo', X.MONSTERS]]) for (const [id, q] of Object.entries(cat)) { const b = X.presetBase(kind, id); assert.equal(b.detail, 'epico'); for (const k in q.base) if (k in B.OPTIONS) assert.ok(Object.hasOwn(B.OPTIONS[k], b[k]), `${id}: ${k} = ${b[k]}`); assert.ok(X.metrics(b).height > 100, id); assert.ok(X.metrics({ ...b, detail: 'sencillo' }).height > 60, id); }
 });

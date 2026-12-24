@@ -140,3 +140,13 @@ test('combos: cada golpe lleva su efecto y el remate añade el suyo', () => {
     }
   }
 });
+test('defensa: todos los cuerpos y armas la tienen, vuelve al reposo y la guardia hace bucle', () => {
+  const all = [...Object.keys(X.HEROES).map((k) => X.presetBase('personaje', k)), ...Object.keys(X.MONSTERS).map((k) => X.presetBase('monstruo', k)), X.presetBase('arma', 'espadaLarga')];
+  for (const b of all) {
+    const rig = X.rigOf(b), T = K.defenseTypes(b, rig), names = Object.values(T).map((t) => t.name); assert.ok(names.length >= 4, b.species); assert.equal(new Set(names).size, names.length); assert.ok(T.defensa && T.defensa2.loop && T.defensa3);
+    assert.ok(!('defensa2' in K.chainTypes(b, rig)), 'la guardia en bucle no entra en combos'); assert.ok(K.readyCombos(b, rig).some((c) => c.hits[0] === 'defensa3')); if (rig === 'humanoide') continue;
+    const o = { rig, bones: X.bonesOf(b), height: 200, leg: 80 }, ids = new Set(o.bones.map((q) => q.id));
+    for (const t in T) { const a = K.buildAttack(t, b, o); assert.equal(a.loop, T[t].loop); assert.ok(a.loop || a.fx.length, `${b.species} ${t} sin efecto`); for (const e of a.fx) assert.ok(!e.bone || ids.has(e.bone)); const p0 = C.samplePose(a, 0), p1 = C.samplePose(a, a.duration); for (const id in p0) for (const c of C.CHANNELS) near((p1[id][c] - p0[id][c]) % 360, 0); }
+  }
+  assert.ok(K.isDefense('defensa4') && !K.isDefense('atacar') && K.isMove('atacar2') && K.isMove('defensa')); assert.ok('defensa9' in K.defenseTypes(X.presetBase('personaje', 'picaro'), 'humanoide')); assert.ok(!('defensa8' in K.defenseTypes(X.presetBase('monstruo', 'golem'), 'humanoide')), 'un gólem no da volteretas');
+});

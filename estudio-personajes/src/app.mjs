@@ -21,7 +21,7 @@ const S = { step: 'base', dir: 'S', part: 'torso', auto: true, bone: 'torso', an
   exp: { fps: 12, height: 128, dirs: 8, all: 'separados', plain: false } };
 let undo = [], redo = [], dirty = false, work = null, zoom = 1, pan = [0, 0];
 
-const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), attacks = () => K.attackTypes(P.base, X.rigOf(P.base)), templates = () => { const { atacar, estocada, ...rest } = V.TEMPLATES[X.rigOf(P.base)]; return { ...attacks(), ...rest }; };
+const bones = () => X.bonesOf(P.base), parts = () => X.partsOf(P.base), attacks = () => K.attackTypes(P.base, X.rigOf(P.base)), defenses = () => K.defenseTypes(P.base, X.rigOf(P.base)), templates = () => { const { atacar, estocada, ...rest } = V.TEMPLATES[X.rigOf(P.base)]; return { ...attacks(), ...rest }; };
 const solve = (v, pose) => C.solve(v.joints, pose, v.angle, P.pitch, bones());
 // Personajes, monstruos y armas son espacios separados, cada uno con su proyecto, su historial y su archivo.
 let section = 'personaje'; const parked = {}, isFx = () => section === 'efecto';
@@ -298,32 +298,32 @@ function changeBase(patch, pitch = P.pitch) {
     if (other) { P.paint = {}; P.joints = {}; P.hidden = {}; P.anims = P.anims.filter(ready); S.anim = 0; S.key = null; }
     else for (const d in P.paint) { const to = viewOf(d); for (const [id, q] of Object.entries(P.paint[d])) { const b = parts().find((p) => p.id === id)?.bone; if (b) P.paint[d][id] = remap(q, old[d], to, b, b, false); } }
     // Los movimientos listos que no has tocado se recalculan para el cuerpo nuevo.
-    const resized = other || size !== JSON.stringify(X.metrics(P.base)); P.anims = P.anims.map((a) => ((resized || K.isAttack(a.type) || K.isCombo(a)) && ready(a) ? rebuild(a) : a));
+    const resized = other || size !== JSON.stringify(X.metrics(P.base)); P.anims = P.anims.map((a) => ((resized || K.isMove(a.type) || K.isCombo(a)) && ready(a) ? rebuild(a) : a));
   });
 }
 // Cambia la duración y arrastra con ella el momento de cada efecto.
 function stretchTo(a, v) { const f = v / a.duration; C.setDuration(a, v); for (const e of a.fx ?? []) { e.t *= f; for (const l of e.fx.layers) if (l.type === 'estela') { e.fx.duration = clamp(e.fx.duration * f, ...E.LIMITS.duration); l.life = clamp(e.fx.duration, .05, 4); } } }
 // a.natural: duración original. a.auto: los efectos son los del ataque y cambian con el arma; al tocarlos pasan a ser tuyos.
-const ready = (a) => a.type in templates() || K.isCombo(a) && Object.keys(attacks()).length > 0;
+const ready = (a) => a.type in templates() || a.type in defenses() || K.isCombo(a) && Object.keys(attacks()).length > 0;
 function rebuild(a) {
   if (K.isCombo(a)) {
     const r = buildCombo(a), user = a.auto === false; r.loop = a.loop; r.name = a.name; stretchTo(r, r.duration * a.duration / (a.natural ?? a.duration));
     if (user) { r.auto = false; delete r.fx; if (a.fx) { r.fx = a.fx.map((e) => ({ ...e, t: Math.min(e.t, r.duration) })); roomFor(r); } } return r;
   }
-  const r = build(a.type, a.intensity ?? 1), attack = K.isAttack(a.type), known = K.ATTACK_NAMES.has(a.name) || Object.values(V.TEMPLATES).some((t) => t[a.type]?.name === a.name);
+  const r = build(a.type, a.intensity ?? 1), attack = K.isMove(a.type), known = K.ATTACK_NAMES.has(a.name) || Object.values(V.TEMPLATES).some((t) => t[a.type]?.name === a.name);
   stretchTo(r, attack ? r.duration * a.duration / (a.natural ?? a.duration) : a.duration); r.loop = a.loop; r.name = known ? r.name : a.name;
   if (a.fx && (!attack || a.auto !== true)) { r.fx = a.fx.map((e) => ({ ...e, t: Math.min(e.t, r.duration) })); r.auto = false; roomFor(r); } else if (attack && a.auto === false) { delete r.fx; r.auto = false; }
   return r;
 }
 const context = (intensity) => { const m = X.metrics(P.base); return { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg, joints: baseOf(S.dir).joints, angle: C.dirById(S.dir).angle, pitch: P.pitch }; };
 // Los ataques con efectos retocados los llevan también al combo.
-const ownFx = () => Object.fromEntries(P.anims.filter((a) => K.isAttack(a.type) && a.auto === false).map((a) => [a.type, { fx: a.fx ?? [], span: Math.max(...Object.values(a.keys).flat().map((k) => k.t), .1) }]));
+const ownFx = () => Object.fromEntries(P.anims.filter((a) => K.isMove(a.type) && a.auto === false).map((a) => [a.type, { fx: a.fx ?? [], span: Math.max(...Object.values(a.keys).flat().map((k) => k.t), .1) }]));
 function buildCombo({ hits, pace = 100, finish = true, intensity = 1, preset }) {
   const a = { ...K.buildCombo(hits, P.base, context(intensity), { pace, finish, own: ownFx() }), intensity, auto: true }; if (preset) a.preset = preset; if (a.fx.length) roomFor(a); else delete a.fx; a.natural = a.duration; return a;
 }
 const syncCombos = () => { P.anims = P.anims.map((a) => (K.isCombo(a) && a.auto !== false ? rebuild(a) : a)); };
 function build(type, intensity) {
-  const m = X.metrics(P.base), o = { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg }; if (!K.isAttack(type)) return { ...V.makeAnimation(type, o), intensity };
+  const m = X.metrics(P.base), o = { rig: X.rigOf(P.base), bones: bones(), intensity, height: m.height, leg: m.leg }; if (!K.isMove(type)) return { ...V.makeAnimation(type, o), intensity };
   const a = { ...K.buildAttack(type, P.base, context(intensity)), intensity, auto: true }; if (a.fx.length) roomFor(a); else delete a.fx; a.natural = a.duration; return a;
 }
 
@@ -573,7 +573,7 @@ function attach(name, fx) {
     a.auto = false; (a.fx ??= []).push({ name, fx, t: fx.loop ? 0 : +(a.duration * .42).toFixed(2), bone: fx.anchor === 'suelo' ? '' : (sweep || !hand ? bones()[Math.min(1, bones().length - 1)].id : hand.id), scale: 100, front: fx.anchor !== 'suelo' || !fx.layers.some((l) => l.plane === 'suelo'), follow: fx.loop }); roomFor(a); syncCombos(); });
 }
 // Ataques del cuerpo y el arma actuales, en movimiento y con sus efectos.
-let demos = [], demoKey = '', chains = [], chainKey = '';
+let demos = [], demoKey = '', chains = [], chainKey = '', shields = [], shieldKey = '';
 function attackPanel() {
   const list = Object.entries(attacks()); if (!list.length) return null; const k = JSON.stringify([P.base, P.pitch, S.intensity]);
   if (k !== demoKey) { demoKey = k; demos = list.map(([type]) => ({ type, a: build(type, S.intensity / 100), c: newCanvas(220, 200) })); }
@@ -582,8 +582,16 @@ function attackPanel() {
     check('Ver los efectos', S.fxOn !== false, (v) => { S.fxOn = v; render(); }), choose('Velocidad', S.speed ?? 1, { 1: 'Normal', .5: 'Lenta', .25: 'Muy lenta' }, (v) => { S.speed = +v; })];
 }
 const showAnim = (i) => { S.anim = i; S.t = S.raw = 0; S.key = null; S.playing = true; render(); };
+function defensePanel() {
+  const list = Object.keys(defenses()); if (!list.length) return null; const k = JSON.stringify([P.base, P.pitch, S.intensity]);
+  if (k !== shieldKey) { shieldKey = k; shields = list.map((type) => ({ type, a: build(type, S.intensity / 100), c: newCanvas(220, 200) })); }
+  const missing = shields.filter((d) => !P.anims.some((a) => a.type === d.type));
+  return [h('h2', {}, 'Defensa y esquiva'), h('p', {}, section === 'arma' ? 'Pulsa una para añadirla o editarla.' : 'Según su cuerpo y lo que lleva. También se pueden encadenar en un combo.'),
+    h('div', { class: 'cards attacks defenses' }, shields.map((d) => { const i = P.anims.findIndex((a) => a.type === d.type); return h('button', { 'aria-pressed': String(i >= 0 && i === S.anim), onclick: () => (i >= 0 ? showAnim(i) : addAnim(d.type)) }, d.c, d.a.name); })),
+    missing.length > 1 && btn('Añadir toda la defensa', () => edit(() => { const n = P.anims.length; for (const d of missing) P.anims.push(makeAnim(d.type)); S.anim = n; S.t = S.raw = 0; S.playing = true; }), { class: 'full' })];
+}
 function comboPanel() {
-  const T = attacks(), list = K.readyCombos(P.base, X.rigOf(P.base)); if (!list.length) return null; const k = JSON.stringify([P.base, P.pitch, S.intensity, ownFx()]), a = anim();
+  const T = K.chainTypes(P.base, X.rigOf(P.base)), list = K.readyCombos(P.base, X.rigOf(P.base)); if (!list.length) return null; const k = JSON.stringify([P.base, P.pitch, S.intensity, ownFx()]), a = anim();
   if (k !== chainKey) { chainKey = k; chains = list.map((q) => ({ name: q.name, a: buildCombo({ ...q, preset: q.name, intensity: S.intensity / 100 }), c: newCanvas(220, 200) })); }
   const put = (q) => edit(() => { const n = buildCombo(q); n.name = freeName(q.name); P.anims.push(n); S.anim = P.anims.length - 1; S.t = S.raw = 0; S.playing = true; });
   // Al cambiar los golpes se rehace el combo; los efectos retocados a mano solo se conservan mientras no cambien los golpes.
@@ -595,17 +603,18 @@ function comboPanel() {
     K.isCombo(a) && h('div', { class: 'combo' }, h('h3', {}, `Golpes de «${a.name}»`),
       h('ol', { class: 'list hits' }, a.hits.map((t, i) => h('li', {}, choose(`${i + 1}`, t, Object.fromEntries(Object.entries(T).map(([q, w]) => [q, w.name])), (v) => change({ hits: a.hits.with(i, v) })),
         btn('↑', () => { const l = [...a.hits]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; change({ hits: l }); }, { disabled: !i, 'aria-label': `Adelantar el golpe ${i + 1}`, title: 'Adelantar' }), btn('✕', () => change({ hits: a.hits.toSpliced(i, 1) }), { disabled: a.hits.length < 3, 'aria-label': `Quitar el golpe ${i + 1}`, title: 'Quitar' })))),
-      a.hits.length < K.MAX_HITS && choose('Añadir golpe', '', { '': 'Elige un ataque…', ...Object.fromEntries(Object.entries(T).map(([q, w]) => [q, w.name])) }, (v) => v && change({ hits: [...a.hits, v] })),
+      a.hits.length < K.MAX_HITS && choose('Añadir golpe', '', { '': 'Elige un golpe…', ...Object.fromEntries(Object.entries(T).map(([q, w]) => [q, w.name])) }, (v) => v && change({ hits: [...a.hits, v] })),
       slider('Ritmo', a.pace ?? 100, 60, 160, 5, null, (v) => edit(() => pace(v)), '%'), check('Rematar con más fuerza', a.finish !== false, (v) => change({ finish: v })))];
 }
 function drawDemos(now) {
   if (!demos.length || !demos[0].c.isConnected) return; const v = viewOf(S.dir), f = frame(), k = Math.min(220 / (f.w * 1.5), 200 / (f.h * 1.35));
-  for (const d of [...demos, ...chains]) { const span = d.a.duration + .5, t = Math.min((now / 1000) % span, d.a.duration), g = d.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 220, 200); g.setTransform(k, 0, 0, k, 110 - STAGE.cx * k, 108 - f.y * k); g.imageSmoothingQuality = 'medium'; drawCharacter(g, v, C.samplePose(d.a, t), { guide: guideEdit(), at: S.fxOn === false ? null : { a: d.a, t }, q: .28 }); }
+  const box = $('#left').getBoundingClientRect(), seen = (c) => { const r = c.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; }; // solo las tarjetas a la vista
+  for (const d of [...demos, ...chains, ...shields]) { if (!seen(d.c)) continue; const span = d.a.duration + (d.a.loop ? 0 : .5), t = Math.min((now / 1000) % span, d.a.duration), g = d.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 220, 200); g.setTransform(k, 0, 0, k, 110 - STAGE.cx * k, 108 - f.y * k); g.imageSmoothingQuality = 'medium'; drawCharacter(g, v, C.samplePose(d.a, t), { guide: guideEdit(), at: S.fxOn === false ? null : { a: d.a, t }, q: .28 }); }
 }
 function attachPanel() {
   const a = anim(), list = a.fx ?? [], bs = { '': 'Los pies', ...Object.fromEntries(bones().map((b) => [b.id, b.name])) }, all = Object.entries(E.EFFECTS), mine = parked.efecto?.P;
   if (S.fxFor !== a.name) { S.fxFor = a.name; delete S.fxOpen; }
-  return [h('h3', {}, 'Efectos del movimiento'), a.auto === false && (K.isAttack(a.type) || K.isCombo(a)) && btn(K.isCombo(a) ? 'Restaurar los efectos del combo' : 'Restaurar los efectos del ataque', () => edit(() => { a.auto = true; P.anims[S.anim] = rebuild(a); syncCombos(); }), { class: 'full' }), choose('Añadir', '', { '': 'Elige un efecto…', ...(mine ? { propio: `«${mine.name}» (tuyo)` } : {}), ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => { if (!v) return; if (v === 'propio') attach(mine.name, structuredClone(mine.fx)); else attach(E.EFFECTS[v].name, E.effect(v)); }),
+  return [h('h3', {}, 'Efectos del movimiento'), a.auto === false && (K.isMove(a.type) || K.isCombo(a)) && btn(K.isCombo(a) ? 'Restaurar los efectos del combo' : K.isDefense(a.type) ? 'Restaurar los efectos de la defensa' : 'Restaurar los efectos del ataque', () => edit(() => { a.auto = true; P.anims[S.anim] = rebuild(a); syncCombos(); }), { class: 'full' }), choose('Añadir', '', { '': 'Elige un efecto…', ...(mine ? { propio: `«${mine.name}» (tuyo)` } : {}), ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => { if (!v) return; if (v === 'propio') attach(mine.name, structuredClone(mine.fx)); else attach(E.EFFECTS[v].name, E.effect(v)); }),
     list.map((e, i) => { const set = (o) => edit(() => { a.auto = false; Object.assign(a.fx[i], o); syncCombos(); }), mark = (fn) => edit(() => { a.auto = false; fn(a.fx[i]); syncCombos(); }), way = e.fx.layers.find((l) => l.type === 'estela'), wi = e.fx.layers.indexOf(way); return h('details', { class: 'fxitem', open: (S.fxOpen ?? list.length - 1) === i, ontoggle: (ev) => { if (ev.target.open) S.fxOpen = i; } }, h('summary', {}, (K.isCombo(a) && a.steps ? `Golpe ${Math.max(1, a.steps.findLastIndex((q) => e.t >= q.from - .001) + 1)}: ` : '') + e.name), slider('Empieza en', +e.t.toFixed(2), 0, +a.duration.toFixed(2), .02, (v) => { S.t = v; S.playing = false; tick(true); }, (v) => mark((q) => { q.t = v; roomFor(a); }), ' s'), choose('Sale de', e.bone, bs, (v) => set({ bone: v })), way ? [slider('Dura', +e.fx.duration.toFixed(2), .1, 3, .02, null, (v) => mark((q) => { q.fx.duration = v; q.fx.layers[wi].life = v; }), ' s'), slider('Ancho', way.w, 10, 160, 2, null, (v) => mark((q) => (q.fx.layers[wi].w = v)), '%'), slider('Largo', way.len, .02, .6, .01, null, (v) => mark((q) => (q.fx.layers[wi].len = v)), ' s')] : [choose('Efecto', Object.keys(E.EFFECTS).find((k) => E.EFFECTS[k].name === e.name) ?? '', { '': 'Personalizado', ...Object.fromEntries(all.map(([k, q]) => [k, `${E.GROUPS[q.group]}: ${q.name}`])) }, (v) => v && mark((q) => { q.name = E.EFFECTS[v].name; q.fx = E.effect(v); roomFor(a); })), slider('Tamaño', e.scale, 20, 300, 5, null, (v) => set({ scale: v }), '%')], palettes(e.fx.colors, (c) => mark((q) => (q.fx.colors = c))), choose('Acabado', e.fx.style, E.STYLE, (v) => mark((q) => (q.fx.style = v))), !way && check('Sigue al cuerpo', e.follow, (v) => set({ follow: v })), check('Por delante del personaje', e.front, (v) => set({ front: v })),
       h('div', { class: 'grid2' }, !way && btn('Retocar', () => { const f = structuredClone(e.fx), n = e.name; toSection('efecto'); edit(() => { P.fx = f; P.name = n; P.base.species = Object.keys(E.EFFECTS).find((k) => E.EFFECTS[k].name === n) ?? P.base.species; }); go('capas'); }), btn('Quitar', () => edit(() => { a.auto = false; a.fx.splice(i, 1); if (!a.fx.length) delete a.fx; syncCombos(); })))); })];
 }
@@ -677,7 +686,7 @@ const PANELS = {
   },
   joints: () => [h('h2', {}, 'Articulaciones'), h('p', {}, 'Ya están colocadas. Si tu dibujo cambia las proporciones, arrastra cada punto a su sitio: hombro, codo, rodilla…'), h('p', {}, 'El ajuste solo afecta a la dirección que estás viendo.'),
     btn('Restablecer esta dirección', () => edit(() => { delete P.joints[S.dir]; }), { class: 'full', disabled: !P.joints[S.dir] }), next('anim', 'Animar')],
-  anim: () => [attackPanel(), comboPanel(), h('h2', {}, 'Movimientos'), h('p', {}, 'Animas una vez y se aplica a las 8 direcciones.'),
+  anim: () => [attackPanel(), comboPanel(), defensePanel(), h('h2', {}, 'Movimientos'), h('p', {}, 'Animas una vez y se aplica a las 8 direcciones.'),
     P.anims.length > 0 && h('ul', { class: 'list' }, P.anims.map((a, i) => h('li', { 'aria-selected': String(i === S.anim) }, btn(a.name, () => { S.anim = i; S.t = 0; S.key = null; render(); }), btn('Copiar', () => edit(() => { P.anims.splice(i + 1, 0, { ...structuredClone(a), name: freeName(a.name) }); S.anim = i + 1; })), btn('Quitar', () => edit(() => { P.anims.splice(i, 1); S.anim = Math.max(0, Math.min(S.anim, P.anims.length - 1)); }))))),
     anim() && h('label', { class: 'field' }, 'Nombre', h('input', { type: 'text', style: 'grid-column:2/4', value: anim().name, maxlength: 40, onchange: (e) => { const v = e.target.value.trim(); if (v && v !== anim().name) edit(() => { const a = anim(); a.name = ''; a.name = freeName(v); }); else render(); } })),
     anim() && attachPanel(),
@@ -867,7 +876,7 @@ async function open() {
   const hex = /^#[0-9a-f]{6}$/i, base = X.cleanBase(p.base, { detail: 'sencillo', stance: 'firme' }), loaded = new Map();
   for (const [id, url] of Object.entries(p.images)) { const im = new Image(); im.src = url; await im.decode(); const c = newCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); loaded.set(id, c); }
   toSection(base.kind); if (!sure()) return;
-  loaded.forEach((v, k) => { images.set(k, v); E.custom.set(k, v); }); delete p.images; for (const a of p.anims) { if (a.type === 'combo') { a.hits = (Array.isArray(a.hits) ? a.hits : []).filter(K.isAttack).slice(0, K.MAX_HITS); a.pace = clamp(Number(a.pace) || 100, 60, 160); if (!K.isCombo(a)) delete a.type; } a.steps = (Array.isArray(a.steps) ? a.steps : []).filter((q) => [q?.from, q?.hit, q?.to].every(Number.isFinite)).slice(0, K.MAX_HITS).map((q) => ({ name: String(q.name).slice(0, 60), from: q.from, hit: q.hit, to: q.to })); if (!a.steps.length) delete a.steps; const l = cleanAttach(a, X.bonesOf(base)); if (l.length) a.fx = l; else delete a.fx; } if (base.kind === 'efecto') p.fx = E.cleanFx(p.fx) ?? E.effect(START.efecto); else delete p.fx; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, look: F.cleanLook(p.look), palette: (Array.isArray(p.palette) ? p.palette : []).filter((c) => hex.test(c)).slice(0, 12), base, pitch: clamp(p.pitch, 0, 60) });
+  loaded.forEach((v, k) => { images.set(k, v); E.custom.set(k, v); }); delete p.images; for (const a of p.anims) { if (a.type === 'combo') { a.hits = (Array.isArray(a.hits) ? a.hits : []).filter(K.isMove).slice(0, K.MAX_HITS); a.pace = clamp(Number(a.pace) || 100, 60, 160); if (!K.isCombo(a)) delete a.type; } a.steps = (Array.isArray(a.steps) ? a.steps : []).filter((q) => [q?.from, q?.hit, q?.to].every(Number.isFinite)).slice(0, K.MAX_HITS).map((q) => ({ name: String(q.name).slice(0, 60), from: q.from, hit: q.hit, to: q.to })); if (!a.steps.length) delete a.steps; const l = cleanAttach(a, X.bonesOf(base)); if (l.length) a.fx = l; else delete a.fx; } if (base.kind === 'efecto') p.fx = E.cleanFx(p.fx) ?? E.effect(START.efecto); else delete p.fx; desk.opened({ path: f.path, section }); reset({ ...fresh(), ...p, look: F.cleanLook(p.look), palette: (Array.isArray(p.palette) ? p.palette : []).filter((c) => hex.test(c)).slice(0, 12), base, pitch: clamp(p.pitch, 0, 60) });
 }
 const CMD = { new: () => { if (sure()) { desk.newProject(section); reset(fresh(section)); } }, open, save: () => save(), 'save-as': () => save(true), undo: () => travel(undo, redo), redo: () => travel(redo, undo), fit: () => { zoom = 1; pan = [0, 0]; draw(); }, 'save-and-close': async () => { for (const k of [section, ...Object.keys(SECTIONS).filter((q) => q !== section)]) { if (k !== section && !parked[k]?.dirty) continue; toSection(k); if (dirty && !(await save())) return; } desk.closeNow(); } };
 desk?.onMenu((c) => { if (['undo', 'redo'].includes(c) && document.activeElement?.matches('#name,input[type=text],input[type=password]')) return document.execCommand(c); if (work || $('#ai').open) return; run(CMD[c]); });

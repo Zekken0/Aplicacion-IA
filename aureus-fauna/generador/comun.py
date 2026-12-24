@@ -14,6 +14,17 @@ def interp(x, xs, ys):
     return PchipInterpolator(xs, ys, axis=0)(np.clip(x, xs[0], xs[-1]))
 
 
+def tabla(xs, ys, n=3000):
+    """interp() precalculada: para llamarla miles de veces."""
+    g = np.linspace(xs[0], xs[-1], n); y = interp(g, np.asarray(xs, float), np.asarray(ys, float))
+    return lambda x: np.interp(x, g, y)
+
+
+def lineal(c):
+    """sRGB -> lineal (los colores por vertice de glTF son lineales)."""
+    return np.asarray(c, float) ** 2.2
+
+
 def smoothstep(a, b, x):
     t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -52,8 +63,10 @@ class Malla:
         """hacia_fuera: orienta cada pieza cerrada para que se vea su cara exterior."""
         self.fuera = hacia_fuera
         self.v, self.t, self.f, self.j, self.w, self.n = [], [], [], [], [], 0
+        self.nor, self.col = [], []
 
-    def add(self, v, uv, f, j, w):
+    def add(self, v, uv, f, j, w, nor=None, col=None):
+        """nor: normales propias; col: color lineal que multiplica la textura. O en todas las piezas o en ninguna."""
         v = np.asarray(v, float)
         j, w = np.asarray(j), np.asarray(w, float)
         f = np.asarray(f)
@@ -66,6 +79,8 @@ class Malla:
         jj[:, :j.shape[1]], ww[:, :w.shape[1]] = j, w
         self.v.append(v); self.t.append(np.asarray(uv, float)); self.f.append(np.asarray(f) + self.n)
         self.j.append(jj); self.w.append(ww / ww.sum(1, keepdims=True)); self.n += len(v)
+        if nor is not None: self.nor.append(nor / np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-12))
+        if col is not None: self.col.append(np.broadcast_to(col, v.shape))
 
     def cerrar(self):
         return tuple(np.concatenate(a) for a in (self.v, self.t, self.f, self.j, self.w))
@@ -171,17 +186,18 @@ def guardar_glb(ruta, partes, esq, clips, fps=24):
     for nombre, (m, mat) in partes.items():
         v, t, f, j, w = m.cerrar()
         pbr = {"metallicFactor": mat.get("metal", 0.0), "roughnessFactor": mat.get("rugoso", 0.6)}
-        if "tex" in mat: pbr["baseColorTexture"] = textura(mat["tex"], None if mat["tex"].shape[2] == 4 else 90)
+        if "tex" in mat: pbr["baseColorTexture"] = textura(mat["tex"], None if mat["tex"].shape[2] in (2, 4) else 92)
         else: pbr["baseColorFactor"] = [float(c) for c in np.asarray(mat["color"]) ** 2.2] + [1.0]
         d = {"name": nombre, "pbrMetallicRoughness": pbr, "doubleSided": mat.get("doble", False)}
-        if "tex" in mat and mat["tex"].shape[2] == 4: d["alphaMode"], d["alphaCutoff"] = "MASK", 0.5
+        if "tex" in mat and mat["tex"].shape[2] in (2, 4): d["alphaMode"], d["alphaCutoff"] = "MASK", 0.4
         mats.append(d)
         idx = f.astype(np.uint32).ravel()
         at = {"POSITION": dato(v.astype(np.float32), 5126, "VEC3", 34962, True),
-              "NORMAL": dato(normales(v, f).astype(np.float32), 5126, "VEC3", 34962),
+              "NORMAL": dato((np.concatenate(m.nor) if m.nor else normales(v, f)).astype(np.float32), 5126, "VEC3", 34962),
               "TEXCOORD_0": dato(t.astype(np.float32), 5126, "VEC2", 34962),
               "JOINTS_0": dato(j.astype(np.uint8), 5121, "VEC4", 34962),
               "WEIGHTS_0": dato(w.astype(np.float32), 5126, "VEC4", 34962)}
+        if m.col: at["COLOR_0"] = dato(np.concatenate(m.col).astype(np.float32), 5126, "VEC3", 34962)
         meshes.append({"name": nombre, "primitives": [{"attributes": at, "indices": dato(idx, 5125, "SCALAR", 34963), "material": len(mats) - 1}]})
         nodos.append({"name": nombre, "mesh": len(meshes) - 1, "skin": 0}); raices.append(len(nodos) - 1)
     anims = []

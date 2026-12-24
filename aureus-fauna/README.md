@@ -21,9 +21,9 @@ Investigación, medidas y referencias en [GUIA_AVES_PECES.md](GUIA_AVES_PECES.md
 | Archivo en `modelos/` | Especie | Triángulos | Huesos | Animaciones |
 |---|---|---|---|---|
 | `atun.glb` | Atún aleta amarilla (*Thunnus albacares*) | 31 584 | 15 | `nadar` |
-| `aguila.glb` | Águila real (*Aquila chrysaetos*) | 121 512 | 10 | `planear`, `aletear` |
+| `aguila.glb` | Águila real (*Aquila chrysaetos*) | 170 340 | 10 | `planear`, `aletear` |
 
-Los `.png` y `.gif` del mismo nombre son renders de bob.
+Los `.png` y `.gif` del mismo nombre son capturas del visor. El plumaje usa textura con recorte transparente, que bob v1.3 no representa.
 
 `visor.html` los muestra en 3D. Necesita internet (three.js) y un servidor local:
 
@@ -38,6 +38,10 @@ y abrir `http://localhost:8000/visor.html`.
     python aureus-fauna/generador/exportar.py            # todos
     python aureus-fauna/generador/exportar.py aguila     # uno
 
-Coincidencia con la silueta de referencia (área común / área total): atún 0,93 de perfil; águila 0,90 en planta.
+Coincidencia con la silueta de referencia (área común / área total): atún 0,93 de perfil; águila 0,88 en planta (aproximada: no descuenta los bordes transparentes de las plumas).
 
 Son estimaciones, no medidas: la posición de las articulaciones del ala, los ángulos del aleteo y los colores (elegidos a partir de fotos).
+
+## Estilos
+
+El primero es el realista. Pendientes: anime, toon y estilizado.

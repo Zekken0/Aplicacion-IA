@@ -25,15 +25,17 @@ import * as T from 'three';import {OrbitControls} from 'three/addons/controls/Or
 const $=i=>document.getElementById(i),quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const D={aguila:{n:'Águila real',s:'Aquila chrysaetos, 2,1 m de envergadura',f:'modelos/aguila.glb',c:[1.15,.6,1.75],r:.95,m:{planear:'Planear',aletear:'Aletear'}},
 atun:{n:'Atún aleta amarilla',s:'Thunnus albacares, 1,5 m de largo',f:'modelos/atun.glb',c:[1.62,.35,1.2],r:.8,m:{nadar:'Nadar'}}};
-const R=new T.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;document.body.prepend(R.domElement);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;document.body.prepend(R.domElement);
 const E=new T.Scene,cam=new T.PerspectiveCamera(36,1,.02,50),O=new OrbitControls(cam,R.domElement);O.enableDamping=true;O.minDistance=.35;O.maxDistance=9;
 E.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment,.04).texture;E.environmentIntensity=.55;
-const sol=new T.DirectionalLight('#fff3dd',2.6);sol.position.set(-2,4,3);E.add(sol);const cie=new T.HemisphereLight('#cfe8ff','#5a5a50',.9);E.add(cie);
+const sol=new T.DirectionalLight('#fff3dd',2.6);sol.position.set(-2,4,3);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);Object.assign(sol.shadow.camera,{left:-1.3,right:1.3,top:1.3,bottom:-1.3,near:1,far:10});sol.shadow.normalBias=.006;sol.shadow.bias=-.0004;E.add(sol);const cie=new T.HemisphereLight('#cfe8ff','#5a5a50',.9);E.add(cie);
+const cielo=(...p)=>{const c=document.createElement('canvas'),g=c.getContext('2d'),d=g.createLinearGradient(0,0,0,512);c.width=4;c.height=512;p.forEach(([a,b])=>d.addColorStop(a,b));g.fillStyle=d;g.fillRect(0,0,4,512);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+const fondo={aguila:cielo([0,'#2a6296'],[.75,'#93b8d2'],[1,'#cddadd']),atun:cielo([0,'#2f8fa8'],[.6,'#0f425c'],[1,'#07283a'])};
 const L=new GLTFLoader,C={};let act=null,mix=null,vel=quieto?0:1,hue=false,mal=false;$('vel').value=vel;
-const cargar=k=>C[k]??=new Promise((ok,no)=>L.load(D[k].f,g=>{const h=new T.SkeletonHelper(g.scene);h.material.depthTest=false;h.visible=false;g.scene.traverse(o=>{if(o.isMesh)o.frustumCulled=false});ok({g,h,mix:new T.AnimationMixer(g.scene)})},e=>{$('msg').textContent='Cargando… '+(e.loaded/1e6).toFixed(1)+' MB'},no));
+const cargar=k=>C[k]??=new Promise((ok,no)=>L.load(D[k].f,g=>{const h=new T.SkeletonHelper(g.scene);h.material.depthTest=false;h.visible=false;g.scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map)m.map.anisotropy=8}});ok({g,h,mix:new T.AnimationMixer(g.scene)})},e=>{$('msg').textContent='Cargando… '+(e.loaded/1e6).toFixed(1)+' MB'},no));
 const marca=()=>{if(!act)return;act.h.visible=hue;act.g.scene.traverse(o=>{if(o.isMesh)o.material.wireframe=mal})};
 const mover=m=>{mix.stopAllAction();mix.clipAction(T.AnimationClip.findByName(act.g.animations,m)).play();for(const b of $('mov').children)b.setAttribute('aria-pressed',b.dataset.v===m)};
-let turno=0;async function ver(k){const t=++turno,d=D[k];document.body.dataset.a=k;$('nom').textContent=d.n;$('sub').textContent=d.s;for(const b of $('ani').children)b.setAttribute('aria-pressed',b.dataset.v===k);$('msg').textContent='Cargando…';
+let turno=0;async function ver(k){const t=++turno,d=D[k];document.body.dataset.a=k;E.background=fondo[k];$('nom').textContent=d.n;$('sub').textContent=d.s;for(const b of $('ani').children)b.setAttribute('aria-pressed',b.dataset.v===k);$('msg').textContent='Cargando…';
 if(act){E.remove(act.g.scene,act.h);act=null}$('mov').replaceChildren();
 let a;try{a=await cargar(k)}catch(e){delete C[k];if(t===turno)$('msg').textContent='No se pudo cargar el modelo. Toca el nombre para reintentar.';return}
 if(t!==turno)return;act=a;mix=a.mix;E.add(a.g.scene,a.h);$('msg').textContent='';
@@ -43,5 +45,5 @@ for(const b of $('ani').children)b.onclick=()=>ver(b.dataset.v);
 $('hue').onclick=e=>{hue=!hue;e.target.setAttribute('aria-pressed',hue);marca()};$('mal').onclick=e=>{mal=!mal;e.target.setAttribute('aria-pressed',mal);marca()};$('vel').oninput=e=>vel=+e.target.value;
 const tam=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,Math.min(70,h*.06),w,h);cam.updateProjectionMatrix()};addEventListener('resize',tam);tam();
 const K=new T.Clock;R.setAnimationLoop(()=>{const d=Math.min(K.getDelta(),.1);if(act)mix.update(d*vel);O.update();R.render(E,cam)});
-ver('aguila');
+ver('aguila');self.visor={cam,O,T,mix:()=>mix};
 </script></body></html>

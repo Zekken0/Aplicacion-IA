@@ -100,7 +100,7 @@ def tex_cuerpo(H=1024, W=2048):
     c = c * (1 - .75 * np.exp(-((y - (.281 + .30 * x)) / .0016) ** 2) * (1 - smoothstep(.052, .062, x)))[..., None]
     xo = .222 - .030 * ((am * np.pi - 1.75) / 1.0) ** 2
     zona = smoothstep(.65, .95, am * np.pi) * (1 - smoothstep(2.6, 2.9, am * np.pi))
-    c = c * (1 - .55 * zona * np.exp(-((x - xo - .0025) / .0028) ** 2))[..., None]
+    c = c * (1 - .28 * zona * np.exp(-((x - xo - .0025) / .0028) ** 2))[..., None]
     c = c * (1 - .35 * smoothstep(.76, .84, x) * (1 - smoothstep(.6, .9, am)))[..., None]
     return np.clip(c, 0, 1)
 
@@ -185,9 +185,9 @@ def ojos():
 
 def tex_ojo(H=256):
     y, x = np.mgrid[-1:1:H * 1j, -1:1:H * 1j]; r = np.hypot(x, y); n = ruido(H, H, (12, 12), 9)
-    c = color("#10131a") + (color("#c9b98a") - color("#10131a")) * smoothstep(.62, .66, r)[..., None]
+    c = color("#10131a") + (color("#6d7274") - color("#10131a")) * smoothstep(.70, .73, r)[..., None]
     c = c * (.85 + .3 * n * (r > .5))[..., None]
-    return np.clip(c + (color("#2a3440") - c) * smoothstep(.84, .95, r)[..., None], 0, 1)
+    return np.clip(c + (color("#2a3440") - c) * smoothstep(.80, .92, r)[..., None], 0, 1)
 
 
 # ---------- nado ----------

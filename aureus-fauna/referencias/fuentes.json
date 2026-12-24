@@ -1,0 +1,289 @@
+[
+ {
+  "archivo": "lobo_0.jpg",
+  "especie": "Canis lycaon",
+  "licencia": "cc-by",
+  "atribucion": "(c) Henrique Pacheco, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/193157871"
+ },
+ {
+  "archivo": "ciervo_1.jpg",
+  "especie": "Cervus canadensis roosevelti",
+  "licencia": "cc-by",
+  "atribucion": "(c) Sam Eberhard, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/127428959"
+ },
+ {
+  "archivo": "ciervo_2.jpg",
+  "especie": "Cervus elaphus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Diego González Dopico, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/254402724"
+ },
+ {
+  "archivo": "pantera_0.jpg",
+  "especie": "Panthera pardus orientalis",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/108292969"
+ },
+ {
+  "archivo": "pantera_2.jpg",
+  "especie": "Panthera pardus pardus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Christiaan Viljoen, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/34438566"
+ },
+ {
+  "archivo": "vibora_1.jpg",
+  "especie": "Bitis gabonica",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/51221826"
+ },
+ {
+  "archivo": "vibora_2.jpg",
+  "especie": "Bitis arietans",
+  "licencia": "cc-by",
+  "atribucion": "(c) Cricket Raspet, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/402929440"
+ },
+ {
+  "archivo": "titan_0.jpg",
+  "especie": "Loxodonta africana",
+  "licencia": "cc-by",
+  "atribucion": "(c) dhfischer, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/58665742"
+ },
+ {
+  "archivo": "titan_1.jpg",
+  "especie": "Loxodonta cyclotis",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/68149963"
+ },
+ {
+  "archivo": "tarantula_0.jpg",
+  "especie": "Brachypelma hamorii",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/7957020"
+ },
+ {
+  "archivo": "tarantula_1.jpg",
+  "especie": "Brachypelma hamorii",
+  "licencia": "cc-by",
+  "atribucion": "(c) Alan Rockefeller, some rights reserved (CC BY)",
+  "url": "http://www.inaturalist.org/observations/3459631"
+ },
+ {
+  "archivo": "escorpion_0.jpg",
+  "especie": "Androctonus crassicauda",
+  "licencia": "cc-by",
+  "atribucion": "(c) Kian, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/307948113"
+ },
+ {
+  "archivo": "escorpion_1.jpg",
+  "especie": "Androctonus crassicauda",
+  "licencia": "cc-by",
+  "atribucion": "(c) Mahomed Desai, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/296708931"
+ },
+ {
+  "archivo": "avestruz_0.jpg",
+  "especie": "Struthio camelus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Andrew Allen, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/35215841"
+ },
+ {
+  "archivo": "avestruz_1.jpg",
+  "especie": "Struthio camelus massaicus",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/68223869"
+ },
+ {
+  "archivo": "avestruz_2.jpg",
+  "especie": "Struthio camelus australis",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/61012743"
+ },
+ {
+  "archivo": "tiburon_2.jpg",
+  "especie": "Prionace glauca",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/295177147"
+ },
+ {
+  "archivo": "manta_0.jpg",
+  "especie": "Mobula birostris",
+  "licencia": "cc-by",
+  "atribucion": "(c) Victor E. Chocho, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/328321068"
+ },
+ {
+  "archivo": "manta_1.jpg",
+  "especie": "Mobula birostris",
+  "licencia": "cc-by",
+  "atribucion": "(c) Bill Levine, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/134735334"
+ },
+ {
+  "archivo": "pulpo_0.jpg",
+  "especie": "Octopus vulgaris",
+  "licencia": "cc-by",
+  "atribucion": "(c) Golfopolikayak, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/299781028"
+ },
+ {
+  "archivo": "anguila_1.jpg",
+  "especie": "Muraena helena",
+  "licencia": "cc-by",
+  "atribucion": "(c) Falk Viczian Solarboot-Projekte gGmbH, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/255096947"
+ },
+ {
+  "archivo": "anguila_2.jpg",
+  "especie": "Muraena helena",
+  "licencia": "cc-by",
+  "atribucion": "(c) Golfopolikayak, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/132025399"
+ },
+ {
+  "archivo": "delfin_1.jpg",
+  "especie": "Tursiops truncatus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Punkus, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/194381645"
+ },
+ {
+  "archivo": "delfin_2.jpg",
+  "especie": "Tursiops truncatus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Dean Hester, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/32444678"
+ },
+ {
+  "archivo": "medusa_1.jpg",
+  "especie": "Chrysaora hysoscella",
+  "licencia": "cc-by",
+  "atribucion": "(c) Fraser Higgins, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/364243126"
+ },
+ {
+  "archivo": "medusa_2.jpg",
+  "especie": "Chrysaora hysoscella",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/366404898"
+ },
+ {
+  "archivo": "cangrejo_0.jpg",
+  "especie": "Cancer pagurus",
+  "licencia": "cc-by",
+  "atribucion": "(c) carnifex, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/258409649"
+ },
+ {
+  "archivo": "pezvela_0.jpg",
+  "especie": "Istiophorus platypterus",
+  "licencia": "cc-by",
+  "atribucion": "(c) harrier, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/128905528"
+ },
+ {
+  "archivo": "pezvela_1.jpg",
+  "especie": "Istiophorus platypterus",
+  "licencia": "cc-by",
+  "atribucion": "(c) cstobie, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/18807631"
+ },
+ {
+  "archivo": "aguila_0.jpg",
+  "especie": "Aquila chrysaetos",
+  "licencia": "cc-by",
+  "atribucion": "(c) Morten Ross, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/73963285"
+ },
+ {
+  "archivo": "aguila_1.jpg",
+  "especie": "Aquila chrysaetos",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/130644086"
+ },
+ {
+  "archivo": "aguila_2.jpg",
+  "especie": "Aquila chrysaetos",
+  "licencia": "cc-by",
+  "atribucion": "(c) Richard Littauer, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/69174683"
+ },
+ {
+  "archivo": "aveparaiso_0.jpg",
+  "especie": "Paradisornis rudolphi",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/263917546"
+ },
+ {
+  "archivo": "aveparaiso_1.jpg",
+  "especie": "Paradisornis rudolphi margaritae",
+  "licencia": "cc-by",
+  "atribucion": "(c) Norma Malinowski, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/32644222"
+ },
+ {
+  "archivo": "buho_0.jpg",
+  "especie": "Bubo virginianus",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/153342747"
+ },
+ {
+  "archivo": "colibri_1.jpg",
+  "especie": "Saucerottia tobaci tobaci",
+  "licencia": "cc-by",
+  "atribucion": "(c) Paul Prior, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/5438824"
+ },
+ {
+  "archivo": "murcielago_0.jpg",
+  "especie": "Pteropus alecto",
+  "licencia": "cc-by",
+  "atribucion": "(c) P Holroyd, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/34403915"
+ },
+ {
+  "archivo": "draco_0.jpg",
+  "especie": "Draco formosus",
+  "licencia": "cc-by",
+  "atribucion": "(c) Ian Dugdale, some rights reserved (CC BY)",
+  "url": "https://www.inaturalist.org/observations/38081605"
+ },
+ {
+  "archivo": "libelula_1.jpg",
+  "especie": "Libellula vibrans",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/13375275"
+ },
+ {
+  "archivo": "albatros_1.jpg",
+  "especie": "Thalassarche carteri",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/217263268"
+ },
+ {
+  "archivo": "albatros_2.jpg",
+  "especie": "Thalassarche melanophris",
+  "licencia": "cc0",
+  "atribucion": "no rights reserved",
+  "url": "https://www.inaturalist.org/observations/107783260"
+ }
+]

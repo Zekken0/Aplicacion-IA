@@ -1,6 +1,7 @@
 // Pruebas sin ventana de la fisica del agua y de los proyectos.
 #include "../src/project.h"
 #include "../src/water_physics.h"
+#include "../src/weather.h"
 #include <cstdio>
 #include <filesystem>
 static int fails = 0;
@@ -33,5 +34,20 @@ int main() {
 	for (size_t i = 0; i < x.items.size(); i++) for (int k = 0; k < 3; k++) same &= x.items[i].v[k] == x2.items[i].v[k];
 	for (size_t i = 0; i < y.items.size(); i++) for (int k = 0; k < 3; k++) same &= y.items[i].v[k] == y2.items[i].v[k];
 	CHECK(same, "guardar y abrir un proyecto conserva todos los valores"); std::filesystem::remove(path);
+	Weather wt; bool good = wt.presets.size() == 67; ParamSet base = makeSkyParams(); base.apply("Torre anime");
+	for (auto& q : wt.presets) {
+		wt.apply(q); for (int i = 0; i < 2000; i++) wt.update(0.02f);
+		ParamSet s = wt.sky(base); for (auto& it : s.items) for (float v : it.v) good &= std::isfinite(v) && (it.type != Param::Color || (v >= 0 && v <= 1));
+		for (auto& l : wt.layers) for (auto& it : l.items) good &= it.v[0] >= it.min && it.v[0] <= it.max;
+		for (auto& it : wt.main.items) if (!(it.v[0] >= it.min && it.v[0] <= it.max)) { good = false; printf("       %s: %s = %g fuera de rango\n", q.name.c_str(), it.key.c_str(), it.v[0]); }
+		for (auto& mo : wt.motion) good &= std::isfinite(mo.offset.x) && mo.offset.y >= 0;
+	}
+	CHECK(good, "los 67 climas cargan con valores validos y se animan sin errores");
+	wt.main.at("activo").v[0] = 0; bool same2 = true; ParamSet off = wt.sky(base); for (size_t i = 0; i < off.items.size(); i++) for (int k = 0; k < 3; k++) same2 &= off.items[i].v[k] == base.items[i].v[k];
+	CHECK(same2, "sin clima, el cielo no cambia");
+	wt.main.at("activo").v[0] = 1; wt.main.at("cielo_mezcla").v[0] = 0; off = wt.sky(base); same2 = true; for (size_t i = 0; i < off.items.size(); i++) for (int k = 0; k < 3; k++) same2 &= off.items[i].v[k] == base.items[i].v[k];
+	CHECK(same2, "con \"cuanto cambia tu cielo\" a 0, tampoco");
+	wt.apply("Nevada"); saveProject(path, {&base, &wt.main, &wt.layers[0]}); Weather w2; loadProject(path, {&x2, &w2.main, &w2.layers[0]}); std::filesystem::remove(path);
+	CHECK(w2.on() && w2.main.f("nieve_suelo") == wt.main.f("nieve_suelo") && w2.layers[0].f("densidad") == wt.layers[0].f("densidad") && w2.layers[0].f("activa") > 0.5f, "el proyecto guarda tambien el clima");
 	printf(fails ? "\n%d FALLOS\n" : "\nTodo correcto\n", fails); return fails != 0;
 }

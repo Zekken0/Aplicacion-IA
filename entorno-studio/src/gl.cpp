@@ -2,17 +2,6 @@
 #include "embedded.h"
 #include <stdexcept>
 
-const EmbeddedFile& embeddedFile(const std::string& name) {
-	for (const EmbeddedFile* f = kEmbedded; f->name; f++) if (name == f->name) return *f;
-	throw std::runtime_error("Falta el fichero interno " + name);
-}
-std::string embeddedText(const std::string& name) {
-	auto& f = embeddedFile(name);
-	std::string s((const char*)f.data, f.size), r;
-	for (char c : s) if (c != '\r') r += c;
-	return r;
-}
-
 GLint Program::at(const std::string& n) {
 	auto it = loc.find(n);
 	if (it != loc.end()) return it->second;
@@ -40,6 +29,9 @@ static GLuint compile(GLenum type, const std::string& file, const std::vector<co
 			if (n[1] == std::string("agua")) src += "uniform vec4 drops[16];\n";
 			src += embeddedText(std::string("shaders/") + n[0] + "_core.glsl");
 		}
+		if (uses("clima")) src += embeddedText("shaders/clima/ruido.gdshaderinc") + embeddedText("shaders/clima/fenomenos.gdshaderinc");
+		if (uses("particulas")) src += embeddedText("shaders/clima/mapa_app.glsl") + embeddedText("shaders/clima/particulas_comun.gdshaderinc");
+		if (uses("suelo")) src += embeddedText("shaders/clima/ruido.gdshaderinc") + embeddedText("shaders/clima/mapa_app.glsl") + embeddedText("shaders/clima/superficie_comun.gdshaderinc");
 		if (uses("light")) src += embeddedText("shaders/app/lighting.glsl");
 	}
 	src += body;

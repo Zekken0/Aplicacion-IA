@@ -31,6 +31,7 @@ enum Tool { SkyTool, ShaderTool, WaterTool, ExportTool };
 
 struct App {
 	ParamSet sky = makeSkyParams(), surf = makeSurfaceParams(), water = makeWaterParams();
+	Weather weather;
 	WaterSurface surface; std::vector<Floater> floaters; Renderer renderer;
 	Tool tool = SkyTool;
 	Camera camSky, camObj, camWater;
@@ -39,7 +40,7 @@ struct App {
 	char exportDir[1024] = ""; ExportOptions exp; std::string projectPath, status; float statusTime = 0; bool statusBad = false;
 	std::function<void()> pending; std::string pendingText; int pendingFrames = 0;   // tarea larga: pinta un aviso y la hace despues
 
-	std::vector<ParamSet*> sets() { return {&sky, &surf, &water}; }
+	std::vector<ParamSet*> sets() { std::vector<ParamSet*> v{&sky, &surf, &water, &weather.main}; for (auto& l : weather.layers) v.push_back(&l); return v; }
 	void say(const std::string& s, bool bad = false) { status = s; statusTime = bad ? 12.f : 6.f; statusBad = bad; }
 	void later(const std::string& text, std::function<void()> f) { pending = std::move(f); pendingText = text; pendingFrames = 2; }
 	void resetFloaters() {
@@ -66,7 +67,7 @@ struct App {
 	void saveTo(const std::string& p) { try { saveProject(p, sets()); projectPath = p; say("Guardado en " + p); } catch (std::exception& e) { say(e.what(), true); } }
 	void doExport() {
 		exp.folder = exportDir; exp.time = time;
-		try { exportAll(exp, renderer, sky, surf, water); say("Exportado en " + exp.folder + ". Lee el LEEME.txt de cada carpeta."); }
+		try { exportAll(exp, renderer, sky, surf, water, weather); say("Exportado en " + exp.folder + ". Lee el LEEME.txt de cada carpeta."); }
 		catch (std::exception& e) { say(e.what(), true); }
 	}
 	void drop(const std::string& p) {
@@ -78,10 +79,11 @@ struct App {
 	void update(float dt) {
 		if (paused || dt <= 0) return;
 		for (int i = 0; i < 4; i++) { time += dt / 4; stepFloaters(floaters, surface, water, time, dt / 4); }
+		weather.update(dt);
 	}
 	View view(int w, int h) {
-		View v; v.w = w; v.h = h; v.time = time;
-		if (tool == ShaderTool) { v.object = true; v.cam = camObj; }
+		View v; v.w = w; v.h = h; v.time = time; v.weather = &weather;
+		if (tool == ShaderTool) { v.object = true;  v.cam = camObj; }
 		else if (tool == SkyTool && sky.f("sky_altitude") > 0.01f) v.cam = camSky;   // por encima de las nubes no hay suelo
 		else { v.scene = true; v.surface = &surface; v.floaters = &floaters; v.cam = tool == SkyTool ? camSky : camWater; }
 		return v;
@@ -90,13 +92,15 @@ struct App {
 	void paramsUi(ParamSet& s);
 	void viewport(ImVec2 size);
 	void waterUi();
+	void weatherUi();
+	bool weatherTab = false;
 };
 
 static void tip(const char* t) { if (t && *t && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) { ImGui::BeginTooltip(); ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24); ImGui::TextUnformatted(t); ImGui::PopTextWrapPos(); ImGui::EndTooltip(); } }
 
 void App::paramsUi(ParamSet& s) {
 	float right = ImGui::GetContentRegionMax().x;
-	for (bool stylized : {false, true}) {
+	if (!s.presets.empty()) for (bool stylized : {false, true}) {
 		ImGui::SeparatorText(stylized ? "Estilizados" : "Realistas"); bool first = true;
 		for (auto& p : s.presets) {
 			if (p.stylized != stylized) continue;
@@ -109,6 +113,7 @@ void App::paramsUi(ParamSet& s) {
 	ImGui::Spacing();
 	std::string group; bool open = false; int n = 0;
 	for (auto& p : s.items) {
+		if (p.group.empty()) continue;
 		if (p.group != group) { group = p.group; ImGui::SetNextItemOpen(n++ < 3, ImGuiCond_Once); open = ImGui::CollapsingHeader(group.c_str()); }
 		if (!open) continue;
 		ImGui::PushID(p.key.c_str());
@@ -127,7 +132,7 @@ void App::paramsUi(ParamSet& s) {
 		ImGui::PopID();
 	}
 	ImGui::Spacing();
-	if (ImGui::Button("Restablecer todo")) s.reset();
+	if (!s.presets.empty() && ImGui::Button("Restablecer todo")) s.reset();
 }
 
 void App::waterUi() {
@@ -139,6 +144,32 @@ void App::waterUi() {
 	tip("Los deja caer desde el aire: levantan gotas y ondas, se hunden y salen a flote según Flotación y Resistencia.");
 	ImGui::SameLine(); ImGui::TextDisabled("o haz clic en el agua");
 	paramsUi(water);
+}
+
+void App::weatherUi() {
+	float right = ImGui::GetContentRegionMax().x; std::string cat; bool open = false;
+	if (ImGui::RadioButton("Sin clima", !weather.on())) weather.main.at("activo").v[0] = 0;
+	ImGui::SameLine(); if (ImGui::RadioButton(weather.current.empty() ? "Con clima" : weather.current.c_str(), weather.on())) { if (weather.current.empty()) weather.apply("Lluvia"); else weather.main.at("activo").v[0] = 1; }
+	ImGui::SeparatorText("Elige un clima");
+	for (auto& p : weather.presets) {
+		bool first = p.category != cat; if (first) { cat = p.category; ImGui::SetNextItemOpen(cat == "Lluvia" || cat == "Tormentas" || cat == "Nieve y hielo", ImGuiCond_Once); open = ImGui::TreeNodeEx(cat.c_str(), ImGuiTreeNodeFlags_NoTreePushOnOpen); }
+		if (!open) continue;
+		float bw = ImGui::CalcTextSize(p.name.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
+		if (!first && ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + bw + 8 < right) ImGui::SameLine();
+		const bool sel = weather.on() && weather.current == p.name; if (sel) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		ImGui::PushID("clima"); if (ImGui::Button(p.name.c_str())) weather.apply(p); ImGui::PopID();
+		if (sel) ImGui::PopStyleColor();
+	}
+	if (!weather.on()) return;
+	ImGui::Spacing(); if (ImGui::Button("Lanzar un rayo")) { Vec3 f = camSky.forward(); weather.strike(std::atan2(f.x, f.z)); }
+	tip("Cae justo delante, para verlo sin esperar.");
+	ImGui::PushID("ajustes"); paramsUi(weather.main); ImGui::PopID();
+	ImGui::SeparatorText("Partículas");
+	for (int i = 0; i < Weather::kLayers; i++) {
+		auto& l = weather.layers[i]; ImGui::PushID(i); Param& on = l.at("activa"); std::string name = "Capa " + std::to_string(i + 1) + ": " + (on.v[0] > 0.5f ? l.at("forma").choices[(int)l.f("forma")] : "vacía");
+		if (ImGui::CollapsingHeader((name + "###capa").c_str())) paramsUi(l);
+		ImGui::PopID();
+	}
 }
 
 void App::viewport(ImVec2 size) {
@@ -166,7 +197,7 @@ void App::viewport(ImVec2 size) {
 		float t = -eye.y / (std::fabs(ray.y) > 1e-4f ? ray.y : 1e-4f);
 		if (t > 0 && t < 60) { Vec3 p = eye + ray * t; surface.splash(p.x, p.z, time, water.f("splash") * 1.5f); for (auto& b : floaters) { Vec3 k = b.pos - p; k.y = 0; float l = length(k); if (l < 3) b.vel = b.vel + normalize(k + Vec3{0.01f, 0, 0}) * (3 - l) * 1.0f + Vec3{0, (3 - l) * 0.8f, 0}; } }
 	}
-	renderer.render(v, sky, surf, water);
+	renderer.render(v, weather.sky(sky), surf, water);
 	ImDrawList* d = ImGui::GetWindowDrawList();
 	d->AddImage((ImTextureID)(intptr_t)renderer.output(), at, ImVec2(at.x + size.x, at.y + size.y), ImVec2(0, 1), ImVec2(1, 0));
 	const char* hint = tool == SkyTool ? "Arrastra para mirar alrededor · rueda: zoom" : tool == WaterTool ? "Clic: tocar el agua · arrastra: girar · rueda: acercar · botón central: desplazar" : "Arrastra para girar · rueda: acercar · botón central: desplazar";
@@ -202,7 +233,17 @@ void App::ui(int w, int h) {
 
 	ImGui::SetNextWindowPos({0, bar}); ImGui::SetNextWindowSize({side, h - bar}); ImGui::Begin("panel", nullptr, fl & ~ImGuiWindowFlags_NoScrollbar);
 	ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * 0.58f);
-	if (tool == SkyTool) paramsUi(sky);
+	if (tool == SkyTool) {
+		if (ImGui::BeginTabBar("cieloclima")) {
+			ImGuiTabItemFlags pick = weatherTab ? ImGuiTabItemFlags_SetSelected : 0; weatherTab = false;
+			if (ImGui::BeginTabItem("Cielo y nubes")) {
+				if (weather.on() && weather.main.f("cielo_mezcla") > 0.01f) { ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.8f, 0.45f, 1)); ImGui::TextWrapped("El clima «%s» está cambiando este cielo. Para verlo tal cual, baja «Cuánto cambia tu cielo» en Clima.", weather.current.empty() ? "elegido" : weather.current.c_str()); ImGui::PopStyleColor(); }
+				paramsUi(sky); ImGui::EndTabItem();
+			}
+			if (ImGui::BeginTabItem("Clima", nullptr, pick)) { weatherUi(); ImGui::EndTabItem(); }
+			ImGui::EndTabBar();
+		}
+	}
 	else if (tool == ShaderTool) {
 		ImGui::SeparatorText("Objeto de prueba"); const char* shapes[] = {"Esfera", "Nudo", "Cubo", "Planta", "Gema"};
 		for (int i = 0; i < 5; i++) { if (i && i != 3) ImGui::SameLine(); if (ImGui::RadioButton(shapes[i], shape == i)) setShape(i); }
@@ -213,6 +254,7 @@ void App::ui(int w, int h) {
 	} else if (tool == WaterTool) waterUi();
 	else {
 		ImGui::SeparatorText("Qué exportar"); ImGui::Checkbox("Cielo", &exp.sky); tip("Cielo, nubes, sol, niebla y sombra de las nubes"); ImGui::Checkbox("Shader (material)", &exp.surface); tip("El material de la sección Shaders, para tus objetos"); ImGui::Checkbox("Agua", &exp.water); tip("Agua con olas, física, salpicaduras y vista bajo el agua");
+		ImGui::Checkbox("Clima", &exp.weather); tip("Lluvia, nieve, rayos, viento, niebla y sonido del clima elegido en Cielo > Clima. Solo para Godot."); if (exp.weather && !weather.on()) ImGui::TextDisabled("Aún no has elegido ningún clima (Cielo > Clima)");
 		ImGui::SeparatorText("Motores"); ImGui::Checkbox("Godot 4", &exp.godot); tip("Escenas listas para arrastrar, con física y vista bajo el agua"); ImGui::Checkbox("Unity", &exp.unity); tip("Shaders, modelos y un menú que monta la escena"); ImGui::Checkbox("Unreal Engine 5", &exp.unreal); tip("Imagen 360 del cielo y los valores para montar los materiales");
 		ImGui::SeparatorText("Imagen 360 del cielo"); ImGui::BeginDisabled(!exp.sky && !exp.unity); int k = exp.panorama == 1024 ? 0 : exp.panorama == 2048 ? 1 : 2; const char* res[] = {"1024 × 512", "2048 × 1024", "4096 × 2048"}; ImGui::SetNextItemWidth(-1); if (ImGui::Combo("##res", &k, res, 3)) exp.panorama = 1024 << k;
 		ImGui::EndDisabled();
@@ -241,12 +283,12 @@ static void style(float scale) {
 static void savePng(const std::string& p, int w, int h, const std::vector<unsigned char>& px) { if (!stbi_write_png(p.c_str(), w, h, 3, px.data(), w * 3)) throw std::runtime_error("No se pudo escribir " + p); }
 
 static int run(int argc, char** argv) {
-	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--forma 0-4] [--vista 0-4] [--salpicar segundos]
+	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--clima "Nombre"] [--mezcla 0-1] [--rayo segundos] [--forma 0-4] [--vista 0-4] [--salpicar segundos]
 	//                             --exportar carpeta [--solo cielo,material,agua]       y opcionalmente un proyecto .entorno
-	std::string shot, out, exportTo, project, only; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
+	std::string shot, out, exportTo, project, only, climate; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i]; auto next = [&] { if (++i >= argc) throw std::runtime_error("Falta un valor después de " + a); return std::string(argv[i]); };
-		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
+		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
 		else if (a == "--vista") look = std::stoi(next()); else if (a == "--forma") shape = std::stoi(next());
 		else if (a == "--tiempo") when = std::stof(next()); else if (a == "--salpicar") hit = std::stof(next()); else if (a == "--zoom") zoom = std::stof(next()); else if (a == "--giro") yaw = std::stof(next()); else if (a == "--inclinacion") pitch = std::stof(next());
 		else project = a;
@@ -273,8 +315,13 @@ static int run(int argc, char** argv) {
 	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : s.rfind("material:", 0) == 0 ? app.surf.apply(s.substr(9)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);
 	if (shape) app.setShape(std::clamp(shape, 0, 4));
 
+	if (!climate.empty() && !app.weather.apply(climate)) throw std::runtime_error("No existe el clima " + climate);
+	if (blend >= 0) app.weather.main.at("cielo_mezcla").v[0] = blend;
+
 	if (batch) {
 		app.time = when; app.resetFloaters(); for (int i = 0; i < 60; i++) app.update(0.02f);
+		if (bolt >= 0) { Vec3 f = app.camSky.forward(); app.weather.strike(std::atan2(f.x, f.z) + 0.25f); app.weather.update(bolt); } else { app.weather.boltTime = 1e9f; app.weather.update(0); }
+		app.weatherTab = !climate.empty();
 		if (hit >= 0) app.surface.splash(1.2f, -3.6f, app.time - hit, 0.45f);
 		app.waterView(std::clamp(look, 0, 4));
 		if (!shot.empty()) {
@@ -284,9 +331,9 @@ static int run(int argc, char** argv) {
 				Target t; t.resize(W, H, GL_RGBA8, false);
 				for (int k = 0; k < 2; k++) { ImGui_ImplOpenGL3_NewFrame(); ImGui_ImplGlfw_NewFrame(); ImGui::GetIO().DisplaySize = {(float)W, (float)H}; ImGui::NewFrame(); app.ui(W, H); ImGui::Render(); t.bind(); glClear(GL_COLOR_BUFFER_BIT); ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData()); }
 				std::vector<unsigned char> px(W * H * 3), fl(px.size()); glPixelStorei(GL_PACK_ALIGNMENT, 1); glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glReadPixels(0, 0, W, H, GL_RGB, GL_UNSIGNED_BYTE, px.data()); for (int y = 0; y < H; y++) std::memcpy(&fl[y * W * 3], &px[(H - 1 - y) * W * 3], W * 3); savePng(out, W, H, fl);
-			} else { View v = app.view(1100, 640); app.renderer.render(v, app.sky, app.surf, app.water); savePng(out, v.w, v.h, app.renderer.readOutput()); }
+			} else { View v = app.view(1100, 640); app.renderer.render(v, app.weather.sky(app.sky), app.surf, app.water); savePng(out, v.w, v.h, app.renderer.readOutput()); }
 		}
-		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); }
+		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); app.exp.weather = has("clima"); }
 		if (!exportTo.empty()) { snprintf(app.exportDir, sizeof app.exportDir, "%s", exportTo.c_str()); app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1; }
 	} else {
 		double last = glfwGetTime();

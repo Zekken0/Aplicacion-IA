@@ -37,3 +37,5 @@ struct ParamSet {
 ParamSet makeSkyParams();
 ParamSet makeSurfaceParams();
 ParamSet makeWaterParams();
+ParamSet makeWeatherParams();             // clima: viento, niebla, rayos, suelo, sonido...
+ParamSet makeLayerParams(int n);          // una capa de particulas del clima

@@ -4,7 +4,8 @@ Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **m
 
 | Sección | Qué hace |
 |---|---|
-| Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. También copos a gran altura, remolinos alrededor del sol, eclipses y pinceladas. Estilos realistas y estilizados. |
+| Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. También copos a gran altura, remolinos alrededor del sol, eclipses y pinceladas; torres de nubes gigantes, mar de nubes, luz por detrás, rayos de sol y contorno de tinta. Estilos realistas y estilizados. |
+| Clima (dentro de Cielo) | 67 climas de ClimaForge: lluvia, nieve, tormentas, tornados, niebla, polvo, hojas, auroras... Se combinan con cualquier cielo. |
 | Shaders | Materiales de realista a dibujo animado, con cada ajuste explicado al pasar el ratón. Admite tus modelos `.obj`. |
 | Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. |
 | Exportar | Godot 4, Unity y Unreal. |
@@ -17,9 +18,9 @@ En **Agua**, haz clic en la superficie para golpearla o pulsa *Soltar objetos*.
 
 ### Llevarlo a Godot
 
-1. En *Exportar*, marca lo que quieras (cielo, shader, agua o varios), elige una carpeta y pulsa el botón.
+1. En *Exportar*, marca lo que quieras (cielo, shader, agua, clima o varios), elige una carpeta y pulsa el botón.
 2. Abre la carpeta `godot` como proyecto para ver la demo, o copia `godot/entorno` a la raíz de tu proyecto (`res://entorno`).
-3. Arrastra `cielo.tscn` y `agua.tscn` a tu escena. El `LEEME.txt` exportado explica el resto.
+3. Arrastra `cielo.tscn`, `agua.tscn` y `clima.tscn` a tu escena. El `LEEME.txt` exportado explica el resto.
 
 ## Qué incluye cada exportación
 
@@ -29,6 +30,7 @@ En **Agua**, haz clic en la superficie para golpearla o pulsa *Soltar objetos*.
 | Material | Sí | Sí | Lista de valores |
 | Agua | Completa, con física | Superficie: sin refracción, gotas, física ni vista submarina | Lista de valores |
 | Sombra de las nubes | Sí | No | No |
+| Clima | Completo: partículas, rayos, nieve, charcos, viento y sonido | Solo los colores del cielo | Solo la imagen del cielo |
 
 Godot se ha probado con la versión 4.5.1 en los modos Forward+ y Compatibility. Los shaders de Unity solo se han comprobado con un compilador HLSL, no dentro de Unity.
 

@@ -51,6 +51,8 @@ void Renderer::init(const ParamSet& sky, const ParamSet& surf, const ParamSet& w
 	droplet_ = loadProgram("droplet.vert", "droplet.frag", all);
 	shade_ = loadProgram("fullscreen.vert", "shade.frag", all);
 	depth_ = loadProgram("depth.vert", "depth.frag", all);
+	particle_ = loadProgram("particula.vert", "particula.frag", all);
+	wet_ = loadProgram("fullscreen.vert", "mojado.frag", all);
 	glGenTextures(1, &noiseTex_); glActiveTexture(GL_TEXTURE4); glBindTexture(GL_TEXTURE_2D, noiseTex_); glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, noiseTex_);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, kCloudAtlasW, kCloudAtlasH, 0, GL_RGBA, GL_UNSIGNED_BYTE, cloudNoiseAtlas().data());
@@ -69,7 +71,21 @@ void Renderer::init(const ParamSet& sky, const ParamSet& surf, const ParamSet& w
 	std::vector<Vec3> q{{-10, y, -10}, {0, 1, 0}, {10, y, -10}, {0, 1, 0}, {-10, y, 10}, {0, 1, 0}, {10, y, 10}, {0, 1, 0}};
 	upload(floorMesh_, q.data(), q.size() * sizeof(Vec3), 24, {0, 2, 1, 1, 2, 3}, false);
 	setObject(makeShape(Shape::Sphere));
+	const Vec3 qv[] = {{-0.5f, -0.5f, 0}, {}, {0.5f, -0.5f, 0}, {}, {-0.5f, 0.5f, 0}, {}, {0.5f, 0.5f, 0}, {}};
+	upload(quad_, qv, sizeof qv, 24, {0, 1, 2, 1, 3, 2}, false);
 	buildScene();
+}
+
+// Aurora, arcoiris, tornado, rayo y niebla del cielo. Sin clima, todo a cero.
+void Renderer::setWeather(Program& p, const Weather* w, const ParamSet& sky) {
+	const float k = w ? w->strength() : 0; if (k <= 0) { for (const char* n : {"arcoiris", "aurora", "tornado", "niebla_cielo", "destello"}) p.set(n, 0.f); return; }
+	auto& m = w->main; const float day = smoothstepf(-0.1f, 0.15f, std::sin(sky.f("sun_elevation") * kPi / 180));
+	for (const char* n : {"arcoiris", "aurora", "tornado"}) p.set(n, m.f(n) * k);
+	for (const char* n : {"aurora_color_a", "aurora_color_b", "rayos_color"}) p.set(n, color(m.at(n)));
+	const float lum = 0.12f + 0.88f * day;
+	p.set("tornado_claro", color(m.at("nubes_color_luz")) * (0.6f * lum)); p.set("tornado_oscuro", color(m.at("nubes_color_sombra")) * (0.4f * lum)); p.set("tornado_azimut", m.f("tornado_azimut"));
+	p.set("niebla_color", color(m.at("niebla_color")) * lum); p.set("niebla_cielo", m.f("niebla_activa") > 0.5f ? m.f("niebla_cielo") * k : 0.f);
+	p.set("fase_cielo", w->skyPhase); p.set("destello", w->flash); p.set("rayo_azimut", w->boltAzimuth); p.set("rayo_semilla", w->boltSeed);
 }
 
 void Renderer::upload(Gpu& g, const void* v, size_t bytes, int stride, const std::vector<uint32_t>& idx, bool color) {
@@ -176,6 +192,8 @@ static void drawFull(GLuint vao) { glBindVertexArray(vao); glDrawArrays(GL_TRIAN
 
 void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, const ParamSet& water) {
 	SunInfo sun = computeSun(sky);
+	const Weather* wx = v.weather && v.weather->strength() > 0 && !v.object ? v.weather : nullptr; const float wk = wx ? wx->strength() : 0, flash = wx ? wx->flash : 0;
+	const Vec3 bolt = wx ? color(wx->main.at("rayos_color")) * flash : Vec3{};
 	Vec3 skySun = dirFrom(sky.f("sun_elevation"), sky.f("sun_azimuth"));
 	int steps = (int)sky.f("cloud_steps");
 	hdr_.resize(v.w, v.h, GL_RGBA16F, true); ldr_.resize(v.w, v.h, GL_RGBA8, false); if (v.scene) copy_.resize(v.w, v.h, GL_RGBA16F, true);
@@ -186,9 +204,11 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 
 	// Cielo en 360 para reflejos y luz ambiente (cada pocos fotogramas)
 	if (frame_++ % 6 == 0) {
-		env_.bind(); equi_.use(); equi_.set(sky); equi_.set("cloud_noise", 4); equi_.set("u_sun", skySun); equi_.set("u_time", v.time); equi_.set("u_steps", std::min(steps, 20)); equi_.set("u_discs", 0.f);
+		env_.bind(); equi_.use(); equi_.set(sky); equi_.set("cloud_noise", 4); equi_.set("u_sun", skySun); equi_.set("u_time", v.time); equi_.set("u_steps", std::min(steps, 20)); equi_.set("u_discs", 0.f); setWeather(equi_, v.weather, sky); if (v.weather) equi_.set("destello", 0.f);
 		drawFull(empty_);
 		glBindTexture(GL_TEXTURE_2D, env_.tex); glGenerateMipmap(GL_TEXTURE_2D);
+		float px[8 * 4 * 4]; glGetTexImage(GL_TEXTURE_2D, 5, GL_RGBA, GL_FLOAT, px); skyTop_ = skyLow_ = {};   // 8 x 4: filas 2 y 3 = medio cielo de arriba
+		for (int i = 0; i < 8; i++) { const float *a = px + (24 + i) * 4, *b = px + (16 + i) * 4; skyTop_ = skyTop_ + Vec3{a[0], a[1], a[2]} * 0.125f; skyLow_ = skyLow_ + Vec3{b[0], b[1], b[2]} * 0.125f; }
 	}
 	Vec3 eye = v.cam.eye(), f = v.cam.forward();
 	float aspect = v.w / float(std::max(v.h, 1)), th = std::tan(v.cam.fov * kPi / 360);
@@ -206,14 +226,24 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 	auto floaters = [&](Program& p) { if (v.floaters) for (size_t i = 0; i < v.floaters->size() && i < 4; i++) { p.set("u_model", floaterMatrix((*v.floaters)[i])); draw(floats_[i]); } };
 	if (v.scene) { draw(bed_); floaters(depth_); }
 	if (v.object) draw(obj_);
-	glDisable(GL_POLYGON_OFFSET_FILL); glDisable(GL_DEPTH_TEST);
+	glDisable(GL_POLYGON_OFFSET_FILL);
+	// Alturas vistas desde arriba, alrededor de la camara: donde choca la lluvia y donde no nieva
+	float map[4] = {0, 0, 0, 0};
+	if (wx && v.scene) {
+		float area = 40; for (auto& l : wx->layers) if (l.f("activa") > 0.5f && l.f("choca") > 0.5f) area = std::max(area, l.f("area"));
+		area += 4; float cell = area / 1024, x = std::round(eye.x / cell) * cell, z = std::round(eye.z / cell) * cell;
+		map[0] = x; map[1] = z; map[2] = area; map[3] = -100;
+		tops_.resize(1024, 1024, GL_RGBA8, true); tops_.bind(); glClear(GL_DEPTH_BUFFER_BIT);
+		depth_.set("u_vp", Mat4::ortho(area / 2, area / 2, 0.f, 200) * Mat4::lookAt({x, 100, z}, {x, 0, z}, {0, 0, -1})); depth_.set("u_model", Mat4{}); draw(bed_); floaters(depth_);
+	}
+	glDisable(GL_DEPTH_TEST);
 
 	auto camera = [&](Program& p) { p.set("u_right", right * (th * aspect)); p.set("u_up", up * th); p.set("u_fwd", f); p.set("u_sun", skySun); p.set("u_time", v.time); };
 	half_.bind(); clouds_.use(); clouds_.set(sky); clouds_.set("cloud_noise", 4); camera(clouds_); clouds_.set("u_steps", steps); drawFull(empty_);
 
 	hdr_.bind(); glClear(GL_DEPTH_BUFFER_BIT);
 	glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, half_.tex);
-	sky_.use(); sky_.set(sky); sky_.set("cloud_noise", 4); camera(sky_); sky_.set("u_clouds", 0); sky_.set("u_soften", sharp ? 0.f : 0.75f); drawFull(empty_);
+	sky_.use(); sky_.set(sky); sky_.set("cloud_noise", 4); camera(sky_); sky_.set("u_clouds", 0); sky_.set("u_soften", sharp ? 0.f : 0.75f); setWeather(sky_, wx, sky); drawFull(empty_);
 
 	glEnable(GL_DEPTH_TEST);
 	glBindTexture(GL_TEXTURE_2D, env_.tex);
@@ -221,6 +251,8 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 	auto lit = [&](Program& p) {
 		p.use(); p.set("u_vp", vp); p.set("u_env", 0); p.set("u_shadow", 1); p.set("u_shadowVP", svp); p.set("u_eye", eye); p.set("u_sun", sun.dir); p.set("u_light", sun.light);
 		p.set("u_time", v.time); p.set("u_ambient", sky.f("ambient_energy")); p.set("u_fog", v.scene ? sky.f("fog_density") : 0.f); p.set("u_shadowBias", v.scene ? 0.4f : 0.1f);
+		const bool low = wx && v.scene && wx->main.f("niebla_activa") > 0.5f && wx->main.f("niebla_densidad_altura") > 0; Vec3 lc = low ? color(wx->main.at("niebla_color")) * (0.12f + 0.88f * smoothstepf(-0.1f, 0.15f, skySun.y)) : Vec3{};
+		glUniform4f(p.at("u_lowFog"), lc.x, lc.y, lc.z, low ? wx->main.f("niebla_densidad_altura") * wk : 0.f); p.set("u_lowFogY", low ? wx->main.f("niebla_altura") : -1000.f); if (flash > 0) p.set("u_light", sun.light + bolt * 0.35f);
 	};
 	if (v.scene) { lit(scene_); scene_.set("u_model", Mat4{}); draw(bed_); floaters(scene_); }
 	if (v.object) {
@@ -248,6 +280,14 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 			float d[64] = {}; if (v.surface) for (int i = 0; i < 16; i++) { auto& q = v.surface->drops[i]; d[i * 4] = q.x; d[i * 4 + 1] = q.z; d[i * 4 + 2] = q.start; d[i * 4 + 3] = q.power; }
 			glUniform4fv(p.at("drops[0]"), 16, d);
 		};
+		if (wx && (wx->main.f("nieve_suelo") > 0 || wx->main.f("humedad") > 0)) {
+			copyScene(); glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); wet_.use(); auto& m = wx->main; const bool fog = m.f("niebla_activa") > 0.5f;
+			wet_.set("u_sceneDepth", 3); wet_.set("u_invVP", inv); wet_.set("u_eye", eye); wet_.set("sol", sun.dir); wet_.set("luz_sol", sun.light); wet_.set("rayo", Vec3{0.3f, 0.9f, 0.3f}); wet_.set("luz_rayo", bolt * 0.35f); wet_.set("luz_ambiente", skyTop_ * (1.2f * sky.f("ambient_energy")));
+			wet_.set("niebla", skyLow_); wet_.set("densidad", sky.f("fog_density")); wet_.set("altura", m.f("niebla_altura")); wet_.set("densidad_altura", fog ? m.f("niebla_densidad_altura") * wk : 0.f);
+			wet_.set("nieve_suelo", m.f("nieve_suelo") * wk); wet_.set("nieve_color", color(m.at("nieve_color"))); wet_.set("humedad", m.f("humedad") * wk); wet_.set("charcos", m.f("charcos") * wk); wet_.set("reflejo_bajo", skyLow_); wet_.set("reflejo_alto", skyTop_);
+			glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, tops_.depth); glActiveTexture(GL_TEXTURE0); wet_.set("mapa_alturas", 5); glUniform4fv(wet_.at("mapa"), 1, map); drawFull(empty_);
+			glDisable(GL_BLEND); glEnable(GL_DEPTH_TEST);
+		}
 		copyScene(); wet(water_); draw(water.f("low_poly") > 0.001f ? waterLow_ : water_g_);
 		if (v.surface && water.f("splash_drops") > 0) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE); wet(droplet_); draw(droplets_); glDepthMask(GL_TRUE); glDisable(GL_BLEND); }
 		if (sky.f("cloud_shadow") > 0) {
@@ -259,16 +299,32 @@ void Renderer::render(const View& v, const ParamSet& sky, const ParamSet& surf, 
 			copyScene(); glDisable(GL_DEPTH_TEST); wet(under_); drawFull(empty_);
 		}
 	}
+	if (wx && (!v.scene || !v.surface || eye.y > v.surface->height(water, eye.x, eye.z, v.time))) {   // bajo el agua no llueve
+		glEnable(GL_DEPTH_TEST); glDepthMask(GL_FALSE); glEnable(GL_BLEND); particle_.use(); auto& p = particle_;
+		p.set("u_vp", vp); p.set("u_eye", eye); p.set("u_dx", right); p.set("u_dy", up); p.set("u_pixel", 2 * th / std::max(v.h, 1)); glActiveTexture(GL_TEXTURE5); glBindTexture(GL_TEXTURE_2D, tops_.depth); glActiveTexture(GL_TEXTURE0); p.set("mapa_alturas", 5);
+		p.set("luz", (skyTop_ + skyLow_) * (0.6f * sky.f("ambient_energy")) + sun.light * 0.2f + bolt * 0.15f); glBindVertexArray(quad_.vao);
+		for (int i = 0; i < Weather::kLayers; i++) {
+			auto& l = wx->layers[i]; auto& q = wx->motion[i]; if (l.f("activa") < 0.5f) continue;
+			const bool hit = l.f("choca") > 0.5f && map[2] > 0; const float none[4] = {0, 0, 0, 0}; glUniform4fv(p.at("mapa"), 1, hit ? map : none);
+			p.set("caja", Vec3{l.f("area"), l.f("altura"), l.f("area")}); p.set("desplazamiento", q.offset); p.set("velocidad_total", q.velocity); p.set("fase_vaiven", q.sway); p.set("fase_giro", q.spin); p.set("fase_parpadeo", q.blink); p.set("fase_salpicadura", q.splash); p.set("forma", (int)l.f("forma"));
+			for (const char* n : {"variacion_velocidad", "vaiven", "volteo", "tamano", "variacion_tamano", "estiramiento", "suavidad", "opacidad", "brillo", "parpadeo", "salpicadura_tamano"}) p.set(n, l.f(n));
+			p.set("color_a", color(l.at("color_a"))); p.set("color_b", color(l.at("color_b")));
+			glBlendFunc(GL_SRC_ALPHA, l.f("aditivo") > 0.5f ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
+			p.set("u_splash", 0.f); glDrawElementsInstanced(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr, (int)(l.f("densidad") * wk));
+			if (hit && l.f("salpicaduras") > 0) { p.set("u_splash", 1.f); glDrawElementsInstanced(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr, (int)(l.f("salpicaduras") * wk)); }
+		}
+		glDisable(GL_BLEND); glDepthMask(GL_TRUE);
+	}
 	glDisable(GL_DEPTH_TEST);
 	ldr_.bind(); glBindTexture(GL_TEXTURE_2D, hdr_.tex);
 	tone_.use(); tone_.set("u_hdr", 0); tone_.set("u_exposure", sky.f("exposure")); drawFull(empty_);
 	glBindVertexArray(0); glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-std::vector<float> Renderer::panorama(const ParamSet& sky, int w, int h, float time, bool sunDisc) {
+std::vector<float> Renderer::panorama(const ParamSet& sky, int w, int h, float time, bool sunDisc, const Weather* weather) {
 	pano_.resize(w, h, GL_RGBA32F, false); pano_.bind();
 	glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST);
-	equi_.use(); equi_.set(sky); equi_.set("cloud_noise", 4); equi_.set("u_sun", dirFrom(sky.f("sun_elevation"), sky.f("sun_azimuth"))); equi_.set("u_time", time); equi_.set("u_steps", 64); equi_.set("u_discs", sunDisc ? 1.f : 0.f);
+	equi_.use(); equi_.set(sky); equi_.set("cloud_noise", 4); equi_.set("u_sun", dirFrom(sky.f("sun_elevation"), sky.f("sun_azimuth"))); equi_.set("u_time", time); equi_.set("u_steps", 64); equi_.set("u_discs", sunDisc ? 1.f : 0.f); setWeather(equi_, weather, sky); equi_.set("destello", 0.f);
 	// por franjas, para que una tarjeta lenta no se bloquee
 	glEnable(GL_SCISSOR_TEST);
 	for (int y = 0; y < h; y += 64) { glScissor(0, y, w, 64); drawFull(empty_); glFinish(); }
@@ -286,9 +342,9 @@ std::vector<unsigned char> Renderer::readOutput() {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 	return flip;
 }
-Vec3 Renderer::ambient(const ParamSet& sky) {
+Vec3 Renderer::ambient(const ParamSet& sky, const Weather* weather) {
 	// igual que ambient_light(vec3(0,1,0)) en lighting.glsl, promediando el cielo
-	auto px = panorama(sky, 64, 32, 0, false); Vec3 s; float w = 0;
+	auto px = panorama(sky, 64, 32, 0, false, weather); Vec3 s; float w = 0;
 	for (int y = 0; y < 16; y++) for (int x = 0; x < 64; x++) { float k = std::sin((y + 0.5f) / 32 * kPi); const float* p = &px[(y * 64 + x) * 3]; s = s + Vec3{p[0], p[1], p[2]} * k; w += k; }
 	return s * (1.2f / w * sky.f("ambient_energy"));
 }

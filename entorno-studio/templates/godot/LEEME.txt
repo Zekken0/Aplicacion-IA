@@ -65,3 +65,21 @@ CRÉDITOS
   aventura_textura.gdshader está basado en "BoTW Toon Shader" de NekotoArts, publicado como CC0:
   https://godotshaders.com/?p=2834
 {{fin}}
+{{clima}}
+
+CLIMA
+  entorno/clima.tscn    arrástralo a tu escena, junto a cielo.tscn. Trae la lluvia, la nieve o lo que
+                        hayas elegido, con su viento, rayos, niebla, nieve en el suelo, charcos y sonido.
+  - Al ejecutar el juego también cambia el cielo, la luz y la niebla de cielo.tscn. En el editor ves
+    las partículas, pero el cielo sigue siendo el tuyo hasta que pulses F5.
+  - No llueve bajo techo: usa las mallas visibles, no hacen falta colisionadores.
+  - Desde tu juego:
+        $Clima.aparecer(4.0)            # entra poco a poco en 4 segundos
+        $Clima.desaparecer(4.0)         # escampa y vuelve tu cielo
+        $Clima.intensidad = 0.5
+        $Clima.lanzar_rayo()
+        $Clima/Sonido.interior = 1.0    # apaga el sonido al entrar en una casa
+        $Clima.viento                   # viento actual, para mover árboles o banderas
+  - Las capas (Particulas1, Particulas2...) se ajustan en el inspector.
+  - Usa un solo clima a la vez. La capa de render 20 queda reservada para las partículas.
+{{fin}}

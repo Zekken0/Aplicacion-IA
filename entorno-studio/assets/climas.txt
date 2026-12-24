@@ -1,0 +1,5971 @@
+# Climas de ClimaForge. @nombre|categoria, valores del clima, y por cada capa +nombre y sus valores. Direcciones: 0 = -Z, 90 = +X
+@Despejado|Cielo
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.12
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 1
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.002
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Poco nuboso|Cielo
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.4
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0.25
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 1
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Intervalos nubosos|Cielo
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.58
+nubes_opacidad 0.9
+nubes_suavidad 0.3
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.85
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 4
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.3108
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Nublado|Cielo
+cielo_arriba 0.4324 0.4804 0.5284
+cielo_horizonte 0.6076 0.6464 0.6852
+estrellas 0
+nubes_cobertura 0.82
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.7135 0.7432 0.7729
+nubes_color_sombra 0.4266 0.4688 0.511
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.424
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.696
+niebla_activa 1
+niebla_color 0.5753 0.612 0.6487
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
+@Cubierto|Cielo
+cielo_arriba 0.3452 0.3835 0.4219
+cielo_horizonte 0.5085 0.541 0.5735
+estrellas 0
+nubes_cobertura 1
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.6221 0.648 0.6739
+nubes_color_sombra 0.3431 0.377 0.4109
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.3475
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.6025
+niebla_activa 1
+niebla_color 0.4794 0.51 0.5406
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
+@Nubes altas (cirros)|Cielo
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0.9
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 1
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.6
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Ola de calor|Cielo
+cielo_arriba 0.36 0.52 0.68
+cielo_horizonte 0.95 0.84 0.62
+estrellas 0
+nubes_cobertura 0
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.88 0.62
+sol_energia 1.7
+sol_elevacion 40
+sol_azimut -35
+sol_tamano 1.5
+sol_halo 1.4
+ambiente_color 0.95 0.85 0.7
+ambiente_energia 0.55
+niebla_activa 1
+niebla_color 0.92 0.8 0.58
+niebla_densidad 0.011
+niebla_cielo 0.55
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.8
+rafagas 0.2
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
++Polvo en suspensión
+activa 1
+forma 1
+densidad 900
+area 30
+altura 20
+velocidad 0.05
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.8
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 0.9 0.7
+color_b 0.9 0.75 0.5
+opacidad 0.5
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Amanecer|Cielo
+cielo_arriba 0.33 0.45 0.68
+cielo_horizonte 1 0.74 0.58
+estrellas 0
+nubes_cobertura 0.42
+nubes_opacidad 0.9
+nubes_suavidad 0.3
+nubes_escala 1.2
+nubes_color_luz 1 0.8 0.7
+nubes_color_sombra 0.62 0.52 0.64
+cirros 0.45
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.72 0.48
+sol_energia 1.1
+sol_elevacion 6
+sol_azimut -20
+sol_tamano 1.6
+sol_halo 0.9
+ambiente_color 0.68 0.58 0.72
+ambiente_energia 0.42
+niebla_activa 1
+niebla_color 0.96 0.76 0.66
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0.8
+niebla_densidad_altura 0.35
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.25
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Atardecer|Cielo
+cielo_arriba 0.2 0.27 0.5
+cielo_horizonte 0.98 0.6 0.32
+estrellas 0
+nubes_cobertura 0.42
+nubes_opacidad 0.9
+nubes_suavidad 0.3
+nubes_escala 1.2
+nubes_color_luz 1 0.7 0.45
+nubes_color_sombra 0.46 0.32 0.42
+cirros 0.45
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.6 0.28
+sol_energia 1.1
+sol_elevacion 5
+sol_azimut 15
+sol_tamano 1.6
+sol_halo 0.9
+ambiente_color 0.68 0.58 0.72
+ambiente_energia 0.42
+niebla_activa 1
+niebla_color 0.88 0.56 0.38
+niebla_densidad 0.006
+niebla_cielo 0.35
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
+@Arcoíris|Cielo
+cielo_arriba 0.26 0.38 0.56
+cielo_horizonte 0.62 0.72 0.8
+estrellas 0
+nubes_cobertura 0.55
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.42 0.47 0.56
+cirros 0
+arcoiris 1
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.88 0.7
+sol_energia 1.2
+sol_elevacion 16
+sol_azimut 172
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.8
+charcos 0.5
+sonido_lluvia 0.1996
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 1500
+area 30
+altura 18
+velocidad 10
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 22
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.28
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 400
+salpicadura_tamano 0.09
+salpicadura_duracion 0.35
+@Noche estrellada|Noche
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 1.5
+nubes_cobertura 0
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.15
+sol_elevacion 60
+sol_azimut 140
+sol_tamano 2.6
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
+@Luna llena|Noche
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0.7
+nubes_cobertura 0.38
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.55
+sol_elevacion 24
+sol_azimut -10
+sol_tamano 4.5
+sol_halo 0.25
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
+@Noche nublada|Noche
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0.3
+nubes_cobertura 0.82
+nubes_opacidad 0.85
+nubes_suavidad 0.5
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.12
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
+@Aurora boreal|Noche
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 1.1
+nubes_cobertura 0
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 1.6
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.2
+sol_elevacion 50
+sol_azimut 160
+sol_tamano 2.6
+sol_halo 0.12
+ambiente_color 0.35 0.75 0.6
+ambiente_energia 0.28
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
+@Noche dorada|Noche
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.22 0.17 0.14
+estrellas 1.2
+nubes_cobertura 0.2
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.3
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 2.6
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.13 0.11 0.11
+niebla_densidad 0.01
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.6
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
++Destellos
+activa 1
+forma 5
+densidad 500
+area 24
+altura 10
+velocidad -0.15
+variacion_velocidad 0.2
+influencia_viento 0.1
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.12
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 0.84 0.35
+color_b 0.85 0.65 0.15
+opacidad 1
+brillo 2.5
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Llovizna|Lluvia
+cielo_arriba 0.4477 0.4975 0.5473
+cielo_horizonte 0.6251 0.665 0.7049
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.7296 0.76 0.7904
+nubes_color_sombra 0.4414 0.485 0.5286
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.4375
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.7125
+niebla_activa 1
+niebla_color 0.5922 0.63 0.6678
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.5
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.6
+charcos 0.15
+sonido_lluvia 0.4586
+sonido_viento 0.1962
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 6000
+area 30
+altura 18
+velocidad 7
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.008
+variacion_tamano 0.3
+estiramiento 12
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.35
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 700
+salpicadura_tamano 0.078
+salpicadura_duracion 0.35
+@Lluvia ligera|Lluvia
+cielo_arriba 0.4016 0.4462 0.4908
+cielo_horizonte 0.5726 0.6092 0.6458
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.6812 0.7096 0.738
+nubes_color_sombra 0.3971 0.4364 0.4757
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.397
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.663
+niebla_activa 1
+niebla_color 0.5414 0.576 0.6106
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.8
+charcos 0.3
+sonido_lluvia 0.4111
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 5000
+area 30
+altura 18
+velocidad 12
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 28
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.38
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1600
+salpicadura_tamano 0.098
+salpicadura_duracion 0.35
+@Lluvia|Lluvia
+cielo_arriba 0.3195 0.355 0.3905
+cielo_horizonte 0.4794 0.51 0.5406
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.5952 0.62 0.6448
+nubes_color_sombra 0.3185 0.35 0.3815
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.325
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.575
+niebla_activa 1
+niebla_color 0.4512 0.48 0.5088
+niebla_densidad 0.016
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.45
+sonido_lluvia 0.6231
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 1e+04
+area 30
+altura 18
+velocidad 17
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 42
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.42
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 3500
+salpicadura_tamano 0.118
+salpicadura_duracion 0.35
+@Aguacero|Lluvia
+cielo_arriba 0.2477 0.2752 0.3027
+cielo_horizonte 0.3978 0.4232 0.4486
+estrellas 0
+nubes_cobertura 0.97
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.5199 0.5416 0.5633
+nubes_color_sombra 0.2497 0.2744 0.2991
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.262
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.498
+niebla_activa 1
+niebla_color 0.3722 0.396 0.4198
+niebla_densidad 0.03
+niebla_cielo 0.7
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 5
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.7
+sonido_lluvia 1
+sonido_viento 0.352
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 2.4e+04
+area 30
+altura 18
+velocidad 23
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 55
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.45
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 9000
+salpicadura_tamano 0.142
+salpicadura_duracion 0.35
++Cortina de agua
+activa 1
+forma 6
+densidad 180
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.89 0.93
+color_b 0.6 0.66 0.72
+opacidad 0.1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Chubasco con sol|Lluvia
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.5
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.45 0.5 0.6
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.88 0.68
+sol_energia 1
+sol_elevacion 28
+sol_azimut 20
+sol_tamano 1
+sol_halo 0.8
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.9
+charcos 0.45
+sonido_lluvia 0.545
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 8000
+area 30
+altura 18
+velocidad 15
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 35
+suavidad 0.5
+color_a 1 0.95 0.85
+color_b 0.62 0.72 0.85
+opacidad 0.4
+brillo 0.25
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 2500
+salpicadura_tamano 0.11
+salpicadura_duracion 0.35
+@Lluvia helada|Lluvia
+cielo_arriba 0.3708 0.412 0.4532
+cielo_horizonte 0.5377 0.572 0.6063
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.649 0.676 0.703
+nubes_color_sombra 0.3676 0.404 0.4404
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.37
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.66 0.8 0.98
+ambiente_energia 0.63
+niebla_activa 1
+niebla_color 0.5076 0.54 0.5724
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.4
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.25
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.85
+sonido_lluvia 0.545
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia helada
+activa 1
+forma 0
+densidad 8000
+area 30
+altura 18
+velocidad 14
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 30
+suavidad 0.5
+color_a 0.85 0.94 1
+color_b 0.65 0.8 0.95
+opacidad 0.45
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 2200
+salpicadura_tamano 0.106
+salpicadura_duracion 0.35
+@Monzón|Lluvia
+cielo_arriba 0.2785 0.3094 0.3403
+cielo_horizonte 0.4328 0.4604 0.488
+estrellas 0
+nubes_cobertura 1
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.5522 0.5752 0.5982
+nubes_color_sombra 0.2792 0.3068 0.3344
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.289
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.78 0.85 0.76
+ambiente_energia 0.531
+niebla_activa 1
+niebla_color 0.48 0.53 0.5
+niebla_densidad 0.038
+niebla_cielo 0.8
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 8
+rafagas 0.4
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.95
+sonido_lluvia 1
+sonido_viento 0.4671
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 3.2e+04
+area 30
+altura 18
+velocidad 24
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 60
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.45
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1.3e+04
+salpicadura_tamano 0.17
+salpicadura_duracion 0.35
++Cortina de agua
+activa 1
+forma 6
+densidad 240
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.89 0.93
+color_b 0.6 0.66 0.64
+opacidad 0.12
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Lluvia nocturna|Lluvia
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.3
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.08 0.1 0.15
+niebla_densidad 0.018
+niebla_cielo 0.5
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.4
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.6598
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 1.1e+04
+area 30
+altura 18
+velocidad 18
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 45
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.5
+brillo 0.12
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 3500
+salpicadura_tamano 0.122
+salpicadura_duracion 0.35
+@Tormenta eléctrica|Tormentas
+cielo_arriba 0.1451 0.1612 0.1773
+cielo_horizonte 0.2812 0.2992 0.3172
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.4124 0.4296 0.4468
+nubes_color_sombra 0.1514 0.1664 0.1814
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.172
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.388
+niebla_activa 1
+niebla_color 0.25 0.28 0.33
+niebla_densidad 0.018
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 10
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.9444
+sonido_viento 0.5388
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Aguacero
+activa 1
+forma 0
+densidad 2e+04
+area 30
+altura 18
+velocidad 24
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 60
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.5
+brillo 0.12
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 7000
+salpicadura_tamano 0.146
+salpicadura_duracion 0.35
++Cortina de agua
+activa 1
+forma 6
+densidad 160
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.6 0.66 0.74
+color_b 0.5 0.56 0.64
+opacidad 0.1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tormenta seca|Tormentas
+cielo_arriba 0.1759 0.1954 0.2149
+cielo_horizonte 0.55 0.38 0.3
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.5 0.42 0.4
+nubes_color_sombra 0.16 0.12 0.15
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.199
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.421
+niebla_activa 1
+niebla_color 0.42 0.31 0.27
+niebla_densidad 0.01
+niebla_cielo 0.35
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 10
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 14
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.9 0.82 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.5388
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Polvo
+activa 1
+forma 6
+densidad 160
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.63 0.36
+color_b 0.62 0.42 0.22
+opacidad 0.1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tormenta nocturna|Tormentas
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 0.85
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.2 0.22 0.3
+nubes_color_sombra 0.04 0.045 0.07
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.1
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 10
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 14
+rayos_energia 5
+rayos_duracion 0.35
+rayos_color 0.72 0.72 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.8866
+sonido_viento 0.5388
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 1.8e+04
+area 30
+altura 18
+velocidad 24
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 60
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.5
+brillo 0.1
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 6000
+salpicadura_tamano 0.146
+salpicadura_duracion 0.35
+@Supercélula|Tormentas
+cielo_arriba 0.1246 0.1384 0.1522
+cielo_horizonte 0.55 0.62 0.45
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 0.75
+nubes_color_luz 0.46 0.5 0.46
+nubes_color_sombra 0.08 0.11 0.11
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.154
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.66 0.8 0.66
+ambiente_energia 0.366
+niebla_activa 1
+niebla_color 0.38 0.44 0.36
+niebla_densidad 0.008
+niebla_cielo 0.35
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 14
+rafagas 0.7
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 18
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.3596
+sonido_viento 0.6743
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 4000
+area 30
+altura 18
+velocidad 20
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 45
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.35
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1200
+salpicadura_tamano 0.13
+salpicadura_duracion 0.35
++Escombros
+activa 1
+forma 8
+densidad 120
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.13
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Turbonada|Tormentas
+cielo_arriba 0.2169 0.241 0.2651
+cielo_horizonte 0.3628 0.386 0.4092
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.4877 0.508 0.5283
+nubes_color_sombra 0.2202 0.242 0.2638
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.235
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.465
+niebla_activa 1
+niebla_color 0.25 0.28 0.33
+niebla_densidad 0.018
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 24
+rafagas 0.8
+rafagas_frecuencia 1.2
+rayos_activos 1
+rayos_por_minuto 4
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.8261
+sonido_viento 0.984
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 1.6e+04
+area 30
+altura 18
+velocidad 20
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 50
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.45
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 4500
+salpicadura_tamano 0.13
+salpicadura_duracion 0.35
++Hojas
+activa 1
+forma 4
+densidad 250
+area 24
+altura 12
+velocidad 1.3
+variacion_velocidad 0.5
+influencia_viento 1
+vaiven 0.9
+vaiven_frecuencia 1
+giro 2
+volteo 0.9
+tamano 0.2
+variacion_tamano 0.4
+estiramiento 1
+suavidad 0.1
+color_a 0.4 0.45 0.18
+color_b 0.35 0.25 0.12
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Agua pulverizada
+activa 1
+forma 6
+densidad 200
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.89 0.93
+color_b 0.6 0.65 0.7
+opacidad 0.12
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Huracán|Tormentas
+cielo_arriba 0.1861 0.2068 0.2275
+cielo_horizonte 0.3279 0.3488 0.3697
+estrellas 0
+nubes_cobertura 1
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.4554 0.4744 0.4934
+nubes_color_sombra 0.1907 0.2096 0.2285
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.208
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.432
+niebla_activa 1
+niebla_color 0.36 0.4 0.43
+niebla_densidad 0.045
+niebla_cielo 0.85
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 36
+rafagas 0.5
+rafagas_frecuencia 1.6
+rayos_activos 1
+rayos_por_minuto 3
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 1
+sonido_lluvia 1
+sonido_viento 1
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0.4
++Lluvia
+activa 1
+forma 0
+densidad 3.4e+04
+area 30
+altura 18
+velocidad 18
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 65
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.42
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1e+04
+salpicadura_tamano 0.122
+salpicadura_duracion 0.35
++Escombros
+activa 1
+forma 8
+densidad 450
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.13
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Agua pulverizada
+activa 1
+forma 6
+densidad 340
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.89 0.93
+color_b 0.55 0.6 0.64
+opacidad 0.16
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tornado|Tormentas
+cielo_arriba 0.1964 0.2182 0.24
+cielo_horizonte 0.62 0.62 0.5
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.4662 0.4856 0.505
+nubes_color_sombra 0.2006 0.2204 0.2402
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 1
+tornado_azimut 12
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.217
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.75 0.8 0.68
+ambiente_energia 0.443
+niebla_activa 1
+niebla_color 0.46 0.46 0.39
+niebla_densidad 0.007
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 18
+rafagas 0.7
+rafagas_frecuencia 1.3
+rayos_activos 1
+rayos_por_minuto 6
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.4
+charcos 0.1
+sonido_lluvia 0
+sonido_viento 0.8022
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0.9
++Escombros
+activa 1
+forma 8
+densidad 900
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.13
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Polvo
+activa 1
+forma 6
+densidad 220
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.62 0.52 0.4
+color_b 0.42 0.36 0.29
+opacidad 0.13
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tromba marina|Tormentas
+cielo_arriba 0.3195 0.355 0.3905
+cielo_horizonte 0.62 0.72 0.74
+estrellas 0
+nubes_cobertura 0.85
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.5952 0.62 0.6448
+nubes_color_sombra 0.3185 0.35 0.3815
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0.45
+tornado_azimut 8
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.325
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.575
+niebla_activa 1
+niebla_color 0.55 0.63 0.66
+niebla_densidad 0.01
+niebla_cielo 0.35
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 9
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 1
+sonido_lluvia 0.4111
+sonido_viento 0.5033
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0.405
++Lluvia
+activa 1
+forma 0
+densidad 5000
+area 30
+altura 18
+velocidad 14
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 32
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.35
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1500
+salpicadura_tamano 0.106
+salpicadura_duracion 0.35
++Agua pulverizada
+activa 1
+forma 6
+densidad 160
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 1 1 1
+color_b 0.86 0.89 0.93
+opacidad 0.12
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Copos dispersos|Nieve y hielo
+cielo_arriba 0.499 0.5545 0.61
+cielo_horizonte 0.6834 0.727 0.7706
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.7834 0.816 0.8486
+nubes_color_sombra 0.4905 0.539 0.5875
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.4825
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.89
+niebla_activa 1
+niebla_color 0.6486 0.69 0.7314
+niebla_densidad 0.008
+niebla_cielo 0.55
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.2
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.45
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1805
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Copos
+activa 1
+forma 2
+densidad 700
+area 18
+altura 12
+velocidad 1.1
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.5
+vaiven_frecuencia 1
+giro 0.8
+volteo 0
+tamano 0.1
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.4
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.95
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Nieve fina
+activa 1
+forma 1
+densidad 1500
+area 30
+altura 20
+velocidad 1.2
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.035
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Nevada|Nieve y hielo
+cielo_arriba 0.4734 0.526 0.5786
+cielo_horizonte 0.6542 0.696 0.7378
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.7565 0.788 0.8195
+nubes_color_sombra 0.4659 0.512 0.5581
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.46
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.87
+niebla_activa 1
+niebla_color 0.6204 0.66 0.6996
+niebla_densidad 0.014
+niebla_cielo 0.55
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.2
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.9
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1805
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 9000
+area 30
+altura 20
+velocidad 1.6
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.04
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Copos
+activa 1
+forma 2
+densidad 2500
+area 18
+altura 12
+velocidad 1.1
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.5
+vaiven_frecuencia 1
+giro 0.8
+volteo 0
+tamano 0.1
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.4
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.95
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Gran nevada|Nieve y hielo
+cielo_arriba 0.4324 0.4804 0.5284
+cielo_horizonte 0.6076 0.6464 0.6852
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.7135 0.7432 0.7729
+nubes_color_sombra 0.4266 0.4688 0.511
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.424
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.838
+niebla_activa 1
+niebla_color 0.5753 0.612 0.6487
+niebla_densidad 0.034
+niebla_cielo 0.85
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.2
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1805
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 2.4e+04
+area 30
+altura 20
+velocidad 1.9
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.05
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Copos
+activa 1
+forma 2
+densidad 5000
+area 18
+altura 12
+velocidad 1.1
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.5
+vaiven_frecuencia 1
+giro 0.8
+volteo 0
+tamano 0.13
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.4
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.95
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Ventisca|Nieve y hielo
+cielo_arriba 0.4118 0.4576 0.5034
+cielo_horizonte 0.5843 0.6216 0.6589
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.692 0.7208 0.7496
+nubes_color_sombra 0.407 0.4472 0.4874
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.406
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.822
+niebla_activa 1
+niebla_color 0.5527 0.588 0.6233
+niebla_densidad 0.05
+niebla_cielo 1
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 17
+rafagas 0.5
+rafagas_frecuencia 1.2
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.7709
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0.8
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 2.6e+04
+area 30
+altura 20
+velocidad 3
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.7
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.04
+variacion_tamano 0.5
+estiramiento 3
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Nieve levantada
+activa 1
+forma 6
+densidad 260
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.95 0.97 1
+color_b 0.8 0.85 0.92
+opacidad 0.2
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Ventisca baja|Nieve y hielo
+cielo_arriba 0.28 0.46 0.72
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.15
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0.4
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 1
+sol_elevacion 14
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.86 0.9 0.96
+niebla_densidad 0.006
+niebla_cielo 0.3
+niebla_altura 0.9
+niebla_densidad_altura 0.8
+viento_direccion 90
+viento_fuerza 13
+rafagas 0.6
+rafagas_frecuencia 1
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.6413
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0.5833
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 1.4e+04
+area 30
+altura 7
+velocidad 0.4
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.025
+variacion_tamano 0.5
+estiramiento 5
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Nieve arrastrada
+activa 1
+forma 6
+densidad 220
+area 45
+altura 5
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 3.5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 1 1 1
+color_b 0.85 0.9 0.97
+opacidad 0.14
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Aguanieve|Nieve y hielo
+cielo_arriba 0.3708 0.412 0.4532
+cielo_horizonte 0.5377 0.572 0.6063
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.649 0.676 0.703
+nubes_color_sombra 0.3676 0.404 0.4404
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.37
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.79
+niebla_activa 1
+niebla_color 0.5076 0.54 0.5724
+niebla_densidad 0.014
+niebla_cielo 0.55
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 4
+rafagas 0.4
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.35
+nieve_color 0.93 0.95 1
+humedad 0.9
+charcos 0.5
+sonido_lluvia 0.4586
+sonido_viento 0.3108
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia
+activa 1
+forma 0
+densidad 6000
+area 30
+altura 18
+velocidad 13
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 26
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.38
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1500
+salpicadura_tamano 0.102
+salpicadura_duracion 0.35
++Nieve fina
+activa 1
+forma 1
+densidad 6000
+area 30
+altura 20
+velocidad 3.5
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.045
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Cinarra|Nieve y hielo
+cielo_arriba 0.4631 0.5146 0.5661
+cielo_horizonte 0.6426 0.6836 0.7246
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.7
+nubes_escala 1.3
+nubes_color_luz 0.7457 0.7768 0.8079
+nubes_color_sombra 0.4561 0.5012 0.5463
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.451
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.862
+niebla_activa 1
+niebla_color 0.6091 0.648 0.6869
+niebla_densidad 0.014
+niebla_cielo 0.55
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.2
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.6
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1805
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 1.2e+04
+area 30
+altura 20
+velocidad 2.4
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.1
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.016
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.3
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Hielo granulado|Nieve y hielo
+cielo_arriba 0.3452 0.3835 0.4219
+cielo_horizonte 0.5085 0.541 0.5735
+estrellas 0
+nubes_cobertura 0.9
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.6221 0.648 0.6739
+nubes_color_sombra 0.3431 0.377 0.4109
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.3475
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.6025
+niebla_activa 1
+niebla_color 0.4794 0.51 0.5406
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.4
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.4
+nieve_color 0.93 0.95 1
+humedad 0.6
+charcos 0.2
+sonido_lluvia 0
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 1
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Hielo granulado
+activa 1
+forma 3
+densidad 7000
+area 26
+altura 20
+velocidad 11
+variacion_velocidad 0.2
+influencia_viento 0.4
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.022
+variacion_tamano 0.3
+estiramiento 1.6
+suavidad 0.15
+color_a 0.93 0.96 1
+color_b 0.75 0.82 0.9
+opacidad 0.8
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1500
+salpicadura_tamano 0.12
+salpicadura_duracion 0.45
+@Granizada|Nieve y hielo
+cielo_arriba 0.2477 0.2752 0.3027
+cielo_horizonte 0.3978 0.4232 0.4486
+estrellas 0
+nubes_cobertura 0.93
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.5199 0.5416 0.5633
+nubes_color_sombra 0.2497 0.2744 0.2991
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.262
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.498
+niebla_activa 1
+niebla_color 0.3722 0.396 0.4198
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 5
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.3
+nieve_color 0.93 0.95 1
+humedad 0.9
+charcos 0.4
+sonido_lluvia 0.4111
+sonido_viento 0.352
+sonido_truenos 0
+sonido_granizo 0.8125
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Granizo
+activa 1
+forma 3
+densidad 2500
+area 26
+altura 20
+velocidad 22
+variacion_velocidad 0.2
+influencia_viento 0.4
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.05
+variacion_tamano 0.3
+estiramiento 1.6
+suavidad 0.15
+color_a 0.93 0.96 1
+color_b 0.75 0.82 0.9
+opacidad 0.95
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 900
+salpicadura_tamano 0.2
+salpicadura_duracion 0.45
++Lluvia
+activa 1
+forma 0
+densidad 5000
+area 30
+altura 18
+velocidad 17
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 42
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.3
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 1200
+salpicadura_tamano 0.118
+salpicadura_duracion 0.35
+@Granizo gigante|Nieve y hielo
+cielo_arriba 0.1656 0.184 0.2024
+cielo_horizonte 0.3046 0.324 0.3434
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.4339 0.452 0.4701
+nubes_color_sombra 0.1711 0.188 0.2049
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.19
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.41
+niebla_activa 1
+niebla_color 0.25 0.28 0.33
+niebla_densidad 0.018
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 10
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 5
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.35
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0.5849
+sonido_viento 0.5388
+sonido_truenos 0.9
+sonido_granizo 0.935
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Granizo
+activa 1
+forma 3
+densidad 1800
+area 26
+altura 20
+velocidad 32
+variacion_velocidad 0.2
+influencia_viento 0.4
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.12
+variacion_tamano 0.3
+estiramiento 1.6
+suavidad 0.15
+color_a 0.93 0.96 1
+color_b 0.75 0.82 0.9
+opacidad 0.95
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 700
+salpicadura_tamano 0.4
+salpicadura_duracion 0.45
++Lluvia
+activa 1
+forma 0
+densidad 9000
+area 30
+altura 18
+velocidad 22
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 50
+suavidad 0.5
+color_a 0.8 0.87 0.95
+color_b 0.62 0.72 0.85
+opacidad 0.35
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 2500
+salpicadura_tamano 0.138
+salpicadura_duracion 0.35
+@Polvo de diamante|Nieve y hielo
+cielo_arriba 0.3 0.5 0.8
+cielo_horizonte 0.88 0.9 0.95
+estrellas 0
+nubes_cobertura 0
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0.3
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 1
+sol_elevacion 16
+sol_azimut -10
+sol_tamano 1
+sol_halo 1.2
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.86 0.9 0.96
+niebla_densidad 0.008
+niebla_cielo 0.4
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.4
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Cristales de hielo
+activa 1
+forma 5
+densidad 6000
+area 24
+altura 10
+velocidad 0.15
+variacion_velocidad 0.2
+influencia_viento 0.1
+vaiven 0.4
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.035
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 1 1
+color_b 0.75 0.88 1
+opacidad 1
+brillo 2.5
+parpadeo 1
+parpadeo_frecuencia 4
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Helada|Nieve y hielo
+cielo_arriba 0.42 0.56 0.76
+cielo_horizonte 0.95 0.82 0.78
+estrellas 0
+nubes_cobertura 0.1
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0.5
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.8 0.64
+sol_energia 1
+sol_elevacion 8
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.68 0.8 1
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.86 0.84 0.9
+niebla_densidad 0.012
+niebla_cielo 0.4
+niebla_altura 0.7
+niebla_densidad_altura 0.3
+viento_direccion 90
+viento_fuerza 0.3
+rafagas 0.2
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.55
+nieve_color 0.82 0.9 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
+@Nevada nocturna|Nieve y hielo
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0.2
+nubes_cobertura 0.75
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.4
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.3
+niebla_activa 1
+niebla_color 0.13 0.16 0.24
+niebla_densidad 0.018
+niebla_cielo 0.5
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 1
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1695
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Nieve fina
+activa 1
+forma 1
+densidad 9000
+area 30
+altura 20
+velocidad 1.6
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.04
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.9
+brillo 0.12
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Copos
+activa 1
+forma 2
+densidad 2500
+area 18
+altura 12
+velocidad 1.1
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.5
+vaiven_frecuencia 1
+giro 0.8
+volteo 0
+tamano 0.1
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.4
+color_a 1 1 1
+color_b 1 1 1
+opacidad 0.95
+brillo 0.12
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Neblina|Niebla
+cielo_arriba 0.52 0.62 0.72
+cielo_horizonte 0.7125 0.758 0.8035
+estrellas 0
+nubes_cobertura 0.5
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.8102 0.844 0.8778
+nubes_color_sombra 0.5151 0.566 0.6169
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.7
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.795
+niebla_activa 1
+niebla_color 0.8 0.84 0.88
+niebla_densidad 0.016
+niebla_cielo 0.6
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.8
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.3
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
+@Niebla densa|Niebla
+cielo_arriba 0.4734 0.526 0.5786
+cielo_horizonte 0.6542 0.696 0.7378
+estrellas 0
+nubes_cobertura 0.7
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.7565 0.788 0.8195
+nubes_color_sombra 0.4659 0.512 0.5581
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.46
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.74
+niebla_activa 1
+niebla_color 0.72 0.75 0.77
+niebla_densidad 0.055
+niebla_cielo 1
+niebla_altura 1.5
+niebla_densidad_altura 0.25
+viento_direccion 90
+viento_fuerza 0.8
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.4
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Bancos de niebla
+activa 1
+forma 6
+densidad 140
+area 45
+altura 8
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 8
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.92 0.94 0.95
+color_b 0.8 0.83 0.85
+opacidad 0.12
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Niebla baja|Niebla
+cielo_arriba 0.4 0.52 0.7
+cielo_horizonte 0.95 0.82 0.7
+estrellas 0
+nubes_cobertura 0.42
+nubes_opacidad 0.9
+nubes_suavidad 0.3
+nubes_escala 1.2
+nubes_color_luz 1 0.7 0.45
+nubes_color_sombra 0.46 0.32 0.42
+cirros 0.45
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.82 0.62
+sol_energia 1.1
+sol_elevacion 9
+sol_azimut -15
+sol_tamano 1.6
+sol_halo 0.9
+ambiente_color 0.68 0.58 0.72
+ambiente_energia 0.42
+niebla_activa 1
+niebla_color 0.9 0.86 0.82
+niebla_densidad 0.006
+niebla_cielo 0.3
+niebla_altura 1.6
+niebla_densidad_altura 1.1
+viento_direccion 90
+viento_fuerza 0.5
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
++Jirones
+activa 1
+forma 6
+densidad 150
+area 45
+altura 4
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 1 0.97 0.93
+color_b 0.85 0.84 0.84
+opacidad 0.13
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Niebla helada|Niebla
+cielo_arriba 0.535 0.5944 0.6538
+cielo_horizonte 0.7242 0.7704 0.8166
+estrellas 0
+nubes_cobertura 0.6
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.821 0.8552 0.8894
+nubes_color_sombra 0.5249 0.5768 0.6287
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.514
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.806
+niebla_activa 1
+niebla_color 0.82 0.88 0.94
+niebla_densidad 0.045
+niebla_cielo 1
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.5
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0.65
+nieve_color 0.86 0.93 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Cristales
+activa 1
+forma 5
+densidad 1200
+area 24
+altura 10
+velocidad -0.15
+variacion_velocidad 0.2
+influencia_viento 0.1
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.03
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 1 1
+color_b 0.8 0.9 1
+opacidad 1
+brillo 1
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Niebla nocturna|Niebla
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 0
+nubes_cobertura 0.6
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.3
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 3
+sol_halo 0.7
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.12 0.15 0.2
+niebla_densidad 0.045
+niebla_cielo 0.8
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.6
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0.5
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
++Bancos de niebla
+activa 1
+forma 6
+densidad 150
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.75 0.82 0.92
+color_b 0.5 0.58 0.7
+opacidad 0.14
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Calima|Polvo y humo
+cielo_arriba 0.66 0.58 0.46
+cielo_horizonte 0.86 0.74 0.56
+estrellas 0
+nubes_cobertura 0
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.84 0.65 0.42
+nubes_color_sombra 0.6 0.42 0.24
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.74 0.44
+sol_energia 0.8
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1.6
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.84 0.72 0.54
+niebla_densidad 0.016
+niebla_cielo 0.8
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 1.5
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.1962
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Polvo fino
+activa 1
+forma 1
+densidad 2500
+area 30
+altura 20
+velocidad 0.1
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 0.86 0.63 0.36
+color_b 0.62 0.42 0.22
+opacidad 0.5
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Polvareda|Polvo y humo
+cielo_arriba 0.38 0.48 0.6
+cielo_horizonte 0.8 0.6 0.36
+estrellas 0
+nubes_cobertura 0.6
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.84 0.65 0.42
+nubes_color_sombra 0.6 0.42 0.24
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.74 0.44
+sol_energia 0.8
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.76 0.56 0.33
+niebla_densidad 0.012
+niebla_cielo 0.4
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 9
+rafagas 0.8
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.5033
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Polvo levantado
+activa 1
+forma 6
+densidad 240
+area 45
+altura 7
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.63 0.36
+color_b 0.62 0.42 0.22
+opacidad 0.17
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tormenta de arena|Polvo y humo
+cielo_arriba 0.58 0.42 0.24
+cielo_horizonte 0.8 0.6 0.36
+estrellas 0
+nubes_cobertura 0.6
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.84 0.65 0.42
+nubes_color_sombra 0.6 0.42 0.24
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.74 0.44
+sol_energia 0.8
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.76 0.56 0.33
+niebla_densidad 0.035
+niebla_cielo 0.8
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 19
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.8333
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0.6667
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Granos de arena
+activa 1
+forma 1
+densidad 1.6e+04
+area 30
+altura 12
+velocidad 0.6
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.018
+variacion_tamano 0.5
+estiramiento 7
+suavidad 0.7
+color_a 0.93 0.74 0.45
+color_b 0.68 0.46 0.24
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Nubes de polvo
+activa 1
+forma 6
+densidad 300
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.63 0.36
+color_b 0.62 0.42 0.22
+opacidad 0.24
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Muro de polvo (haboob)|Polvo y humo
+cielo_arriba 0.42 0.24 0.11
+cielo_horizonte 0.56 0.32 0.14
+estrellas 0
+nubes_cobertura 0.6
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.84 0.65 0.42
+nubes_color_sombra 0.6 0.42 0.24
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.74 0.44
+sol_energia 0.35
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.42
+niebla_activa 1
+niebla_color 0.54 0.31 0.14
+niebla_densidad 0.085
+niebla_cielo 1
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 26
+rafagas 0.6
+rafagas_frecuencia 1.2
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 1
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0.8
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0.4
++Arena
+activa 1
+forma 1
+densidad 2.2e+04
+area 30
+altura 20
+velocidad 0.5
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.02
+variacion_tamano 0.5
+estiramiento 9
+suavidad 0.7
+color_a 0.82 0.55 0.28
+color_b 0.52 0.3 0.13
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Nubes de polvo
+activa 1
+forma 6
+densidad 420
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.74 0.46 0.22
+color_b 0.46 0.26 0.12
+opacidad 0.3
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Escombros
+activa 1
+forma 8
+densidad 200
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.13
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Remolino de polvo|Polvo y humo
+cielo_arriba 0.26 0.44 0.68
+cielo_horizonte 0.86 0.76 0.58
+estrellas 0
+nubes_cobertura 0.1
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.95 0.74 0.48
+nubes_color_sombra 0.7 0.5 0.3
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0.28
+tornado_azimut 8
+luna 0
+sol_color 1 0.74 0.44
+sol_energia 0.8
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.76 0.56 0.33
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 6
+rafagas 0.8
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.3916
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Polvo
+activa 1
+forma 6
+densidad 120
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.86 0.63 0.36
+color_b 0.62 0.42 0.22
+opacidad 0.12
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Escombros
+activa 1
+forma 8
+densidad 100
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.07
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Humo de incendio|Polvo y humo
+cielo_arriba 0.42 0.26 0.17
+cielo_horizonte 0.82 0.42 0.18
+estrellas 0
+nubes_cobertura 0.8
+nubes_opacidad 0.9
+nubes_suavidad 0.9
+nubes_escala 0.8
+nubes_color_luz 0.62 0.4 0.28
+nubes_color_sombra 0.25 0.17 0.14
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.36 0.14
+sol_energia 0.8
+sol_elevacion 24
+sol_azimut -10
+sol_tamano 1.8
+sol_halo 0.9
+ambiente_color 0.9 0.7 0.48
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.56 0.33 0.2
+niebla_densidad 0.03
+niebla_cielo 0.7
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0.525
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Humo
+activa 1
+forma 6
+densidad 240
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.55 0.42 0.35
+color_b 0.28 0.23 0.21
+opacidad 0.24
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Ceniza
+activa 1
+forma 1
+densidad 2500
+area 30
+altura 20
+velocidad 0.7
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.03
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 0.5 0.47 0.45
+color_b 0.25 0.23 0.22
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Pavesas
+activa 1
+forma 5
+densidad 500
+area 24
+altura 10
+velocidad -1
+variacion_velocidad 0.2
+influencia_viento 0.8
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.05
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 0.55 0.12
+color_b 1 0.25 0.05
+opacidad 1
+brillo 4
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Esmog|Polvo y humo
+cielo_arriba 0.55 0.54 0.46
+cielo_horizonte 0.72 0.67 0.52
+estrellas 0
+nubes_cobertura 0.5
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.6597 0.6872 0.7147
+nubes_color_sombra 0.3775 0.4148 0.4521
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.8 0.55
+sol_energia 0.379
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 1.4
+sol_halo 0.4
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.641
+niebla_activa 1
+niebla_color 0.67 0.63 0.5
+niebla_densidad 0.03
+niebla_cielo 0.9
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 0.6
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Bruma sucia
+activa 1
+forma 6
+densidad 120
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.72 0.68 0.55
+color_b 0.55 0.51 0.42
+opacidad 0.1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Lluvia de ceniza|Polvo y humo
+cielo_arriba 0.1 0.07 0.07
+cielo_horizonte 0.5 0.18 0.07
+estrellas 0
+nubes_cobertura 0.85
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.42 0.2 0.12
+nubes_color_sombra 0.08 0.06 0.06
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.42 0.18
+sol_energia 0.5
+sol_elevacion 12
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.7
+ambiente_color 0.7 0.42 0.34
+ambiente_energia 0.4
+niebla_activa 1
+niebla_color 0.32 0.14 0.08
+niebla_densidad 0.022
+niebla_cielo 0.5
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2.5
+rafagas 0.3
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 3
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 1 0.6 0.45
+nieve_suelo 0.75
+nieve_color 0.42 0.4 0.4
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2448
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0.625
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Ceniza
+activa 1
+forma 1
+densidad 7000
+area 30
+altura 20
+velocidad 0.9
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.4
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.04
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.7
+color_a 0.55 0.52 0.5
+color_b 0.25 0.23 0.23
+opacidad 0.9
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Brasas
+activa 1
+forma 5
+densidad 900
+area 24
+altura 10
+velocidad -1.4
+variacion_velocidad 0.2
+influencia_viento 0.8
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.07
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 0.55 0.12
+color_b 1 0.22 0.04
+opacidad 1
+brillo 4
+parpadeo 0.6
+parpadeo_frecuencia 2.5
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Brisa de primavera|Viento y estaciones
+cielo_arriba 0.16 0.36 0.68
+cielo_horizonte 0.66 0.79 0.9
+estrellas 0
+nubes_cobertura 0.35
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 1 1
+nubes_color_sombra 0.62 0.67 0.74
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.93 0.8
+sol_energia 1
+sol_elevacion 35
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.7 0.78 0.86
+niebla_densidad 0.003
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2.5
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2448
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
++Polen
+activa 1
+forma 1
+densidad 900
+area 30
+altura 20
+velocidad 0.05
+variacion_velocidad 0.4
+influencia_viento 1
+vaiven 0.8
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.022
+variacion_tamano 0.5
+estiramiento 1
+suavidad 0.8
+color_a 1 0.97 0.8
+color_b 1 0.9 0.55
+opacidad 0.9
+brillo 0.2
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Pétalos de cerezo|Viento y estaciones
+cielo_arriba 0.36 0.54 0.8
+cielo_horizonte 0.96 0.86 0.88
+estrellas 0
+nubes_cobertura 0.4
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 0.96 0.96
+nubes_color_sombra 0.76 0.7 0.8
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.9 0.82
+sol_energia 1
+sol_elevacion 30
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.72 0.8 0.92
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.94 0.84 0.88
+niebla_densidad 0.006
+niebla_cielo 0.35
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2.2
+rafagas 0.7
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2307
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
++Pétalos
+activa 1
+forma 7
+densidad 700
+area 24
+altura 12
+velocidad 0.9
+variacion_velocidad 0.5
+influencia_viento 1
+vaiven 0.7
+vaiven_frecuencia 1
+giro 1.6
+volteo 0.9
+tamano 0.1
+variacion_tamano 0.35
+estiramiento 1
+suavidad 0.2
+color_a 1 0.8 0.87
+color_b 0.97 0.62 0.75
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Otoño ventoso|Viento y estaciones
+cielo_arriba 0.32 0.46 0.64
+cielo_horizonte 0.93 0.76 0.56
+estrellas 0
+nubes_cobertura 0.48
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 1 0.92 0.8
+nubes_color_sombra 0.62 0.52 0.52
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.78 0.5
+sol_energia 1.1
+sol_elevacion 20
+sol_azimut -35
+sol_tamano 1
+sol_halo 0.4
+ambiente_color 0.86 0.75 0.7
+ambiente_energia 0.5
+niebla_activa 1
+niebla_color 0.88 0.72 0.54
+niebla_densidad 0.006
+niebla_cielo 0.3
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 5
+rafagas 0.8
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.352
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0.5
+sonido_estruendo 0
++Hojas
+activa 1
+forma 4
+densidad 500
+area 24
+altura 12
+velocidad 1.3
+variacion_velocidad 0.5
+influencia_viento 1
+vaiven 0.9
+vaiven_frecuencia 1
+giro 2
+volteo 0.9
+tamano 0.2
+variacion_tamano 0.4
+estiramiento 1
+suavidad 0.1
+color_a 0.85 0.42 0.1
+color_b 0.7 0.16 0.07
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Vendaval|Viento y estaciones
+cielo_arriba 0.3605 0.4006 0.4407
+cielo_horizonte 0.526 0.5596 0.5932
+estrellas 0
+nubes_cobertura 0.75
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.6382 0.6648 0.6914
+nubes_color_sombra 0.3578 0.3932 0.4286
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.361
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.7 0.77 0.88
+ambiente_energia 0.619
+niebla_activa 1
+niebla_color 0.4963 0.528 0.5597
+niebla_densidad 0.012
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 22
+rafagas 0.8
+rafagas_frecuencia 1.1
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.9245
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Hojas
+activa 1
+forma 4
+densidad 700
+area 24
+altura 12
+velocidad 1.3
+variacion_velocidad 0.5
+influencia_viento 1
+vaiven 0.9
+vaiven_frecuencia 1
+giro 2
+volteo 0.9
+tamano 0.2
+variacion_tamano 0.4
+estiramiento 1
+suavidad 0.1
+color_a 0.5 0.48 0.2
+color_b 0.42 0.28 0.13
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Escombros
+activa 1
+forma 8
+densidad 150
+area 32
+altura 14
+velocidad 0.8
+variacion_velocidad 0.6
+influencia_viento 1
+vaiven 1.2
+vaiven_frecuencia 2
+giro 7
+volteo 0.8
+tamano 0.06
+variacion_tamano 0.8
+estiramiento 1
+suavidad 0.1
+color_a 0.34 0.27 0.2
+color_b 0.2 0.18 0.16
+opacidad 1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Polvo
+activa 1
+forma 6
+densidad 90
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.7 0.66 0.58
+color_b 0.55 0.5 0.43
+opacidad 0.09
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Tormenta arcana|Fantasía
+cielo_arriba 0.1 0.04 0.2
+cielo_horizonte 0.42 0.16 0.58
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.4
+nubes_escala 1.3
+nubes_color_luz 0.5 0.26 0.72
+nubes_color_sombra 0.09 0.04 0.17
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.1225
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.62 0.42 0.9
+ambiente_energia 0.45
+niebla_activa 1
+niebla_color 0.26 0.11 0.38
+niebla_densidad 0.014
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 10
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 1
+rayos_por_minuto 18
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.8 0.45 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.6
+sonido_lluvia 0
+sonido_viento 0.5388
+sonido_truenos 0.9
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Energía
+activa 1
+forma 5
+densidad 1200
+area 24
+altura 10
+velocidad -1.2
+variacion_velocidad 0.2
+influencia_viento 0.1
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.12
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 0.75 0.35 1
+color_b 0.35 0.65 1
+opacidad 1
+brillo 2.5
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Lluvia ácida|Fantasía
+cielo_arriba 0.16 0.24 0.09
+cielo_horizonte 0.48 0.6 0.2
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.46 0.55 0.24
+nubes_color_sombra 0.12 0.18 0.07
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.2575
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.66 0.88 0.42
+ambiente_energia 0.4925
+niebla_activa 1
+niebla_color 0.36 0.46 0.16
+niebla_densidad 0.022
+niebla_cielo 0.6
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.7
+sonido_lluvia 0.6598
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Lluvia ácida
+activa 1
+forma 0
+densidad 1.1e+04
+area 30
+altura 18
+velocidad 16
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 40
+suavidad 0.5
+color_a 0.7 1 0.25
+color_b 0.45 0.85 0.15
+opacidad 0.55
+brillo 0.4
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 4000
+salpicadura_tamano 0.114
+salpicadura_duracion 0.35
++Vapores
+activa 1
+forma 6
+densidad 120
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.6 0.78 0.28
+color_b 0.38 0.52 0.16
+opacidad 0.13
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Lluvia de sangre|Fantasía
+cielo_arriba 0.18 0.03 0.04
+cielo_horizonte 0.52 0.1 0.08
+estrellas 0
+nubes_cobertura 0.95
+nubes_opacidad 1
+nubes_suavidad 0.5
+nubes_escala 1.3
+nubes_color_luz 0.48 0.13 0.12
+nubes_color_sombra 0.1 0.02 0.03
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.95 0.85
+sol_energia 0.1675
+sol_elevacion 45
+sol_azimut -35
+sol_tamano 0
+sol_halo 0
+ambiente_color 0.9 0.45 0.42
+ambiente_energia 0.3825
+niebla_activa 1
+niebla_color 0.32 0.06 0.06
+niebla_densidad 0.02
+niebla_cielo 0.5
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 2
+rafagas 0.3
+rafagas_frecuencia 0.5
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 1
+charcos 0.7
+sonido_lluvia 0.6951
+sonido_viento 0.2211
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Sangre
+activa 1
+forma 0
+densidad 1.2e+04
+area 30
+altura 18
+velocidad 17
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.012
+variacion_tamano 0.3
+estiramiento 42
+suavidad 0.5
+color_a 0.8 0.06 0.05
+color_b 0.5 0.02 0.03
+opacidad 0.65
+brillo 0.25
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 1
+salpicaduras 4500
+salpicadura_tamano 0.118
+salpicadura_duracion 0.35
+@Bosque de esporas|Fantasía
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.08 0.24 0.25
+estrellas 0.3
+nubes_cobertura 0.2
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.3
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.32 0.8 0.78
+ambiente_energia 0.35
+niebla_activa 1
+niebla_color 0.05 0.2 0.21
+niebla_densidad 0.026
+niebla_cielo 0.6
+niebla_altura 1.2
+niebla_densidad_altura 0.4
+viento_direccion 90
+viento_fuerza 0.5
+rafagas 0.5
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.05
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0.6
+sonido_pajaros 0
+sonido_estruendo 0
++Esporas
+activa 1
+forma 5
+densidad 1400
+area 24
+altura 10
+velocidad -0.2
+variacion_velocidad 0.2
+influencia_viento 0.1
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.12
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 0.25 1 0.8
+color_b 0.45 0.65 1
+opacidad 1
+brillo 2.5
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Vaho
+activa 1
+forma 6
+densidad 110
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.25 0.7 0.65
+color_b 0.15 0.4 0.45
+opacidad 0.1
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Lluvia de estrellas|Fantasía
+cielo_arriba 0.025 0.035 0.085
+cielo_horizonte 0.1 0.13 0.21
+estrellas 1.6
+nubes_cobertura 0
+nubes_opacidad 0.85
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.3 0.34 0.44
+nubes_color_sombra 0.05 0.06 0.1
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 1
+sol_color 0.72 0.8 1
+sol_energia 0.15
+sol_elevacion 28
+sol_azimut -20
+sol_tamano 0
+sol_halo 0.12
+ambiente_color 0.4 0.5 0.78
+ambiente_energia 0.22
+niebla_activa 1
+niebla_color 0.07 0.09 0.15
+niebla_densidad 0.006
+niebla_cielo 0.25
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 55
+viento_fuerza 26
+rafagas 0
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 1
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0.4
++Estrellas fugaces
+activa 1
+forma 0
+densidad 28
+area 150
+altura 75
+velocidad 20
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0
+volteo 0
+tamano 0.11
+variacion_tamano 0.3
+estiramiento 100
+suavidad 0.9
+color_a 1 0.95 0.8
+color_b 0.7 0.85 1
+opacidad 1
+brillo 5
+parpadeo 1
+parpadeo_frecuencia 0.9
+aditivo 1
+choca 1
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
+@Infierno|Fantasía
+cielo_arriba 0.16 0.02 0.01
+cielo_horizonte 0.92 0.28 0.05
+estrellas 0
+nubes_cobertura 0.8
+nubes_opacidad 0.9
+nubes_suavidad 0.25
+nubes_escala 1.2
+nubes_color_luz 0.85 0.26 0.07
+nubes_color_sombra 0.12 0.02 0.02
+cirros 0
+arcoiris 0
+aurora 0
+aurora_color_a 0.2 0.95 0.55
+aurora_color_b 0.55 0.25 0.9
+tornado 0
+tornado_azimut 0
+luna 0
+sol_color 1 0.4 0.15
+sol_energia 0.7
+sol_elevacion 15
+sol_azimut -35
+sol_tamano 0
+sol_halo 0.4
+ambiente_color 1 0.42 0.25
+ambiente_energia 0.45
+niebla_activa 1
+niebla_color 0.52 0.12 0.03
+niebla_densidad 0.024
+niebla_cielo 0.45
+niebla_altura 0
+niebla_densidad_altura 0
+viento_direccion 90
+viento_fuerza 3
+rafagas 0.6
+rafagas_frecuencia 0.6
+rayos_activos 0
+rayos_por_minuto 8
+rayos_energia 3
+rayos_duracion 0.35
+rayos_color 0.78 0.84 1
+nieve_suelo 0
+nieve_color 0.93 0.95 1
+humedad 0
+charcos 0
+sonido_lluvia 0
+sonido_viento 0.2675
+sonido_truenos 0
+sonido_granizo 0
+sonido_arena 0
+sonido_fuego 0.9
+sonido_grillos 0
+sonido_pajaros 0
+sonido_estruendo 0
++Brasas
+activa 1
+forma 5
+densidad 2600
+area 24
+altura 10
+velocidad -2.4
+variacion_velocidad 0.2
+influencia_viento 0.7
+vaiven 0.8
+vaiven_frecuencia 0.5
+giro 0
+volteo 0
+tamano 0.08
+variacion_tamano 0.3
+estiramiento 1
+suavidad 0.5
+color_a 1 0.6 0.15
+color_b 1 0.22 0.04
+opacidad 1
+brillo 4
+parpadeo 0.9
+parpadeo_frecuencia 1
+aditivo 1
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35
++Humo
+activa 1
+forma 6
+densidad 170
+area 45
+altura 12
+velocidad 0
+variacion_velocidad 0.2
+influencia_viento 1
+vaiven 0
+vaiven_frecuencia 1
+giro 0.15
+volteo 0
+tamano 5
+variacion_tamano 0.3
+estiramiento 1
+suavidad 1
+color_a 0.35 0.16 0.12
+color_b 0.14 0.07 0.06
+opacidad 0.2
+brillo 0
+parpadeo 0
+parpadeo_frecuencia 1
+aditivo 0
+choca 0
+salpicaduras 0
+salpicadura_tamano 0.1
+salpicadura_duracion 0.35

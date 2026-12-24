@@ -511,8 +511,8 @@ vec4 sky_clouds(vec3 dir, vec3 sun, float time, float dither, int steps) {
 				float w = first * 0.0016 * (0.5 + cloud_ink);
 				vec3 back = dir * w * 11.0;
 				float n = min(min(cloud_density_near(p + side * w + back, time), cloud_density_near(p - side * w + back, time)), min(cloud_density_near(p + over * w + back, time), cloud_density_near(p - over * w + back, time)));
-				float line = (1.0 - smoothstep(0.0, 0.25, n)) * exp(-first * 0.012);
-				col = mix(col, cloud_shadow_color * 0.05 * alpha, line * sat1(cloud_ink * 1.6) * smoothstep(0.0, 0.12, (p.y - cloud_height) / cloud_thickness));
+				float stroke = (1.0 - smoothstep(0.0, 0.25, n)) * exp(-first * 0.012);
+				col = mix(col, cloud_shadow_color * 0.05 * alpha, stroke * sat1(cloud_ink * 1.6) * smoothstep(0.0, 0.12, (p.y - cloud_height) / cloud_thickness));
 			}
 		}
 		// las nubes lejanas se funden con la bruma

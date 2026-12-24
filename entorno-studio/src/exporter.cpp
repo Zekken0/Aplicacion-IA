@@ -36,12 +36,12 @@ std::string fill(const std::string& file, const Tokens& t) {
 	return s;
 }
 // Quita del texto los bloques {{a+b}} ... {{fin}} si no esta presente ninguna de las partes nombradas
-std::string sections(const std::string& text, bool sky, bool surface, bool water) {
+std::string sections(const std::string& text, bool sky, bool surface, bool water, bool weather = false) {
 	std::string o, line; bool keep = true; std::istringstream in(text);
 	while (std::getline(in, line)) {
 		if (line.rfind("{{", 0) == 0) {
 			auto has = [&](const char* k) { return line.find(k) != std::string::npos; };
-			keep = has("fin") || (has("cielo") && sky) || (has("material") && surface) || (has("agua") && water); continue;
+			keep = has("fin") || (has("cielo") && sky) || (has("material") && surface) || (has("agua") && water) || (has("clima") && weather); continue;
 		}
 		if (keep) o += line + "\n";
 	}
@@ -82,18 +82,20 @@ std::string unityUniforms(const ParamSet& s) {
 void toString(void* ctx, void* data, int n) { ((std::string*)ctx)->append((const char*)data, n); }
 }
 
-void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, const ParamSet& surf, const ParamSet& water) {
+void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base, const ParamSet& surf, const ParamSet& water, const Weather& weather) {
+	// El cielo que se ve, con el clima encima. En Godot, si va el clima aparte, "cielo.tscn" es el tuyo y el clima lo cambia al aparecer.
+	const ParamSet sky = weather.sky(base); const bool climate = o.godot && o.weather && weather.on(); const ParamSet& still = climate ? base : sky;
 	fs::path root = fs::u8path(o.folder);
 	SunInfo sun = computeSun(sky);
 	float energy = std::max({sun.light.x, sun.light.y, sun.light.z, 1e-4f});
 	Vec3 lin = sun.light * (1 / energy), srgb{linearToSrgb(lin.x), linearToSrgb(lin.y), linearToSrgb(lin.z)};
 	bool day = sky.f("sun_elevation") > -2.8f;
-	Vec3 amb = o.water ? renderer.ambient(sky) : Vec3{};
+	Vec3 amb = o.water || climate ? renderer.ambient(sky, &weather) : Vec3{};
 
 	// --- Datos comunes ---
 	std::string hdr, noise;
 	if (o.sky || o.unity) {   // en Unity los materiales reflejan esta imagen
-	auto px = renderer.panorama(sky, o.panorama, o.panorama / 2, o.time, true);
+	auto px = renderer.panorama(sky, o.panorama, o.panorama / 2, o.time, true, &weather);
 	for (float& v : px) v = clampf(v, 0, 60);
 	stbi_write_hdr_to_func(toString, &hdr, o.panorama, o.panorama / 2, 3, px.data());
 
@@ -104,6 +106,9 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		fs::path g = root / "godot", e = g / "entorno";
 		auto script = [&](const char* f) { save(e / f, embeddedText(std::string("templates/godot/") + f)); };
 		if (o.sky) {
+		const ParamSet& sky = still; const SunInfo sun = computeSun(sky); const bool day = sky.f("sun_elevation") > -2.8f;
+		const float energy = std::max({sun.light.x, sun.light.y, sun.light.z, 1e-4f}); const Vec3 lin = sun.light * (1 / energy), srgb{linearToSrgb(lin.x), linearToSrgb(lin.y), linearToSrgb(lin.z)};
+		for (const char* n : {"ruido", "fenomenos"}) save(e / "clima" / (std::string(n) + ".gdshaderinc"), embeddedText(std::string("shaders/clima/") + n + ".gdshaderinc"));
 		script("sombra_nubes.gd");
 		save(e / "cielo.gdshader", fill("godot/cielo.gdshader", {{"FAST", sky.f("cloud_hd") > 0.5f ? "0" : "1"}, {"UNIFORMS", godotUniforms(sky)}, {"CODE", code("sky")}}));
 		save(e / "cielo_panorama.hdr", hdr); save(e / "ruido_nubes.png", noise);
@@ -149,11 +154,35 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 			"\n\n[node name=\"Superficie\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"2\")\ncast_shadow = 0\nextra_cull_margin = " + num(water.f("wave_height") + 1) + "\n\n[node name=\"Zona\" type=\"CollisionShape3D\" parent=\".\"]\n\n[node name=\"Gotas\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"4\")\ncast_shadow = 0\nextra_cull_margin = 5.0\n\n[node name=\"BajoElAgua\" type=\"MeshInstance3D\" parent=\".\"]\nvisible = false\nmaterial_override = ExtResource(\"3\")\ncast_shadow = 0\nextra_cull_margin = 16384.0\nmesh = SubResource(\"pantalla\")\n");
 		}
 
+		if (climate) {
+			auto basis = [](Vec3 z) { Vec3 x = normalize(cross(std::fabs(z.y) > 0.99f ? Vec3{0, 0, 1} : Vec3{0, 1, 0}, z)), y = cross(z, x); return "Basis(" + list({x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z}) + ")"; };
+			auto vec = [](Vec3 v) { return "Vector3(" + list({v.x, v.y, v.z}) + ")"; };
+			auto value = [](const Param& p) { return p.type == Param::Color ? "Color(" + list({p.v[0], p.v[1], p.v[2], 1}) + ")" : p.type == Param::Bool ? (p.v[0] > 0.5f ? "true" : "false") : p.type == Param::Int || p.type == Param::Choice ? std::to_string((int)p.v[0]) : num(p.v[0]); };
+			fs::path c = e / "clima";
+			for (const char* n : {"clima.gd", "clima_capa.gd", "sonido.gd", "alturas.gdshaderinc", "mapa.gdshaderinc", "salida.gdshaderinc", "particulas.gdshader", "particulas_aditivas.gdshader", "salpicaduras.gdshader", "superficie.gdshader", "mapa_alturas.gdshader"}) save(c / n, embeddedText(std::string("templates/godot/clima/") + n));
+			for (const char* n : {"ruido", "particulas_comun", "superficie_comun"}) save(c / (std::string(n) + ".gdshaderinc"), embeddedText(std::string("shaders/clima/") + n + ".gdshaderinc"));
+			for (const char* n : {"lluvia_suave", "lluvia_fuerte", "viento", "granizo", "arena", "fuego", "grillos", "pajaros", "estruendo", "trueno_cerca_1", "trueno_cerca_2", "trueno_lejos_1", "trueno_lejos_2", "trueno_lejos_3"}) { std::string s = std::string(n) + ".ogg"; auto& f = embeddedFile("templates/godot/clima/sonidos/" + s); save(c / "sonidos" / s, f.data, f.size); }
+			// Valores a plena intensidad: la intensidad elegida va aparte y se puede animar
+			const ParamSet full = weather.sky(base, 1); const SunInfo fs1 = computeSun(full), bs = computeSun(base); const bool fday = full.f("sun_elevation") > -2.8f, bday = base.f("sun_elevation") > -2.8f;
+			const float fe = std::max({fs1.light.x, fs1.light.y, fs1.light.z, 1e-4f}); const Vec3 fl1 = fs1.light * (1 / fe);
+			std::string sk; for (size_t i = 0; i < full.items.size(); i++) { auto &a = base.items[i], &b = full.items[i]; if (!b.shader || (a.v[0] == b.v[0] && a.v[1] == b.v[1] && a.v[2] == b.v[2]) || b.key == "cloud_speed" || b.key == "cloud_direction") continue; sk += (sk.empty() ? "" : ", ") + ("\"" + b.key + "\": ") + (b.type == Param::Color ? "Color(" + list({b.v[0], b.v[1], b.v[2], 1}) + ")" : num(b.v[0])); }
+			const Param& hz = full.at("haze_color"); const float lum = 0.12f + 0.88f * smoothstepf(-0.1f, 0.15f, std::sin(full.f("sun_elevation") * kPi / 180));
+			auto low = renderer.panorama(sky, 32, 16, o.time, false, &weather); Vec3 hor; for (int x = 0; x < 32; x++) for (int y = 5; y < 8; y++) { const float* q = &low[(y * 32 + x) * 3]; hor = hor + Vec3{q[0], q[1], q[2]} * (1 / 96.f); }
+			auto& m = weather.main; auto lin3 = [&](const char* k, float g) { auto& p = m.at(k); return Vec3{srgbToLinear(p.v[0]), srgbToLinear(p.v[1]), srgbToLinear(p.v[2])} * (g * lum); };
+			std::string t = "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://entorno/clima/clima.gd\" id=\"1\"]\n[ext_resource type=\"Script\" path=\"res://entorno/clima/clima_capa.gd\" id=\"2\"]\n[ext_resource type=\"Script\" path=\"res://entorno/clima/sonido.gd\" id=\"3\"]\n\n[node name=\"Clima\" type=\"Node3D\"]\nscript = ExtResource(\"1\")\n";
+			t += "cielo_clima = {" + sk + "}\nentorno_clima = {\"tonemap_exposure\": " + num(full.f("exposure")) + ", \"fog_density\": " + num(full.f("fog_density")) + ", \"fog_light_color\": Color(" + list({hz.v[0], hz.v[1], hz.v[2], 1}) + "), \"fog_light_energy\": " + num(fday ? 0.8f : 0.05f) + "}\n";
+			t += "sol_color = Color(" + list({linearToSrgb(fl1.x), linearToSrgb(fl1.y), linearToSrgb(fl1.z), 1}) + ")\nsol_energia = " + num(fe) + "\nsol_base = " + basis(fs1.dir) + "\ncambia_astro = " + (fday != bday ? "true" : "false") + "\nclaridad = " + num(lum) + "\ntornado_claro = " + vec(lin3("nubes_color_luz", 0.6f)) + "\ntornado_oscuro = " + vec(lin3("nubes_color_sombra", 0.4f)) + "\nluz_arriba = " + vec(amb * (1 / 1.2f)) + "\nluz_horizonte = " + vec(hor) + "\n";
+			for (auto& p : m.items) { auto is = [&](const char* k) { return p.key.rfind(k, 0) == 0; }; if (is("activo") || is("cielo_") || is("nubes_") || is("cirros") || is("estrellas") || is("luna") || is("sol_") || is("ambiente_")) continue; t += p.key + " = " + value(p) + "\n"; }
+			t += "\n[node name=\"LuzRayo\" type=\"DirectionalLight3D\" parent=\".\"]\nvisible = false\nsky_mode = 1\n\n[node name=\"Sonido\" type=\"Node\" parent=\".\"]\nscript = ExtResource(\"3\")\n";
+			for (int i = 0; i < Weather::kLayers; i++) { auto& l = weather.layers[i]; if (l.f("activa") < 0.5f) continue; t += "\n[node name=\"Particulas" + std::to_string(i + 1) + "\" type=\"MultiMeshInstance3D\" parent=\".\"]\nscript = ExtResource(\"2\")\n"; for (auto& p : l.items) t += p.key + " = " + value(p) + "\n"; }
+			save(e / "clima.tscn", t);
+		}
+
 		// Escena de demostracion con lo que haya en la carpeta, tambien de exportaciones anteriores
 		script("camara_libre.gd");
-		const bool hasSky = fs::exists(e / "cielo.tscn"), hasSurf = fs::exists(e / "superficie_material.tres"), hasWater = fs::exists(e / "agua.tscn");
+		const bool hasSky = fs::exists(e / "cielo.tscn"), hasSurf = fs::exists(e / "superficie_material.tres"), hasWater = fs::exists(e / "agua.tscn"), hasWeather = fs::exists(e / "clima.tscn");
 		if (hasWater) script("fondo_demo.gd");
-		save(g / "LEEME.txt", sections(embeddedText("templates/godot/LEEME.txt"), hasSky, hasSurf, hasWater));
+		save(g / "LEEME.txt", sections(embeddedText("templates/godot/LEEME.txt"), hasSky, hasSurf, hasWater, hasWeather));
 		Vec3 at{0, hasWater ? -0.4f : 0.6f, hasWater ? -4.f : -3.f}, eye{3, 3.6f, 8}, cz = normalize(eye - at), cx = normalize(cross({0, 1, 0}, cz)), cy = cross(cz, cx);
 		std::string objects; const char* shapes[] = {"esfera", "caja"}; const float at2[][2] = {{0, -3}, {-2.5f, -5}, {2.5f, -7}, {1, -10}};
 		for (int k = 0; k < 4; k++) {
@@ -164,6 +193,7 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		std::string demo = "[gd_scene format=3]\n\n";
 		if (hasSky) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/cielo.tscn\" id=\"1\"]\n";
 		if (hasWater) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/agua.tscn\" id=\"2\"]\n[ext_resource type=\"Script\" path=\"res://entorno/fondo_demo.gd\" id=\"5\"]\n";
+		if (hasWeather) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/clima.tscn\" id=\"6\"]\n";
 		if (hasSurf) demo += "[ext_resource type=\"Material\" path=\"res://entorno/superficie_material.tres\" id=\"3\"]\n";
 		demo += "[ext_resource type=\"Script\" path=\"res://entorno/camara_libre.gd\" id=\"4\"]\n\n"
 			"[sub_resource type=\"SphereShape3D\" id=\"f_esfera\"]\n\n[sub_resource type=\"SphereMesh\" id=\"m_esfera\"]\n\n[sub_resource type=\"BoxShape3D\" id=\"f_caja\"]\n\n[sub_resource type=\"BoxMesh\" id=\"m_caja\"]\n\n[sub_resource type=\"StandardMaterial3D\" id=\"arena\"]\nalbedo_color = Color(" + std::string(hasWater ? "0.81, 0.74, 0.62" : "0.36, 0.4, 0.33") + ", 1)\n\n";
@@ -173,6 +203,7 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& sky, 
 		demo += "[node name=\"Demo\" type=\"Node3D\"]\n\n";
 		if (hasSky) demo += "[node name=\"Cielo\" parent=\".\" instance=ExtResource(\"1\")]\n\n";
 		else demo += "[node name=\"Aire\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"aire\")\n\n[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\ntransform = Transform3D(0.7, -0.4, 0.59, 0, 0.83, 0.56, -0.71, -0.39, 0.58, 0, 50, 0)\nlight_energy = 1.0\nshadow_enabled = true\n\n";
+		if (hasWeather) demo += "[node name=\"Clima\" parent=\".\" instance=ExtResource(\"6\")]\n\n";
 		demo += std::string("[node name=\"Fondo\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = SubResource(\"arena\")\n") + (hasWater ? "script = ExtResource(\"5\")\n\n[node name=\"Agua\" parent=\".\" instance=ExtResource(\"2\")]\n\n" : "mesh = SubResource(\"suelo\")\n\n");
 		save(e / "demo.tscn", demo + "[node name=\"Camara\" type=\"Camera3D\" parent=\".\"]\ntransform = Transform3D(" + list({cx.x, cy.x, cz.x, cx.y, cy.y, cz.y, cx.z, cy.z, cz.z, eye.x, eye.y, eye.z}) + ")\nscript = ExtResource(\"4\")\nfov = 58.0\nfar = 2000.0\n" + objects);
 		save(g / "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Entorno exportado\"\nrun/main_scene=\"res://entorno/demo.tscn\"\nconfig/features=PackedStringArray(\"4.3\", \"Forward Plus\")\n");

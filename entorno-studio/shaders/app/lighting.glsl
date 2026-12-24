@@ -2,6 +2,8 @@ uniform sampler2D u_env;
 uniform sampler2DShadow u_shadow;
 uniform mat4 u_shadowVP;
 uniform vec3 u_eye, u_sun, u_light;
+uniform vec4 u_lowFog;   // color y densidad por metro
+uniform float u_lowFogY;
 uniform float u_time, u_ambient, u_fog, u_shadowBias;
 vec2 env_uv(vec3 d) { return vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, 1.0 - acos(clamp(d.y, -1.0, 1.0)) / 3.14159265); }
 vec3 env(vec3 d, float lod) { return textureLod(u_env, env_uv(d), lod).rgb; }
@@ -16,5 +18,6 @@ float shadow_at(vec3 p, vec3 n) {
 }
 vec3 apply_fog(vec3 c, vec3 p) {
 	vec3 d = p - u_eye;
-	return mix(env(normalize(vec3(d.x, 0.02, d.z)), 4.0), c, exp(-length(d) * u_fog));
+	c = mix(env(normalize(vec3(d.x, 0.02, d.z)), 4.0), c, exp(-length(d) * u_fog));
+	return mix(u_lowFog.rgb, c, exp(min(0.0, (p.y - u_lowFogY) * u_lowFog.w)));
 }

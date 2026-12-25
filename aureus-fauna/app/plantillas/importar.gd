@@ -1,7 +1,7 @@
 @tool
 # Creado por Aureus Fauna. Godot lo ejecuta al importar cada modelo.
 # Los colores del plumaje y las aletas van en los vertices, en sRGB: asi se ven igual en Forward+, Mobile y Compatibility.
-# En los modelos anime (los que traen contorno) pone la sombra en dos tonos.
+# En los modelos anime (los que traen contorno, y sus versiones lejanas) pone la sombra en dos tonos.
 extends EditorScenePostImport
 
 func _post_import(escena: Node) -> Object:
@@ -9,7 +9,7 @@ func _post_import(escena: Node) -> Object:
 		var materiales := []
 		for i in m.mesh.get_surface_count():
 			materiales.append(m.mesh.surface_get_material(i))
-		var anime := materiales.any(func(t): return t != null and t.resource_name.begins_with("linea"))
+		var anime := materiales.any(func(t): return t != null and (t.resource_name.begins_with("linea") or t.resource_name == "lejos_anime"))
 		for mat in materiales:
 			if not mat is BaseMaterial3D:
 				continue

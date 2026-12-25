@@ -54,3 +54,17 @@ test('anime: se exporta junto al realista, con créditos y sombra propia', async
   const lod = f => /generate_lods=false/.test(fs.readFileSync(path.join(d, 'modelos', f + '.glb.import'), 'utf8')); assert.ok(lod('panda_anime')); await exportar({ ...o, ids: ['koi', 'colibri'] }); assert.ok(lod('koi') && !lod('colibri')); assert.match(fs.readFileSync(path.join(d, 'panda_anime.tscn'), 'utf8'), /modelos\/panda_anime\.glb/); await exportar(o); assert.ok(fs.existsSync(path.join(d, 'panda.tscn')) && fs.existsSync(path.join(d, 'modelos/panda_anime.glb')));
   const u = tmp(); await exportar({ modelos, motor: 'unity', ids: ['koi'], carpeta: u, anime: true }); assert.ok(fs.existsSync(path.join(u, 'AureusFauna/AureusAnime.shader')) && fs.existsSync(path.join(u, 'AureusFauna/Modelos/koi_anime.glb')));
 });
+for (const sub of ['', 'anime/']) test(`versión lejana${sub && ' anime'}: válida, mínima, sin texturas y al mismo ritmo`, async () => {
+  for (const x of cat) {
+    const f = path.join(modelos, 'lejos', sub, x.id + '.glb'), b = fs.readFileSync(f), j = json(b), r = await validador.validateBytes(new Uint8Array(b)); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3)));
+    const p = j.meshes.flatMap(m => m.primitives); assert.equal(p.length, 1, x.id); assert.ok(j.accessors[p[0].indices].count / 3 <= 800 && !j.images && j.skins[0].joints.length <= 16 && b.length < 4e5, x.id); assert.ok('COLOR_0' in p[0].attributes);
+    const C = ritmo(path.join(modelos, sub, x.id + '.glb')), L = ritmo(f); assert.deepEqual(Object.keys(L).sort(), Object.keys(C).sort(), x.id);
+    for (const c in C) { assert.ok(Math.abs(C[c].dur - L[c].dur) < .02, `${x.id} ${c}: ${C[c].dur} s y ${L[c].dur} s`); if (['caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear'].includes(c)) assert.ok(L[c].salto < 2, `${x.id} ${c}: salto de ${L[c].salto.toFixed(1)} grados`); }
+  }
+});
+test('gastar poco de lejos: escena _lod en Godot y componente en Unity; se puede quitar', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const o = { modelos, motor: 'godot', ids: ['vaca'], carpeta: c }, d = path.join(c, 'aureus_fauna'), f = path.join(d, 'vaca_lod.tscn');
+  await exportar({ ...o, lejos: false }); assert.ok(!fs.existsSync(f) && !fs.existsSync(path.join(d, 'animal.gd'))); await exportar(o); const t = fs.readFileSync(f, 'utf8'); assert.match(t, /modelo_completo = "res:\/\/aureus_fauna\/modelos\/vaca\.glb"\nmovimiento = "caminar"\ndistancia = 34\.0/); assert.ok(fs.existsSync(path.join(d, 'animal.gd')) && fs.existsSync(path.join(d, 'vaca.tscn')));
+  const n = json(fs.readFileSync(path.join(d, 'modelos/lejos/vaca.glb'))).animations.map(a => a.name); assert.ok(n.includes('caminar-loop') && n.includes('morir')); fs.writeFileSync(f, 'mio'); await exportar(o); assert.equal(fs.readFileSync(f, 'utf8'), 'mio');
+  const u = tmp(); await exportar({ ...o, motor: 'unity', carpeta: u }); for (const x of ['AureusAnimal.cs', 'AureusRealista.shader', 'Editor/AureusFaunaImportador.cs', 'Modelos/vaca.glb', 'Modelos/Lejos/vaca.glb']) assert.ok(fs.existsSync(path.join(u, 'AureusFauna', x)), x);
+});

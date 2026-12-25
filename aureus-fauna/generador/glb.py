@@ -176,8 +176,8 @@ def cerrar(m, G):
     N = np.zeros((k,) + L.shape[1:]); N[..., 3, 3] = 1; Q = mz(q); N[..., :3, :3] = quat_mat(Q / np.linalg.norm(Q, axis=-1, keepdims=True)) * mz(e)[..., None, :]; N[..., :3, 3] = mz(t); return np.concatenate([G, m.globales(N)])
 
 
-def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
-    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`. paso: en los clips lentos se guarda un fotograma de cada `paso`."""
+def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1, ahorro=False):
+    """Escribe el GLB. Rotaciones en int16; los canales que no cambian se omiten. La pose guardada es el principio del clip `inicio`. paso: en los clips lentos se guarda un fotograma de cada `paso`. ahorro: en los demas, si son largos, uno de cada dos."""
     B = bytearray(); bv, ac, im, tx, mt, ims = [], [], [], [], [], {}
     def vista(d, **k):
         B.extend(b'\0' * (-len(B) % 4)); bv.append(dict(buffer=0, byteOffset=len(B), byteLength=len(d), **k)); B.extend(d); return len(bv) - 1
@@ -220,7 +220,7 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
     nodos += [dict(name='Cuerpo', mesh=0, skin=0), dict(name='Animal', children=raices + [J])]; an = []
     for c, G in m.clips.items():
         if c in CICLOS: G = cerrar(m, G)
-        sel = np.unique(np.r_[np.arange(0, len(G), paso if c in LENTOS else 1), len(G) - 1]); L = m.locales(G[sel]); F = len(L); ti = {}; ch, sa = [], []
+        sel = np.unique(np.r_[np.arange(0, len(G), paso if c in LENTOS else 2 if ahorro and len(G) > 24 else 1), len(G) - 1]); L = m.locales(G[sel]); F = len(L); ti = {}; ch, sa = [], []
         def tiempo(k):
             if k not in ti: ti[k] = acc((sel.astype(np.float32) / m.fps)[:: 1 if k == F else F - 1], 'SCALAR', True)
             return ti[k]
@@ -235,6 +235,7 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1):
                     y = y[[0, -1]]
                 d = np.round(y / np.linalg.norm(y, axis=1, keepdims=True) * 32767).astype(np.int16) if pth == 'rotation' else y.astype(np.float32)
                 sa.append(dict(input=tiempo(len(y)), output=acc(d, tipo, norma=pth == 'rotation'), interpolation='LINEAR')); ch.append(dict(sampler=len(sa) - 1, target=dict(node=i, path=pth)))
+        if not ch: sa.append(dict(input=tiempo(2), output=acc(np.repeat(np.round(np.array(nodos[0]['rotation'])[None] * 32767).astype(np.int16), 2, 0), 'VEC4', norma=True), interpolation='LINEAR')); ch.append(dict(sampler=0, target=dict(node=0, path='rotation')))      # clip quieto: conserva su duracion
         an.append(dict(name=c, channels=ch, samplers=sa))
     for d in nodos: d.pop('scale', None) if d.get('scale') == [1., 1., 1.] else None
     js = dict(asset=dict(version='2.0', generator='Aureus Fauna', **({'extras': extra} if extra else {})), scene=0, scenes=[dict(nodes=[J + 1])], nodes=nodos, meshes=[dict(name='Cuerpo', primitives=prims)], skins=[dict(joints=list(range(J)), inverseBindMatrices=acc(ibm, 'MAT4'), **({'skeleton': raices[0]} if len(raices) == 1 else {}))], materials=mt, accessors=ac, bufferViews=bv)

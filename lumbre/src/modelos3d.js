@@ -4,6 +4,8 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
+import { modernos } from './armas.js';
+
 const leer = (archivo) => window.lumbre.leerModelo(archivo).then((r) => { if (r.error) throw new Error(r.error); return r.ok; });
 
 function silueta(puntos, fondo, bisel = 0.02) {
@@ -82,6 +84,8 @@ const CONSTRUIR = {
   },
 };
 
+Object.assign(CONSTRUIR, modernos(THREE, { silueta, cil, torno }));
+
 export async function crearModelo(m) {
   const grupo = new THREE.Group();
   if (m.archivo) {
@@ -154,3 +158,37 @@ export class Visor {
   }
   pintar() { this.r.render(this.escena, this.camara); }
 }
+
+/** Foto del modelo con fondo transparente, con la proporción de sus casillas. */
+let estudio;
+const fotos = new Map();
+export function foto(o) {
+  const clave = JSON.stringify([o.modelo, o.celdasAncho, o.celdasAlto]);
+  if (!fotos.has(clave)) fotos.set(clave, retratar(o).catch((e) => { fotos.delete(clave); throw e; }));
+  return fotos.get(clave);
+}
+let turnoFoto = Promise.resolve();
+const retratar = (o) => (turnoFoto = turnoFoto.catch(() => {}).then(async () => {
+  estudio ??= (() => {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), escena = new THREE.Scene();
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.8;
+    escena.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+    for (const [c, f, p] of [['#ffffff', 2.4, [-2, 4, 4]], ['#cfe0ff', 1.2, [4, 1, 2]]]) { const l = new THREE.DirectionalLight(c, f); l.position.set(...p); escena.add(l); }
+    return { r, escena, camara: new THREE.OrthographicCamera() };
+  })();
+  const { r, escena, camara } = estudio, ancho = o.celdasAncho * 160, alto = o.celdasAlto * 160;
+  const grupo = await crearModelo(o.modelo);
+  escena.add(grupo);
+  camara.position.set(0.45, 0.4, 2).setLength(20); camara.lookAt(0, 0, 0); camara.updateMatrixWorld();
+  // Encuadre: caja del modelo vista desde la cámara.
+  grupo.updateMatrixWorld(true);
+  const caja = new THREE.Box3(), v = new THREE.Vector3();
+  grupo.traverse((x) => { const pos = x.geometry?.attributes.position; if (pos) for (let i = 0; i < pos.count; i++) caja.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(x.matrixWorld).applyMatrix4(camara.matrixWorldInverse)); });
+  const c = caja.getCenter(new THREE.Vector3()), t = caja.getSize(new THREE.Vector3()), medio = Math.max(t.y / 2, (t.x / 2) * (alto / ancho), 0.01) * 1.16;
+  Object.assign(camara, { left: c.x - medio * (ancho / alto), right: c.x + medio * (ancho / alto), top: c.y + medio, bottom: c.y - medio, near: 0.1, far: 60 });
+  camara.updateProjectionMatrix();
+  r.setSize(ancho, alto, false); r.render(escena, camara);
+  const url = r.domElement.toDataURL('image/png');
+  escena.remove(grupo); liberar(grupo);
+  return url;
+}));

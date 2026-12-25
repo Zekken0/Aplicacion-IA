@@ -18,13 +18,28 @@ npm start
 
 ## Crear un juego
 
-1. **Nuevo** y elige categoría: MMO y rol, terror o puzle. Puedes mezclarlas después con «Nueva pantalla».
+1. **Nuevo** y elige categoría: MMO y rol, tres de terror o puzle. Puedes mezclarlas después con «Nueva pantalla».
 2. **Objetos:** datos, icono, modelo 3D y cuántos lleva el jugador al empezar.
 3. **Historia y misiones:** fichas agrupadas en las categorías que quieras.
 4. **Interfaces:** mueve y edita cada pieza. En una ventana, «Añadir sección» crea pestañas (misiones, historia, bestiario…) con el mismo estilo u otro.
-5. **Diseño:** elige entre 14 (cristal, transparente, pergamino, holograma, caricatura, claro, madera, rebelde…). «Editar estilo» cambia letra, colores, transparencia, forma, relieve y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
+5. **Diseño:** elige entre 16 (cristal, transparente, pergamino, holograma, caricatura, claro, madera, rebelde…). «Editar estilo» cambia letra, colores, transparencia, forma, relieve y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
 6. **Ver en el juego:** enseña la interfaz sobre un fondo de prueba o una captura de tu juego.
 7. **Exportar.**
+
+### Maletín
+
+Las categorías «Terror táctico» y «Terror con maletín» usan una rejilla donde cada objeto ocupa varias casillas, que eliges en su ficha. Con «Foto del modelo 3D» el objeto se ve como es, no como un icono. En el juego:
+
+| Acción | Control |
+|---|---|
+| Mover, juntar o intercambiar | Arrastrar |
+| Girar | R o clic derecho mientras arrastras |
+| Usar | Doble clic, clic derecho o F |
+| Asignar atajo | Elegir un objeto y pulsar 1 a 9 |
+| Ordenar, descartar | H, X |
+| Cambiar de sección | Q y E |
+
+`$Lumbre.maletin_tamano = Vector2i(12, 8)` lo amplía durante la partida. Las teclas de los botones se cambian en el editor.
 
 ### Ventanas en 3D
 

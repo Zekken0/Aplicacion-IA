@@ -1,14 +1,17 @@
 import '@fontsource/exo-2/latin-400.css'; import '@fontsource/exo-2/latin-700.css';
 import '@fontsource/cinzel/latin-700.css'; import '@fontsource/medievalsharp/latin-400.css'; import '@fontsource/pirata-one/latin-400.css';
 import '@fontsource/fredoka/latin-700.css'; import '@fontsource/bangers/latin-400.css';
+import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow-condensed/latin-500.css'; import '@fontsource/special-elite/latin-400.css';
 import '@fontsource/orbitron/latin-700.css'; import '@fontsource/rajdhani/latin-700.css'; import '@fontsource/press-start-2p/latin-400.css';
-import { ACCIONES, ANCLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FORMAS, LADOS, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, colorActivo, colorContorno, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla, zona } from '../core/schema.js';
+import { ACCIONES, ANCLAS, ASPECTOS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FORMAS, LADOS, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, colorActivo, colorContorno, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla, zona } from '../core/schema.js';
 import { ESCENAS, urlEscena } from './escenas.js';
-import { iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
+import { FIGURAS, adornoSVG, disenoPestanas } from '../core/adornos.js';
+import { acomodar } from '../core/maletin.js';
+import { adornosUsados, conFoto, iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
 import { GUION_EJEMPLO } from '../core/guion.js';
 import { CLASES_SECCION, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, agregarSeccion, aplicarEstilo, estiloDe, pantallaNueva, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
-import { Visor, aGLB } from './modelos3d.js';
-import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
+import { Visor, aGLB, foto as fotografiar } from './modelos3d.js';
+import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngDeSVG, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), dialogo = $('#dialogo');
@@ -65,6 +68,7 @@ function pintar() {
   $('#nombre-proyecto').value = p.nombre;
   document.querySelectorAll('#pestanas button').forEach((b) => b.classList.toggle('activa', b.dataset.vista === pestana));
   vista.className = pestana === 'exportar' ? '' : 'tres';
+  alLlegarFotos = null;
   ({ objetos: vistaObjetos, fichas: vistaFichas, interfaces: vistaInterfaces, exportar: vistaExportar })[pestana]();
 }
 
@@ -76,7 +80,7 @@ function vistaObjetos() {
     const f = filtro.toLowerCase();
     lista.replaceChildren(...p.objetos.filter((x) => `${x.nombre} ${x.tipo} ${x.rareza}`.toLowerCase().includes(f)).map((x) => h('button', {
       class: x.id === selObj ? 'activa' : '', onclick: () => { selObj = x.id; pintar(); },
-    }, h('i', { html: svgIcono(x.icono, RAREZAS[x.rareza]), style: 'display:flex' }), h('span', {}, x.nombre))));
+    }, retrato(x), h('span', {}, x.nombre))));
   };
   const nuevo = () => { cambiar(() => { const n = objetoNuevo(ids(p.objetos)); p.objetos.push(n); selObj = n.id; }); filtro = ''; pintar(); };
   vista.replaceChildren(
@@ -84,6 +88,7 @@ function vistaObjetos() {
       h('input', { placeholder: 'Buscar por nombre, tipo o rareza', 'aria-label': 'Buscar', value: filtro, oninput: (e) => { filtro = e.target.value; pintarLista(); } }), lista),
     caja, ficha);
   pintarLista();
+  alLlegarFotos = pintarLista;
   visor ??= new Visor();
   visor.montar(caja);
   if (!o) { visor.mostrar(null); caja.append(h('div', { class: 'vacio' }, h('h2', {}, 'Aún no hay objetos'), h('p', {}, 'Crea el primero o descríbeselo a la IA.'))); return; }
@@ -108,6 +113,7 @@ function vistaObjetos() {
     h('div', { class: 'fila' }, campo('Tipo', o.tipo, pon('tipo'), { opciones: TIPOS }), campo('Rareza', o.rareza, pon('rareza', pintar), { opciones: Object.keys(RAREZAS) })),
     h('div', { class: 'fila' }, campo('Se equipa en', o.ranura, pon('ranura'), { opciones: RANURAS }), campo('Nivel', o.nivel, pon('nivel'), { min: 0 })),
     h('div', { class: 'fila' }, campo('Precio', o.precio, pon('precio'), { min: 0 }), campo('Peso', o.peso, pon('peso'), { min: 0, paso: 'any' }), campo('Apilable', o.pila, pon('pila'), { min: 1, max: 9999 }), campo('Al empezar', o.inicial, pon('inicial'), { min: 0, max: 9999 })),
+    h('div', { class: 'fila' }, campo('Imagen', o.imagen, pon('imagen', pintar), { opciones: [['icono', 'Icono plano'], ['modelo', 'Foto del modelo 3D']] }), campo('Casillas de ancho', o.celdasAncho, pon('celdasAncho'), { min: 1, max: 8 }), campo('de alto', o.celdasAlto, pon('celdasAlto'), { min: 1, max: 8 })),
     h('h2', {}, 'Atributos'), atributos,
     h('h2', {}, 'Modelo 3D'),
     m.archivo ? h('p', {}, m.guion ? 'Forjado con Bob' : `Modelo importado: ${m.archivo}`) : campo('Modelo base', m.base, (v) => { cambiar(() => { m.base = v; }); pintar(); }, { opciones: BASES }),
@@ -150,6 +156,22 @@ function vistaFichas() {
     h('button', { class: 'peligro', style: 'align-self:start', onclick: () => { cambiar(() => { p.fichas = p.fichas.filter((x) => x !== f); }); pintar(); avisar('Ficha eliminada. Ctrl+Z para recuperarla.'); } }, 'Eliminar ficha'));
 }
 
+/* ---------- Imagen de cada objeto ---------- */
+const listas = new Map(); // Fotos ya hechas: clave del objeto -> url
+const claveFoto = (o) => JSON.stringify([o.modelo, o.celdasAncho, o.celdasAlto]);
+let porRepintar;
+/** Su foto en 3D si la usa (mientras se hace, el icono), o su icono. */
+function retrato(o) {
+  if (!conFoto(o)) return h('i', { class: 'retrato', html: svgIcono(o.icono, RAREZAS[o.rareza]) });
+  const k = claveFoto(o), i = h('i', { class: 'retrato' });
+  if (listas.has(k)) i.append(h('img', { src: listas.get(k), alt: '' }));
+  else {
+    i.innerHTML = svgIcono(o.icono, '#8b9298');
+    fotografiar(o).then((url) => { listas.set(k, url); clearTimeout(porRepintar); porRepintar = setTimeout(() => dispatchEvent(new Event('fotos')), 60); }, () => {});
+  }
+  return i;
+}
+
 /* ---------- Interfaces ---------- */
 function dibujar(e, s = pantalla()) {
   const d = h('div', { class: 'el' + (e.id === selEl ? ' sel' : '') });
@@ -158,7 +180,7 @@ function dibujar(e, s = pantalla()) {
   const caja = (n, fondo) => Object.assign(n.style, {
     background: fondo, border: `${e.grosorBorde}px solid ${e.borde}`, borderBottomWidth: `${e.grosorBorde + (e.grosorBorde ? e.relieve : 0)}px`, borderRadius: `${e.radio}px`,
     cornerShape: e.forma === 'cortada' ? 'bevel' : '', boxShadow: e.sombra ? `0 ${e.sombra / 3}px ${e.sombra}px #0005` : '',
-    transform: e.inclinado ? `skewX(${-e.inclinado}deg)` : '', backdropFilter: e.desenfoque ? `blur(${e.desenfoque}px)` : '',
+    transform: e.inclinado ? `skewX(${-e.inclinado}deg)` : '', backdropFilter: e.desenfoque ? `blur(${e.desenfoque}px) grayscale(${e.gris})` : '',
   });
   const recto = (texto) => h('span', { style: e.inclinado ? `transform:skewX(${e.inclinado}deg)` : '' }, texto);
   const porTramos = e.tipo === 'barra' && e.segmentos > 1;
@@ -170,15 +192,17 @@ function dibujar(e, s = pantalla()) {
     }
   }
   if (e.tipo === 'anillo') {
-    const lado = Math.min(e.ancho, e.alto), r = Math.max(1, (lado - e.grosor) / 2), vuelta = 2 * Math.PI * r, paso = vuelta / e.segmentos, corte = e.segmentos > 1 ? e.separacion : 0;
-    const arco = (color, desde, largo) => (largo > 0 ? `<circle cx="${e.ancho / 2}" cy="${e.alto / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${e.grosor}" stroke-dasharray="${largo} ${vuelta}" stroke-dashoffset="${-desde}" transform="rotate(-90 ${e.ancho / 2} ${e.alto / 2})"/>` : '');
+    const lado = Math.min(e.ancho, e.alto), r = Math.max(1, (lado - e.grosor) / 2), vuelta = 2 * Math.PI * r, paso = (vuelta * e.arco) / 360 / e.segmentos, corte = e.segmentos > 1 ? e.separacion : 0;
+    const arco = (color, desde, largo) => (largo > 0 ? `<circle cx="${e.ancho / 2}" cy="${e.alto / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${e.grosor}" stroke-dasharray="${largo} ${vuelta}" stroke-dashoffset="${-desde}" transform="rotate(${e.inicio - 90} ${e.ancho / 2} ${e.alto / 2})"/>` : '');
     d.innerHTML = `<svg viewBox="0 0 ${e.ancho} ${e.alto}">${Array.from({ length: e.segmentos }, (_, i) => arco(e.fondo, paso * i + corte / 2, paso - corte) + arco(e.color, paso * i + corte / 2, (paso - corte) * Math.min(1, Math.max(0, e.valor * e.segmentos - i)))).join('')}</svg>`;
   }
   if (e.tipo === 'barra' && !porTramos) { d.style.overflow = 'hidden'; d.append(h('div', { style: `height:100%;width:${e.valor * 100}%;background:${e.color}` })); }
   const letra = { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2, ...(e.contorno ? { webkitTextStroke: `${e.contorno * 0.9}px ${colorContorno(e.color)}`, paintOrder: 'stroke fill' } : {}) };
   if (e.tipo === 'detalle') {
     caja(d, e.fondo); Object.assign(d.style, letra, { padding: '16px', whiteSpace: 'pre-wrap', overflow: 'hidden' });
-    const o = p.objetos[0]; d.append(o ? `${o.nombre}\n\n${o.descripcion}` : 'Nombre y descripción del objeto elegido');
+    const o = p.objetos[0];
+    if (e.centrado) d.style.textAlign = 'center';
+    d.append(...(o ? [h('span', { style: 'font-size:1.25em' }, o.nombre), `${e.centrado ? '\n' : '\n\n'}${o.descripcion}${e.conAtributos ? '\n\n' + o.atributos.map((a) => `${legible(a.clave)}: ${a.valor}`).join('\n') : ''}`] : ['Nombre y descripción del objeto elegido']));
   }
   if (e.tipo === 'lista') {
     const suyas = p.fichas.filter((f) => f.categoria === e.categoria), f = suyas[0];
@@ -186,7 +210,44 @@ function dibujar(e, s = pantalla()) {
     Object.assign(d.style, { display: 'flex', gap: '12px' });
     d.append(col(0.6, suyas.map((x) => x.titulo).join('\n') || `Sin fichas de «${e.categoria}»`), col(1, f ? [f.titulo, '', f.texto, '', ...f.objetivos.map((x) => `[  ] ${x}`)].join('\n') : ''));
   }
-  if (e.tipo === 'pestanas') {
+  if (e.tipo === 'adorno') d.innerHTML = adornoSVG(e);
+  if (e.tipo === 'atributos') {
+    caja(d, e.fondo);
+    const ats = (p.objetos.find((o) => o.atributos.length > 2) ?? p.objetos[0])?.atributos ?? [];
+    Object.assign(d.style, letra, { display: 'grid', gridTemplateColumns: `repeat(${e.columnas},1fr)`, gap: `0 ${e.separacion}px`, padding: '18px', alignContent: 'start', overflow: 'hidden' });
+    d.append(...ats.map((a) => h('div', { style: `height:${e.tamano * 1.95}px` }, h('div', { style: 'display:flex;justify-content:space-between;line-height:1.2' }, legible(a.clave), h('span', { style: 'opacity:.7' }, String(a.valor))),
+      h('div', { style: `height:3px;margin-top:4px;outline:0 solid;border-inline:2px solid ${e.color};background:linear-gradient(90deg,${e.color} ${Math.min(100, a.valor)}%,${e.color.slice(0, 7)}40 ${Math.min(100, a.valor)}%)` }))));
+  }
+  if (e.tipo === 'maletin') {
+    const g = rejilla(e), t = g.lado + e.separacion, borde = e.borde.slice(0, 7);
+    const en = (x, y, w, al, fondo) => { const c = h('div'); caja(c, fondo); Object.assign(c.style, { position: 'absolute', left: `${g.dx + x * t}px`, top: `${g.dy + y * t}px`, width: `${w * t - e.separacion}px`, height: `${al * t - e.separacion}px` }); return c; };
+    for (let y = 0; y < e.filas; y++) for (let x = 0; x < e.columnas; x++) { const c = en(x, y, 1, 1, e.fondo); c.classList.add('celda'); c.style.color = `${e.color.slice(0, 7)}29`; d.append(c); }
+    acomodar(p.objetos.filter((o) => o.inicial > 0), e.columnas, e.filas).forEach((f, i) => {
+      const c = en(f.x, f.y, f.ancho, f.alto, borde + (i ? '38' : '88')), im = retrato(f.objeto);
+      if (f.girado) { im.classList.add('girado'); Object.assign(im.style, { width: `${f.alto * t}px`, height: `${f.ancho * t}px` }); }
+      c.append(im, ...(f.objeto.pila > 1 ? [h('b', { style: `font:${FUENTES[e.fuente].peso} ${e.tamano}px "${e.fuente}";color:${e.color}` }, String(Math.min(f.objeto.inicial, f.objeto.pila)))] : []));
+      if (!i) c.append(h('u', { style: `background:${e.color}` }));
+      c.classList.add('ficha'); d.append(c);
+    });
+  }
+  if (e.tipo === 'pestanas' && e.aspecto !== 'normal') {
+    const lista = seccionesDe(p, e), activa = lista.find((x) => x.id === selPan) ?? lista[0];
+    const piezas = disenoPestanas(e, lista), suya = piezas.find((z) => z.seccion === activa);
+    for (const z of piezas) {
+      const c = h('div', { style: `position:absolute;left:${z.sigue && suya ? suya.x + suya.ancho / 2 - z.ancho / 2 : z.x}px;top:${z.y}px;width:${z.ancho}px;height:${z.alto}px;display:grid;place-items:center` });
+      if (z.tipo === 'titulo') { Object.assign(c.style, letra); c.append(activa?.nombre ?? 'Sin secciones'); }
+      else if (z.tecla) { c.className = 'tecla'; Object.assign(c.style, { fontFamily: `"${e.fuente}"`, fontSize: `${z.alto * 0.68}px` }); c.append(z.texto); }
+      else if (z.tipo === 'paso') { Object.assign(c.style, letra, { fontSize: `${e.tamano * 1.4}px` }); c.append(z.texto); }
+      else {
+        const si = z.seccion === activa;
+        c.style.opacity = si ? 1 : e.aspecto === 'carrusel' ? 0.35 : 0.6;
+        if (z.tipo === 'punto') { c.style.background = e.color; c.style.borderRadius = '9px'; }
+        else { c.innerHTML = z.seccion.icono ? svgIcono(z.seccion.icono, e.color) : ''; if (si) { caja(c, '#ffffff14'); } }
+      }
+      d.append(c);
+    }
+  }
+  if (e.tipo === 'pestanas' && e.aspecto === 'normal') {
     Object.assign(d.style, { display: 'flex', gap: '6px', flexDirection: e.alto > e.ancho ? 'column' : 'row' });
     const lista = seccionesDe(p, e), activa = selPan === s.id || !lista.some((x) => x.id === selPan) ? lista[0]?.id : selPan;
     for (const x of lista) { const b = h('div', {}, recto(x.nombre)); caja(b, x.id === activa ? e.borde : e.fondo); Object.assign(b.style, letra, { color: x.id === activa ? colorActivo(e) : e.color, flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
@@ -194,6 +255,11 @@ function dibujar(e, s = pantalla()) {
   }
   if (['texto', 'boton'].includes(e.tipo)) {
     Object.assign(d.style, letra, { display: 'flex', alignItems: 'center', justifyContent: e.tipo === 'boton' ? 'center' : 'start', overflow: 'hidden', whiteSpace: 'pre', lineHeight: 1 });
+    if (e.tipo === 'boton' && e.tecla) {
+      const lado = Math.min(e.alto * 0.62, e.tamano * 1.35);
+      d.style.justifyContent = 'start';
+      d.append(h('span', { class: 'tecla', style: `margin:0 ${e.tamano * 0.45}px 0 ${e.tamano * 0.35}px;min-width:${lado * Math.max(1, e.tecla.length * 0.45)}px;height:${lado}px;font-size:${lado * 0.68}px` }, e.tecla));
+    }
     d.append(recto(e.texto));
   }
   if (e.tipo === 'icono') d.innerHTML = svgIcono(e.icono, e.color);
@@ -203,14 +269,14 @@ function dibujar(e, s = pantalla()) {
       const c = h('div'); caja(c, e.fondo);
       Object.assign(c.style, { position: 'absolute', width: `${g.lado}px`, height: `${g.lado}px`, padding: `${g.lado * 0.1}px`, left: `${g.dx + (i % e.columnas) * (g.lado + e.separacion)}px`, top: `${g.dy + Math.floor(i / e.columnas) * (g.lado + e.separacion)}px` });
       const o = e.contenedor === 'mochila' ? p.objetos[i] : null; // Vista previa con los objetos del catálogo; no se exporta.
-      if (o) c.innerHTML = svgIcono(o.icono, RAREZAS[o.rareza]);
+      if (o) c.append(retrato(o));
       d.append(c);
     }
   }
   return d;
 }
 
-let obsLienzo;
+let obsLienzo, alLlegarFotos = null;
 const ventanaDe = (s) => p.pantallas.find((x) => x.elementos.some((e) => e.secciones.includes(s.id)));
 /** Ventana y sección se editan por separado, pero se ven juntas. */
 function acompanantes(s) {
@@ -310,6 +376,7 @@ function vistaInterfaces() {
         campo('Nombre', s.nombre, (v) => cambiar(() => { s.nombre = v; }, `${s.id}.n`), { max: 120 }),
         h('div', { class: 'fila' }, campo('Ancho', s.ancho, (v) => { cambiar(() => { s.ancho = v; }, `${s.id}.w`); lienzo.style.width = `${v}px`; encajar(); }, { min: 64, max: 7680 }), campo('Alto', s.alto, (v) => { cambiar(() => { s.alto = v; }, `${s.id}.h`); lienzo.style.height = `${v}px`; encajar(); }, { min: 64, max: 4320 })),
         campo('Tipo', s.tipo, (v) => { cambiar(() => { s.tipo = v; }); pintar(); }, { opciones: [['hud', 'HUD, siempre visible'], ['ventana', 'Ventana que se abre'], ['seccion', 'Sección de una ventana']] }),
+        ...(s.tipo === 'seccion' ? [h('div', { class: 'fila' }, h('i', { style: 'display:flex;width:34px;flex:none', html: svgIcono(s.icono) }), h('button', { onclick: () => elegirIcono((i) => { cambiar(() => { s.icono = i; }); pintar(); }) }, 'Icono de la sección'))] : []),
         ...(s.tipo === 'hud' ? [campo('Se oculta tras estos segundos sin cambios (0, nunca)', s.ocultar, (v) => cambiar(() => { s.ocultar = v; }, `${s.id}.o`), { min: 0, max: 60 })] : []),
         ...(s.tipo === 'ventana' ? [
           campo('Cómo aparece', s.vista, (v) => { cambiar(() => { s.vista = v; }); jugando = true; pintar(); }, { opciones: [['3d', 'En 3D, girada a un lado'], ['plana', 'Plana, donde la dibujas']] }),
@@ -329,7 +396,7 @@ function vistaInterfaces() {
     }
     const pon = (k) => (v) => { cambiar(() => { e[k] = v; }, `${s.id}.${e.id}.${k}`); redibujar(); };
     const orden = (d) => () => { const i = s.elementos.indexOf(e), j = i + d; if (j < 0 || j >= s.elementos.length) return; cambiar(() => { s.elementos.splice(i, 1); s.elementos.splice(j, 0, e); }); redibujar(); pintarCapas(); };
-    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono', 'anillo'].includes(e.tipo);
+    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono', 'anillo', 'adorno'].includes(e.tipo);
     const muestra = h('div', { class: 'muestra' }, '0123456789 ñÁ');
     const ponMuestra = () => { muestra.style.fontFamily = `"${e.fuente}"`; muestra.style.fontWeight = FUENTES[e.fuente].peso; };
     ponMuestra();
@@ -343,9 +410,16 @@ function vistaInterfaces() {
       ...(e.tipo === 'icono' ? [h('button', { onclick: () => elegirIcono((i) => { pon('icono')(i); }) }, 'Elegir icono')] : []),
       ...(['barra', 'anillo'].includes(e.tipo) ? [campo('Relleno de muestra', e.valor, pon('valor'), { min: 0, max: 1, paso: 0.01, deslizar: true })] : []),
       ...(['barra', 'anillo'].includes(e.tipo) ? [h('div', { class: 'fila' }, campo('Segmentos', e.segmentos, pon('segmentos'), { min: 1, max: 40 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }), ...(e.tipo === 'anillo' ? [campo('Grosor', e.grosor, pon('grosor'), { min: 1, max: 200 })] : []))] : []),
-      ...(e.tipo === 'ranuras' ? [h('div', { class: 'fila' }, campo('Columnas', e.columnas, pon('columnas'), { min: 1, max: 30 }), campo('Filas', e.filas, pon('filas'), { min: 1, max: 30 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }))] : []),
+      ...(e.tipo === 'pestanas' ? [campo('Aspecto', e.aspecto, pon('aspecto'), { opciones: ASPECTOS.map((x) => [x, { normal: 'Pestañas con texto', iconos: 'Iconos con teclas Q y E', carrusel: 'Una a una, con flechas' }[x]]) })] : []),
+      ...(e.tipo === 'adorno' ? [campo('Dibujo', e.figura, pon('figura'), { opciones: Object.entries(FIGURAS) }), campoColor('Color', e.color, pon('color'))] : []),
+      ...(e.tipo === 'anillo' ? [h('div', { class: 'fila' }, campo('Arco (grados)', e.arco, pon('arco'), { min: 30, max: 360 }), campo('Empieza en', e.inicio, pon('inicio'), { min: -360, max: 360 }))] : []),
+      ...(e.tipo === 'detalle' ? [['centrado', 'Texto centrado'], ['conAtributos', 'Incluir los atributos']].map(([k, t]) => h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: e[k], onchange: (ev) => pon(k)(ev.target.checked) }), t)) : []),
+      ...(e.tipo === 'atributos' ? [h('div', { class: 'fila' }, campo('Columnas', e.columnas, pon('columnas'), { min: 1, max: 30 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }))] : []),
+      ...(e.tipo === 'maletin' ? [h('p', {}, 'En el juego se arrastra, se gira con R o clic derecho y se junta lo repetido. Las casillas de cada objeto se eligen en su ficha.')] : []),
+      ...(['ranuras', 'maletin'].includes(e.tipo) ? [h('div', { class: 'fila' }, campo('Columnas', e.columnas, pon('columnas'), { min: 1, max: 30 }), campo('Filas', e.filas, pon('filas'), { min: 1, max: 30 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }))] : []),
       ...(e.tipo === 'ranuras' ? [campo('Qué contiene', e.contenedor, pon('contenedor'), { opciones: CONTENEDORES.map((x) => [x, { ninguno: 'Nada, lo lleno por código', mochila: 'Mochila', equipo: 'Equipo puesto', rapido: 'Acceso rápido (teclas 1 a 9)' }[x]]) })] : []),
-      ...(e.tipo === 'boton' ? [campo('Al pulsarlo', e.accion, (v) => { pon('accion')(v); pintarFicha(); }, { opciones: ACCIONES.map((x) => [x, { ninguna: 'Avisa a tu código', usar: 'Usa el objeto elegido', soltar: 'Suelta el objeto elegido', cerrar: 'Cierra la ventana', abrir: 'Abre otra ventana' }[x]]) })] : []),
+      ...(e.tipo === 'boton' ? [campo('Al pulsarlo', e.accion, (v) => { pon('accion')(v); pintarFicha(); }, { opciones: ACCIONES.map((x) => [x, { girar: 'Gira el objeto elegido', ordenar: 'Ordena el maletín', ninguna: 'Avisa a tu código', usar: 'Usa el objeto elegido', soltar: 'Suelta el objeto elegido', cerrar: 'Cierra la ventana', abrir: 'Abre otra ventana' }[x]]) })] : []),
+      ...(e.tipo === 'boton' ? [campoTecla(e, `${s.id}.${e.id}`, redibujar)] : []),
       ...(e.accion === 'abrir' ? [campo('Ventana', e.destino, pon('destino'), { opciones: [['', 'Elige una'], ...p.pantallas.filter((x) => x.tipo !== 'hud').map((x) => [x.id, nombrePantalla(x)])] })] : []),
       ...(e.tipo === 'lista' ? [campo('Categoría de fichas que muestra', e.categoria, pon('categoria'), { max: 60 })] : []),
       ...(e.tipo === 'pestanas' ? [h('p', {}, 'Las secciones se añaden y ordenan en el panel de la ventana.')] : []),
@@ -353,11 +427,12 @@ function vistaInterfaces() {
       ...(e.tipo === 'anillo' ? [campoColor('Fondo', e.fondo, pon('fondo'))] : []),
       ...(letras ? [campo('Contorno de la letra', e.contorno, pon('contorno'), { min: 0, max: 12 })] : []),
       ...(conCaja ? [campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Borde', e.borde, pon('borde')), h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 999 })), camposAcabado(e, pon)] : []),
-      ...(['texto', 'boton', 'barra', 'anillo'].includes(e.tipo) ? [campo('Dato del juego que muestra', e.dato, pon('dato'), { max: 80 })] : []),
+      ...(['texto', 'boton', 'barra', 'anillo', 'icono'].includes(e.tipo) ? [campo('Dato del juego que muestra', e.dato, pon('dato'), { max: 80 })] : []),
       h('div', { class: 'fila' }, h('button', { onclick: orden(1) }, 'Traer adelante'), h('button', { onclick: orden(-1) }, 'Enviar atrás')),
       h('button', { class: 'peligro', onclick: borrarElemento }, 'Eliminar elemento'));
   };
   redibujar(); pintarCapas(); pintarFicha();
+  alLlegarFotos = redibujar;
 }
 function borrarElemento() {
   const s = pantalla(), e = elemento();
@@ -367,18 +442,19 @@ function borrarElemento() {
 
 const camposAcabado = (e, pon) => h('div', { class: 'dos' },
   campo('Forma', e.forma, pon('forma'), { opciones: FORMAS.map((x) => [x, { redonda: 'Redonda', cortada: 'Cortada' }[x]]) }), campo('Inclinado', e.inclinado, pon('inclinado'), { min: -30, max: 30, paso: 'any' }),
-  campo('Relieve', e.relieve, pon('relieve'), { min: 0, max: 30 }), campo('Sombra', e.sombra, pon('sombra'), { min: 0, max: 60 }), campo('Cristal', e.desenfoque, pon('desenfoque'), { min: 0, max: 20 }));
+  campo('Relieve', e.relieve, pon('relieve'), { min: 0, max: 30 }), campo('Sombra', e.sombra, pon('sombra'), { min: 0, max: 60 }), campo('Cristal', e.desenfoque, pon('desenfoque'), { min: 0, max: 20 }),
+  ...(e.tipo === 'panel' ? [campo('Quita color', e.gris, pon('gris'), { min: 0, max: 1, paso: 0.05, deslizar: true })] : []));
 
-function campoTecla(s) {
+function campoTecla(s, clave = null, al = null) {
   const i = h('input', { value: s.tecla, readOnly: true, placeholder: 'Ninguna' });
   i.onkeydown = (ev) => {
     if (ev.key === 'Escape') return i.blur();
     ev.preventDefault(); ev.stopPropagation();
     const t = /^[a-z0-9]$/i.test(ev.key) ? ev.key.toUpperCase() : { Tab: 'Tab', ' ': 'Space', Enter: 'Enter', Backspace: '' }[ev.key] ?? (/^F\d+$/.test(ev.key) ? ev.key : null);
     if (t === null) return;
-    const otra = t && p.pantallas.find((x) => x !== s && x.tipo === 'ventana' && x.tecla === t);
+    const otra = t && !clave && p.pantallas.find((x) => x !== s && x.tipo === 'ventana' && x.tecla === t);
     if (otra) return avisar(`${otra.nombre} ya usa esa tecla`, true);
-    cambiar(() => { s.tecla = t; }); i.value = t; i.blur();
+    cambiar(() => { s.tecla = t; }); i.value = t; i.blur(); al?.();
   };
   return h('label', { class: 'campo' }, 'Tecla (haz clic y púlsala)', i);
 }
@@ -395,7 +471,9 @@ function vistaExportar() {
     const b = h('button', { class: 'principal', onclick: intentar(async () => {
       b.disabled = true; b.textContent = 'Exportando…';
       try {
-        const binarios = { iconos: {}, modelos: {} };
+        const binarios = { iconos: {}, modelos: {}, objetos: {}, adornos: {} };
+        for (const o of p.objetos.filter(conFoto)) binarios.objetos[o.id] = new Uint8Array(await (await fetch(await fotografiar(o))).arrayBuffer());
+        for (const x of adornosUsados(p)) binarios.adornos[x.nombre] = await pngDeSVG(x.svg, x.ancho, x.alto);
         for (const i of iconosUsados(p)) binarios.iconos[i] = await pngIcono(i);
         for (const o of p.objetos.filter(tieneModelo)) binarios.modelos[o.id] = await aGLB(o.modelo);
         const r = await llamar('exportar', motor, p, binarios);
@@ -617,6 +695,7 @@ $('#ajustes').onclick = intentar(dialogoAjustes);
 $('#nombre-proyecto').oninput = (e) => { if (e.target.value.trim()) cambiar(() => { p.nombre = e.target.value; }, 'proyecto'); };
 $('#nombre-proyecto').onblur = (e) => { e.target.value = p.nombre; };
 $('#pestanas').onclick = (e) => { if (e.target.dataset.vista) { pestana = e.target.dataset.vista; pintar(); } };
+addEventListener('fotos', () => alLlegarFotos?.());
 addEventListener('keydown', (e) => {
   if (dialogo.open) return;
   const ctrl = e.ctrlKey || e.metaKey, t = e.key.toLowerCase();

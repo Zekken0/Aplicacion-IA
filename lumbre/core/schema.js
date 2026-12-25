@@ -1,5 +1,6 @@
 // Modelo de datos de Lumbre. Todo lo que se guarda, exporta o llega de la IA pasa por aquí.
 import { z } from 'zod';
+import { FIGURAS } from './adornos.js';
 
 z.config({ jitless: true }); // La ventana prohíbe eval por seguridad.
 
@@ -8,7 +9,7 @@ export const RANURAS = ['ninguna', 'mano_derecha', 'mano_izquierda', 'dos_manos'
 export const RAREZAS = {
   comun: '#98a2b3', poco_comun: '#62c370', raro: '#4c9be8', epico: '#b06be0', legendario: '#f0a030',
 };
-export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote'];
+export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote', 'pistola', 'revolver', 'escopeta', 'cuchillo', 'municion', 'frasco', 'hierba', 'llave'];
 export const FUENTES = {
   Cinzel: { paquete: 'cinzel', peso: 700, estilo: 'Fantasía clásica' },
   MedievalSharp: { paquete: 'medievalsharp', peso: 400, estilo: 'Medieval' },
@@ -18,17 +19,21 @@ export const FUENTES = {
   'Exo 2': { paquete: 'exo-2', peso: 700, estilo: 'Moderna' },
   Fredoka: { paquete: 'fredoka', peso: 700, estilo: 'Caricatura' },
   Bangers: { paquete: 'bangers', peso: 400, estilo: 'Cómic' },
+  'Barlow Condensed': { paquete: 'barlow-condensed', peso: 500, estilo: 'Técnica estrecha' },
+  Barlow: { paquete: 'barlow', peso: 500, estilo: 'Sobria' },
+  'Special Elite': { paquete: 'special-elite', peso: 400, estilo: 'Máquina de escribir' },
   'Press Start 2P': { paquete: 'press-start-2p', peso: 400, estilo: 'Pixel retro' },
 };
-export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle', 'anillo'];
+export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle', 'anillo', 'maletin', 'atributos', 'adorno'];
+export const ASPECTOS = ['normal', 'iconos', 'carrusel'];
 export const TIPOS_IMAGEN = TIPOS_ELEMENTO.slice(0, 6); // Los que la IA puede reconocer en una captura
-export const CON_LETRA = ['texto', 'boton', 'pestanas', 'lista', 'detalle'];
+export const CON_LETRA = ['texto', 'boton', 'pestanas', 'lista', 'detalle', 'maletin', 'atributos'];
 /** hud: siempre visible. ventana: se abre con una tecla. seccion: contenido de una pestaña de una ventana. */
 export const TIPOS_PANTALLA = ['hud', 'ventana', 'seccion'];
 export const VISTAS = ['plana', '3d'];
 export const LADOS = ['izquierda', 'centro', 'derecha'];
 export const CONTENEDORES = ['ninguno', 'mochila', 'equipo', 'rapido'];
-export const ACCIONES = ['ninguna', 'usar', 'soltar', 'cerrar', 'abrir'];
+export const ACCIONES = ['ninguna', 'usar', 'soltar', 'cerrar', 'abrir', 'girar', 'ordenar'];
 /** Qué se equipa en cada casilla de una rejilla «equipo», por orden. */
 export const CASILLAS_EQUIPO = ['cabeza', 'torso', 'manos', 'piernas', 'pies', 'mano_derecha', 'mano_izquierda', 'accesorio', 'accesorio', 'accesorio'];
 export const ANCLAS = {
@@ -40,6 +45,7 @@ export const ANCLAS = {
 const enumDe = (o) => z.enum(Array.isArray(o) ? o : Object.keys(o));
 const color = z.string().regex(/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
 // Los id acaban en nombres de archivo: nada de barras ni puntos.
+const tecla = z.string().regex(/^[A-Za-z0-9 ]{0,20}$/);
 const id = z.string().regex(/^[a-z0-9_]{1,64}$/);
 
 export const Modelo = z.object({
@@ -62,6 +68,8 @@ export const Objeto = z.object({
   peso: z.number().min(0), pila: z.number().int().min(1).max(9999),
   atributos: z.array(z.object({ clave: z.string().max(60), valor: z.number() })),
   modelo: Modelo,
+  celdasAncho: z.number().int().min(1).max(8).default(1), celdasAlto: z.number().int().min(1).max(8).default(1), // Lo que ocupa en un maletín
+  imagen: z.enum(['icono', 'modelo']).default('icono'), // Se ve como icono plano o como foto de su modelo 3D
   inicial: z.number().int().min(0).max(9999).default(0), // Cantidad que lleva el jugador al empezar
 });
 
@@ -91,6 +99,12 @@ export const Elemento = z.object({
   categoria: z.string().max(60).default(''),
   secciones: z.array(id).max(20).default([]),
   segmentos: z.number().int().min(1).max(40).default(1), grosor: z.number().min(1).max(200).default(14), // Barras y anillos
+  aspecto: enumDe(ASPECTOS).default('normal'), // Pestañas
+  tecla: tecla.default(''), // Botones
+  figura: enumDe(FIGURAS).default('esquinas'), // Adornos
+  arco: z.number().min(30).max(360).default(360), inicio: z.number().min(-360).max(360).default(0), // Anillos, en grados
+  centrado: z.boolean().default(false), conAtributos: z.boolean().default(true), // Detalle
+  gris: z.number().min(0).max(1).default(0), // Panel de cristal que quita color al juego
   ...acabado,
 });
 
@@ -116,7 +130,7 @@ export const Estilo = z.object({
 
 export const Pantalla = z.object({
   id, nombre: z.string().max(120), ancho: z.number().int().min(64).max(7680), alto: z.number().int().min(64).max(4320),
-  tipo: enumDe(TIPOS_PANTALLA).default('hud'), tecla: z.string().regex(/^[A-Za-z0-9 ]{0,20}$/).default(''), pausa: z.boolean().default(false), estilo: z.string().max(64).default(''),
+  tipo: enumDe(TIPOS_PANTALLA).default('hud'), tecla: tecla.default(''), icono: z.string().default(''), pausa: z.boolean().default(false), estilo: z.string().max(64).default(''),
   // Solo ventanas: «3d» la muestra girada en el espacio, a un lado, en vez de pegada a la pantalla.
   vista: enumDe(VISTAS).default('plana'), lado: enumDe(LADOS).default('derecha'), escala: z.number().min(0.3).max(1.2).default(0.8),
   giro: z.number().min(-60).max(60).default(-20), inclinacion: z.number().min(-45).max(45).default(4), modelo3d: z.boolean().default(true),
@@ -164,7 +178,7 @@ export const objetoNuevo = (usados = new Set(), cambios = {}) => {
   const nombre = cambios.nombre ?? 'Objeto nuevo';
   return {
     nombre, descripcion: '', tipo: 'arma', ranura: 'mano_derecha', rareza: 'comun', icono: 'broadsword',
-    nivel: 1, precio: 10, peso: 1, pila: 1, atributos: [{ clave: 'ataque', valor: 10 }], modelo: modeloNuevo('espada'), inicial: 0,
+    nivel: 1, precio: 10, peso: 1, pila: 1, atributos: [{ clave: 'ataque', valor: 10 }], modelo: modeloNuevo('espada'), inicial: 0, celdasAncho: 1, celdasAlto: 1, imagen: 'icono',
     ...cambios, id: idLibre(nombre, usados, 'objeto'),
   };
 };
@@ -173,13 +187,14 @@ export const elementoNuevo = (tipo, usados = new Set(), cambios = {}) => ({
   ...{
     panel: { ancho: 420, alto: 260 }, barra: { ancho: 360, alto: 30 }, texto: { ancho: 300, alto: 48 },
     boton: { ancho: 240, alto: 64 }, icono: { ancho: 72, alto: 72 }, ranuras: { ancho: 392, alto: 312 },
-    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 }, anillo: { ancho: 140, alto: 140 },
+    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 }, anillo: { ancho: 140, alto: 140 }, maletin: { ancho: 792, alto: 504 }, atributos: { ancho: 420, alto: 190 }, adorno: { ancho: 600, alto: 300 },
   }[tipo],
   texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: tipo === 'icono' ? 'hearts' : '', dato: '',
   fuente: 'Cinzel', tamano: 28, color: ['barra', 'anillo'].includes(tipo) ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
   grosorBorde: ['texto', 'icono'].includes(tipo) ? 0 : 2, radio: 6, valor: 0.75, columnas: 5, filas: 4, separacion: 8,
   contenedor: tipo === 'ranuras' ? 'mochila' : 'ninguno', accion: 'ninguna', destino: '', categoria: '', secciones: [],
   forma: 'redonda', sombra: 0, relieve: 0, desenfoque: 0, contorno: 0, inclinado: 0, segmentos: 1, grosor: 14,
+  aspecto: 'normal', tecla: '', figura: 'esquinas', arco: 360, inicio: 0, centrado: false, conAtributos: true, gris: 0,
   ...cambios, id: idLibre(cambios.id ?? tipo, usados),
 });
 
@@ -220,7 +235,7 @@ export function objetoDesdeIA(ia, usados, icono) {
   const m = ia.modelo;
   const nombre = ia.nombre.slice(0, 120) || 'Objeto de IA';
   return Objeto.parse({
-    inicial: 0,
+    inicial: 0, celdasAncho: 1, celdasAlto: 1, imagen: 'icono',
     id: idLibre(nombre, usados, 'objeto'), nombre, descripcion: ia.descripcion.slice(0, 1000),
     tipo: ia.tipo, ranura: ia.ranura, rareza: ia.rareza, icono: icono(ia.icono),
     nivel: Math.round(acotar(ia.nivel, 0, 1e6)), precio: Math.round(acotar(ia.precio, 0, 1e9)),

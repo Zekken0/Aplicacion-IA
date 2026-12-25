@@ -62,6 +62,71 @@ func captura(nombre: String) -> void:
 		await process_frame
 	root.get_texture().get_image().save_png(args[0] + "/" + nombre + ".png")
 
+## Arrastra de una casilla a otra del maletín; con girar, pulsa R a mitad.
+func en_maletin(vista: Control, de: Vector2, a: Vector2, girar: bool = false) -> void:
+	var t: float = vista.lado + vista.separacion
+	var desde := vista.global_position + (de + Vector2(0.5, 0.5)) * t
+	var hasta := vista.global_position + (a + Vector2(0.5, 0.5)) * t
+	await raton(desde, true)
+	for i in 4:
+		var m := InputEventMouseMotion.new()
+		m.position = desde.lerp(hasta, (i + 1) / 4.0)
+		m.global_position = m.position
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		root.push_input(m, true)
+		await process_frame
+		if girar and i == 1:
+			await tecla(KEY_R)
+	await captura("arrastre")
+	await raton(hasta, false)
+
+func probar_maletin() -> void:
+	await tecla(KEY_TAB)
+	await esperar(0.3)
+	ok(j.abierta() != "" and paused, "Tab abre y pausa")
+	var vista: Control = j._vistas_maletin(j)[0]
+	ok(j.maletin.size() == 8, "caben todos los objetos")
+	var cuchillo := func() -> Dictionary: return j.maletin.filter(func(c): return c.id == "cuchillo_de_campo")[0]
+	var c: Dictionary = cuchillo.call()
+	await en_maletin(vista, Vector2(c.x, c.y), Vector2(1, 4))
+	c = cuchillo.call()
+	ok(c.x == 1 and c.y == 4 and not c.girado, "arrastrar en el maletín")
+	await en_maletin(vista, Vector2(1, 4), Vector2(4, 3), true)
+	c = cuchillo.call()
+	ok(c.girado and j.medidas(c) == Vector2i(1, 2), "girar mientras se arrastra")
+	var antes: Dictionary = c.duplicate()
+	await en_maletin(vista, Vector2(c.x, c.y), Vector2(-4, 1))
+	ok(cuchillo.call() == antes, "fuera del maletín vuelve a su sitio")
+	await raton(vista.global_position + (Vector2(c.x, c.y) + Vector2(0.5, 0.5)) * (vista.lado + vista.separacion), true)
+	await raton(vista.global_position + (Vector2(c.x, c.y) + Vector2(0.5, 0.5)) * (vista.lado + vista.separacion), false)
+	await tecla(KEY_4)
+	ok(j.atajos.get("4", "") == "cuchillo_de_campo", "asignar atajo")
+	var balas: int = j.contar("balas_de_9_mm")
+	j.dar("balas_de_9_mm", 40)
+	ok(j.contar("balas_de_9_mm") == balas + 40, "dar munición abre otra pila")
+	await tecla(KEY_H)
+	ok(j.contar("balas_de_9_mm") == balas + 40 and not cuchillo.call().girado, "ordenar no pierde nada")
+	for i in j.maletin.size():
+		ok(j.en_zona(Vector2i(j.maletin[i].x, j.maletin[i].y), j.medidas(j.maletin[i]), i).is_empty(), "nada se solapa")
+	await tecla(KEY_E)
+	ok(j.pantalla("objetivos").visible, "E cambia de sección")
+	await tecla(KEY_Q)
+	ok(not j.pantalla("objetivos").visible, "Q vuelve")
+	var partida: Dictionary = JSON.parse_string(JSON.stringify(j.guardar_partida()))
+	var copia: Array = j.maletin.duplicate(true)
+	j.quitar("balas_de_9_mm", 60)
+	j.cargar_partida(partida)
+	ok(j.maletin == copia and j.atajos.has("4"), "guardar y cargar el maletín")
+	await tecla(KEY_TAB)
+	ok(j.abierta() == "" and not paused, "Tab cierra")
+	var usado := [""]
+	j.objeto_usado.connect(func(id): usado[0] = id)
+	await tecla(KEY_4)
+	ok(usado[0] == "cuchillo_de_campo", "el atajo saca el arma")
+	for n in 60:
+		j.dar("revolver_sepulcro")
+	ok(j.dar("revolver_sepulcro") == 1, "avisa si no cabe")
+
 func _initialize() -> void:
 	root.size = Vector2i(1920, 1080)
 	var foto := OS.get_cmdline_user_args()
@@ -81,11 +146,14 @@ func _initialize() -> void:
 			if v.has_meta("ventana"):
 				j.abrir(String(v.name))
 				ok(paused == v.get_meta("pausa"), "la ventana pausa si se pide")
-				j.elegir("mochila", 0)
+				j.elegir("maletin" if j.maletin_tamano != Vector2i.ZERO else "mochila", 0)
 				await esperar(0.6)
 				await captura("ventana")
 				j.cerrar()
-		ok(j.contar(j.contenedores.mochila[0].id) > 0, "empieza con objetos")
+		if j.maletin_tamano != Vector2i.ZERO:
+			await probar_maletin()
+		else:
+			ok(j.contar(j.contenedores.mochila[0].id) > 0, "empieza con objetos")
 		print("genérico: ", fallos, " fallos")
 		quit(fallos)
 		return
@@ -129,7 +197,7 @@ func _initialize() -> void:
 		ok(j.casilla("mochila", 20).get("id", "") == "pocion_de_vida", "arrastrar del HUD a la ventana")
 		j.mover("mochila", 20, "rapido", 0)
 	j.elegir("equipo", 0)
-	ok(seccion.get_node("detalle").text == "Yelmo de Vigía\n\nDefensa: 18", "detalle del objeto elegido")
+	ok(seccion.get_node("detalle").get_parsed_text() == "Yelmo de Vigía\n\nDefensa: 18", "detalle del objeto elegido")
 	await captura("ventana")
 
 	var boton: Control = j.pantalla("inventario").get_node("pestanas/pestana_misiones")

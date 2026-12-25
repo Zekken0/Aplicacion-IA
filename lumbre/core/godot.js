@@ -63,8 +63,12 @@ func _ready() -> void:
 				ranura.set_drag_forwarding(_coger.bind(hijo, ranura.get_index()), _puede_dejar.bind(hijo), _dejar.bind(hijo, ranura.get_index()))
 		elif hijo.has_meta("secciones"):
 			for boton in hijo.get_children():
-				boton.pressed.connect(mostrar_seccion.bind(String(boton.get_meta("seccion")), true))
-				boton.mouse_entered.connect(sonar.bind("pasar"))
+				if boton.has_meta("seccion"):
+					boton.pressed.connect(mostrar_seccion.bind(String(boton.get_meta("seccion")), true))
+				elif boton.has_meta("paso"):
+					boton.pressed.connect(pasar_seccion.bind(int(boton.get_meta("paso"))))
+				if boton is Button:
+					boton.mouse_entered.connect(sonar.bind("pasar"))
 		elif hijo.has_meta("categoria"):
 			hijo.get_node("titulos").item_selected.connect(_en_ficha.bind(hijo))
 
@@ -73,6 +77,8 @@ func conectar(nuevo_juego: Node) -> void:
 	for hijo in get_children():
 		if hijo.has_method("conectar"):
 			hijo.conectar(nuevo_juego)
+		elif hijo.has_method("enlazar"):
+			hijo.enlazar(nuevo_juego, self)
 
 ## Barras: valor de 0 a 1. Textos y botones: cualquier valor.
 func poner(dato: String, valor: Variant) -> void:
@@ -85,6 +91,11 @@ func poner(dato: String, valor: Variant) -> void:
 			_medir(hijo, float(valor))
 		elif hijo is Label or hijo is Button:
 			hijo.text = str(valor)
+		elif hijo is TextureRect:
+			# Un icono con dato muestra el objeto cuyo id reciba, por ejemplo el arma en la mano.
+			var o := BaseLumbre.objeto(str(valor))
+			hijo.texture = load("res://lumbre/" + o.icono) if o.get("icono", "") != "" else null
+			avivar()
 
 ## Desliza la barra hasta el nuevo valor y la hace parpadear si queda poco.
 func _medir(medidor: Control, valor: float) -> void:
@@ -115,13 +126,40 @@ func mostrar_seccion(id: String, con_sonido: bool = false) -> void:
 		if not hijo.has_meta("secciones"):
 			continue
 		for boton in hijo.get_children():
+			if not boton.has_meta("seccion"):
+				continue
 			var activa: bool = boton.get_meta("seccion") == id
 			boton.disabled = activa
+			boton.modulate.a = 1.0 if activa else hijo.get_meta("apagadas", 1.0)
 			get_node(String(boton.get_meta("seccion"))).visible = activa
+			if activa and hijo.has_node("titulo"):
+				var titulo: Label = hijo.get_node("titulo")
+				titulo.text = boton.get_meta("nombre")
+				if titulo.has_meta("sigue"):
+					titulo.position.x = boton.position.x + (boton.size.x - titulo.size.x) / 2.0
 	if juego:
 		juego._actualizar()
 	if con_sonido:
 		sonar("pestana")
+
+func pasar_seccion(paso: int) -> void:
+	for hijo in get_children():
+		if hijo.has_meta("secciones"):
+			var botones := hijo.get_children().filter(func(b): return b.has_meta("seccion"))
+			for i in botones.size():
+				if botones[i].disabled:
+					mostrar_seccion(botones[posmod(i + paso, botones.size())].get_meta("seccion"), true)
+					return
+
+## Pulsa el botón visible que tenga esta tecla.
+func pulsar_tecla(codigo: Key) -> bool:
+	for hijo in get_children():
+		if hijo is Button and hijo.get_meta("tecla", "") != "" and OS.find_keycode_from_string(hijo.get_meta("tecla")) == codigo:
+			_en_boton(hijo)
+			return true
+		if hijo.has_method("pulsar_tecla") and hijo.visible and hijo.pulsar_tecla(codigo):
+			return true
+	return false
 
 ## Con id vacío deja la ranura libre.
 func poner_objeto(rejilla: String, indice: int, id: String, cantidad: int = 1) -> void:
@@ -169,30 +207,36 @@ func actualizar() -> void:
 				var elegida: bool = juego.seleccion == {"contenedor": nombre, "indice": i}
 				hijo.get_child(i).self_modulate = Color(1.9, 1.9, 1.9) if elegida else Color.WHITE
 		elif hijo.has_meta("detalle"):
-			hijo.text = _texto_detalle()
+			_escribir_detalle(hijo)
 		elif hijo.has_meta("categoria"):
 			_llenar_lista(hijo)
 
 func _icono(objeto: Dictionary) -> TextureRect:
 	var icono := TextureRect.new()
 	icono.texture = load("res://lumbre/" + objeto.icono)
-	icono.self_modulate = Color(objeto.colorRareza)
+	icono.self_modulate = Color.WHITE if objeto.foto else Color(objeto.colorRareza)
 	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icono
 
-func _texto_detalle() -> String:
-	var casilla: Dictionary = juego.casilla_elegida()
-	if casilla.is_empty():
-		return ""
-	var o := BaseLumbre.objeto(casilla.id)
-	var lineas: Array = [o.nombre, ""]
+func _escribir_detalle(texto: RichTextLabel) -> void:
+	texto.clear()
+	var elegida: Dictionary = juego.casilla_elegida()
+	if elegida.is_empty():
+		return
+	var o := BaseLumbre.objeto(elegida.id)
+	if texto.get_meta("centrado", false):
+		texto.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+	texto.push_font_size(int(texto.get_theme_font_size("normal_font_size") * 1.25))
+	texto.add_text(o.nombre)
+	texto.pop()
 	if o.descripcion != "":
-		lineas.append_array([o.descripcion, ""])
-	for a in o.atributos:
-		lineas.append("%s: %s" % [String(a.clave).capitalize(), str(a.valor).trim_suffix(".0")])
-	return "\n".join(lineas)
+		texto.add_text("\n" + ("" if texto.has_meta("centrado") else "\n") + o.descripcion)
+	if texto.get_meta("atributos", true) and not o.atributos.is_empty():
+		texto.add_text("\n")
+		for a in o.atributos:
+			texto.add_text("\n%s: %s" % [String(a.clave).capitalize(), str(a.valor).trim_suffix(".0")])
 
 func _llenar_lista(lista: Control) -> void:
 	var titulos: ItemList = lista.get_node("titulos")
@@ -234,6 +278,8 @@ func _en_boton(boton: Button) -> void:
 		"soltar": juego.soltar_elegido()
 		"cerrar": juego.cerrar()
 		"abrir": juego.abrir(boton.get_meta("destino", ""))
+		"girar": juego.girar_elegido()
+		"ordenar": juego.ordenar_maletin()
 
 func _en_ranura(evento: InputEvent, rejilla: GridContainer, indice: int) -> void:
 	if not (evento is InputEventMouseButton and evento.pressed):
@@ -296,6 +342,9 @@ const CASILLAS_EQUIPO: Array = ${JSON.stringify(CASILLAS_EQUIPO)}
 @export var bus_de_sonido: StringName = &"Master"
 
 var contenedores: Dictionary = {}
+var maletin: Array = [] ## Objetos de varias casillas: {id, cantidad, x, y, girado}
+var maletin_tamano: Vector2i = Vector2i.ZERO ## Cámbialo para ampliar el maletín
+var atajos: Dictionary = {} ## "1"…"9" -> id
 var fichas: Dictionary = {} ## id -> objetivos cumplidos
 var seleccion: Dictionary = {}
 var _abierta: Control = null
@@ -315,6 +364,7 @@ func _ready() -> void:
 	_lista = get_children().filter(func(n): return n.has_method("conectar"))
 	for pantalla in _lista:
 		pantalla.conectar(self)
+	maletin_tamano = _tamano_maletin(self)
 	for nombre in ["mochila", "equipo", "rapido"]:
 		var total := _casillas_de(self, nombre)
 		if nombre == "equipo":
@@ -351,7 +401,33 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 				abrir(String(pantalla.name))
 			get_viewport().set_input_as_handled()
 			return
-	if _abierta == null and contenedores.has("rapido") and evento.keycode >= KEY_1 and evento.keycode <= KEY_9:
+	if _abierta:
+		if evento.keycode == KEY_Q or evento.keycode == KEY_E:
+			_abierta.pasar_seccion(-1 if evento.keycode == KEY_Q else 1)
+			get_viewport().set_input_as_handled()
+			return
+		if _abierta.pulsar_tecla(evento.keycode):
+			get_viewport().set_input_as_handled()
+			return
+	if evento.keycode < KEY_1 or evento.keycode > KEY_9:
+		return
+	var numero := str(evento.keycode - KEY_0)
+	if _abierta:
+		# Con un objeto del maletín elegido, un número lo deja como atajo.
+		if seleccion.get("contenedor", "") == "maletin" and not casilla_elegida().is_empty():
+			var id: String = casilla_elegida().id
+			for otro in atajos.keys():
+				if atajos[otro] == id:
+					atajos.erase(otro)
+			atajos[numero] = id
+			sonar("equipar")
+			_actualizar()
+	elif atajos.has(numero):
+		for i in maletin.size():
+			if maletin[i].id == atajos[numero]:
+				usar("maletin", i)
+				break
+	elif contenedores.has("rapido"):
 		usar("rapido", evento.keycode - KEY_1)
 
 # ---------- Pantallas ----------
@@ -466,6 +542,9 @@ func dar(id: String, cantidad: int = 1) -> int:
 
 func contar(id: String) -> int:
 	var total := 0
+	for c in maletin:
+		if c.id == id:
+			total += c.cantidad
 	for nombre in contenedores:
 		for c in contenedores[nombre]:
 			if c.get("id", "") == id:
@@ -477,6 +556,11 @@ func quitar(id: String, cantidad: int = 1) -> bool:
 	if cantidad < 1 or contar(id) < cantidad:
 		return false
 	var antes := _equipado()
+	for i in range(maletin.size() - 1, -1, -1):
+		if cantidad > 0 and maletin[i].id == id:
+			var n := mini(cantidad, maletin[i].cantidad)
+			_restar("maletin", i, n)
+			cantidad -= n
 	for nombre in ["mochila", "rapido", "equipo"]:
 		var casillas: Array = contenedores.get(nombre, [])
 		for i in casillas.size():
@@ -488,6 +572,8 @@ func quitar(id: String, cantidad: int = 1) -> bool:
 	return true
 
 func casilla(contenedor: String, indice: int) -> Dictionary:
+	if contenedor == "maletin":
+		return maletin[indice] if indice >= 0 and indice < maletin.size() else {}
 	var casillas: Array = contenedores.get(contenedor, [])
 	return casillas[indice] if indice >= 0 and indice < casillas.size() else {}
 
@@ -525,7 +611,7 @@ func usar(contenedor: String, indice: int) -> void:
 		else:
 			mover("equipo", indice, "mochila", hueco)
 		return
-	if o.ranura != "ninguna" and contenedores.has("equipo"):
+	if o.ranura != "ninguna" and contenedores.has("equipo") and contenedor != "maletin":
 		var destino := _casilla_para(o.ranura)
 		if destino < 0:
 			sonar("error")
@@ -545,11 +631,12 @@ func soltar(contenedor: String, indice: int) -> bool:
 	if c.is_empty() or BaseLumbre.objeto(c.id).tipo == "mision":
 		sonar("error")
 		return false
+	var cuantos: int = c.cantidad
 	var antes := _equipado()
-	contenedores[contenedor][indice] = {}
+	_restar(contenedor, indice, c.cantidad)
 	sonar("soltar")
 	_tras_cambio(antes)
-	objeto_soltado.emit(c.id, c.cantidad)
+	objeto_soltado.emit(c.id, cuantos)
 	return true
 
 ## Mueve, junta o intercambia dos casillas.
@@ -585,6 +672,130 @@ func mover(de: String, i: int, a: String, j: int) -> bool:
 	sonar("equipar" if a == "equipo" or de == "equipo" else "soltar")
 	_tras_cambio(antes)
 	return true
+
+# ---------- Maletín ----------
+
+## Casillas que ocupa algo del maletín, ya girado.
+func medidas(c: Dictionary) -> Vector2i:
+	var o := BaseLumbre.objeto(c.id)
+	return Vector2i(o.celdasAlto, o.celdasAncho) if c.girado else Vector2i(o.celdasAncho, o.celdasAlto)
+
+## Índices de lo que hay en una zona; [-1] si se sale del maletín.
+func en_zona(celda: Vector2i, tamano: Vector2i, ignorar: int = -1) -> Array:
+	var zona := Rect2i(celda, tamano)
+	if not Rect2i(Vector2i.ZERO, maletin_tamano).encloses(zona):
+		return [-1]
+	var dentro: Array = []
+	for i in maletin.size():
+		if i != ignorar and zona.intersects(Rect2i(Vector2i(maletin[i].x, maletin[i].y), medidas(maletin[i]))):
+			dentro.append(i)
+	return dentro
+
+## Mueve algo del maletín. Si cae sobre lo mismo lo junta, y si cae sobre otra cosa intenta cambiarlos.
+func mover_en_maletin(i: int, celda: Vector2i, girado: bool) -> bool:
+	var c: Dictionary = maletin[i]
+	var antes := c.duplicate()
+	c.girado = girado
+	var debajo := en_zona(celda, medidas(c), i)
+	if debajo.size() == 1 and debajo[0] >= 0:
+		var otro: Dictionary = maletin[debajo[0]]
+		var pila := int(BaseLumbre.objeto(c.id).pila)
+		if otro.id == c.id and otro.cantidad < pila:
+			c.girado = antes.girado
+			var n := mini(c.cantidad, pila - otro.cantidad)
+			otro.cantidad += n
+			_restar("maletin", i, n)
+			sonar("soltar")
+			_tras_cambio(_equipado())
+			return true
+		var sitio := Vector2i(otro.x, otro.y)
+		c.x = celda.x
+		c.y = celda.y
+		otro.x = antes.x
+		otro.y = antes.y
+		if en_zona(Vector2i(otro.x, otro.y), medidas(otro), debajo[0]).is_empty():
+			debajo = []
+		else:
+			otro.x = sitio.x
+			otro.y = sitio.y
+	if not debajo.is_empty():
+		c.merge(antes, true)
+		sonar("error")
+		_actualizar()
+		return false
+	c.x = celda.x
+	c.y = celda.y
+	sonar("soltar")
+	_tras_cambio(_equipado())
+	return true
+
+func girar_elegido() -> void:
+	for vista in _vistas_maletin(_abierta if _abierta else self):
+		if vista.girar():
+			return
+	if seleccion.get("contenedor", "") == "maletin" and not casilla_elegida().is_empty():
+		var c := casilla_elegida()
+		mover_en_maletin(seleccion.indice, Vector2i(c.x, c.y), not c.girado)
+
+## Junta lo repetido y lo recoloca de mayor a menor.
+func ordenar_maletin() -> void:
+	var copia: Array = maletin.duplicate(true)
+	var totales: Dictionary = {}
+	for c in maletin:
+		totales[c.id] = totales.get(c.id, 0) + c.cantidad
+	var ids := totales.keys()
+	ids.sort_custom(func(a, b):
+		var oa := BaseLumbre.objeto(a)
+		var ob := BaseLumbre.objeto(b)
+		var ta: float = oa.celdasAncho * oa.celdasAlto
+		var tb: float = ob.celdasAncho * ob.celdasAlto
+		return ta > tb if ta != tb else a < b)
+	maletin = []
+	seleccion = {}
+	for id in ids:
+		if _meter_en_maletin(id, totales[id]) > 0:
+			maletin = copia
+			sonar("error")
+			_actualizar()
+			return
+	sonar("equipar")
+	_tras_cambio(_equipado())
+
+func _meter_en_maletin(id: String, cantidad: int) -> int:
+	var pila := int(BaseLumbre.objeto(id).pila)
+	for c in maletin:
+		if c.id == id:
+			var n := clampi(pila - c.cantidad, 0, cantidad)
+			c.cantidad += n
+			cantidad -= n
+	while cantidad > 0:
+		var nuevo := {"id": id, "cantidad": mini(pila, cantidad), "x": -1, "y": -1, "girado": false}
+		for girado in [false, true]:
+			nuevo.girado = girado
+			for y in maletin_tamano.y:
+				for x in maletin_tamano.x:
+					if nuevo.x < 0 and en_zona(Vector2i(x, y), medidas(nuevo)).is_empty():
+						nuevo.x = x
+						nuevo.y = y
+			if nuevo.x >= 0:
+				break
+		if nuevo.x < 0:
+			break
+		maletin.append(nuevo)
+		cantidad -= nuevo.cantidad
+	return cantidad
+
+func _vistas_maletin(raiz: Node) -> Array:
+	var vistas: Array = []
+	for hijo in raiz.get_children():
+		if hijo.has_meta("maletin"):
+			vistas.append(hijo)
+		vistas.append_array(_vistas_maletin(hijo))
+	return vistas
+
+func _tamano_maletin(raiz: Node) -> Vector2i:
+	var vistas := _vistas_maletin(raiz)
+	return Vector2i(vistas[0].columnas, vistas[0].filas) if not vistas.is_empty() else Vector2i.ZERO
 
 ## Id del objeto en una ranura ("cabeza", "mano_derecha"...), o "".
 func equipado(ranura: String) -> String:
@@ -635,7 +846,7 @@ func _ficha_cambio(id: String) -> void:
 
 ## Se puede guardar tal cual con JSON.stringify.
 func guardar_partida() -> Dictionary:
-	return {"contenedores": contenedores.duplicate(true), "fichas": fichas.duplicate(true)}
+	return {"contenedores": contenedores.duplicate(true), "maletin": maletin.duplicate(true), "atajos": atajos.duplicate(), "fichas": fichas.duplicate(true)}
 
 ## Ignora lo que ya no exista en el catálogo; lo que no quepa pasa a otra casilla libre.
 func cargar_partida(partida: Dictionary) -> void:
@@ -657,6 +868,16 @@ func cargar_partida(partida: Dictionary) -> void:
 					continue
 				contenedores[nombre][i] = {}
 			sobrante.append(nueva)
+	maletin = []
+	for g in partida.get("maletin", []):
+		if BaseLumbre.objeto(g.id).is_empty():
+			continue
+		var c := {"id": g.id, "cantidad": int(g.cantidad), "x": int(g.x), "y": int(g.y), "girado": bool(g.girado)}
+		if en_zona(Vector2i(c.x, c.y), medidas(c)).is_empty():
+			maletin.append(c)
+		else:
+			sobrante.append(c)
+	atajos = partida.get("atajos", {}).duplicate()
 	for s in sobrante:
 		_guardar(s.id, s.cantidad)
 	fichas = {}
@@ -686,6 +907,8 @@ func _vacias(n: int) -> Array:
 	return casillas
 
 func _guardar(id: String, cantidad: int) -> int:
+	if maletin_tamano != Vector2i.ZERO:
+		cantidad = _meter_en_maletin(id, cantidad)
 	var pila := int(BaseLumbre.objeto(id).pila)
 	for juntar in [true, false]:
 		for nombre in ["mochila", "rapido"]:
@@ -704,6 +927,12 @@ func _guardar(id: String, cantidad: int) -> int:
 	return cantidad
 
 func _restar(contenedor: String, indice: int, n: int) -> void:
+	if contenedor == "maletin":
+		maletin[indice].cantidad -= n
+		if maletin[indice].cantidad <= 0:
+			maletin.remove_at(indice)
+			seleccion = {}
+		return
 	var c: Dictionary = contenedores[contenedor][indice]
 	c.cantidad -= n
 	if c.cantidad <= 0:
@@ -775,6 +1004,7 @@ export const CRISTAL = `shader_type canvas_item;
 uniform sampler2D pantalla : hint_screen_texture, repeat_disable, filter_linear;
 uniform float radio = 8.0;
 uniform float opacidad = 0.3;
+uniform float gris = 0.0;
 uniform bool activo = true;
 
 void fragment() {
@@ -789,7 +1019,9 @@ void fragment() {
 			peso += 1.0;
 		}
 		float cubre = clamp(COLOR.a / max(opacidad, 0.02), 0.0, 1.0);
-		COLOR = vec4(mix(suma / peso, COLOR.rgb, COLOR.a), cubre);
+		vec3 atras = suma / peso;
+		atras = mix(atras, vec3(dot(atras, vec3(0.2126, 0.7152, 0.0722))), gris);
+		COLOR = vec4(mix(atras, COLOR.rgb, COLOR.a), cubre);
 	}
 }
 `;
@@ -1056,6 +1288,8 @@ export const GD_MEDIDOR = String.raw`extends Control
 @export var redondo: bool = false
 @export var segmentos: int = 1
 @export var grosor: float = 14.0
+@export var arco: float = 360.0
+@export var inicio: float = 0.0
 @export var hueco: float = 6.0
 @export var color: Color = Color.WHITE
 @export var fondo: Color = Color.BLACK
@@ -1074,9 +1308,9 @@ func _draw() -> void:
 		var lleno := clampf(valor * segmentos - i, 0.0, 1.0)
 		if redondo:
 			var radio := (minf(size.x, size.y) - grosor) / 2.0
-			var paso := TAU / segmentos
+			var paso := deg_to_rad(arco) / segmentos
 			var corte := hueco / maxf(radio, 1.0) if segmentos > 1 else 0.0
-			var desde := -PI / 2.0 + paso * i + corte / 2.0
+			var desde := -PI / 2.0 + deg_to_rad(inicio) + paso * i + corte / 2.0
 			var tramo := paso - corte
 			draw_arc(size / 2.0, radio, desde, desde + tramo, 64, fondo, grosor, true)
 			if lleno > 0.0:
@@ -1088,4 +1322,211 @@ func _draw() -> void:
 			if lleno > 0.0:
 				caja.size.x *= lleno
 				draw_style_box(caja_llena, caja)
+`;
+
+export const GD_MALETIN = String.raw`extends Control
+## Maletín: cada objeto ocupa varias casillas. Se arrastra con el ratón y se gira con R o clic derecho.
+
+const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+
+@export var columnas: int = 10
+@export var filas: int = 6
+@export var lado: float = 60.0
+@export var separacion: float = 2.0
+@export var caja: StyleBox
+@export var caja_objeto: StyleBox
+@export var caja_elegida: StyleBox
+@export var fuente: Font
+@export var tamano: int = 22
+@export var color: Color = Color.WHITE
+
+var juego: Node
+var pantalla: Control
+var _arrastrado := -1
+var _girado := false
+var _agarre := Vector2.ZERO ## Casilla del objeto por la que se coge, en fracción
+var _raton := Vector2.ZERO
+var _origen := Vector2.ZERO
+var _movido := false
+var _imagenes: Dictionary = {} ## Sin guardarlas, Godot las libera antes de pintarlas
+
+func enlazar(nuevo_juego: Node, nueva_pantalla: Control) -> void:
+	juego = nuevo_juego
+	pantalla = nueva_pantalla
+	visibility_changed.connect(func(): _arrastrado = -1)
+
+func actualizar() -> void:
+	columnas = juego.maletin_tamano.x
+	filas = juego.maletin_tamano.y
+	if _arrastrado >= juego.maletin.size():
+		_arrastrado = -1
+	queue_redraw()
+
+func girar() -> bool:
+	if _arrastrado < 0 or not _movido:
+		return false
+	_girado = not _girado
+	_agarre = Vector2(_agarre.y, _agarre.x)
+	pantalla.sonar("pasar")
+	queue_redraw()
+	return true
+
+func _rect(celda: Vector2, medida: Vector2) -> Rect2:
+	return Rect2(celda * (lado + separacion), medida * (lado + separacion) - Vector2(separacion, separacion))
+
+func _celda(punto: Vector2) -> Vector2i:
+	return Vector2i((punto / (lado + separacion)).floor())
+
+func _medidas_arrastre() -> Vector2i:
+	var c: Dictionary = juego.maletin[_arrastrado].duplicate()
+	c.girado = _girado
+	return juego.medidas(c)
+
+func _destino() -> Vector2i:
+	return Vector2i((_raton / (lado + separacion) - _agarre * Vector2(_medidas_arrastre())).round())
+
+func _gui_input(evento: InputEvent) -> void:
+	if juego == null:
+		return
+	if evento is InputEventMouseMotion:
+		_raton = evento.position
+		if _arrastrado >= 0:
+			if not _movido and _raton.distance_to(_origen) > 6.0:
+				_movido = true
+				pantalla.sonar("coger")
+			queue_redraw()
+	elif evento is InputEventMouseButton:
+		_raton = evento.position
+		if evento.button_index == MOUSE_BUTTON_RIGHT and evento.pressed:
+			if not girar():
+				var i := _bajo(_raton)
+				if i >= 0:
+					juego.usar("maletin", i)
+		elif evento.button_index == MOUSE_BUTTON_LEFT:
+			if evento.pressed:
+				_pulsar(evento.double_click)
+			elif _arrastrado >= 0:
+				var i := _arrastrado
+				_arrastrado = -1
+				if _movido:
+					var destino := Vector2i.ZERO
+					_arrastrado = i
+					destino = _destino()
+					_arrastrado = -1
+					juego.seleccion = {"contenedor": "maletin", "indice": i}
+					juego.mover_en_maletin(i, destino, _girado)
+				_movido = false
+				queue_redraw()
+		accept_event()
+
+func _pulsar(doble: bool) -> void:
+	var i := _bajo(_raton)
+	if i < 0:
+		juego.elegir("maletin", -1)
+		return
+	if doble:
+		juego.usar("maletin", i)
+		return
+	juego.elegir("maletin", i)
+	var c: Dictionary = juego.maletin[i]
+	_arrastrado = i
+	_movido = false
+	_girado = c.girado
+	_origen = _raton
+	_agarre = (_raton / (lado + separacion) - Vector2(c.x, c.y)) / Vector2(juego.medidas(c))
+
+func _bajo(punto: Vector2) -> int:
+	var debajo: Array = juego.en_zona(_celda(punto), Vector2i.ONE)
+	return debajo[0] if not debajo.is_empty() else -1
+
+func _draw() -> void:
+	for y in filas:
+		for x in columnas:
+			var r := _rect(Vector2(x, y), Vector2.ONE)
+			draw_style_box(caja, r)
+			var m := r.get_center()
+			var cruz := Color(color, 0.16)
+			draw_line(m - Vector2(3, 3), m + Vector2(3, 3), cruz)
+			draw_line(m - Vector2(3, -3), m + Vector2(3, -3), cruz)
+	if juego == null:
+		return
+	for i in juego.maletin.size():
+		if i != _arrastrado or not _movido:
+			var c: Dictionary = juego.maletin[i]
+			_ficha(c, _rect(Vector2(c.x, c.y), juego.medidas(c)), c.girado, juego.seleccion == {"contenedor": "maletin", "indice": i})
+	if _arrastrado >= 0 and _movido:
+		var medida := _medidas_arrastre()
+		var destino := _destino()
+		var debajo: Array = juego.en_zona(destino, medida, _arrastrado)
+		if not debajo.has(-1):
+			draw_rect(_rect(destino, medida), Color(0.45, 0.85, 0.5, 0.28) if debajo.is_empty() else Color(0.9, 0.75, 0.3, 0.28) if debajo.size() == 1 else Color(0.9, 0.3, 0.25, 0.3))
+		var r := _rect(Vector2.ZERO, medida)
+		r.position = _raton - _agarre * r.size
+		_ficha(juego.maletin[_arrastrado], r, _girado, true)
+
+func _ficha(c: Dictionary, r: Rect2, girado: bool, elegida: bool) -> void:
+	draw_style_box(caja_elegida if elegida else caja_objeto, r)
+	var o: Dictionary = BaseLumbre.objeto(c.id)
+	if o.icono != "":
+		if not _imagenes.has(c.id):
+			_imagenes[c.id] = load("res://lumbre/" + o.icono)
+		var imagen: Texture2D = _imagenes[c.id]
+		var hueco := (Vector2(r.size.y, r.size.x) if girado else r.size) - Vector2(8, 8)
+		var escala := minf(hueco.x / imagen.get_width(), hueco.y / imagen.get_height())
+		var medida := imagen.get_size() * escala
+		draw_set_transform(r.get_center(), PI / 2.0 if girado else 0.0)
+		draw_texture_rect(imagen, Rect2(-medida / 2.0, medida), false, Color.WHITE if o.foto else Color(o.colorRareza))
+		draw_set_transform(Vector2.ZERO)
+	# Esquina doblada en lo elegido, número de atajo y cantidad.
+	if elegida:
+		var e := r.position + Vector2(r.size.x - 4, 4)
+		draw_colored_polygon(PackedVector2Array([e, e - Vector2(16, 0), e + Vector2(0, 16)]), Color(color, 0.8))
+	for numero in juego.atajos:
+		if juego.atajos[numero] == c.id:
+			draw_rect(Rect2(r.position + Vector2(5, 5), Vector2(20, 20)), Color(0.9, 0.93, 0.95))
+			draw_string(fuente, r.position + Vector2(5, 21), numero, HORIZONTAL_ALIGNMENT_CENTER, 20, 17, Color(0.08, 0.09, 0.1))
+	if int(o.pila) > 1:
+		draw_string(fuente, Vector2(r.position.x, r.end.y - 7), str(c.cantidad), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8, tamano, color)
+`;
+
+export const GD_ATRIBUTOS = String.raw`extends Control
+## Barras con los atributos del objeto elegido, de 0 a 100.
+
+const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+
+@export var columnas: int = 2
+@export var separacion: float = 24.0
+@export var caja: StyleBox
+@export var fuente: Font
+@export var tamano: int = 22
+@export var color: Color = Color.WHITE
+
+var juego: Node
+
+func enlazar(nuevo_juego: Node, _pantalla: Control) -> void:
+	juego = nuevo_juego
+
+func actualizar() -> void:
+	queue_redraw()
+
+func _draw() -> void:
+	draw_style_box(caja, Rect2(Vector2.ZERO, size))
+	if juego == null or juego.casilla_elegida().is_empty():
+		return
+	var margen := 18.0
+	var ancho := (size.x - margen * 2.0 - separacion * (columnas - 1)) / columnas
+	var alto := tamano * 1.95
+	var i := 0
+	for a in BaseLumbre.objeto(juego.casilla_elegida().id).atributos:
+		var p := Vector2(margen + (i % columnas) * (ancho + separacion), margen + (i / columnas) * alto)
+		if p.y + alto > size.y + 4.0:
+			return
+		draw_string(fuente, p + Vector2(0, tamano), String(a.clave).capitalize(), HORIZONTAL_ALIGNMENT_LEFT, ancho * 0.75, tamano, color)
+		draw_string(fuente, p + Vector2(0, tamano), str(a.valor).trim_suffix(".0"), HORIZONTAL_ALIGNMENT_RIGHT, ancho, tamano, Color(color, 0.7))
+		var y := p.y + tamano * 1.4
+		draw_line(Vector2(p.x, y), Vector2(p.x + ancho, y), Color(color, 0.25), 3.0)
+		draw_line(Vector2(p.x, y), Vector2(p.x + ancho * clampf(a.valor / 100.0, 0.0, 1.0), y), color, 3.0)
+		for x in [p.x, p.x + ancho]:
+			draw_line(Vector2(x, y - 5), Vector2(x, y + 5), Color(color, 0.8), 2.0)
+		i += 1
 `;

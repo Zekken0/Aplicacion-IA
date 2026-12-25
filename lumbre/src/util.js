@@ -11,6 +11,11 @@ export function svgIcono(nombre, color = 'currentColor') {
 }
 const cargar = (url) => new Promise((si, no) => { const i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error('No se pudo leer la imagen.')); i.src = url; });
 const aPNG = (lienzo) => new Promise((si) => lienzo.toBlob(si, 'image/png'));
+export async function pngDeSVG(svg, ancho, alto) {
+  const c = Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+  c.getContext('2d').drawImage(await cargar('data:image/svg+xml,' + encodeURIComponent(svg)), 0, 0, ancho, alto);
+  return new Uint8Array(await (await aPNG(c)).arrayBuffer());
+}
 export async function pngIcono(nombre) {
   const svg = svgIcono(nombre, '#ffffff').replace('<svg ', '<svg width="256" height="256" ');
   if (!svg) throw new Error(`Icono desconocido: ${nombre}`);

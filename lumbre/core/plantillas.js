@@ -20,6 +20,8 @@ export const ESTILOS = [
   { id: 'androide', nombre: 'Androide', fuente: 'Exo 2', texto: '#454138', acento: '#454138', fondo: '#dad4bbeb', casilla: '#c6bfa3ff', borde: '#6e6a58', grosorBorde: 1, radio: 0, sombra: 10, sonidos: SONIDOS.ciencia_ficcion },
   { id: 'puzle', nombre: 'Puzle', fuente: 'Exo 2', texto: '#2b3140', acento: '#e2694f', fondo: '#fff8ecf2', casilla: '#efe1cbff', borde: '#d9c3a0', grosorBorde: 3, radio: 20, relieve: 4, sonidos: SONIDOS.puzle },
   { id: 'fantasia', nombre: 'Fantasía', fuente: 'Cinzel', texto: '#f3ead9', acento: '#e8c98a', fondo: '#17191fe6', casilla: '#0e1014cc', borde: '#8c6d3f', grosorBorde: 2, radio: 8, sombra: 16, sonidos: SONIDOS.fantasia },
+  { id: 'maletin_cristal', nombre: 'Maletín de cristal', fuente: 'Barlow Condensed', texto: '#e6eaee', acento: '#ffffff', fondo: '#0b101a99', casilla: '#0e141c66', borde: '#aab4c066', grosorBorde: 1, radio: 0, desenfoque: 7, sonidos: SONIDOS.terror },
+  { id: 'expediente', nombre: 'Expediente', fuente: 'Barlow', texto: '#d9dddc', acento: '#ffffff', fondo: '#060808b8', casilla: '#14181899', borde: '#8f9a9866', grosorBorde: 1, radio: 0, desenfoque: 12, sonidos: SONIDOS.terror },
   { id: 'terror', nombre: 'Terror', fuente: 'Rajdhani', texto: '#d3d7d0', acento: '#d0574c', fondo: '#0a0c0b99', casilla: '#161a1899', borde: '#5d6861', grosorBorde: 1, radio: 0, desenfoque: 5, sonidos: SONIDOS.terror },
   { id: 'ciencia_ficcion', nombre: 'Ciencia ficción', fuente: 'Orbitron', texto: '#d8f1ff', acento: '#4cc3ff', fondo: '#07131ee0', casilla: '#0c2233cc', borde: '#2b7ea6', grosorBorde: 2, radio: 12, forma: 'cortada', sonidos: SONIDOS.ciencia_ficcion },
   { id: 'retro', nombre: 'Píxel retro', fuente: 'Press Start 2P', texto: '#ffffff', acento: '#ffd23f', fondo: '#1d2b53ff', casilla: '#111a35ff', borde: '#ffffff', grosorBorde: 4, radio: 0, sonidos: SONIDOS.retro },
@@ -30,6 +32,7 @@ export function aplicarEstilo(pantalla, e) {
   pantalla.estilo = e.id;
   for (const x of pantalla.elementos) {
     if (x.tipo === 'icono') { x.color = e.acento; continue; }
+    if (x.tipo === 'adorno') { x.color = e.borde.slice(0, 7) + x.color.slice(7); continue; }
     x.fuente = e.fuente;
     x.contorno = e.contorno;
     if (x.tipo === 'anillo') { x.fondo = e.casilla; continue; }
@@ -54,7 +57,7 @@ export function proyectoVacio(nombre = 'Proyecto sin título') {
 }
 
 export function pantallaNueva(p, nombre, cambios = {}) {
-  const s = { id: idLibre(nombre, new Set(p.pantallas.map((x) => x.id)), 'pantalla'), nombre, ancho: 1920, alto: 1080, tipo: 'hud', tecla: '', pausa: false, estilo: '', vista: 'plana', lado: 'derecha', escala: 0.8, giro: -20, inclinacion: 4, modelo3d: true, ocultar: 0, elementos: [], ...cambios };
+  const s = { id: idLibre(nombre, new Set(p.pantallas.map((x) => x.id)), 'pantalla'), nombre, ancho: 1920, alto: 1080, tipo: 'hud', tecla: '', pausa: false, estilo: '', vista: 'plana', lado: 'derecha', escala: 0.8, giro: -20, inclinacion: 4, modelo3d: true, ocultar: 0, icono: '', elementos: [], ...cambios };
   p.pantallas.push(s);
   return s;
 }
@@ -182,6 +185,138 @@ function contenidoTerror(p) {
   ficha(p, 'Archivos', 'Nota del conserje', 'No bajes al sótano después de las once. He cambiado la cerradura tres veces y siempre amanece abierta.');
 }
 
+/* Terror moderno. Composición inspirada en los menús de los últimos Resident Evil, con dibujos propios. */
+const pon = (e, cambios) => Object.assign(e, cambios);
+function velo(s, color, desenfoque, gris) {
+  return () => { const v = s.elementos.find((x) => x.id === 'velo'); pon(v, { fondo: color, desenfoque, gris, grosorBorde: 0, radio: 0, sombra: 0, relieve: 0 }); };
+}
+const liso = { fondo: '#00000000', borde: '#00000000', grosorBorde: 0 };
+
+function pantallasMaletin(p, e) {
+  const hud = pantallaNueva(p, 'HUD de cristal', { ocultar: 6 });
+  poner(hud, 'barra', 'vida', { x: 60, y: 980, ancho: 280, alto: 40, ancla: 'abajo_izquierda', dato: 'jugador.vida', valor: 0.8 });
+  poner(hud, 'icono', 'arma', { x: 1560, y: 936, ancho: 150, alto: 90, ancla: 'abajo_derecha', icono: 'pistol-gun', dato: 'arma.objeto' });
+  poner(hud, 'texto', 'cargador', { x: 1730, y: 940, ancho: 80, alto: 84, ancla: 'abajo_derecha', texto: '10', dato: 'arma.cargador', tamano: 72 });
+  poner(hud, 'texto', 'reserva', { x: 1806, y: 966, ancho: 90, alto: 50, ancla: 'abajo_derecha', texto: '/ 8', dato: 'arma.reserva', tamano: 34 });
+  aplicarEstilo(hud, e);
+  const verde = { color: '#4fa87acc', fondo: '#0c1a1499', borde: '#9fc8b266' };
+  pon(hud.elementos[0], verde);
+
+  const v = pantallaNueva(p, 'Maletín', { tipo: 'ventana', tecla: 'Tab', pausa: true });
+  poner(v, 'panel', 'velo', { x: 0, y: 0, ancho: 1920, alto: 1080, ancla: 'centro' });
+  poner(v, 'adorno', 'maletin', { x: 440, y: 50, ancho: 1040, alto: 860, ancla: 'centro', figura: 'maletin' });
+  poner(v, 'barra', 'vida', { x: 484, y: 178, ancho: 270, alto: 50, ancla: 'centro', dato: 'jugador.vida', valor: 0.8 });
+  poner(v, 'pestanas', 'secciones', { x: 830, y: 176, ancho: 260, alto: 64, ancla: 'centro', aspecto: 'carrusel', tamano: 28 });
+  poner(v, 'icono', 'moneda', { x: 1270, y: 184, ancho: 34, alto: 34, ancla: 'centro', icono: 'two-coins' });
+  poner(v, 'texto', 'dinero', { x: 1316, y: 178, ancho: 140, alto: 46, ancla: 'centro', texto: '100', dato: 'jugador.dinero', tamano: 34 });
+  poner(v, 'boton', 'cerrar', { x: 1130, y: 1004, ancho: 170, alto: 48, ancla: 'abajo', texto: 'Cerrar', tecla: 'Tab', accion: 'cerrar', tamano: 24 });
+  aplicarEstilo(v, e);
+  velo(v, '#070c16a6', 9, 0.35)();
+  for (const x of v.elementos) if (x.id === 'cerrar') pon(x, liso); else if (x.id === 'vida') pon(x, verde); else if (x.id === 'maletin') x.color = '#c9d2dc';
+  const barra = v.elementos.find((x) => x.tipo === 'pestanas');
+
+  const objetos = pantallaNueva(p, 'Objetos', { tipo: 'seccion', icono: 'briefcase' });
+  poner(objetos, 'maletin', 'rejilla', { x: 610, y: 264, ancho: 700, alto: 452, ancla: 'centro', columnas: 10, filas: 6, separacion: 8, tamano: 26 });
+  poner(objetos, 'detalle', 'detalle', { x: 610, y: 742, ancho: 700, alto: 110, ancla: 'centro', centrado: true, conAtributos: false, tamano: 25 });
+  poner(objetos, 'boton', 'usar', { x: 430, y: 1004, ancho: 150, alto: 48, ancla: 'abajo', texto: 'Usar', tecla: 'F', accion: 'usar', tamano: 24 });
+  poner(objetos, 'boton', 'girar', { x: 590, y: 1004, ancho: 150, alto: 48, ancla: 'abajo', texto: 'Girar', tecla: 'R', accion: 'girar', tamano: 24 });
+  poner(objetos, 'boton', 'ordenar', { x: 750, y: 1004, ancho: 180, alto: 48, ancla: 'abajo', texto: 'Ordenar', tecla: 'H', accion: 'ordenar', tamano: 24 });
+  poner(objetos, 'boton', 'tirar', { x: 940, y: 1004, ancho: 180, alto: 48, ancla: 'abajo', texto: 'Descartar', tecla: 'X', accion: 'soltar', tamano: 24 });
+  aplicarEstilo(objetos, e);
+  for (const x of objetos.elementos) if (['boton', 'detalle'].includes(x.tipo)) pon(x, liso);
+  barra.secciones.push(objetos.id);
+  for (const [nombre, icono] of [['Objetivos', 'compass'], ['Archivos', 'files']]) {
+    const s = pantallaNueva(p, nombre, { tipo: 'seccion', icono });
+    poner(s, 'lista', 'lista', { x: 540, y: 270, ancho: 840, alto: 580, ancla: 'centro', categoria: nombre, tamano: 24 });
+    aplicarEstilo(s, e);
+    if (nombre === 'Archivos') s.elementos[0].fuente = 'Special Elite';
+    barra.secciones.push(s.id);
+  }
+}
+
+function pantallasExpediente(p, e) {
+  const hud = pantallaNueva(p, 'HUD táctico', { ocultar: 8 }), der = { ancla: 'abajo_derecha' };
+  poner(hud, 'anillo', 'marco', { x: 1620, y: 814, ancho: 168, alto: 168, ...der, valor: 1, grosor: 3, arco: 300, inicio: 60 });
+  poner(hud, 'anillo', 'vida', { x: 1650, y: 844, ancho: 108, alto: 108, ...der, dato: 'jugador.vida', valor: 0.75, grosor: 11, arco: 270, inicio: 90, segmentos: 3, separacion: 3 });
+  poner(hud, 'icono', 'arma', { x: 1724, y: 900, ancho: 110, alto: 76, ...der, icono: 'pistol-gun', dato: 'arma.objeto' });
+  poner(hud, 'texto', 'cargador', { x: 1796, y: 838, ancho: 80, alto: 36, ...der, texto: '10', dato: 'arma.cargador', tamano: 32 });
+  poner(hud, 'texto', 'reserva', { x: 1796, y: 874, ancho: 80, alto: 26, ...der, texto: '30', dato: 'arma.reserva', tamano: 20 });
+  poner(hud, 'barra', 'filo', { x: 1632, y: 1000, ancho: 64, alto: 6, ...der, dato: 'cuchillo.filo', valor: 0.8 });
+  poner(hud, 'icono', 'cuchillo', { x: 1708, y: 984, ancho: 76, alto: 40, ...der, icono: 'bowie-knife', dato: 'cuchillo.objeto' });
+  aplicarEstilo(hud, e);
+  for (const x of hud.elementos) {
+    if (x.id === 'marco') pon(x, { color: '#c4cfcdb3', fondo: '#00000000' });
+    if (x.id === 'vida') pon(x, { color: '#bfe6cb', fondo: '#0b0f0e80' });
+    if (x.id === 'filo') pon(x, { color: '#a8e0b4', fondo: '#0b0f0ecc' });
+    if (x.tipo === 'texto') pon(x, { fuente: 'Barlow Condensed', color: x.id === 'cargador' ? '#ffffff' : '#aeb8b6' });
+  }
+
+  const v = pantallaNueva(p, 'Expediente', { tipo: 'ventana', tecla: 'Tab', pausa: true }), c = { ancla: 'centro' };
+  poner(v, 'panel', 'velo', { x: 0, y: 0, ancho: 1920, alto: 1080, ...c });
+  poner(v, 'adorno', 'sombra', { x: 0, y: 0, ancho: 1920, alto: 1080, ...c, figura: 'humo' });
+  poner(v, 'adorno', 'escaneo', { x: 0, y: 0, ancho: 1920, alto: 1080, ...c, figura: 'escaneo' });
+  poner(v, 'texto', 'objetivo', { x: 96, y: 66, ancho: 500, alto: 50, ancla: 'arriba_izquierda', texto: 'Encuentra la salida', dato: 'mision.titulo', tamano: 28 });
+  poner(v, 'adorno', 'linea', { x: 60, y: 82, ancho: 26, alto: 20, ancla: 'arriba_izquierda', figura: 'regla' });
+  poner(v, 'adorno', 'subrayado', { x: 30, y: 114, ancho: 560, alto: 4, ancla: 'arriba_izquierda', figura: 'regla' });
+  poner(v, 'pestanas', 'secciones', { x: 670, y: 46, ancho: 580, alto: 96, ancla: 'arriba', aspecto: 'iconos', tamano: 22 });
+  poner(v, 'panel', 'fondo_dinero', { x: 1608, y: 74, ancho: 186, alto: 34, ancla: 'arriba_derecha' });
+  poner(v, 'icono', 'moneda', { x: 1614, y: 78, ancho: 26, alto: 26, ancla: 'arriba_derecha', icono: 'token' });
+  poner(v, 'texto', 'dinero', { x: 1730, y: 72, ancho: 60, alto: 38, ancla: 'arriba_derecha', texto: '250', dato: 'jugador.dinero', tamano: 28 });
+  poner(v, 'boton', 'cerrar', { x: 1262, y: 1010, ancho: 180, alto: 46, ancla: 'abajo', texto: 'Cerrar', tecla: 'Tab', accion: 'cerrar', tamano: 24 });
+  aplicarEstilo(v, e);
+  velo(v, '#050707b3', 14, 0.9)();
+  for (const x of v.elementos) {
+    if (x.id === 'cerrar') pon(x, liso);
+    if (x.id === 'sombra') x.color = '#000000e0';
+    if (x.id === 'fondo_dinero') pon(x, { fondo: '#1c2424cc', borde: '#00000000', grosorBorde: 0, desenfoque: 0 });
+    if (['pestanas', 'texto'].includes(x.tipo) && x.id !== 'objetivo') x.fuente = 'Barlow Condensed';
+  }
+  const barra = v.elementos.find((x) => x.tipo === 'pestanas');
+
+  const objetos = pantallaNueva(p, 'Objetos', { tipo: 'seccion', icono: 'briefcase' });
+  poner(objetos, 'maletin', 'rejilla', { x: 565, y: 150, ancho: 790, alto: 500, ...c, columnas: 11, filas: 7, separacion: 2, tamano: 26 });
+  poner(objetos, 'adorno', 'marco_detalle', { x: 494, y: 760, ancho: 932, alto: 212, ...c, figura: 'esquinas' });
+  poner(objetos, 'detalle', 'detalle', { x: 494, y: 780, ancho: 470, alto: 172, ...c, conAtributos: false, tamano: 24 });
+  poner(objetos, 'atributos', 'atributos', { x: 1006, y: 780, ancho: 420, alto: 172, ...c, columnas: 2, separacion: 22, tamano: 22 });
+  poner(objetos, 'adorno', 'rayas', { x: 1330, y: 768, ancho: 96, alto: 10, ...c, figura: 'placa' });
+  const ayuda = { y: 1010, alto: 46, ancla: 'abajo', tamano: 24 };
+  poner(objetos, 'boton', 'ordenar', { ...ayuda, x: 470, ancho: 180, texto: 'Ordenar', tecla: 'H', accion: 'ordenar' });
+  poner(objetos, 'boton', 'girar', { ...ayuda, x: 670, ancho: 160, texto: 'Girar', tecla: 'R', accion: 'girar' });
+  poner(objetos, 'boton', 'usar', { ...ayuda, x: 850, ancho: 160, texto: 'Usar', tecla: 'F', accion: 'usar' });
+  poner(objetos, 'boton', 'tirar', { ...ayuda, x: 1030, ancho: 200, texto: 'Descartar', tecla: 'X', accion: 'soltar' });
+  aplicarEstilo(objetos, e);
+  for (const x of objetos.elementos) {
+    if (x.tipo === 'boton') pon(x, liso);
+    if (x.tipo === 'maletin') pon(x, { fuente: 'Barlow Condensed', borde: '#7c868559', fondo: '#0c0f0f66' });
+    if (x.tipo === 'detalle') pon(x, { fondo: '#12171780', borde: '#00000000', grosorBorde: 0 });
+  }
+  barra.secciones.push(objetos.id);
+  for (const [nombre, icono] of [['Objetivos', 'compass'], ['Archivos', 'files']]) {
+    const s = pantallaNueva(p, nombre, { tipo: 'seccion', icono });
+    poner(s, 'adorno', 'marco', { x: 440, y: 170, ancho: 1040, alto: 780, ...c, figura: 'esquinas' });
+    poner(s, 'lista', 'lista', { x: 470, y: 200, ancho: 980, alto: 720, ...c, categoria: nombre, tamano: 24 });
+    aplicarEstilo(s, e);
+    if (nombre === 'Archivos') s.elementos[1].fuente = 'Special Elite';
+    barra.secciones.push(s.id);
+  }
+}
+function contenidoTerrorModerno(p) {
+  const gris = { colorPrincipal: '#737a80', colorSecundario: '#2b2e31', colorDetalle: '#a3abb0', metal: 0.85, rugosidad: 0.36 };
+  const cosa = (nombre, base, w, h, x) => objeto(p, { nombre, imagen: 'modelo', celdasAncho: w, celdasAlto: h, ranura: 'ninguna', atributos: [], precio: 0, inicial: 1, ...x, modelo: { ...modeloNuevo(base), ...gris, ...x.modelo } });
+  const tiro = (poder, cadencia, precision, estabilidad, recarga) => [['poder', poder], ['cadencia', cadencia], ['precisión', precision], ['estabilidad', estabilidad], ['recarga', recarga]].map(([clave, valor]) => ({ clave, valor }));
+  cosa('Pistola Vigía', 'pistola', 3, 2, { icono: 'pistol-gun', descripcion: 'Pistola semiautomática fiable y fácil de manejar.', atributos: tiro(24, 52, 46, 48, 60) });
+  cosa('Revólver Sepulcro', 'revolver', 3, 2, { icono: 'revolver', rareza: 'raro', descripcion: 'Seis balas de gran calibre. Haz que cuenten.', atributos: tiro(92, 18, 64, 22, 25) });
+  cosa('Escopeta Cerrojo', 'escopeta', 5, 1, { icono: 'shotgun', descripcion: 'Escopeta de corredera. A corta distancia no perdona.', atributos: tiro(78, 26, 20, 35, 30), modelo: { colorSecundario: '#4a3a30' } });
+  cosa('Cuchillo de campo', 'cuchillo', 2, 1, { icono: 'bowie-knife', descripcion: 'Hoja de acero con el filo algo mellado.', atributos: [{ clave: 'poder', valor: 14 }, { clave: 'filo', valor: 80 }] });
+  cosa('Balas de 9 mm', 'municion', 2, 1, { icono: 'bullets', tipo: 'material', pila: 50, inicial: 30, descripcion: 'Munición para pistola.', modelo: { colorDetalle: '#b09a63', colorPrincipal: '#9a8a6a' } });
+  cosa('Botiquín líquido', 'frasco', 1, 2, { icono: 'medicines', tipo: 'consumible', pila: 3, descripcion: 'Desinfectante fuerte. Cierra heridas graves.', atributos: [{ clave: 'cura', valor: 70 }], modelo: { colorPrincipal: '#8fa3a0', colorSecundario: '#e8ecec', colorDetalle: '#c2cac8', metal: 0.05, rugosidad: 0.25 } });
+  cosa('Hierba curativa', 'hierba', 1, 1, { icono: 'herbs-bundle', tipo: 'consumible', rareza: 'poco_comun', pila: 3, inicial: 2, descripcion: 'Planta medicinal que alivia heridas leves.', atributos: [{ clave: 'cura', valor: 30 }], modelo: { colorPrincipal: '#5f8f5e', colorSecundario: '#6f5a49', colorDetalle: '#87b07b', metal: 0, rugosidad: 0.8 } });
+  cosa('Llave del sótano', 'llave', 1, 1, { icono: 'key', tipo: 'mision', rareza: 'raro', descripcion: 'Está fría, aunque la sala no lo esté.', modelo: { colorPrincipal: '#a58f5c', colorDetalle: '#cdb878' } });
+  ficha(p, 'Objetivos', 'Encuentra la salida', 'Las puertas principales están selladas. Tiene que haber otro camino.', ['Consigue una llave', 'Baja al sótano', 'Restablece la corriente']);
+  ficha(p, 'Archivos', 'Nota del conserje', 'No bajes al sótano después de las once.\n\nHe cambiado la cerradura tres veces y siempre amanece abierta. Desde dentro.');
+  ficha(p, 'Archivos', 'Informe 14-B', 'El paciente ya no parpadea. Sigue preguntando la hora, aunque retiramos todos los relojes.');
+}
+
 function pantallasPuzle(p, e) {
   const hud = pantallaNueva(p, 'Barra de objetos');
   poner(hud, 'panel', 'fondo', { x: 530, y: 934, ancho: 860, alto: 126, ancla: 'abajo' });
@@ -225,7 +360,9 @@ export function agregarHUD(p, clave, estiloElegido = null) {
 
 export const PLANTILLAS = {
   mmo: { nombre: 'MMO y rol', texto: 'Vida, maná, barra de acción, equipo, mochila, misiones e historia.', estilo: 'cristal', pantallas: pantallasMMO, contenido: contenidoMMO },
-  terror: { nombre: 'Terror y supervivencia', texto: 'HUD mínimo y un maletín de 8 casillas que pausa el juego, con archivos para leer.', estilo: 'terror', pantallas: pantallasTerror, contenido: contenidoTerror },
+  terror: { nombre: 'Terror sencillo', texto: 'HUD mínimo y un maletín de 8 casillas que pausa el juego, con archivos para leer.', estilo: 'terror', pantallas: pantallasTerror, contenido: contenidoTerror },
+  expediente: { nombre: 'Terror táctico', texto: 'Al estilo de Resident Evil Requiem: expediente gris, rejilla de 11×7, atributos y HUD de anillo con munición.', estilo: 'expediente', pantallas: pantallasExpediente, contenido: contenidoTerrorModerno },
+  maletin: { nombre: 'Terror con maletín', texto: 'Al estilo de Resident Evil Village: maletín de cristal sobre el juego y objetos que se giran para que quepan.', estilo: 'maletin_cristal', pantallas: pantallasMaletin, contenido: contenidoTerrorModerno },
   puzle: { nombre: 'Puzle', texto: 'Solo una barra de objetos abajo.', estilo: 'puzle', pantallas: pantallasPuzle, contenido: contenidoPuzle },
 };
 /** Añade las pantallas de una categoría al proyecto, con su estilo o con otro. */

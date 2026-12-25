@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import wawoff2 from 'wawoff2';
 import { completarEstilos } from '../core/plantillas.js';
 import { FUENTES, Proyecto } from '../core/schema.js';
-import { CREDITOS, MOTORES, archivoFuente, archivoSonido, fuentesUsadas, iconosUsados, sonidosUsados, tieneModelo } from '../core/exportar.js';
+import { CREDITOS, MOTORES, archivoFuente, adornosUsados, archivoSonido, conFoto, fuentesUsadas, iconosUsados, sonidosUsados, tieneModelo } from '../core/exportar.js';
 
 const require = createRequire(import.meta.url);
 export const ARCHIVO = 'lumbre.json';
@@ -46,7 +46,7 @@ async function fuenteTTF(nombre) {
 }
 
 /** origen: carpeta del proyecto, para los sonidos propios.
- *  binarios: { iconos: { nombre: bytes }, modelos: { idObjeto: bytes } }, creados en la ventana. */
+ *  binarios: { iconos: { nombre: bytes }, modelos: { idObjeto: bytes }, objetos: { idObjeto: bytes }, adornos: { nombre: bytes } }, creados en la ventana. */
 export async function exportarProyecto(carpeta, motor, proyecto, binarios, origen = null) {
   const p = Proyecto.parse(proyecto), m = MOTORES[motor];
   if (!m) throw new Error(`Motor desconocido: ${motor}`);
@@ -59,6 +59,14 @@ export async function exportarProyecto(carpeta, motor, proyecto, binarios, orige
   for (const o of p.objetos.filter(tieneModelo)) {
     if (!binarios.modelos[o.id]) throw new Error(`Falta el modelo de ${o.nombre}`);
     recurso(`modelos/${o.id}.glb`, Buffer.from(binarios.modelos[o.id]));
+  }
+  for (const o of p.objetos.filter(conFoto)) {
+    if (!binarios.objetos?.[o.id]) throw new Error(`Falta la imagen de ${o.nombre}`);
+    recurso(`objetos/${o.id}.png`, Buffer.from(binarios.objetos[o.id]));
+  }
+  for (const { nombre } of adornosUsados(p)) {
+    if (!binarios.adornos?.[nombre]) throw new Error(`Falta el adorno ${nombre}`);
+    recurso(`adornos/${nombre}.png`, Buffer.from(binarios.adornos[nombre]));
   }
   for (const f of fuentesUsadas(p)) recurso(`fuentes/${archivoFuente(f)}`, await fuenteTTF(f));
   for (const x of sonidosUsados(p)) recurso(`sonidos/${archivoSonido(x)}`, await fs.readFile(rutaSonido(x, origen)));

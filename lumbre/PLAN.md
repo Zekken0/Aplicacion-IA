@@ -1,10 +1,11 @@
 # Plan de Lumbre
 
-## Hecho (0.3)
+## Hecho (0.4)
 
 - Categorías de juego: MMO y rol, terror y puzle.
 - Ventanas con secciones a elegir (inventario, misiones, historia o cualquier otra) y estilos editables.
-- Catorce diseños, claros, oscuros y transparentes, con vista previa sobre fondos de prueba.
+- Terror moderno: maletín con objetos de varias casillas, atajos, atributos en barras, secciones con iconos o carrusel y HUD de anillo con munición.
+- Dieciséis diseños, claros, oscuros y transparentes, con vista previa sobre fondos de prueba.
 - Ventanas en 3D a un lado de la pantalla o junto al personaje, con el modelo del objeto.
 - Anillos, barras por segmentos, formas inclinadas y HUD que se oculta solo.
 - Sonidos por estilo, con biblioteca propia e importación.
@@ -16,7 +17,7 @@
 ## Siguiente
 
 1. **Probar la IA con una clave real:** capturas de HUD de varios estilos y modelos de Bob.
-2. **Mecánicas por categoría:** combinar objetos y casillas de varios tamaños (terror); tiendas, botín y recetas (MMO).
+2. **Mecánicas por categoría:** fabricar combinando objetos y examinarlos en 3D (terror); tiendas, botín y recetas (MMO).
 3. **Marcos con imagen** además de los de color, y edición de una pantalla pidiéndole cambios a la IA.
 4. **Más categorías:** aventura gráfica, disparos, granja.
 5. **Biblioteca de modelos** CC0 de Quaternius y KayKit.
@@ -43,5 +44,7 @@
 | [KayKit](https://kaylousberg.itch.io/kaykit) | CC0 | Propuesto |
 
 Referencias de diseño, sin código ni arte copiado: [screenshot-to-code](https://github.com/abi/screenshot-to-code) (imagen a interfaz), [GLoot](https://github.com/peter-kish/gloot) e [Inventory Forge](https://github.com/Menkos/inventory-forge) (inventarios en Godot).
+
+Terror moderno, solo como referencia de composición: [interfaz de Resident Evil Requiem](https://interfaceingame.com/games/resident-evil-requiem/), [inventario de Resident Evil Village](https://wccftech.com/new-resident-evil-village-video-details-inventory-currency-first-person/). Los dibujos, modelos, nombres y textos son de Lumbre.
 
 Ideas de HUD: [interfaz dentro del mundo en Dead Space](https://www.gfinityesports.com/article/the-unsung-hero-of-dead-space-why-diegetic-hud-design-is-crucial-for-ultimate-immersion), [Persona 5 y NieR: Automata](https://www.thegamer.com/games-with-stylish-great-user-interfaces-ui-hud-menus/), [inventarios memorables](https://www.gamesradar.com/greatest-inventories-in-video-games) y [vida en círculo](https://gamedeveloper.com/audio/6-examples-of-ui-design-that-every-game-developer-should-study).

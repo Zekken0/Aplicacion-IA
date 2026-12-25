@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { Proyecto, buscarIcono, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
 import { ESTILOS, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, aplicarEstilo, pantallaNueva, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
-import { aGodot, aUnreal, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
+import { acomodar } from '../core/maletin.js';
+import { aGodot, aUnreal, adornosUsados, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
 import { abrirProyecto, exportarProyecto, guardarProyecto, rutaSonido } from '../electron/disco.mjs';
 
 const temporal = (t) => fs.mkdtemp(path.join(os.tmpdir(), 'lumbre-')).then((d) => { t.after(() => fs.rm(d, { recursive: true })); return d; });
@@ -98,6 +99,20 @@ test('todos los diseños y HUD se exportan, también en 3D', () => {
   assert.match(de('hud_anillos'), /medidor\.gd/);
   assert.match(de('cristal'), /cristal\.gdshader/);
   assert.match(de('hud_discreto'), /metadata\/ocultar = 4/);
+});
+test('el maletín coloca sin solapar, gira si hace falta y omite lo que no cabe', () => {
+  const o = (celdasAncho, celdasAlto) => ({ celdasAncho, celdasAlto });
+  const r = acomodar([o(3, 2), o(1, 3), o(2, 1), o(4, 4)], 4, 3);
+  assert.deepEqual(r.map((f) => [f.x, f.y, f.ancho, f.alto]), [[0, 0, 3, 2], [3, 0, 1, 3], [0, 2, 2, 1]]);
+  assert.equal(acomodar([o(1, 3)], 3, 1)[0].girado, true);
+});
+test('los adornos y las fotos de objetos llegan al motor', async (t) => {
+  const p = proyectoDe('expediente', 'x'), d = await temporal(t), uno = new Uint8Array([1]);
+  const binarios = { iconos: Object.fromEntries(iconosUsados(p).map((i) => [i, uno])), modelos: Object.fromEntries(p.objetos.filter(tieneModelo).map((o) => [o.id, uno])), adornos: Object.fromEntries(adornosUsados(p).map((a) => [a.nombre, uno])) };
+  await assert.rejects(exportarProyecto(d, 'godot', p, binarios), /Falta la imagen/);
+  binarios.objetos = Object.fromEntries(p.objetos.map((o) => [o.id, uno]));
+  const rutas = await exportarProyecto(d, 'godot', p, binarios);
+  for (const r of rutas.filter((x) => x.endsWith('.tscn'))) for (const [, x] of (await fs.readFile(path.join(d, r), 'utf8')).matchAll(/res:\/\/([^"]+)/g)) assert.ok(rutas.includes(x), x);
 });
 test('la letra de la pestaña activa siempre se lee', () => {
   for (const e of ESTILOS) assert.notEqual(colorLegible(e.borde, e.borde), e.borde, e.id);

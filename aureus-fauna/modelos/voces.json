@@ -1,0 +1,2462 @@
+{
+"voces": {
+"aguila": [
+{
+"f": "aguila-1",
+"dur": 1.4,
+"autor": "LJ Moore-McClelland",
+"fuente": "https://www.inaturalist.org/observations/132349138",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+0,
+14368
+]
+},
+{
+"f": "aguila-2",
+"dur": 0.5,
+"autor": "robin robinson",
+"fuente": "https://www.inaturalist.org/observations/269339316",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+14368,
+5486
+]
+},
+{
+"f": "aguila-3",
+"dur": 1.05,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/414035940",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+0,
+19854,
+10972
+]
+}
+],
+"arpia": [
+{
+"f": "arpia-1",
+"dur": 1.25,
+"autor": "jose_madrid",
+"fuente": "https://www.inaturalist.org/sounds/2095699",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+0,
+12800
+]
+},
+{
+"f": "arpia-2",
+"dur": 1.3,
+"autor": "jose_madrid",
+"fuente": "https://www.inaturalist.org/sounds/2095699",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+12800,
+13323
+]
+}
+],
+"halcon": [
+{
+"f": "halcon-1",
+"dur": 2.0,
+"autor": "Carrie Seltzer",
+"fuente": "https://www.inaturalist.org/observations/148570421",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+0,
+20376
+]
+},
+{
+"f": "halcon-2",
+"dur": 2.4,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/188970662",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+2,
+20376,
+24294
+]
+}
+],
+"buho": [
+{
+"f": "buho-1",
+"dur": 1.1,
+"autor": "migallel",
+"fuente": "https://www.inaturalist.org/observations/234576755",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+0,
+11494
+]
+},
+{
+"f": "buho-2",
+"dur": 1.3,
+"autor": "migallel",
+"fuente": "https://www.inaturalist.org/observations/234576755",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+11494,
+13323
+]
+},
+{
+"f": "buho-3",
+"dur": 2.2,
+"autor": "Christian Kahle",
+"fuente": "https://www.inaturalist.org/observations/408320067",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+24817,
+22466
+]
+}
+],
+"lechuza": [
+{
+"f": "lechuza-1",
+"dur": 0.85,
+"autor": "Valentín Alfano",
+"fuente": "https://www.inaturalist.org/observations/79285224",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+4,
+0,
+8882
+]
+},
+{
+"f": "lechuza-2",
+"dur": 1.4,
+"autor": "Guille C. Lera",
+"fuente": "https://www.inaturalist.org/observations/244958094",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+4,
+8882,
+14368
+]
+}
+],
+"gaviota": [
+{
+"f": "gaviota-1",
+"dur": 1.0,
+"autor": "Sam Hambly",
+"fuente": "https://www.inaturalist.org/observations/406608215",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+0,
+10449
+]
+},
+{
+"f": "gaviota-2",
+"dur": 2.2,
+"autor": "Andrew Skotnicki",
+"fuente": "https://www.inaturalist.org/observations/337839562",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+10449,
+22466
+]
+},
+{
+"f": "gaviota-3",
+"dur": 2.35,
+"autor": "Andrew Skotnicki",
+"fuente": "https://www.inaturalist.org/observations/337839562",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+32915,
+23772
+]
+}
+],
+"flamenco": [
+{
+"f": "flamenco-1",
+"dur": 1.35,
+"autor": "Christoph Moning",
+"fuente": "https://www.inaturalist.org/observations/278338397",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+6,
+0,
+13845
+]
+},
+{
+"f": "flamenco-2",
+"dur": 1.75,
+"autor": "Mateusz Bronikowski",
+"fuente": "https://www.inaturalist.org/observations/325698139",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+6,
+13845,
+17764
+]
+}
+],
+"pato": [
+{
+"f": "pato-1",
+"dur": 2.2,
+"autor": "Pavel Borodin",
+"fuente": "https://www.inaturalist.org/observations/185026410",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+7,
+0,
+22466
+]
+},
+{
+"f": "pato-2",
+"dur": 0.75,
+"autor": "Eric Schmidt",
+"fuente": "https://www.inaturalist.org/observations/78651368",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+7,
+22466,
+7837
+]
+}
+],
+"cisne_mudo": [
+{
+"f": "cisne_mudo-1",
+"dur": 2.35,
+"autor": "Georg Pudack",
+"fuente": "https://www.inaturalist.org/observations/421319944",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+8,
+0,
+23772
+]
+},
+{
+"f": "cisne_mudo-2",
+"dur": 1.25,
+"autor": "Andrejus Gaidamavičius",
+"fuente": "https://www.inaturalist.org/observations/347245602",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+8,
+23772,
+12800
+]
+}
+],
+"pinguino": [
+{
+"f": "pinguino-1",
+"dur": 3.35,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/107786503",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+9,
+0,
+33959
+]
+},
+{
+"f": "pinguino-2",
+"dur": 4.35,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/107786677",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+9,
+33959,
+43886
+]
+},
+{
+"f": "pinguino-3",
+"dur": 2.8,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/107786677",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+9,
+77845,
+28474
+]
+}
+],
+"paloma": [
+{
+"f": "paloma-1",
+"dur": 1.2,
+"autor": "Andrew Skotnicki",
+"fuente": "https://www.inaturalist.org/observations/269169784",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+0,
+12278
+]
+},
+{
+"f": "paloma-2",
+"dur": 1.4,
+"autor": "Andrew Skotnicki",
+"fuente": "https://www.inaturalist.org/observations/269169784",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+12278,
+14368
+]
+},
+{
+"f": "paloma-3",
+"dur": 2.43,
+"autor": "E. A.",
+"fuente": "https://www.inaturalist.org/observations/202422434",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+26646,
+24555
+]
+}
+],
+"guacamayo": [
+{
+"f": "guacamayo-1",
+"dur": 1.35,
+"autor": "keesgroenendijk",
+"fuente": "https://www.inaturalist.org/observations/411846948",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+11,
+0,
+13845
+]
+},
+{
+"f": "guacamayo-2",
+"dur": 2.3,
+"autor": "Jon McIntyre",
+"fuente": "https://www.inaturalist.org/sounds/2168256",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+11,
+13845,
+23510
+]
+}
+],
+"tucan": [
+{
+"f": "tucan-1",
+"dur": 2.55,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/18077130",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+0,
+30826,
+25861
+]
+},
+{
+"f": "tucan-2",
+"dur": 2.55,
+"autor": "keesgroenendijk",
+"fuente": "https://www.inaturalist.org/observations/337111146",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+56687,
+25861
+]
+},
+{
+"f": "tucan-3",
+"dur": 1.2,
+"autor": "Arthur de Jesús Chavarría Pérez",
+"fuente": "https://www.inaturalist.org/observations/37710777",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+82548,
+12278
+]
+}
+],
+"cuervo": [
+{
+"f": "cuervo-1",
+"dur": 2.5,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+1,
+26123,
+25339
+]
+},
+{
+"f": "cuervo-2",
+"dur": 2.9,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/15337150",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+1,
+51462,
+29519
+]
+},
+{
+"f": "cuervo-3",
+"dur": 0.8,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/15337150",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+1,
+80981,
+8359
+]
+}
+],
+"gorrion": [
+{
+"f": "gorrion-1",
+"dur": 1.6,
+"autor": "Sam Eh",
+"fuente": "https://www.inaturalist.org/observations/294598634",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+44670,
+16457
+]
+},
+{
+"f": "gorrion-2",
+"dur": 0.7,
+"autor": "Sam Eh",
+"fuente": "https://www.inaturalist.org/observations/294598634",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+61127,
+7315
+]
+},
+{
+"f": "gorrion-3",
+"dur": 1.25,
+"autor": "Karim Haddad",
+"fuente": "https://www.inaturalist.org/observations/218604014",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+68442,
+12800
+]
+}
+],
+"pavo": [
+{
+"f": "pavo-1",
+"dur": 1.8,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/365289781",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+47283,
+18286
+]
+},
+{
+"f": "pavo-2",
+"dur": 1.15,
+"autor": "Ashwin",
+"fuente": "https://www.inaturalist.org/observations/216311609",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+3,
+65569,
+12017
+]
+}
+],
+"petirrojo": [
+{
+"f": "petirrojo-1",
+"dur": 2.7,
+"autor": "Tatiana Efremova",
+"fuente": "https://www.inaturalist.org/observations/109134257",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+4,
+23250,
+27429
+]
+},
+{
+"f": "petirrojo-2",
+"dur": 3.0,
+"autor": "Andrew Skotnicki",
+"fuente": "https://www.inaturalist.org/observations/339203221",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+4,
+50679,
+30302
+]
+},
+{
+"f": "petirrojo-3",
+"dur": 2.55,
+"autor": "Tatiana Efremova",
+"fuente": "https://www.inaturalist.org/observations/109134257",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+4,
+80981,
+25861
+]
+}
+],
+"ganso": [
+{
+"f": "ganso-1",
+"dur": 1.2,
+"autor": "aga_l_",
+"fuente": "https://www.inaturalist.org/observations/345897847",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+56687,
+12278
+]
+},
+{
+"f": "ganso-2",
+"dur": 0.95,
+"autor": "Christoph Moning",
+"fuente": "https://www.inaturalist.org/observations/77764670",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+68965,
+9927
+]
+}
+],
+"ganso_canada": [
+{
+"f": "ganso_canada-1",
+"dur": 1.1,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/109309056",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+6,
+31609,
+11494
+]
+},
+{
+"f": "ganso_canada-2",
+"dur": 0.5,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/343301392",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+6,
+43103,
+5486
+]
+},
+{
+"f": "ganso_canada-3",
+"dur": 1.3,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/109309056",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+6,
+48589,
+13323
+]
+}
+],
+"azulejo": [
+{
+"f": "azulejo-1",
+"dur": 1.3,
+"autor": "Cody Stricker",
+"fuente": "https://www.inaturalist.org/observations/48417099",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+7,
+30303,
+13323
+]
+},
+{
+"f": "azulejo-2",
+"dur": 1.35,
+"autor": "Dan MacNeal",
+"fuente": "https://www.inaturalist.org/observations/329007780",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+7,
+43626,
+13845
+]
+}
+],
+"mirlo": [
+{
+"f": "mirlo-1",
+"dur": 1.65,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/55192031",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+8,
+36572,
+16980
+]
+},
+{
+"f": "mirlo-2",
+"dur": 2.75,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/55192031",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+8,
+53552,
+27951
+]
+},
+{
+"f": "mirlo-3",
+"dur": 2.7,
+"autor": "Gianni Del Bufalo bygdb",
+"fuente": "https://www.inaturalist.org/observations/109493683",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+8,
+81503,
+27429
+]
+}
+],
+"canario": [
+{
+"f": "canario-1",
+"dur": 4.6,
+"autor": "Donald Davesne",
+"fuente": "https://www.inaturalist.org/observations/148684081",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+9,
+106319,
+46498
+]
+},
+{
+"f": "canario-2",
+"dur": 3.1,
+"autor": "Ben Costamagna",
+"fuente": "https://www.inaturalist.org/sounds/1347271",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+9,
+152817,
+31347
+]
+}
+],
+"lobo-aullar": [
+{
+"f": "lobo-aullar-1",
+"dur": 3.8,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+10,
+51201,
+38400
+]
+},
+{
+"f": "lobo-aullar-2",
+"dur": 5.7,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+10,
+89601,
+57470
+]
+},
+{
+"f": "lobo-aullar-3",
+"dur": 1.7,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+10,
+147071,
+17502
+]
+}
+],
+"lobo-grunir": [
+{
+"f": "lobo-grunir-1",
+"dur": 1.63,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm",
+"licencia": "dominio público",
+"nc": false,
+"nota": "el gruñido es de un oso, más agudo",
+"paq": [
+11,
+37355,
+16719
+]
+}
+],
+"coyote": [
+{
+"f": "coyote-1",
+"dur": 3.45,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-coyote.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+0,
+94826,
+35004
+]
+},
+{
+"f": "coyote-2",
+"dur": 1.0,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-coyote.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+0,
+129830,
+10449
+]
+},
+{
+"f": "coyote-3",
+"dur": 1.15,
+"autor": "Mary Krieger",
+"fuente": "https://www.inaturalist.org/observations/212919176",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+140279,
+12017
+]
+}
+],
+"zorro": [
+{
+"f": "zorro-1",
+"dur": 1.7,
+"autor": "Ghostomelon",
+"fuente": "https://www.inaturalist.org/observations/263952120",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+1,
+89340,
+17502
+]
+},
+{
+"f": "zorro-2",
+"dur": 2.05,
+"autor": "Fionn Ó Marcaigh",
+"fuente": "https://www.inaturalist.org/sounds/1771305",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+1,
+106842,
+20898
+]
+},
+{
+"f": "zorro-3",
+"dur": 1.0,
+"autor": "Andrejus Gaidamavičius",
+"fuente": "https://www.inaturalist.org/observations/341566866",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+1,
+127740,
+10449
+]
+}
+],
+"zorro_artico": [
+{
+"f": "zorro_artico-1",
+"dur": 2.1,
+"autor": "Chantel",
+"fuente": "https://www.inaturalist.org/observations/106173514",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+2,
+81242,
+21421
+]
+},
+{
+"f": "zorro_artico-2",
+"dur": 1.15,
+"autor": "Chantel",
+"fuente": "https://www.inaturalist.org/observations/106173514",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+2,
+102663,
+12017
+]
+}
+],
+"vaca": [
+{
+"f": "vaca-1",
+"dur": 1.15,
+"autor": "tdes",
+"fuente": "http://www.freesound.org/people/tdes/sounds/126358/",
+"licencia": "CC-BY-3.0",
+"nc": false,
+"paq": [
+3,
+77586,
+12017
+]
+},
+{
+"f": "vaca-2",
+"dur": 0.85,
+"autor": "felix.blume",
+"fuente": "http://www.freesound.org/people/felix.blume/sounds/213915/",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+89603,
+8882
+]
+},
+{
+"f": "vaca-3",
+"dur": 2.75,
+"autor": "qubodup",
+"fuente": "http://www.freesound.org/people/qubodup/sounds/181955/",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+98485,
+27951
+]
+},
+{
+"f": "vaca-4",
+"dur": 2.85,
+"autor": "qubodup",
+"fuente": "http://www.freesound.org/people/qubodup/sounds/181955/",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+126436,
+28996
+]
+}
+],
+"ternero": [
+{
+"f": "ternero-1",
+"dur": 0.95,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/68281846",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+4,
+106842,
+9927
+]
+},
+{
+"f": "ternero-2",
+"dur": 1.05,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/68281846",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+4,
+116769,
+10972
+]
+}
+],
+"oveja": [
+{
+"f": "oveja-1",
+"dur": 1.3,
+"autor": "HerbertBoland",
+"fuente": "http://www.freesound.org/people/HerbertBoland/sounds/75190/",
+"licencia": "CC-BY-3.0",
+"nc": false,
+"paq": [
+5,
+78892,
+13323
+]
+},
+{
+"f": "oveja-2",
+"dur": 1.25,
+"autor": "YleArkisto",
+"fuente": "http://www.freesound.org/people/YleArkisto/sounds/250864/",
+"licencia": "CC-BY-3.0",
+"nc": false,
+"paq": [
+5,
+92215,
+12800
+]
+},
+{
+"f": "oveja-3",
+"dur": 0.75,
+"autor": "reinsamba",
+"fuente": "http://www.freesound.org/people/reinsamba/sounds/119161/",
+"licencia": "CC-BY-3.0",
+"nc": false,
+"paq": [
+5,
+105015,
+7837
+]
+}
+],
+"carnero": [
+{
+"f": "carnero-1",
+"dur": 1.75,
+"autor": "LolitaPerdurabo",
+"fuente": "http://www.freesound.org/people/LolitaPerdurabo/sounds/188703/",
+"licencia": "CC-BY-3.0",
+"nc": false,
+"paq": [
+6,
+61912,
+17764
+]
+},
+{
+"f": "carnero-2",
+"dur": 1.95,
+"autor": "odilonmarcenaro",
+"fuente": "http://www.freesound.org/people/odilonmarcenaro/sounds/121951/",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+6,
+79676,
+19853
+]
+}
+],
+"uapiti": [
+{
+"f": "uapiti-1",
+"dur": 3.8,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+7,
+57471,
+38400
+]
+},
+{
+"f": "uapiti-2",
+"dur": 4.3,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+7,
+95871,
+43364
+]
+},
+{
+"f": "uapiti-3",
+"dur": 6.3,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+7,
+139235,
+63478
+]
+}
+],
+"cierva": [
+{
+"f": "cierva-1",
+"dur": 3.1,
+"autor": "Ian Adams",
+"fuente": "https://www.inaturalist.org/observations/126372345",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+8,
+108932,
+31347
+]
+},
+{
+"f": "cierva-2",
+"dur": 0.95,
+"autor": "Ian Adams",
+"fuente": "https://www.inaturalist.org/observations/126372345",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+8,
+140279,
+9927
+]
+}
+],
+"uapiti_cria": [
+{
+"f": "uapiti_cria-1",
+"dur": 1.0,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+9,
+184164,
+10449
+]
+},
+{
+"f": "uapiti_cria-2",
+"dur": 2.3,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+9,
+194613,
+23510
+]
+}
+],
+"ciervo": [
+{
+"f": "ciervo-1",
+"dur": 3.85,
+"autor": "andrew_skotnicki",
+"fuente": "https://www.inaturalist.org/observations/138361274",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+164573,
+38923
+]
+},
+{
+"f": "ciervo-2",
+"dur": 1.85,
+"autor": "andrew_skotnicki",
+"fuente": "https://www.inaturalist.org/observations/138361274",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+203496,
+18808
+]
+}
+],
+"cola_blanca": [
+{
+"f": "cola_blanca-1",
+"dur": 0.9,
+"autor": "Thomas Koffel",
+"fuente": "https://www.inaturalist.org/observations/27847640",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+11,
+54074,
+9404
+]
+},
+{
+"f": "cola_blanca-2",
+"dur": 0.9,
+"autor": "Thomas Koffel",
+"fuente": "https://www.inaturalist.org/observations/27847640",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+11,
+63478,
+9404
+]
+}
+],
+"alce": [
+{
+"f": "alce-1",
+"dur": 1.3,
+"autor": "Linda Lötjönen",
+"fuente": "https://www.inaturalist.org/observations/228107348",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+152296,
+13323
+]
+},
+{
+"f": "alce-2",
+"dur": 2.2,
+"autor": "Linda Lötjönen",
+"fuente": "https://www.inaturalist.org/observations/228107348",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+165619,
+22466
+]
+}
+],
+"reno": [
+{
+"f": "reno-1",
+"dur": 1.15,
+"autor": "Linda Lötjönen",
+"fuente": "https://www.inaturalist.org/observations/228107348",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+1,
+138189,
+12017
+]
+},
+{
+"f": "reno-2",
+"dur": 1.05,
+"autor": "Linda Lötjönen",
+"fuente": "https://www.inaturalist.org/observations/228107348",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+1,
+150206,
+10972
+]
+}
+],
+"chital": [
+{
+"f": "chital-1",
+"dur": 1.15,
+"autor": "Guillermo Menéndez",
+"fuente": "https://www.inaturalist.org/sounds/2229723",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+2,
+114680,
+12017
+]
+},
+{
+"f": "chital-2",
+"dur": 0.9,
+"autor": "Guillermo Menéndez",
+"fuente": "https://www.inaturalist.org/sounds/2229723",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+2,
+126697,
+9404
+]
+}
+],
+"corzo": [
+{
+"f": "corzo-1",
+"dur": 0.95,
+"autor": "Christoph Moning",
+"fuente": "https://www.inaturalist.org/observations/138686549",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+3,
+155432,
+9927
+]
+},
+{
+"f": "corzo-2",
+"dur": 1.0,
+"autor": "Christoph Moning",
+"fuente": "https://www.inaturalist.org/observations/138686549",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+3,
+165359,
+10449
+]
+},
+{
+"f": "corzo-3",
+"dur": 1.95,
+"autor": "Christoph Moning",
+"fuente": "https://www.inaturalist.org/observations/138686549",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+3,
+175808,
+19853
+]
+}
+],
+"oso": [
+{
+"f": "oso-1",
+"dur": 2.3,
+"autor": "Joanne Siderius",
+"fuente": "https://www.inaturalist.org/sounds/844804",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+4,
+127741,
+23510
+]
+},
+{
+"f": "oso-2",
+"dur": 1.05,
+"autor": "Joanne Siderius",
+"fuente": "https://www.inaturalist.org/sounds/844804",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+4,
+151251,
+10972
+]
+},
+{
+"f": "oso-3",
+"dur": 1.5,
+"autor": "National Park Service",
+"fuente": "https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm",
+"licencia": "dominio público",
+"nc": false,
+"paq": [
+4,
+162223,
+15413
+]
+}
+],
+"oso_negro": [
+{
+"f": "oso_negro-1",
+"dur": 0.85,
+"autor": "Jared Shorma",
+"fuente": "https://www.inaturalist.org/observations/165140438",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+5,
+112852,
+8882
+]
+}
+],
+"rata": [
+{
+"f": "rata-1",
+"dur": 1.55,
+"autor": "陳界良",
+"fuente": "https://www.inaturalist.org/sounds/1467058",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+6,
+99529,
+15935
+]
+},
+{
+"f": "rata-2",
+"dur": 1.3,
+"autor": "陳界良",
+"fuente": "https://www.inaturalist.org/sounds/1467058",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+6,
+115464,
+13323
+]
+},
+{
+"f": "rata-3",
+"dur": 0.9,
+"autor": "Matteo Marcandella",
+"fuente": "https://www.inaturalist.org/observations/124169065",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+6,
+128787,
+9404
+]
+}
+],
+"raton": [
+{
+"f": "raton-1",
+"dur": 1.6,
+"autor": "Michelle Colpus",
+"fuente": "https://www.inaturalist.org/sounds/132913",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+7,
+202713,
+16457
+]
+},
+{
+"f": "raton-2",
+"dur": 1.5,
+"autor": "Michelle Colpus",
+"fuente": "https://www.inaturalist.org/sounds/132913",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+7,
+219170,
+15413
+]
+}
+],
+"cocodrilo": [
+{
+"f": "cocodrilo-1",
+"dur": 1.35,
+"autor": "David White",
+"fuente": "https://www.inaturalist.org/sounds/1112171",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+8,
+150206,
+13845
+]
+}
+],
+"aligator": [
+{
+"f": "aligator-1",
+"dur": 1.0,
+"autor": "Chris Harrison",
+"fuente": "https://www.inaturalist.org/sounds/701782",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+9,
+218123,
+10449
+]
+},
+{
+"f": "aligator-2",
+"dur": 2.05,
+"autor": "Robert Dobbs",
+"fuente": "https://www.inaturalist.org/observations/152081877",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+9,
+228572,
+20898
+]
+}
+],
+"rana": [
+{
+"f": "rana-1",
+"dur": 2.3,
+"autor": "Miguel",
+"fuente": "https://www.inaturalist.org/observations/117928222",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+222304,
+23510
+]
+},
+{
+"f": "rana-2",
+"dur": 0.95,
+"autor": "Martiño Cabana Otero",
+"fuente": "https://www.inaturalist.org/observations/359784766",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+245814,
+9927
+]
+},
+{
+"f": "rana-3",
+"dur": 1.75,
+"autor": "Gael y Christophe Lagadec",
+"fuente": "https://www.inaturalist.org/observations/398797188",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+10,
+255741,
+17764
+]
+}
+],
+"rana_ojos_rojos": [
+{
+"f": "rana_ojos_rojos-1",
+"dur": 1.8,
+"autor": "Richard Littauer",
+"fuente": "https://www.inaturalist.org/observations/189422062",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+11,
+72882,
+18286
+]
+},
+{
+"f": "rana_ojos_rojos-2",
+"dur": 0.8,
+"autor": "Jazz (aka turtlehelper)",
+"fuente": "https://www.inaturalist.org/sounds/1673137",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+11,
+91168,
+8359
+]
+}
+],
+"rana_dardo": [
+{
+"f": "rana_dardo-1",
+"dur": 1.25,
+"autor": "Brian Gratwicke",
+"fuente": "https://www.inaturalist.org/observations/230078671",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+188085,
+12800
+]
+},
+{
+"f": "rana_dardo-2",
+"dur": 2.32,
+"autor": "Brian Gratwicke",
+"fuente": "https://www.inaturalist.org/observations/230078671",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+0,
+200885,
+23510
+]
+}
+],
+"rana_dorada": [
+{
+"f": "rana_dorada-1",
+"dur": 4.0,
+"autor": "Marina Garrido",
+"fuente": "https://www.inaturalist.org/observations/144170994",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+161178,
+40490
+]
+},
+{
+"f": "rana_dorada-2",
+"dur": 0.87,
+"autor": "Marina Garrido",
+"fuente": "https://www.inaturalist.org/observations/144170994",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+201668,
+9143
+]
+}
+],
+"rana_bermeja": [
+{
+"f": "rana_bermeja-1",
+"dur": 0.9,
+"autor": "Julia Moning",
+"fuente": "https://www.inaturalist.org/observations/69618347",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+136101,
+9404
+]
+},
+{
+"f": "rana_bermeja-2",
+"dur": 1.85,
+"autor": "Vanwolf",
+"fuente": "https://www.inaturalist.org/observations/148972415",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+145505,
+18808
+]
+}
+]
+},
+"animales": {
+"aguila": {
+"voz": "aguila",
+"tono": 1,
+"alcance": 90,
+"cada": [
+14,
+40
+],
+"mov": {}
+},
+"arpia": {
+"voz": "arpia",
+"tono": 1,
+"alcance": 90,
+"cada": [
+14,
+40
+],
+"mov": {}
+},
+"halcon_peregrino": {
+"voz": "halcon",
+"tono": 1,
+"alcance": 90,
+"cada": [
+12,
+35
+],
+"mov": {}
+},
+"buho_real": {
+"voz": "buho",
+"tono": 1,
+"alcance": 80,
+"cada": [
+10,
+25
+],
+"mov": {}
+},
+"lechuza": {
+"voz": "lechuza",
+"tono": 1,
+"alcance": 60,
+"cada": [
+14,
+40
+],
+"mov": {}
+},
+"gaviota": {
+"voz": "gaviota",
+"tono": 1,
+"alcance": 70,
+"cada": [
+6,
+20
+],
+"mov": {}
+},
+"flamenco": {
+"voz": "flamenco",
+"tono": 1,
+"alcance": 50,
+"cada": [
+6,
+20
+],
+"mov": {}
+},
+"anade_real": {
+"voz": "pato",
+"tono": 1,
+"alcance": 45,
+"cada": [
+6,
+22
+],
+"mov": {}
+},
+"cisne": {
+"voz": "cisne_mudo",
+"tono": 0.97,
+"alcance": 40,
+"cada": [
+12,
+35
+],
+"mov": {}
+},
+"pinguino_rey": {
+"voz": "pinguino",
+"tono": 1,
+"alcance": 60,
+"cada": [
+10,
+30
+],
+"mov": {}
+},
+"paloma": {
+"voz": "paloma",
+"tono": 1,
+"alcance": 25,
+"cada": [
+6,
+20
+],
+"mov": {}
+},
+"guacamayo": {
+"voz": "guacamayo",
+"tono": 1,
+"alcance": 70,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"tucan": {
+"voz": "tucan",
+"tono": 1,
+"alcance": 60,
+"cada": [
+5,
+16
+],
+"mov": {}
+},
+"cuervo": {
+"voz": "cuervo",
+"tono": 1,
+"alcance": 70,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"gorrion": {
+"voz": "gorrion",
+"tono": 1,
+"alcance": 25,
+"cada": [
+3,
+10
+],
+"mov": {}
+},
+"pavo_real": {
+"voz": "pavo",
+"tono": 1,
+"alcance": 90,
+"cada": [
+14,
+40
+],
+"mov": {}
+},
+"petirrojo": {
+"voz": "petirrojo",
+"tono": 1,
+"alcance": 35,
+"cada": [
+4,
+12
+],
+"mov": {}
+},
+"ganso": {
+"voz": "ganso",
+"tono": 1,
+"alcance": 55,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"ganso_blanco": {
+"voz": "ganso",
+"tono": 1.05,
+"alcance": 55,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"ganso_canada": {
+"voz": "ganso_canada",
+"tono": 1,
+"alcance": 60,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"azulejo": {
+"voz": "azulejo",
+"tono": 1,
+"alcance": 35,
+"cada": [
+4,
+12
+],
+"mov": {}
+},
+"mirlo": {
+"voz": "mirlo",
+"tono": 1,
+"alcance": 40,
+"cada": [
+4,
+12
+],
+"mov": {}
+},
+"canario": {
+"voz": "canario",
+"tono": 1,
+"alcance": 35,
+"cada": [
+4,
+12
+],
+"mov": {}
+},
+"cisne_mudo": {
+"voz": "cisne_mudo",
+"tono": 1,
+"alcance": 40,
+"cada": [
+12,
+35
+],
+"mov": {}
+},
+"lobo_gris": {
+"voz": "lobo-aullar",
+"tono": 1,
+"alcance": 160,
+"cada": [
+35,
+90
+],
+"mov": {
+"aullar": "lobo-aullar",
+"grunir": "lobo-grunir",
+"morder": "lobo-grunir"
+}
+},
+"vaca": {
+"voz": "vaca",
+"tono": 1,
+"alcance": 80,
+"cada": [
+12,
+40
+],
+"mov": {
+"alerta": "vaca",
+"herido": "vaca"
+}
+},
+"chital": {
+"voz": "chital",
+"tono": 1.1,
+"alcance": 80,
+"cada": [
+18,
+50
+],
+"mov": {
+"herido": "chital"
+}
+},
+"carnero": {
+"voz": "carnero",
+"tono": 0.93,
+"alcance": 60,
+"cada": [
+10,
+30
+],
+"mov": {
+"herido": "carnero"
+}
+},
+"rata": {
+"voz": "rata",
+"tono": 1,
+"alcance": 15,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"uapiti": {
+"voz": "uapiti",
+"tono": 1,
+"alcance": 160,
+"cada": [
+30,
+80
+],
+"mov": {
+"herido": "uapiti"
+}
+},
+"oso_polar": {
+"voz": "oso",
+"tono": 0.9,
+"alcance": 90,
+"cada": [
+18,
+50
+],
+"mov": {
+"atacar": "oso",
+"zarpazo": "oso",
+"embestir": "oso"
+},
+"aprox": "es la voz de un oso pardo, más grave"
+},
+"ciervo_rojo": {
+"voz": "ciervo",
+"tono": 1,
+"alcance": 130,
+"cada": [
+25,
+70
+],
+"mov": {
+"herido": "ciervo"
+}
+},
+"cierva": {
+"voz": "cierva",
+"tono": 0.9,
+"alcance": 60,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "cierva"
+},
+"aprox": "es la voz de una hembra de uapití, su pariente"
+},
+"venado_cola_blanca": {
+"voz": "cola_blanca",
+"tono": 1,
+"alcance": 60,
+"cada": [
+20,
+60
+],
+"mov": {
+"herido": "cola_blanca"
+}
+},
+"alce": {
+"voz": "alce",
+"tono": 1,
+"alcance": 90,
+"cada": [
+18,
+55
+],
+"mov": {
+"herido": "alce"
+}
+},
+"reno": {
+"voz": "reno",
+"tono": 1.35,
+"alcance": 60,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "reno"
+},
+"aprox": "es la voz de un alce, más aguda"
+},
+"chital_macho": {
+"voz": "chital",
+"tono": 1,
+"alcance": 80,
+"cada": [
+18,
+50
+],
+"mov": {
+"herido": "chital"
+}
+},
+"cervatillo": {
+"voz": "uapiti_cria",
+"tono": 1.25,
+"alcance": 40,
+"cada": [
+12,
+35
+],
+"mov": {
+"herido": "uapiti_cria"
+},
+"aprox": "es la voz de una cría de uapití, más aguda"
+},
+"corzo": {
+"voz": "corzo",
+"tono": 1,
+"alcance": 80,
+"cada": [
+18,
+55
+],
+"mov": {
+"herido": "corzo"
+}
+},
+"oso_pardo": {
+"voz": "oso",
+"tono": 1,
+"alcance": 90,
+"cada": [
+18,
+50
+],
+"mov": {
+"atacar": "oso",
+"zarpazo": "oso",
+"embestir": "oso"
+}
+},
+"oso_negro": {
+"voz": "oso_negro",
+"tono": 1,
+"alcance": 60,
+"cada": [
+15,
+45
+],
+"mov": {
+"atacar": "oso_negro",
+"zarpazo": "oso_negro",
+"embestir": "oso_negro"
+}
+},
+"panda": {
+"voz": "oso_negro",
+"tono": 1.15,
+"alcance": 40,
+"cada": [
+15,
+45
+],
+"mov": {
+"atacar": "oso_negro",
+"zarpazo": "oso_negro",
+"embestir": "oso_negro"
+},
+"aprox": "es la voz de un oso negro, más aguda"
+},
+"osezno": {
+"voz": "oso",
+"tono": 1.55,
+"alcance": 40,
+"cada": [
+12,
+35
+],
+"mov": {
+"atacar": "oso",
+"zarpazo": "oso",
+"embestir": "oso"
+},
+"aprox": "es la voz de un oso adulto, más aguda"
+},
+"lobo_artico": {
+"voz": "lobo-aullar",
+"tono": 1.06,
+"alcance": 160,
+"cada": [
+35,
+90
+],
+"mov": {
+"aullar": "lobo-aullar",
+"grunir": "lobo-grunir",
+"morder": "lobo-grunir"
+}
+},
+"lobo_negro": {
+"voz": "lobo-aullar",
+"tono": 0.94,
+"alcance": 160,
+"cada": [
+35,
+90
+],
+"mov": {
+"aullar": "lobo-aullar",
+"grunir": "lobo-grunir",
+"morder": "lobo-grunir"
+}
+},
+"coyote": {
+"voz": "coyote",
+"tono": 1,
+"alcance": 120,
+"cada": [
+25,
+70
+],
+"mov": {
+"aullar": "coyote",
+"grunir": "coyote",
+"morder": "coyote"
+}
+},
+"zorro_rojo": {
+"voz": "zorro",
+"tono": 1,
+"alcance": 70,
+"cada": [
+18,
+50
+],
+"mov": {
+"aullar": "zorro",
+"grunir": "zorro",
+"morder": "zorro"
+}
+},
+"zorro_artico": {
+"voz": "zorro_artico",
+"tono": 1,
+"alcance": 60,
+"cada": [
+18,
+50
+],
+"mov": {
+"aullar": "zorro_artico",
+"grunir": "zorro_artico",
+"morder": "zorro_artico"
+}
+},
+"vaca_frisona": {
+"voz": "vaca",
+"tono": 0.97,
+"alcance": 80,
+"cada": [
+12,
+40
+],
+"mov": {
+"alerta": "vaca",
+"herido": "vaca"
+}
+},
+"toro_angus": {
+"voz": "vaca",
+"tono": 0.8,
+"alcance": 90,
+"cada": [
+15,
+45
+],
+"mov": {
+"alerta": "vaca",
+"herido": "vaca"
+}
+},
+"vaca_jersey": {
+"voz": "vaca",
+"tono": 1.07,
+"alcance": 80,
+"cada": [
+12,
+40
+],
+"mov": {
+"alerta": "vaca",
+"herido": "vaca"
+}
+},
+"ternero": {
+"voz": "ternero",
+"tono": 1,
+"alcance": 60,
+"cada": [
+10,
+30
+],
+"mov": {
+"alerta": "ternero",
+"herido": "ternero"
+}
+},
+"muflon": {
+"voz": "carnero",
+"tono": 0.82,
+"alcance": 60,
+"cada": [
+14,
+45
+],
+"mov": {
+"herido": "carnero"
+},
+"aprox": "es la voz de un carnero doméstico, su pariente"
+},
+"rata_blanca": {
+"voz": "rata",
+"tono": 1.06,
+"alcance": 15,
+"cada": [
+8,
+25
+],
+"mov": {}
+},
+"raton": {
+"voz": "raton",
+"tono": 1,
+"alcance": 10,
+"cada": [
+6,
+20
+],
+"mov": {}
+},
+"carnero_blanco": {
+"voz": "carnero",
+"tono": 0.97,
+"alcance": 60,
+"cada": [
+10,
+30
+],
+"mov": {
+"herido": "carnero"
+}
+},
+"carnero_negro": {
+"voz": "carnero",
+"tono": 0.9,
+"alcance": 60,
+"cada": [
+10,
+30
+],
+"mov": {
+"herido": "carnero"
+}
+},
+"oveja": {
+"voz": "oveja",
+"tono": 1,
+"alcance": 55,
+"cada": [
+7,
+25
+],
+"mov": {
+"herido": "oveja"
+}
+},
+"oveja_negra": {
+"voz": "oveja",
+"tono": 1.05,
+"alcance": 55,
+"cada": [
+7,
+25
+],
+"mov": {
+"herido": "oveja"
+}
+},
+"cocodrilo": {
+"voz": "aligator",
+"tono": 1,
+"alcance": 80,
+"cada": [
+18,
+55
+],
+"mov": {
+"morder": "aligator",
+"atacar": "aligator"
+}
+},
+"rana": {
+"voz": "rana",
+"tono": 1,
+"alcance": 35,
+"cada": [
+3,
+9
+],
+"mov": {}
+},
+"cocodrilo_nilo": {
+"voz": "cocodrilo",
+"tono": 0.92,
+"alcance": 70,
+"cada": [
+20,
+60
+],
+"mov": {
+"morder": "cocodrilo",
+"atacar": "cocodrilo"
+},
+"aprox": "es la voz de un cocodrilo marino"
+},
+"aligator_blanco": {
+"voz": "aligator",
+"tono": 1,
+"alcance": 80,
+"cada": [
+18,
+55
+],
+"mov": {
+"morder": "aligator",
+"atacar": "aligator"
+}
+},
+"rana_ojos_rojos": {
+"voz": "rana_ojos_rojos",
+"tono": 1,
+"alcance": 25,
+"cada": [
+4,
+12
+],
+"mov": {}
+},
+"rana_dardo_azul": {
+"voz": "rana_dardo",
+"tono": 1,
+"alcance": 20,
+"cada": [
+4,
+12
+],
+"mov": {},
+"aprox": "es la voz de otra rana de su familia"
+},
+"rana_dardo_dorada": {
+"voz": "rana_dorada",
+"tono": 1,
+"alcance": 20,
+"cada": [
+4,
+12
+],
+"mov": {},
+"aprox": "es la voz de otra rana de su género"
+},
+"rana_bermeja": {
+"voz": "rana_bermeja",
+"tono": 1,
+"alcance": 20,
+"cada": [
+4,
+12
+],
+"mov": {}
+}
+}
+}

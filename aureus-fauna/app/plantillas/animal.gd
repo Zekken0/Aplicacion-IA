@@ -8,6 +8,7 @@
 extends Node3D
 
 signal movimiento_terminado(nombre: String)
+signal movimiento_iniciado(nombre: String)
 
 ## Modelo completo, el que se carga al acercarte.
 @export_file("*.glb") var modelo_completo := ""
@@ -69,6 +70,7 @@ func reproducir(nombre: String) -> void:
 			j.stop()
 			j.play(nombre)
 			j.advance(0.0)
+	movimiento_iniciado.emit(nombre)
 
 
 ## true cuando ya se ve solo el modelo completo.

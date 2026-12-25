@@ -29,6 +29,7 @@ namespace AureusFauna
 
         /// <summary>Avisa cuando acaba un movimiento que no se repite.</summary>
         public event Action<string> MovimientoTerminado;
+        public event Action<string> MovimientoIniciado;
         /// <summary>true cuando ya se ve solo el modelo completo.</summary>
         public bool EstaCerca => mezcla >= 1;
 
@@ -64,6 +65,7 @@ namespace AureusFauna
             pendiente = 0;
             foreach (var c in new[] { capaLejos, capaCerca })
                 if (c != null) { c.animador.Play(estado, 0, 0); c.animador.Update(0); }
+            MovimientoIniciado?.Invoke(nombre);
         }
 
         void Update()

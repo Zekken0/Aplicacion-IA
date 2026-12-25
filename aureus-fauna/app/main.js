@@ -42,10 +42,10 @@ ipcMain.handle('carpeta', async () => {
   if (r.canceled) return null;
   guardar({ carpeta: r.filePaths[0] }); return { carpeta: r.filePaths[0], proyecto: detectar(r.filePaths[0]) };
 });
-ipcMain.handle('exportar', async (e, { motor, ids, paquete, ligera, anime, lejos }) => {
+ipcMain.handle('exportar', async (e, { motor, ids, paquete, ligera, anime, lejos, sonido, comercial }) => {
   const { carpeta } = leer(); guardar({ motor });
   try {
-    const r = await exportar({ modelos: path.join(WEB, 'modelos'), motor, ids, carpeta, paquete, ligera, anime, lejos, avance: n => e.sender.send('avance', n) });
+    const r = await exportar({ modelos: path.join(WEB, 'modelos'), motor, ids, carpeta, paquete, ligera, anime, lejos, sonido, comercial, avance: n => e.sender.send('avance', n) });
     exportada = r.destino; return r;
   } catch (x) { return { error: { ENOSPC: 'No queda espacio en el disco.', EACCES: 'No hay permiso para escribir en esa carpeta.', EPERM: 'No hay permiso para escribir en esa carpeta. Si el proyecto está abierto, ciérralo y prueba otra vez.', EBUSY: 'Otro programa está usando los archivos. Cierra el proyecto y prueba otra vez.' }[x.code] || x.message }; }
 });

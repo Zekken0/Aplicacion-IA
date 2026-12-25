@@ -44,27 +44,51 @@ ${sinLod ? 'meshes/generate_lods=false\n' : ''}`;
 
 const nombre = id => id.split('_').map(p => p[0].toUpperCase() + p.slice(1)).join('');
 
+// Voz del animal (plantillas/voz.gd): los archivos de siempre y, si tiene, los de los movimientos especiales.
+function vozDe(V, id, comercial) {
+  const f = V.animales[id]; if (!f) return null;
+  const de = v => V.voces[v].filter(a => !comercial || !a.nc).map(a => a.f), otra = Object.values(f.mov).find(v => v !== f.voz), voces = de(f.voz);
+  return voces.length ? { ...f, voces, accion: otra ? de(otra) : [], alActo: Object.keys(f.mov), conAccion: Object.keys(f.mov).filter(m => f.mov[m] !== f.voz) } : null;
+}
+const lista = l => `PackedStringArray(${l.map(x => `"${x}"`).join(', ')})`;
+const recursosVoz = (z, ruta) => !z ? '' : `[ext_resource type="Script" path="res://${ruta}/voz.gd" id="voz"]\n` + [...z.voces, ...z.accion].map(f => `[ext_resource type="AudioStream" path="res://${ruta}/sonidos/${f}.ogg" id="${f}"]\n`).join('');
+const nodoVoz = (z, x) => !z ? '' : `
+[node name="Voz" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${x.centro.map(v => v.toFixed(3)).join(', ')})
+unit_size = ${(z.alcance / 8).toFixed(1)}
+max_distance = ${z.alcance.toFixed(1)}
+script = ExtResource("voz")
+voces = Array[AudioStream]([${z.voces.map(f => `ExtResource("${f}")`).join(', ')}])
+voces_accion = Array[AudioStream]([${z.accion.map(f => `ExtResource("${f}")`).join(', ')}])
+al_acto = ${lista(z.alActo)}
+con_accion = ${lista(z.conAccion)}
+tono = ${z.tono}
+cada_minimo = ${z.cada[0].toFixed(1)}
+cada_maximo = ${z.cada[1].toFixed(1)}
+`;
+const pasos = (n, z) => n + (z ? 1 + z.voces.length + z.accion.length : 0);
+
 // Escena con el animal ya en movimiento. Godot repite solo las animaciones cuyo nombre acaba en "-loop",
 // y al importarlas les quita ese final.
-const escena = (id, ruta, clip) => `[gd_scene load_steps=2 format=3]
+const escena = (id, ruta, x, z) => `[gd_scene load_steps=${pasos(2, z)} format=3]
 
 [ext_resource type="PackedScene" path="res://${ruta}/modelos/${id}.glb" id="1"]
-
+${recursosVoz(z, ruta)}
 [node name="${nombre(id)}" instance=ExtResource("1")]
 
 [node name="AnimationPlayer" parent="." index="1"]
-autoplay = "${clip}"
-`;
+autoplay = "${x.clips.at(-1)}"
+${nodoVoz(z, x)}`;
 
 // Lo grande que es el animal en el juego decide desde donde se ve pequeno: a 12 veces su tamano mide unos 60 pixeles.
 const lado = x => Math.max(...x.caja), distancia = x => Math.max(3, Math.round(lado(x) * 12));
 
 // Escena que gasta poco de lejos: trae la version minima y carga el modelo completo al acercarse (plantillas/animal.gd).
-const escenaLejos = (id, ruta, x) => `[gd_scene load_steps=3 format=3]
+const escenaLejos = (id, ruta, x, z) => `[gd_scene load_steps=${pasos(3, z)} format=3]
 
 [ext_resource type="Script" path="res://${ruta}/animal.gd" id="1"]
 [ext_resource type="PackedScene" path="res://${ruta}/modelos/lejos/${id}.glb" id="2"]
-
+${recursosVoz(z, ruta)}
 [node name="${nombre(id)}" type="Node3D"]
 script = ExtResource("1")
 modelo_completo = "res://${ruta}/modelos/${id}.glb"
@@ -73,19 +97,27 @@ distancia = ${distancia(x).toFixed(1)}
 tamano = ${lado(x).toFixed(3)}
 
 [node name="Lejos" parent="." instance=ExtResource("2")]
-`;
+${nodoVoz(z, x)}`;
+
+// Una escena que el usuario no ha tocado se puede poner al dia; una con cambios suyos, no.
+function ponerEscena(f, hacer, z, variantes) {
+  const viejo = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; if (viejo === null || variantes.some(v => hacer(v) === viejo)) fs.writeFileSync(f, hacer(z));
+}
 
 // Las licencias CC-BY y CC-BY-NC obligan a nombrar al autor. Se listan todos los modelos que haya en la carpeta.
-function creditos(cat, dm, destino) {
-  const hayModelo = x => ['', '_anime'].some(f => fs.existsSync(path.join(dm, x.id + f + '.glb'))), L = cat.filter(x => x.credito && hayModelo(x)); if (!L.length) return false;
+function creditos(cat, dm, destino, V, ds) {
+  const hayModelo = x => ['', '_anime'].some(f => fs.existsSync(path.join(dm, x.id + f + '.glb'))), L = cat.filter(x => x.credito && hayModelo(x));
+  const son = Object.values(V.voces).flat().filter(a => fs.existsSync(path.join(ds, a.f + '.ogg'))), deQuien = a => Object.entries(V.animales).filter(([, f]) => [f.voz, ...Object.values(f.mov)].some(v => V.voces[v].includes(a))).map(([i]) => cat.find(x => x.id === i)).filter(x => x && hayModelo(x)).map(x => x.nombre).join(', ');
+  const voz = a => `${a.f}.ogg${deQuien(a) ? ` (${deQuien(a)})` : ''}\n    Grabación de ${a.autor}, ${a.licencia}\n    ${a.fuente}\n    Cambios: recortada, sin ruido de fondo y con el volumen ajustado.`, vn = son.filter(a => a.nc), vs = son.filter(a => !a.nc);
+  if (!L.length && !son.length) return false;
   const linea = c => `"${c.titulo}", de ${c.autor} (${c.perfil})\n    ${c.fuente}\n    Licencia ${c.licencia}: https://creativecommons.org/licenses/${/NC/.test(c.licencia) ? 'by-nc' : 'by'}/4.0/`;
   const bloque = x => `${x.nombre} (${x.id}.glb)\n    ${linea(x.credito)}\n    ${x.credito.variante ? 'Cambios: forma, colores, escala y animaciones adaptadas por Aureus Fauna.' : 'Cambios: escala, orientación, nombres de las animaciones y optimización por Aureus Fauna.'}${(x.credito.ademas || []).map(c => `\n    También (${c.parte}): ${linea(c)}`).join('')}`;
   const nc = L.filter(x => /NC/.test(x.credito.licencia)), si = L.filter(x => !nc.includes(x));
-  fs.writeFileSync(path.join(destino, 'CREDITOS.txt'), ['Aureus Fauna: créditos de los modelos\n\nIncluye estos créditos en tu juego.', nc.length && 'SIN USO COMERCIAL (CC-BY-NC): no los uses en un juego que se venda, lleve anuncios o gane dinero.\n\n' + nc.map(bloque).join('\n\n'), si.length && 'USO LIBRE CON CRÉDITO (CC-BY)\n\n' + si.map(bloque).join('\n\n')].filter(Boolean).join('\n\n\n') + '\n');
+  fs.writeFileSync(path.join(destino, 'CREDITOS.txt'), ['Aureus Fauna: créditos de los modelos\n\nIncluye estos créditos en tu juego.', nc.length && 'SIN USO COMERCIAL (CC-BY-NC): no los uses en un juego que se venda, lleve anuncios o gane dinero.\n\n' + nc.map(bloque).join('\n\n'), si.length && 'USO LIBRE CON CRÉDITO (CC-BY)\n\n' + si.map(bloque).join('\n\n'), vn.length && 'VOCES SIN USO COMERCIAL (CC-BY-NC)\n\n' + vn.map(voz).join('\n\n'), vs.length && 'VOCES DE USO LIBRE (CC-BY: con crédito; CC0 y dominio público: no hace falta)\n\n' + vs.map(voz).join('\n\n')].filter(Boolean).join('\n\n\n') + '\n');
   return true;
 }
 
-async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, anime = false, lejos = true, avance = () => {} }) {
+async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, anime = false, lejos = true, sonido = true, comercial = false, avance = () => {} }) {
   if (!['godot', 'unity'].includes(motor)) throw new Error('Elige Godot o Unity.');
   if (!carpeta || !fs.existsSync(carpeta)) throw new Error('Elige primero la carpeta del proyecto.');
   const otro = detectar(carpeta);
@@ -97,6 +129,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
   fs.mkdirSync(dm, { recursive: true });
   if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'importar.gd'), path.join(destino, 'importar.gd'));
   if (lejos) { fs.mkdirSync(path.join(dm, motor === 'godot' ? 'lejos' : 'Lejos'), { recursive: true }); if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'animal.gd'), path.join(destino, 'animal.gd')); }
+  const V = JSON.parse(fs.readFileSync(path.join(modelos, 'voces.json'), 'utf8')), ds = path.join(destino, motor === 'godot' ? 'sonidos' : 'Sonidos'), conVoz = {};
   let k = 0;
   for (const x of lista) {
     const id = x.id + (anime ? '_anime' : ''), origen = anime ? path.join(modelos, 'anime', x.id + '.glb') : ligera && hay(modelos, 'ligeros', x.id + '.glb') ? path.join(modelos, 'ligeros', x.id + '.glb') : path.join(modelos, x.id + '.glb');
@@ -105,17 +138,25 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
       j.asset.generator = 'Aureus Fauna';
     }), b = await listo(origen);
     await fs.promises.writeFile(path.join(dm, id + '.glb'), b);
-    if (motor === 'godot') { const im = path.join(dm, id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub, anime || (!x.eje && x.grupo !== 'Aves'))); const f = path.join(destino, id + '.tscn'); if (!fs.existsSync(f)) await fs.promises.writeFile(f, escena(id, sub, x.clips.at(-1))); }
+    const z = sonido ? vozDe(V, x.id, comercial) : null, todas = [null, vozDe(V, x.id, false), vozDe(V, x.id, true)];
+    if (z) { fs.mkdirSync(ds, { recursive: true }); conVoz[id] = z; for (const f of [...z.voces, ...z.accion]) if (!fs.existsSync(path.join(ds, f + '.ogg'))) await fs.promises.copyFile(path.join(modelos, 'voces', f + '.ogg'), path.join(ds, f + '.ogg')); }
+    if (motor === 'godot') { const im = path.join(dm, id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub, anime || (!x.eje && x.grupo !== 'Aves'))); ponerEscena(path.join(destino, id + '.tscn'), v => escena(id, sub, x, v), z, todas); }
     if (lejos) {
       const f = path.join(dm, motor === 'godot' ? 'lejos' : 'Lejos', id + '.glb'); await fs.promises.writeFile(f, await listo(path.join(modelos, 'lejos', anime ? 'anime' : '', x.id + '.glb')));
-      if (motor === 'godot') { if (!fs.existsSync(f + '.import')) await fs.promises.writeFile(f + '.import', importacion(sub, true)); const e = path.join(destino, id + '_lod.tscn'); if (!fs.existsSync(e)) await fs.promises.writeFile(e, escenaLejos(id, sub, x)); }
+      if (motor === 'godot') { if (!fs.existsSync(f + '.import')) await fs.promises.writeFile(f + '.import', importacion(sub, true)); ponerEscena(path.join(destino, id + '_lod.tscn'), v => escenaLejos(id, sub, x, v), z, todas); }
     }
     avance({ hechos: ++k, total: lista.length });
   }
+  const hablan = Object.keys(conVoz).length;
+  if (hablan && motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'voz.gd'), path.join(destino, 'voz.gd'));
   if (motor === 'unity') {
+    if (hablan) {      // el importador lee esta lista; se juntan los de exportaciones anteriores
+      const f = path.join(ds, 'voces.json'), antes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).animales : [], nuevos = Object.entries(conVoz).map(([id, z]) => ({ id, voces: z.voces, accion: z.accion, alActo: z.alActo, conAccion: z.conAccion, tono: z.tono, alcance: z.alcance, minimo: z.cada[0], maximo: z.cada[1] }));
+      fs.writeFileSync(f, JSON.stringify({ animales: [...antes.filter(a => !conVoz[a.id]), ...nuevos] }, null, 1));
+    }
     fs.mkdirSync(path.join(destino, 'Editor'), { recursive: true });
     fs.copyFileSync(path.join(__dirname, 'plantillas', 'AureusFaunaImportador.cs'), path.join(destino, 'Editor', 'AureusFaunaImportador.cs'));
-    for (const f of [anime && 'AureusAnime.shader', lejos && !anime && 'AureusRealista.shader', lejos && 'AureusAnimal.cs']) if (f) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
+    for (const f of [anime && 'AureusAnime.shader', lejos && !anime && 'AureusRealista.shader', (lejos || hablan) && 'AureusAnimal.cs', hablan && 'AureusVoz.cs']) if (f) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
     const man = path.join(carpeta, 'Packages', 'manifest.json');
     if (otro && fs.existsSync(man)) {
       const m = JSON.parse(fs.readFileSync(man, 'utf8').replace(/^\uFEFF/, ''));
@@ -125,7 +166,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
       }
     } else notas.push('falta-gltfast');
   }
-  const cr = creditos(cat, dm, destino);
-  return { destino, creditos: cr, lejos, motor, cuantos: lista.length, proyecto: !!otro, notas };
+  const cr = creditos(cat, dm, destino, V, ds);
+  return { destino, creditos: cr, lejos, voces: hablan, motor, cuantos: lista.length, proyecto: !!otro, notas };
 }
 module.exports = { exportar, detectar, editarGLB };

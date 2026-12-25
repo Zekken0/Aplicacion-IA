@@ -17,7 +17,7 @@ namespace AureusFauna
 
         static void OnPostprocessAllAssets(string[] nuevos, string[] borrados, string[] movidos, string[] antes)
         {
-            if (nuevos.Any(r => EsModelo(r) || EsLejos(r))) EditorApplication.delayCall += Pendientes;
+            if (nuevos.Any(r => EsModelo(r) || EsLejos(r) || EsVoz(r))) EditorApplication.delayCall += Pendientes;
         }
 
         // Los modelos suelen importarse antes de que Unity compile este script: se revisan también al cargar.
@@ -39,8 +39,9 @@ namespace AureusFauna
                 return;
             }
             var hechos = lista.Count(Preparar) + AssetDatabase.GetAllAssetPaths().Where(EsLejos).ToArray().Count(PrepararLejos);
+            hechos += AssetDatabase.GetAllAssetPaths().Where(EsVoz).ToArray().Sum(PonerVoces);
             if (hechos > 0) AssetDatabase.SaveAssets();
-            if (hechos > 0 || avisar) Debug.Log($"Aureus Fauna: {hechos} prefabs nuevos de {lista.Length} modelos.");
+            if (hechos > 0 || avisar) Debug.Log($"Aureus Fauna: {hechos} prefabs preparados de {lista.Length} modelos.");
         }
 
         // Cambia los materiales por los de Aureus Fauna. Si el shader no sirve en este proyecto (por ejemplo, en HDRP), se quedan los originales.
@@ -86,6 +87,7 @@ namespace AureusFauna
         }
 
         static bool EsModelo(string ruta) => ruta.Contains(Modelos) && !ruta.Contains(Lejos) && ruta.EndsWith(".glb");
+        static bool EsVoz(string ruta) => ruta.EndsWith("/AureusFauna/Sonidos/voces.json");
         static bool EsLejos(string ruta) => ruta.Contains(Lejos) && ruta.EndsWith(".glb");
 
         static bool Preparar(string ruta)
@@ -135,6 +137,59 @@ namespace AureusFauna
             Guardar(animal, $"{raiz}/Prefabs", id + "_lod");
             return true;
         }
+
+#pragma warning disable 0649
+        [System.Serializable] class Ficha { public string id; public string[] voces, accion, alActo, conAccion; public float tono, alcance, minimo, maximo; }
+        [System.Serializable] class Fichas { public Ficha[] animales; }
+#pragma warning restore 0649
+
+        // Pone la voz a los prefabs que no la tienen, sin tocar lo demás. La lista ya puesta se anota en voces.json.meta, para no volver a ponerla si la quitas.
+        static int PonerVoces(string ruta)
+        {
+            var carpeta = Path.GetDirectoryName(ruta).Replace('\\', '/');
+            var raiz = Path.GetDirectoryName(carpeta).Replace('\\', '/');
+            var importador = AssetImporter.GetAtPath(ruta);
+            if (importador == null) return 0;
+            var puestas = new System.Collections.Generic.HashSet<string>(importador.userData.Split(','));
+            var cuantas = 0;
+            foreach (var f in JsonUtility.FromJson<Fichas>(File.ReadAllText(ruta)).animales)
+                foreach (var nombre in new[] { f.id, f.id + "_lod" })
+                {
+                    var destino = $"{raiz}/Prefabs/{nombre}.prefab";
+                    if (puestas.Contains(nombre) || !File.Exists(destino)) continue;
+                    var voces = Clips(carpeta, f.voces);
+                    var accion = Clips(carpeta, f.accion);
+                    if (voces.Length < f.voces.Length || accion.Length < f.accion.Length) continue; // los sonidos aún se están importando
+                    var copia = PrefabUtility.LoadPrefabContents(destino);
+                    if (copia.GetComponent<AureusVoz>() == null)
+                    {
+                        var v = copia.AddComponent<AureusVoz>(); // añade también el AudioSource
+                        v.voces = voces;
+                        v.vocesAccion = accion;
+                        v.alActo = f.alActo;
+                        v.conAccion = f.conAccion;
+                        v.tono = f.tono;
+                        v.cadaMinimo = f.minimo;
+                        v.cadaMaximo = f.maximo;
+                        var s = copia.GetComponent<AudioSource>();
+                        s.playOnAwake = false;
+                        s.spatialBlend = 1;
+                        s.dopplerLevel = 0;
+                        s.minDistance = f.alcance / 12;
+                        s.maxDistance = f.alcance;
+                        s.rolloffMode = AudioRolloffMode.Linear;
+                        PrefabUtility.SaveAsPrefabAsset(copia, destino);
+                        cuantas++;
+                    }
+                    PrefabUtility.UnloadPrefabContents(copia);
+                    puestas.Add(nombre);
+                }
+            var lista = string.Join(",", puestas.Where(p => p != "").ToArray());
+            if (lista != importador.userData) { importador.userData = lista; EditorUtility.SetDirty(importador); AssetDatabase.WriteImportSettingsIfDirty(ruta); }
+            return cuantas;
+        }
+
+        static AudioClip[] Clips(string carpeta, string[] nombres) => nombres.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"{carpeta}/{n}.ogg")).Where(c => c != null).ToArray();
 
         static void CrearCarpeta(string ruta)
         {

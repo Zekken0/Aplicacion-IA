@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_ntoee"]
+[ext_resource type="PackedScene" path="res://construcciones/setas_LOD0.glb" id="2_bsxc3"]
+[ext_resource type="PackedScene" path="res://construcciones/setas_LOD1.glb" id="3_s0nip"]
+[ext_resource type="PackedScene" path="res://construcciones/setas_LOD2.glb" id="4_bdlm4"]
+
+[node name="Setas" type="Node3D" unique_id=135157535]
+script = ExtResource("1_ntoee")
+cerca = 11.0
+media = 33.0
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1648456043 instance=ExtResource("2_bsxc3")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1979275356 instance=ExtResource("3_s0nip")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=693703914 instance=ExtResource("4_bdlm4")]
+visible = false

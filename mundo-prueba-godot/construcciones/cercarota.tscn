@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_tdab3"]
+[ext_resource type="PackedScene" path="res://construcciones/cercarota_LOD0.glb" id="2_v1qbq"]
+[ext_resource type="PackedScene" path="res://construcciones/cercarota_LOD1.glb" id="3_ked8a"]
+[ext_resource type="PackedScene" path="res://construcciones/cercarota_LOD2.glb" id="4_uppdw"]
+
+[node name="Cercarota" type="Node3D" unique_id=547934271]
+script = ExtResource("1_tdab3")
+cerca = 17.51085138320923
+media = 50.36227
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=941716217 instance=ExtResource("2_v1qbq")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=891416677 instance=ExtResource("3_ked8a")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=448145037 instance=ExtResource("4_uppdw")]
+visible = false

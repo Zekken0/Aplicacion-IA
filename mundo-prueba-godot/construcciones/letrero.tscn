@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_lik8m"]
+[ext_resource type="PackedScene" path="res://construcciones/letrero_LOD0.glb" id="2_ritew"]
+[ext_resource type="PackedScene" path="res://construcciones/letrero_LOD1.glb" id="3_rjakt"]
+[ext_resource type="PackedScene" path="res://construcciones/letrero_LOD2.glb" id="4_x4gdn"]
+
+[node name="Letrero" type="Node3D" unique_id=2065831281]
+script = ExtResource("1_lik8m")
+cerca = 16.314980268478394
+media = 47.17328071594238
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=820133358 instance=ExtResource("2_ritew")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1681506446 instance=ExtResource("3_rjakt")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=165892804 instance=ExtResource("4_x4gdn")]
+visible = false

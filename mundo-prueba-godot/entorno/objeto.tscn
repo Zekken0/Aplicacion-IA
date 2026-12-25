@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://entorno/superficie_material.tres" id="1"]
+
+[sub_resource type="SphereMesh" id="m"]
+
+[node name="Objeto" type="MeshInstance3D"]
+mesh = SubResource("m")
+material_override = ExtResource("1")

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_0htlu"]
+[ext_resource type="PackedScene" path="res://construcciones/valla_LOD0.glb" id="2_m0dsn"]
+[ext_resource type="PackedScene" path="res://construcciones/valla_LOD1.glb" id="3_07bp7"]
+[ext_resource type="PackedScene" path="res://construcciones/valla_LOD2.glb" id="4_w0vhd"]
+
+[node name="Valla" type="Node3D" unique_id=624431116]
+script = ExtResource("1_0htlu")
+cerca = 17.589728355407715
+media = 50.57261
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=467992845 instance=ExtResource("2_m0dsn")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=608727353 instance=ExtResource("3_07bp7")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1325609967 instance=ExtResource("4_w0vhd")]
+visible = false

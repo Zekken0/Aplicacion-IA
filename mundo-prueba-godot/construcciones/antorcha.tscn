@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_uctbg"]
+[ext_resource type="PackedScene" path="res://construcciones/antorcha_LOD0.glb" id="2_tb8ql"]
+[ext_resource type="PackedScene" path="res://construcciones/antorcha_LOD1.glb" id="3_g6cbf"]
+[ext_resource type="PackedScene" path="res://construcciones/antorcha_LOD2.glb" id="4_xje5j"]
+
+[node name="Antorcha" type="Node3D" unique_id=1953090432]
+script = ExtResource("1_uctbg")
+cerca = 11.0
+media = 33.0
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1513818716 instance=ExtResource("2_tb8ql")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=432053134 instance=ExtResource("3_g6cbf")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1663788313 instance=ExtResource("4_xje5j")]
+visible = false

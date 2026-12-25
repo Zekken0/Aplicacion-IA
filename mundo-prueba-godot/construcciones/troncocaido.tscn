@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_40ewe"]
+[ext_resource type="PackedScene" path="res://construcciones/troncocaido_LOD0.glb" id="2_7s4fh"]
+[ext_resource type="PackedScene" path="res://construcciones/troncocaido_LOD1.glb" id="3_xudrh"]
+[ext_resource type="PackedScene" path="res://construcciones/troncocaido_LOD2.glb" id="4_obcd2"]
+
+[node name="Troncocaido" type="Node3D" unique_id=945715340]
+script = ExtResource("1_40ewe")
+cerca = 17.760738849639893
+media = 51.028637
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1452969581 instance=ExtResource("2_7s4fh")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=401687544 instance=ExtResource("3_xudrh")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=768241203 instance=ExtResource("4_obcd2")]
+visible = false

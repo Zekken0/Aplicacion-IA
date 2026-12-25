@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_onupk"]
+[ext_resource type="PackedScene" path="res://construcciones/hoguera_LOD0.glb" id="2_mv56w"]
+[ext_resource type="PackedScene" path="res://construcciones/hoguera_LOD1.glb" id="3_k0jbi"]
+[ext_resource type="PackedScene" path="res://construcciones/hoguera_LOD2.glb" id="4_enqut"]
+
+[node name="Hoguera" type="Node3D" unique_id=1301041613]
+script = ExtResource("1_onupk")
+cerca = 13.250219941139221
+media = 39.00058650970459
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=809426213 instance=ExtResource("2_mv56w")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=346891007 instance=ExtResource("3_k0jbi")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1970843799 instance=ExtResource("4_enqut")]
+visible = false

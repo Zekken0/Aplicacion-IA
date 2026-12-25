@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entorno/agua.gd" id="1"]
+[ext_resource type="Material" path="res://entorno/agua_material.tres" id="2"]
+[ext_resource type="Material" path="res://entorno/bajo_el_agua_material.tres" id="3"]
+[ext_resource type="Material" path="res://entorno/salpicadura_material.tres" id="4"]
+
+[sub_resource type="QuadMesh" id="pantalla"]
+size = Vector2(2, 2)
+
+[node name="Agua" type="Area3D"]
+script = ExtResource("1")
+detalle = 0.2
+flotacion = 2.0
+resistencia = 1.5
+salpicadura = 0.12
+
+[node name="Superficie" type="MeshInstance3D" parent="."]
+material_override = ExtResource("2")
+cast_shadow = 0
+extra_cull_margin = 1.22
+
+[node name="Zona" type="CollisionShape3D" parent="."]
+
+[node name="Gotas" type="MeshInstance3D" parent="."]
+material_override = ExtResource("4")
+cast_shadow = 0
+extra_cull_margin = 5.0
+
+[node name="BajoElAgua" type="MeshInstance3D" parent="."]
+visible = false
+material_override = ExtResource("3")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("pantalla")

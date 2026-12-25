@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_x1bny"]
+[ext_resource type="PackedScene" path="res://construcciones/estandarte_LOD0.glb" id="2_17c0g"]
+[ext_resource type="PackedScene" path="res://construcciones/estandarte_LOD1.glb" id="3_tofpu"]
+[ext_resource type="PackedScene" path="res://construcciones/estandarte_LOD2.glb" id="4_7o83y"]
+
+[node name="Estandarte" type="Node3D" unique_id=1455771620]
+script = ExtResource("1_x1bny")
+cerca = 12.698886156082153
+media = 37.53036308288574
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1031351283 instance=ExtResource("2_17c0g")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=980947219 instance=ExtResource("3_tofpu")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=61409866 instance=ExtResource("4_7o83y")]
+visible = false

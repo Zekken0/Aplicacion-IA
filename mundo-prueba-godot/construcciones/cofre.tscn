@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_ah0f7"]
+[ext_resource type="PackedScene" path="res://construcciones/cofre_LOD0.glb" id="2_hnb0e"]
+[ext_resource type="PackedScene" path="res://construcciones/cofre_LOD1.glb" id="3_kt6iy"]
+[ext_resource type="PackedScene" path="res://construcciones/cofre_LOD2.glb" id="4_gdq75"]
+
+[node name="Cofre" type="Node3D" unique_id=677207027]
+script = ExtResource("1_ah0f7")
+cerca = 11.679283022880554
+media = 34.811421394348145
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=630102695 instance=ExtResource("2_hnb0e")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=336430595 instance=ExtResource("3_kt6iy")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1554215538 instance=ExtResource("4_gdq75")]
+visible = false

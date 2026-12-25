@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_ku87c"]
+[ext_resource type="PackedScene" path="res://construcciones/torre_LOD0.glb" id="2_1m7ct"]
+[ext_resource type="PackedScene" path="res://construcciones/torre_LOD1.glb" id="3_kiyv5"]
+[ext_resource type="PackedScene" path="res://construcciones/torre_LOD2.glb" id="4_w0kmy"]
+
+[node name="Torre" type="Node3D" unique_id=954151285]
+script = ExtResource("1_ku87c")
+cerca = 31.520613
+media = 87.721634
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1920289860 instance=ExtResource("2_1m7ct")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1788509899 instance=ExtResource("3_kiyv5")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=148008561 instance=ExtResource("4_w0kmy")]
+visible = false

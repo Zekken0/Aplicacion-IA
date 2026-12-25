@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_neiqy"]
+[ext_resource type="PackedScene" path="res://construcciones/farola_LOD0.glb" id="2_bj5ep"]
+[ext_resource type="PackedScene" path="res://construcciones/farola_LOD1.glb" id="3_uqcve"]
+[ext_resource type="PackedScene" path="res://construcciones/farola_LOD2.glb" id="4_64khc"]
+
+[node name="Farola" type="Node3D" unique_id=1468553595]
+script = ExtResource("1_neiqy")
+cerca = 15.65394
+media = 45.410507
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1903218666 instance=ExtResource("2_bj5ep")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=498110626 instance=ExtResource("3_uqcve")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=622221341 instance=ExtResource("4_64khc")]
+visible = false

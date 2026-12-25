@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Environment" path="res://ambientes/aurora_cielo.tres" id="1"]
+[ext_resource type="Material" path="res://ambientes/aurora_sombra.tres" id="2"]
+[ext_resource type="Script" path="res://entorno/sombra_nubes.gd" id="3"]
+
+[sub_resource type="QuadMesh" id="pantalla"]
+size = Vector2(2, 2)
+
+[node name="Cielo" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("1")
+
+[node name="Sol" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.978148, 0.0911425, -0.18687, 0.0, 0.898794, 0.438371, 0.207912, 0.428792, -0.879153, 0.0, 50.0, 0.0)
+light_color = Color(1.0, 0.95, 0.8, 1.0)
+light_energy = 0.3456
+shadow_enabled = true
+directional_shadow_max_distance = 200.0
+
+[node name="SombraNubes" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sol")]
+visible = false
+material_override = ExtResource("2")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("pantalla")
+script = ExtResource("3")
+sol = NodePath("../Sol")

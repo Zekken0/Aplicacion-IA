@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entorno/clima/clima.gd" id="1"]
+[ext_resource type="Script" path="res://entorno/clima/clima_capa.gd" id="2"]
+[ext_resource type="Script" path="res://entorno/clima/sonido.gd" id="3"]
+
+[node name="Clima" type="Node3D"]
+script = ExtResource("1")
+cielo_clima = {"sun_elevation": -18.0, "sun_halo": 0.144, "zenith_color": Color(0.025, 0.035, 0.085, 1.0), "horizon_color": Color(0.1, 0.13, 0.21, 1.0), "sunset_color": Color(0.1, 0.13, 0.21, 1.0), "cloud_cover": 0.0, "cloud_scale": 2.41667, "cloud_softness": 0.155, "cloud_color": Color(0.336, 0.3808, 0.4928, 1.0), "cloud_shadow_color": Color(0.05, 0.06, 0.1, 1.0), "cirrus_amount": 0.0, "night_color": Color(0.065, 0.091, 0.221, 1.0), "star_brightness": 2.2, "milky_way": 1.65, "moon_elevation": 50.0, "moon_azimuth": 160.0, "moon_size": 3.38, "moon_color": Color(0.72, 0.8, 1.0, 1.0), "haze_color": Color(0.07, 0.09, 0.15, 1.0)}
+entorno_clima = {"tonemap_exposure": 2.4, "fog_density": 0.006, "fog_light_color": Color(0.07, 0.09, 0.15, 1.0), "fog_light_energy": 0.05}
+sol_color = Color(0.72, 0.8, 1.0, 1.0)
+sol_energia = 0.27648
+sol_base = Basis(0.939693, -0.262003, 0.219846, 0.0, 0.642788, 0.766044, -0.34202, -0.719846, 0.604023)
+cambia_astro = false
+claridad = 0.12
+tornado_claro = Vector3(0.00527321, 0.00681333, 0.0117106)
+tornado_oscuro = Vector3(0.000188925, 0.000235023, 0.000481096)
+luz_arriba = Vector3(0.0270217, 0.181489, 0.108881)
+luz_horizonte = Vector3(0.0171338, 0.0725198, 0.0622562)
+intensidad = 1.0
+viento_direccion = 90.0
+viento_fuerza = 2.0
+rafagas = 0.3
+rafagas_frecuencia = 0.5
+rayos_activos = false
+rayos_por_minuto = 8.0
+rayos_energia = 3.0
+rayos_duracion = 0.35
+rayos_color = Color(0.78, 0.84, 1.0, 1.0)
+niebla_activa = true
+niebla_color = Color(0.07, 0.09, 0.15, 1.0)
+niebla_densidad = 0.006
+niebla_cielo = 0.25
+niebla_densidad_altura = 0.0
+niebla_altura = 0.0
+nieve_suelo = 0.0
+nieve_color = Color(0.93, 0.95, 1.0, 1.0)
+humedad = 0.0
+charcos = 0.0
+aurora = 1.6
+aurora_color_a = Color(0.2, 0.95, 0.55, 1.0)
+aurora_color_b = Color(0.55, 0.25, 0.9, 1.0)
+arcoiris = 0.0
+tornado = 0.0
+tornado_azimut = 0.0
+sonido_lluvia = 0.0
+sonido_viento = 0.2211
+sonido_truenos = 0.0
+sonido_granizo = 0.0
+sonido_arena = 0.0
+sonido_fuego = 0.0
+sonido_grillos = 0.0
+sonido_pajaros = 0.0
+sonido_estruendo = 0.0
+
+[node name="LuzRayo" type="DirectionalLight3D" parent="."]
+visible = false
+sky_mode = 1
+
+[node name="Sonido" type="Node" parent="."]
+script = ExtResource("3")

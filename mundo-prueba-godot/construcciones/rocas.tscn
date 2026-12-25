@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_se5qs"]
+[ext_resource type="PackedScene" path="res://construcciones/rocas_LOD0.glb" id="2_ctpaj"]
+[ext_resource type="PackedScene" path="res://construcciones/rocas_LOD1.glb" id="3_canga"]
+[ext_resource type="PackedScene" path="res://construcciones/rocas_LOD2.glb" id="4_u73e0"]
+
+[node name="Rocas" type="Node3D" unique_id=71942410]
+script = ExtResource("1_se5qs")
+cerca = 12.548492193222046
+media = 37.12931251525879
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=27428800 instance=ExtResource("2_ctpaj")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=49651019 instance=ExtResource("3_canga")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=733955131 instance=ExtResource("4_u73e0")]
+visible = false

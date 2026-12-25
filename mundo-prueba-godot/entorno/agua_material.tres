@@ -1,0 +1,50 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://entorno/agua.gdshader" id="1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/shallow_color = Color(0.36, 0.88, 0.95, 1.0)
+shader_parameter/deep_color = Color(0.07, 0.42, 0.8, 1.0)
+shader_parameter/clarity = 5.0
+shader_parameter/color_depth = 3.5
+shader_parameter/refraction = 0.5
+shader_parameter/reflection = 1.0
+shader_parameter/water_roughness = 0.05
+shader_parameter/sun_glints = 1.0
+shader_parameter/wave_glow = 0.5
+shader_parameter/water_stylize = 1.0
+shader_parameter/depth_steps = 3.0
+shader_parameter/low_poly = 0.0
+shader_parameter/pixel_size = 0.0
+shader_parameter/glow_strength = 0.0
+shader_parameter/glow_base = 0.06
+shader_parameter/glow_color = Color(0.2, 0.95, 1.0, 1.0)
+shader_parameter/wave_height = 0.22
+shader_parameter/wave_length = 9.0
+shader_parameter/wave_direction = 25.0
+shader_parameter/wave_spread = 0.55
+shader_parameter/wave_choppiness = 0.7
+shader_parameter/wave_speed = 1.0
+shader_parameter/ripple_strength = 0.35
+shader_parameter/ripple_scale = 1.5
+shader_parameter/flow_speed = 0.15
+shader_parameter/flow_direction = 60.0
+shader_parameter/foam_color = Color(1.0, 1.0, 1.0, 1.0)
+shader_parameter/shore_foam = 0.7
+shader_parameter/crest_foam = 0.25
+shader_parameter/foam_scale = 0.9
+shader_parameter/foam_lines = 0.0
+shader_parameter/foam_bubbles = 0.6
+shader_parameter/shore_wash = 0.6
+shader_parameter/splash_drops = 0.85
+shader_parameter/splash_height = 1.0
+shader_parameter/caustic_strength = 0.7
+shader_parameter/caustic_scale = 0.5
+shader_parameter/caustic_speed = 1.0
+shader_parameter/caustic_dispersion = 0.35
+shader_parameter/under_color = Color(0.1, 0.55, 0.85, 1.0)
+shader_parameter/under_visibility = 24.0
+shader_parameter/ray_strength = 1.0
+shader_parameter/under_distort = 0.35

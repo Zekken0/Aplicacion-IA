@@ -1,0 +1,27 @@
+config_version=5
+
+[application]
+
+config/name="Valle de los Cerezos"
+config/description="Mundo de prueba para GeneradorArboles, Furniture & Home Studio y Entorno Studio"
+run/main_scene="res://mundo/juego.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=1
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+textures/default_filters/anisotropic_filtering_level=2

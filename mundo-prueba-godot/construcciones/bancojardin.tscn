@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_rvi3a"]
+[ext_resource type="PackedScene" path="res://construcciones/bancojardin_LOD0.glb" id="2_pr0rl"]
+[ext_resource type="PackedScene" path="res://construcciones/bancojardin_LOD1.glb" id="3_kbvyt"]
+[ext_resource type="PackedScene" path="res://construcciones/bancojardin_LOD2.glb" id="4_f4f3v"]
+
+[node name="Bancojardin" type="Node3D" unique_id=1324288676]
+script = ExtResource("1_rvi3a")
+cerca = 12.973540782928467
+media = 38.262775
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1052226039 instance=ExtResource("2_pr0rl")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=743354827 instance=ExtResource("3_kbvyt")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1368142760 instance=ExtResource("4_f4f3v")]
+visible = false

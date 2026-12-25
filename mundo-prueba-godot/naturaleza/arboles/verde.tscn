@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://naturaleza/verde.tres" id="1_0ckb6"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/verde.res" id="2_xtima"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/verde_lod1.res" id="3_3iayp"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/verde_lod2.res" id="4_kw51g"]
+[ext_resource type="Material" path="res://naturaleza/verde_impostor.tres" id="5_5jjys"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/verde_impostor.res" id="6_t1s6v"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_jgn5j"]
+height = 4.0
+radius = 0.3
+
+[node name="Verde" type="Node3D" unique_id=549820731]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=1097118715]
+material_override = ExtResource("1_0ckb6")
+visibility_range_end = 16.0
+mesh = ExtResource("2_xtima")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=366609208]
+material_override = ExtResource("1_0ckb6")
+visibility_range_begin = 16.0
+visibility_range_end = 48.0
+mesh = ExtResource("3_3iayp")
+
+[node name="LOD2" type="MeshInstance3D" parent="." unique_id=1995842636]
+material_override = ExtResource("1_0ckb6")
+visibility_range_begin = 48.0
+visibility_range_end = 120.0
+mesh = ExtResource("4_kw51g")
+
+[node name="Impostor" type="MeshInstance3D" parent="." unique_id=339370010]
+material_override = ExtResource("5_5jjys")
+cast_shadow = 0
+visibility_range_begin = 120.0
+mesh = ExtResource("6_t1s6v")
+
+[node name="Tronco" type="StaticBody3D" parent="." unique_id=1060961665]
+
+[node name="Forma" type="CollisionShape3D" parent="Tronco" unique_id=607621519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("CylinderShape3D_jgn5j")

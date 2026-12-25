@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://naturaleza/roble_b.tres" id="1_140ka"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/roble_b.res" id="2_t18yu"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/roble_b_lod1.res" id="3_4pqnv"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/roble_b_lod2.res" id="4_u4rvy"]
+[ext_resource type="Material" path="res://naturaleza/roble_b_impostor.tres" id="5_kb2f1"]
+[ext_resource type="ArrayMesh" path="res://naturaleza/mallas/roble_b_impostor.res" id="6_pxv2y"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_edjej"]
+height = 4.0
+radius = 0.3
+
+[node name="RobleB" type="Node3D" unique_id=2050453782]
+
+[node name="LOD0" type="MeshInstance3D" parent="." unique_id=262406787]
+material_override = ExtResource("1_140ka")
+visibility_range_end = 16.0
+mesh = ExtResource("2_t18yu")
+
+[node name="LOD1" type="MeshInstance3D" parent="." unique_id=1843125939]
+material_override = ExtResource("1_140ka")
+visibility_range_begin = 16.0
+visibility_range_end = 48.0
+mesh = ExtResource("3_4pqnv")
+
+[node name="LOD2" type="MeshInstance3D" parent="." unique_id=913035350]
+material_override = ExtResource("1_140ka")
+visibility_range_begin = 48.0
+visibility_range_end = 120.0
+mesh = ExtResource("4_u4rvy")
+
+[node name="Impostor" type="MeshInstance3D" parent="." unique_id=1681769927]
+material_override = ExtResource("5_kb2f1")
+cast_shadow = 0
+visibility_range_begin = 120.0
+mesh = ExtResource("6_pxv2y")
+
+[node name="Tronco" type="StaticBody3D" parent="." unique_id=670638011]
+
+[node name="Forma" type="CollisionShape3D" parent="Tronco" unique_id=493058414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+shape = SubResource("CylinderShape3D_edjej")

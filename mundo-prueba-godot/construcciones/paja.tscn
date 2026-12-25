@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_fh5sr"]
+[ext_resource type="PackedScene" path="res://construcciones/paja_LOD0.glb" id="2_g7vmv"]
+[ext_resource type="PackedScene" path="res://construcciones/paja_LOD1.glb" id="3_qbkct"]
+[ext_resource type="PackedScene" path="res://construcciones/paja_LOD2.glb" id="4_sj7l7"]
+
+[node name="Paja" type="Node3D" unique_id=912287866]
+script = ExtResource("1_fh5sr")
+cerca = 11.579944014549255
+media = 34.54651737213135
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1712932949 instance=ExtResource("2_g7vmv")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=361753094 instance=ExtResource("3_qbkct")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1219567157 instance=ExtResource("4_sj7l7")]
+visible = false

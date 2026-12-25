@@ -1,0 +1,6 @@
+.godot/
+# Texturas que Godot saca solo de los GLB al importar
+construcciones/*_LOD[0-2]_*
+pruebas/*.jpg*
+pruebas/*.png*
+naturaleza/originales/*.glb

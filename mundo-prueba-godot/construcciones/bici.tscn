@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_75gvv"]
+[ext_resource type="PackedScene" path="res://construcciones/bici_LOD0.glb" id="2_eb23c"]
+[ext_resource type="PackedScene" path="res://construcciones/bici_LOD1.glb" id="3_1een4"]
+[ext_resource type="PackedScene" path="res://construcciones/bici_LOD2.glb" id="4_s7mdp"]
+
+[node name="Bici" type="Node3D" unique_id=2051918535]
+script = ExtResource("1_75gvv")
+cerca = 14.179198741912842
+media = 41.477863
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1304967600 instance=ExtResource("2_eb23c")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=37810420 instance=ExtResource("3_1een4")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=289659909 instance=ExtResource("4_s7mdp")]
+visible = false

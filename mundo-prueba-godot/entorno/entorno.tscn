@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entorno/entorno.gd" id="0"]
+[ext_resource type="PackedScene" path="res://entorno/cielo.tscn" id="cielo"]
+[ext_resource type="PackedScene" path="res://entorno/agua.tscn" id="agua"]
+
+[node name="Entorno" type="Node3D"]
+script = ExtResource("0")
+
+[node name="Cielo" parent="." instance=ExtResource("cielo")]
+
+[node name="Agua" parent="." instance=ExtResource("agua")]

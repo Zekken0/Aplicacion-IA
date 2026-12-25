@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_bd0c1"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_blanca_LOD0.glb" id="2_in060"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_blanca_LOD1.glb" id="3_2a4jy"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_blanca_LOD2.glb" id="4_eh3mq"]
+
+[node name="CasaBlanca" type="Node3D" unique_id=1700709867]
+script = ExtResource("1_bd0c1")
+cerca = 32.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1595871589 instance=ExtResource("2_in060")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1777146903 instance=ExtResource("3_2a4jy")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1372431926 instance=ExtResource("4_eh3mq")]
+visible = false

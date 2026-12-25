@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_bxeo3"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_roja_LOD0.glb" id="2_exn5k"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_roja_LOD1.glb" id="3_w652i"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_roja_LOD2.glb" id="4_wh80l"]
+
+[node name="CasaRoja" type="Node3D" unique_id=1238981866]
+script = ExtResource("1_bxeo3")
+cerca = 32.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=463184530 instance=ExtResource("2_exn5k")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=314355220 instance=ExtResource("3_w652i")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=176710438 instance=ExtResource("4_wh80l")]
+visible = false

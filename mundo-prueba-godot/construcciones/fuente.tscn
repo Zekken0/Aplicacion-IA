@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_gbx8b"]
+[ext_resource type="PackedScene" path="res://construcciones/fuente_LOD0.glb" id="2_alrht"]
+[ext_resource type="PackedScene" path="res://construcciones/fuente_LOD1.glb" id="3_k81cy"]
+[ext_resource type="PackedScene" path="res://construcciones/fuente_LOD2.glb" id="4_qyjov"]
+
+[node name="Fuente" type="Node3D" unique_id=1585885189]
+script = ExtResource("1_gbx8b")
+cerca = 15.794228315353394
+media = 45.78460884094238
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1485518802 instance=ExtResource("2_alrht")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1314164142 instance=ExtResource("3_k81cy")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1894321658 instance=ExtResource("4_qyjov")]
+visible = false

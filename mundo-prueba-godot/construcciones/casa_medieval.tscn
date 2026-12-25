@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_yn0g1"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_medieval_LOD0.glb" id="2_gkk7b"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_medieval_LOD1.glb" id="3_pfvds"]
+[ext_resource type="PackedScene" path="res://construcciones/casa_medieval_LOD2.glb" id="4_bll6e"]
+
+[node name="CasaMedieval" type="Node3D" unique_id=1045859779]
+script = ExtResource("1_yn0g1")
+cerca = 32.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=355091143 instance=ExtResource("2_gkk7b")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1418519907 instance=ExtResource("3_pfvds")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=795976004 instance=ExtResource("4_bll6e")]
+visible = false

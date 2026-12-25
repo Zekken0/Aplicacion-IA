@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_xxf6t"]
+[ext_resource type="PackedScene" path="res://construcciones/pergola_LOD0.glb" id="2_tnmbf"]
+[ext_resource type="PackedScene" path="res://construcciones/pergola_LOD1.glb" id="3_oftl3"]
+[ext_resource type="PackedScene" path="res://construcciones/pergola_LOD2.glb" id="4_c47i0"]
+
+[node name="Pergola" type="Node3D" unique_id=1663291949]
+script = ExtResource("1_xxf6t")
+cerca = 23.193748
+media = 65.51666
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=191545693 instance=ExtResource("2_tnmbf")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=452842889 instance=ExtResource("3_oftl3")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=600104101 instance=ExtResource("4_c47i0")]
+visible = false

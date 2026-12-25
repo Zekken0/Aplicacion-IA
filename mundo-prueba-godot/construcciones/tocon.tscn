@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_62dys"]
+[ext_resource type="PackedScene" path="res://construcciones/tocon_LOD0.glb" id="2_7o7yc"]
+[ext_resource type="PackedScene" path="res://construcciones/tocon_LOD1.glb" id="3_2pomj"]
+[ext_resource type="PackedScene" path="res://construcciones/tocon_LOD2.glb" id="4_3wfmx"]
+
+[node name="Tocon" type="Node3D" unique_id=855263443]
+script = ExtResource("1_62dys")
+cerca = 11.28817617893219
+media = 33.76846981048584
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1978175137 instance=ExtResource("2_7o7yc")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1837364374 instance=ExtResource("3_2pomj")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=739794090 instance=ExtResource("4_3wfmx")]
+visible = false

@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://entorno/clima/clima.gd" id="1"]
+[ext_resource type="Script" path="res://entorno/clima/clima_capa.gd" id="2"]
+[ext_resource type="Script" path="res://entorno/clima/sonido.gd" id="3"]
+
+[node name="Clima" type="Node3D"]
+script = ExtResource("1")
+cielo_clima = {"sun_color": Color(1.0, 0.9, 0.82, 1.0), "sun_halo": 0.48, "zenith_color": Color(0.36, 0.54, 0.8, 1.0), "horizon_color": Color(0.96, 0.86, 0.88, 1.0), "sunset_color": Color(0.96, 0.86, 0.88, 1.0), "side_amount": 0.0, "cloud_cover": 0.4656, "cloud_scale": 2.41667, "cloud_softness": 0.155, "cloud_color": Color(1.0, 1.0, 1.0, 1.0), "cloud_shadow_color": Color(0.76, 0.7, 0.8, 1.0), "cirrus_amount": 0.0, "haze_amount": 0.15, "haze_color": Color(0.94, 0.84, 0.88, 1.0)}
+entorno_clima = {"tonemap_exposure": 1.0, "fog_density": 0.0022, "fog_light_color": Color(0.94, 0.84, 0.88, 1.0), "fog_light_energy": 0.8}
+sol_color = Color(1.0, 0.86254, 0.740934, 1.0)
+sol_energia = 2.21297
+sol_base = Basis(0.258819, 0.330366, -0.907673, -0.0, 0.939693, 0.34202, 0.965926, -0.0885214, 0.24321)
+cambia_astro = false
+claridad = 1.0
+tornado_claro = Vector3(0.6, 0.546845, 0.546845)
+tornado_oscuro = Vector3(0.215294, 0.179195, 0.241531)
+luz_arriba = Vector3(0.38098, 0.384931, 0.584276)
+luz_horizonte = Vector3(0.500023, 0.435124, 0.55666)
+intensidad = 1.0
+viento_direccion = 90.0
+viento_fuerza = 2.2
+rafagas = 0.7
+rafagas_frecuencia = 0.6
+rayos_activos = false
+rayos_por_minuto = 8.0
+rayos_energia = 3.0
+rayos_duracion = 0.35
+rayos_color = Color(0.78, 0.84, 1.0, 1.0)
+niebla_activa = true
+niebla_color = Color(0.94, 0.84, 0.88, 1.0)
+niebla_densidad = 0.0022
+niebla_cielo = 0.35
+niebla_densidad_altura = 0.0
+niebla_altura = 0.0
+nieve_suelo = 0.0
+nieve_color = Color(0.93, 0.95, 1.0, 1.0)
+humedad = 0.0
+charcos = 0.0
+aurora = 0.0
+aurora_color_a = Color(0.2, 0.95, 0.55, 1.0)
+aurora_color_b = Color(0.55, 0.25, 0.9, 1.0)
+arcoiris = 0.0
+tornado = 0.0
+tornado_azimut = 0.0
+sonido_lluvia = 0.0
+sonido_viento = 0.2307
+sonido_truenos = 0.0
+sonido_granizo = 0.0
+sonido_arena = 0.0
+sonido_fuego = 0.0
+sonido_grillos = 0.0
+sonido_pajaros = 0.5
+sonido_estruendo = 0.0
+
+[node name="LuzRayo" type="DirectionalLight3D" parent="."]
+visible = false
+sky_mode = 1
+
+[node name="Sonido" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="Particulas1" type="MultiMeshInstance3D" parent="."]
+script = ExtResource("2")
+activa = true
+forma = 7
+densidad = 700
+area = 24.0
+altura = 12.0
+velocidad = 0.9
+variacion_velocidad = 0.5
+influencia_viento = 1.0
+vaiven = 0.7
+vaiven_frecuencia = 1.0
+giro = 1.6
+volteo = 0.9
+tamano = 0.1
+variacion_tamano = 0.35
+estiramiento = 1.0
+suavidad = 0.2
+color_a = Color(1.0, 0.8, 0.87, 1.0)
+color_b = Color(0.97, 0.62, 0.75, 1.0)
+opacidad = 1.0
+brillo = 0.0
+parpadeo = 0.0
+parpadeo_frecuencia = 1.0
+aditivo = false
+choca = true
+salpicaduras = 0
+salpicadura_tamano = 0.1
+salpicadura_duracion = 0.35

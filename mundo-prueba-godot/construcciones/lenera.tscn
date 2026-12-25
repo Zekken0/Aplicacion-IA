@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_vlyt2"]
+[ext_resource type="PackedScene" path="res://construcciones/lenera_LOD0.glb" id="2_6b8l6"]
+[ext_resource type="PackedScene" path="res://construcciones/lenera_LOD1.glb" id="3_hrc2j"]
+[ext_resource type="PackedScene" path="res://construcciones/lenera_LOD2.glb" id="4_12d23"]
+
+[node name="Lenera" type="Node3D" unique_id=1755762130]
+script = ExtResource("1_vlyt2")
+cerca = 15.284319
+media = 44.42485
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=598650160 instance=ExtResource("2_6b8l6")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=189584410 instance=ExtResource("3_hrc2j")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1889353449 instance=ExtResource("4_12d23")]
+visible = false

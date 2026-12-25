@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://construcciones/niveles.gd" id="1_mfmuu"]
+[ext_resource type="PackedScene" path="res://construcciones/cobertizo_LOD0.glb" id="2_lcftv"]
+[ext_resource type="PackedScene" path="res://construcciones/cobertizo_LOD1.glb" id="3_17pf0"]
+[ext_resource type="PackedScene" path="res://construcciones/cobertizo_LOD2.glb" id="4_7eafw"]
+
+[node name="Cobertizo" type="Node3D" unique_id=1701774549]
+script = ExtResource("1_mfmuu")
+cerca = 18.66115140914917
+media = 53.429737
+maxima = 130.0
+
+[node name="LOD0" type="Node3D" parent="." unique_id=1058451027 instance=ExtResource("2_lcftv")]
+
+[node name="LOD1" type="Node3D" parent="." unique_id=1416683503 instance=ExtResource("3_17pf0")]
+visible = false
+
+[node name="LOD2" type="Node3D" parent="." unique_id=1892981153 instance=ExtResource("4_7eafw")]
+visible = false

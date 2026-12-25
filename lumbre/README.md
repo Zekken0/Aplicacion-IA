@@ -14,7 +14,7 @@ npm install
 npm start
 ```
 
-`npm test` pasa las pruebas y `npm run dist` crea el instalador de tu sistema.
+`npm test` pasa las pruebas, `npm run dist` crea el instalador de tu sistema y `npm run zip` prepara la versión de Windows que se abre sin instalar nada.
 
 ## Crear un juego
 

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { tenderTablero } from '../core/tablero.js';
-import { Proyecto, buscarIcono, elementoNuevo, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
+import { FUENTES, Proyecto, buscarIcono, elementoNuevo, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
 import { ESTILOS, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, aplicarEstilo, pantallaNueva, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { acomodar } from '../core/maletin.js';
 import { aGodot, aUnreal, adornosUsados, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
@@ -147,6 +147,11 @@ test('letras, imágenes y colores propios llegan a la exportación', async (t) =
   assert.match(await fs.readFile(path.join(d, 'lumbre/objetos.json'), 'utf8'), /#010203/);
   s.elementos.at(-1).imagen = 'propio/../../x.png';
   assert.equal(Proyecto.safeParse(p).success, false);
+});
+test('la app empaquetada lleva todas las carpetas que usa', async () => {
+  const { build, dependencies } = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const c of ['dist', 'electron', 'core', 'sonidos']) assert.ok(build.files.includes(`${c}/**`), c);
+  for (const f of Object.values(FUENTES)) assert.ok(dependencies[`@fontsource/${f.paquete}`], f.paquete);
 });
 test('la letra de la pestaña activa siempre se lee', () => {
   for (const e of ESTILOS) assert.notEqual(colorLegible(e.borde, e.borde), e.borde, e.id);

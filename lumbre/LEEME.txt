@@ -1,0 +1,17 @@
+LUMBRE - Editor de objetos e interfaces para tus juegos
+
+CÓMO ABRIRLA
+1. Descomprime este zip en una carpeta (no la abras desde dentro del zip).
+2. Haz doble clic en Lumbre.exe.
+3. Windows puede avisar de «editor desconocido», porque el programa no tiene
+   firma digital. Pulsa «Más información» y luego «Ejecutar de todas formas».
+
+PRIMEROS PASOS
+- Pulsa «Nuevo» y elige un tipo de juego.
+- En «Interfaces», pulsa «Ver en el juego» para verlo sobre un fondo.
+- En «Exportar», elige la carpeta de tu proyecto de Godot y luego arrastra
+  res://lumbre/juego.tscn a tu escena.
+
+OPCIONAL
+- IA: necesita una clave de platform.claude.com, que se paga por uso (Ajustes).
+- Bob: para modelos 3D detallados, elige tu programa Bob en Ajustes.

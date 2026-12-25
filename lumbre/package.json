@@ -10,27 +10,45 @@
     "build": "vite build",
     "start": "vite build && electron .",
     "test": "node --test test/*.test.mjs",
-    "dist": "vite build && electron-builder"
+    "dist": "vite build && electron-builder",
+    "zip": "vite build && electron-builder --win zip --x64"
   },
   "build": {
     "appId": "app.lumbre.estudio",
     "files": [
       "dist/**",
       "electron/**",
-      "core/**"
+      "core/**",
+      "sonidos/**",
+      "!node_modules/@fontsource/*/files/!(*-latin-[0-9]*)",
+      "!node_modules/@fontsource/*/files/*.woff",
+      "!node_modules/zod/src/**"
     ],
     "directories": {
       "output": "release"
     },
     "win": {
-      "target": "nsis"
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "signAndEditExecutable": false
     },
     "linux": {
       "target": "AppImage"
     },
     "mac": {
       "target": "dmg"
-    }
+    },
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "artifactName": "Lumbre-${version}-${os}.${ext}",
+    "publish": null,
+    "extraFiles": [
+      "LEEME.txt"
+    ]
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -52,7 +70,6 @@
     "@fontsource/rajdhani": "^6.0.0",
     "@fontsource/shippori-mincho": "^6.0.0",
     "@fontsource/special-elite": "^6.0.0",
-    "@iconify-json/game-icons": "^1.2.4",
     "wawoff2": "^2.0.1",
     "zod": "^4.6.7"
   },
@@ -60,6 +77,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "three": "^0.188.0",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "@iconify-json/game-icons": "^1.2.4"
   }
 }

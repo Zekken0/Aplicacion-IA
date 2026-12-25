@@ -75,6 +75,30 @@ export function modernos(THREE, { silueta, cil, torno }) {
       for (let i = 0; i < 3; i++) P(cil(0.012, 0.018, 0.6, 8), 'principal', [(i - 1) * 0.07, 0.1, 0], [0, 0, (1 - i) * 0.16]);
       for (let i = 0; i < 17; i++) { const g = i * 2.399, y = -0.08 + i * 0.032, s = 0.95 - i * 0.022; P(hoja(), i % 4 ? 'principal' : 'detalle', [Math.cos(g) * 0.04, y, Math.sin(g) * 0.04], [0.25, 0, Math.cos(g) * (1.25 - i * 0.05)], [s, s, 1]); }
     },
+    arco(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
+      const pala = (s) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.02, 0.1], [0.12, 0.35], [0.06, 0.62], [-0.12, 0.84], [-0.1, 0.94]].map(([x, y]) => new THREE.Vector3(x, y * s, 0))), 24, 0.032, 8);
+      for (const s of [1, -1]) { P(pala(s), 'secundario'); P(cil(0.042, 0.042, 0.05), 'detalle', [0.085, 0.24 * s, 0], [0, 0, -0.4 * s]); P(new THREE.SphereGeometry(0.045, 12, 8), 'detalle', [-0.1, 0.94 * s, 0]); }
+      P(cil(0.045, 0.045, 0.26), 'principal', [0.02, 0, 0]); P(cil(0.005, 0.005, 1.86, 6), 'detalle', [-0.11, 0, 0]);
+    },
+    manzana(a, m) {
+      const e = [m.ancho, m.largo, m.grosor];
+      a(torno([[0, -0.36], [0.12, -0.42], [0.32, -0.32], [0.45, -0.02], [0.42, 0.24], [0.24, 0.38], [0.08, 0.32], [0, 0.26]], 36), 'principal', [0, 0, 0], [0, 0, 0], e);
+      a(cil(0.018, 0.026, 0.26, 8), 'secundario', [0.03 * m.ancho, 0.42 * m.largo, 0], [0, 0, -0.25], e);
+      a(silueta([[0, 0], [0.12, 0.07], [0.3, 0.06], [0.2, -0.05]], 0.01, 0.01), 'detalle', [0.04 * m.ancho, 0.44 * m.largo, 0], [0.3, 0, 0.35], e);
+    },
+    seta(a, m) {
+      const e = [m.ancho, m.largo, m.grosor];
+      a(torno([[0, -0.5], [0.13, -0.5], [0.17, -0.42], [0.11, -0.2], [0.12, 0.08], [0, 0.08]]), 'secundario', [0, 0, 0], [0, 0, 0], e);
+      a(torno([[0.1, 0.02], [0.42, -0.04], [0.5, 0.04], [0.42, 0.24], [0.2, 0.42], [0, 0.47]], 36), 'principal', [0, 0, 0], [0, 0, 0], e);
+      for (const [x, y, z, q] of [[0.05, 0.42, 0.14, 0.07], [0.26, 0.26, 0.24, 0.075], [-0.25, 0.28, 0.24, 0.065], [-0.05, 0.22, 0.4, 0.07], [0.42, 0.12, 0.12, 0.05], [-0.42, 0.12, 0.1, 0.05]]) a(new THREE.SphereGeometry(q, 14, 10), 'detalle', [x * m.ancho, y * m.largo, z * m.grosor], [0, 0, 0], [m.ancho, m.largo * 0.7, m.grosor * 0.7]);
+    },
+    gema(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], cara = (g) => { const f = g.toNonIndexed(); f.computeVertexNormals(); return f; };
+      a(cara(new THREE.CylinderGeometry(0.24, 0.36, 0.22, 6)), 'principal', [0, 0.36 * m.largo, 0], [0, 0, 0], e);
+      a(cara(new THREE.CylinderGeometry(0.36, 0.36, 0.34, 6)), 'principal', [0, 0.08 * m.largo, 0], [0, 0, 0], e);
+      a(cara(new THREE.CylinderGeometry(0.36, 0.08, 0.42, 6)), 'principal', [0, -0.3 * m.largo, 0], [0, 0, 0], e);
+    },
     llave(a, m) {
       const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
       P(cil(0.035, 0.035, 0.7), 'principal', [0, -0.1, 0]); P(aro(0.17, 0.035), 'principal', [0, 0.4, 0]); P(aro(0.075, 0.02), 'detalle', [0, 0.4, 0]);

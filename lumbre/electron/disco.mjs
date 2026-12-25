@@ -40,9 +40,9 @@ export async function guardarProyecto(carpeta, proyecto) {
 }
 
 async function fuenteTTF(nombre) {
-  const { paquete, peso } = FUENTES[nombre];
+  const { paquete, peso, cursiva } = FUENTES[nombre];
   const raiz = path.dirname(require.resolve(`@fontsource/${paquete}/package.json`));
-  return Buffer.from(await wawoff2.decompress(await fs.readFile(path.join(raiz, 'files', `${paquete}-latin-${peso}-normal.woff2`))));
+  return Buffer.from(await wawoff2.decompress(await fs.readFile(path.join(raiz, 'files', `${paquete}-latin-${peso}-${cursiva ? 'italic' : 'normal'}.woff2`))));
 }
 
 /** origen: carpeta del proyecto, para los sonidos propios.

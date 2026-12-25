@@ -20,6 +20,8 @@ export const ESTILOS = [
   { id: 'androide', nombre: 'Androide', fuente: 'Exo 2', texto: '#454138', acento: '#454138', fondo: '#dad4bbeb', casilla: '#c6bfa3ff', borde: '#6e6a58', grosorBorde: 1, radio: 0, sombra: 10, sonidos: SONIDOS.ciencia_ficcion },
   { id: 'puzle', nombre: 'Puzle', fuente: 'Exo 2', texto: '#2b3140', acento: '#e2694f', fondo: '#fff8ecf2', casilla: '#efe1cbff', borde: '#d9c3a0', grosorBorde: 3, radio: 20, relieve: 4, sonidos: SONIDOS.puzle },
   { id: 'fantasia', nombre: 'Fantasía', fuente: 'Cinzel', texto: '#f3ead9', acento: '#e8c98a', fondo: '#17191fe6', casilla: '#0e1014cc', borde: '#8c6d3f', grosorBorde: 2, radio: 8, sombra: 16, sonidos: SONIDOS.fantasia },
+  { id: 'reino', nombre: 'Reino olvidado', fuente: 'Cormorant Garamond', texto: '#eef0f6', acento: '#ffffff', fondo: '#04050ae0', casilla: '#0a0d1766', borde: '#eef0f600', grosorBorde: 0, radio: 6, sonidos: { ...SONIDOS.fantasia, tocar: 'pluck_002.ogg', pasar: 'tick_002.ogg', usar: 'glass_002.ogg', aviso: 'confirmation_001.ogg' } },
+  { id: 'aventura', nombre: 'Aventura', fuente: 'Fira Sans', texto: '#f6f2df', acento: '#ffffff', fondo: '#041a10c7', casilla: '#03100ac2', borde: '#a9c4a859', grosorBorde: 1, radio: 0, desenfoque: 8, sonidos: SONIDOS.puzle },
   { id: 'maletin_cristal', nombre: 'Maletín de cristal', fuente: 'Barlow Condensed', texto: '#e6eaee', acento: '#ffffff', fondo: '#0b101a99', casilla: '#0e141c66', borde: '#aab4c066', grosorBorde: 1, radio: 0, desenfoque: 7, sonidos: SONIDOS.terror },
   { id: 'expediente', nombre: 'Expediente', fuente: 'Barlow', texto: '#d9dddc', acento: '#ffffff', fondo: '#060808b8', casilla: '#14181899', borde: '#8f9a9866', grosorBorde: 1, radio: 0, desenfoque: 12, sonidos: SONIDOS.terror },
   { id: 'terror', nombre: 'Terror', fuente: 'Rajdhani', texto: '#d3d7d0', acento: '#d0574c', fondo: '#0a0c0b99', casilla: '#161a1899', borde: '#5d6861', grosorBorde: 1, radio: 0, desenfoque: 5, sonidos: SONIDOS.terror },
@@ -35,7 +37,7 @@ export function aplicarEstilo(pantalla, e) {
     if (x.tipo === 'adorno') { x.color = e.borde.slice(0, 7) + x.color.slice(7); continue; }
     x.fuente = e.fuente;
     x.contorno = e.contorno;
-    if (x.tipo === 'anillo') { x.fondo = e.casilla; continue; }
+    if (['anillo', 'corazones', 'orbe'].includes(x.tipo)) { x.fondo = e.casilla; x.borde = e.borde; continue; }
     if (x.tipo !== 'barra') x.color = x.tipo === 'texto' && x.tamano >= 36 ? e.acento : e.texto;
     if (x.tipo === 'texto') continue;
     Object.assign(x, { fondo: x.tipo === 'panel' ? e.fondo : e.casilla, borde: e.borde, radio: x.tipo === 'panel' ? e.radio * 1.5 : e.radio, grosorBorde: e.grosorBorde, forma: e.forma,
@@ -101,10 +103,12 @@ export function agregarSeccion(p, ventana, { nombre, clase = 'vacia', estilo = n
 }
 /** Elimina una pantalla, las secciones que solo ella usa y las referencias que quedarían rotas. */
 export function quitarPantalla(p, id) {
-  const s = p.pantallas.find((x) => x.id === id);
-  const usadas = (x) => x.elementos.flatMap((e) => e.secciones);
-  const otras = new Set(p.pantallas.filter((x) => x !== s).flatMap(usadas));
-  const fuera = new Set([id, ...usadas(s).filter((x) => !otras.has(x))]);
+  const usadas = (x) => x.elementos.flatMap((e) => e.secciones), fuera = new Set([id]);
+  for (let antes = 0; antes !== fuera.size;) {
+    antes = fuera.size;
+    const otras = new Set(p.pantallas.filter((x) => !fuera.has(x.id)).flatMap(usadas));
+    for (const x of p.pantallas.filter((y) => fuera.has(y.id)).flatMap(usadas)) if (!otras.has(x)) fuera.add(x);
+  }
   p.pantallas = p.pantallas.filter((x) => !fuera.has(x.id));
   for (const e of p.pantallas.flatMap((x) => x.elementos)) {
     e.secciones = e.secciones.filter((x) => !fuera.has(x));
@@ -317,6 +321,159 @@ function contenidoTerrorModerno(p) {
   ficha(p, 'Archivos', 'Informe 14-B', 'El paciente ya no parpadea. Sigue preguntando la hora, aunque retiramos todos los relojes.');
 }
 
+/* Metroidvania: aire, negro y filigranas. Composición inspirada en Hollow Knight, con dibujos propios. */
+function pantallasReino(p, e) {
+  const hud = pantallaNueva(p, 'HUD del reino');
+  poner(hud, 'orbe', 'alma', { x: 70, y: 52, ancho: 128, alto: 128, dato: 'jugador.alma', valor: 0.65, color: '#f4f6ff', grosor: 5 });
+  poner(hud, 'adorno', 'pluma', { x: 176, y: 48, ancho: 190, alto: 40, figura: 'corona' });
+  poner(hud, 'corazones', 'vida', { x: 214, y: 84, ancho: 300, alto: 48, dato: 'jugador.vida', icono: 'bird-mask', segmentos: 5, columnas: 5, separacion: 15, valor: 0.8 });
+  poner(hud, 'icono', 'moneda', { x: 216, y: 146, ancho: 36, alto: 36, icono: 'crystal-cluster' });
+  poner(hud, 'texto', 'dinero', { x: 262, y: 140, ancho: 200, alto: 48, texto: '540', dato: 'jugador.dinero', tamano: 42 });
+  aplicarEstilo(hud, e);
+  for (const x of hud.elementos) if (x.id === 'alma') pon(x, { fondo: '#141a2ed9', borde: '#c9d0e4' }); else if (x.id === 'vida') pon(x, { color: '#f6f7ff', fondo: '#39405ab3' }); else if (x.id === 'pluma') x.color = '#dfe4f2'; else if (x.id === 'moneda') x.color = '#b9cfd6';
+
+  const aviso = pantallaNueva(p, 'Aviso', { ocultar: 3 }), c = { ancla: 'centro' };
+  poner(aviso, 'texto', 'titulo', { x: 360, y: 300, ancho: 1200, alto: 110, ...c, texto: 'Has conseguido un mapa', dato: 'anuncio.titulo', tamano: 78, centrado: true });
+  poner(aviso, 'icono', 'objeto', { x: 880, y: 430, ancho: 160, alto: 130, ...c, icono: 'treasure-map', dato: 'anuncio.objeto' });
+  poner(aviso, 'adorno', 'linea', { x: 460, y: 592, ancho: 1000, alto: 3, ...c, figura: 'divisor' });
+  poner(aviso, 'texto', 'subtitulo', { x: 460, y: 612, ancho: 1000, alto: 60, ...c, texto: 'Ábrelo desde el cuaderno', dato: 'anuncio.subtitulo', tamano: 34, centrado: true });
+  aplicarEstilo(aviso, e);
+  pon(aviso.elementos[0], { fuente: 'Cinzel' }); aviso.elementos[2].color = '#eef0f6';
+
+  const v = pantallaNueva(p, 'Cuaderno', { tipo: 'ventana', tecla: 'Tab', pausa: true });
+  poner(v, 'panel', 'velo', { x: 0, y: 0, ancho: 1920, alto: 1080, ...c });
+  poner(v, 'adorno', 'esquinas', { x: 80, y: 130, ancho: 1760, alto: 860, ...c, figura: 'filigrana' });
+  poner(v, 'adorno', 'corona', { x: 510, y: 96, ancho: 900, alto: 90, ...c, figura: 'corona' });
+  poner(v, 'adorno', 'pie', { x: 660, y: 940, ancho: 600, alto: 70, ...c, figura: 'pie' });
+  poner(v, 'adorno', 'flecha_izquierda', { x: 56, y: 470, ancho: 52, alto: 150, ...c, figura: 'rombo' });
+  poner(v, 'adorno', 'flecha_derecha', { x: 1812, y: 470, ancho: 52, alto: 150, ...c, figura: 'rombo' });
+  poner(v, 'pestanas', 'secciones', { x: 80, y: 52, ancho: 1760, alto: 62, ...c, aspecto: 'vecinas', tamano: 40 });
+  aplicarEstilo(v, e);
+  velo(v, '#030409d9', 3, 0.3)();
+  for (const x of v.elementos) if (x.tipo === 'adorno') x.color = '#f4f5fb';
+  const barra = v.elementos.find((x) => x.tipo === 'pestanas');
+  const seccion = (nombre, icono, llenar) => { const s = pantallaNueva(p, nombre, { tipo: 'seccion', icono }); llenar(s); aplicarEstilo(s, e); for (const x of s.elementos) { if (x.tipo === 'adorno') x.color = '#eef0f6'; if (['detalle', 'lista', 'boton'].includes(x.tipo)) pon(x, liso); } barra.secciones.push(s.id); return s; };
+  const detalle = { x: 1290, y: 210, ancho: 440, alto: 600, ...c, centrado: true, conAtributos: false, tamano: 34 };
+
+  seccion('Inventario', 'knapsack', (s) => {
+    poner(s, 'icono', 'arma', { x: 160, y: 250, ancho: 330, alto: 500, ...c, icono: 'plain-dagger', dato: 'arma.objeto' });
+    poner(s, 'icono', 'moneda', { x: 220, y: 830, ancho: 52, alto: 52, ...c, icono: 'crystal-cluster' });
+    poner(s, 'texto', 'dinero', { x: 292, y: 820, ancho: 240, alto: 72, ...c, texto: '540', dato: 'jugador.dinero', tamano: 60 });
+    poner(s, 'adorno', 'raya_1', { x: 590, y: 220, ancho: 3, alto: 640, ...c, figura: 'divisor' });
+    poner(s, 'ranuras', 'objetos', { x: 640, y: 240, ancho: 540, alto: 560, ...c, columnas: 4, filas: 4, separacion: 24, contenedor: 'mochila', casilla: 'nada', seleccionada: 'esquinas' });
+    poner(s, 'adorno', 'raya_2', { x: 1230, y: 220, ancho: 3, alto: 640, ...c, figura: 'divisor' });
+    poner(s, 'detalle', 'detalle', detalle);
+    poner(s, 'boton', 'usar', { x: 1430, y: 830, ancho: 160, alto: 56, ...c, texto: 'Usar', tecla: 'F', accion: 'usar', tamano: 32 });
+  });
+  seccion('Amuletos', 'gem-pendant', (s) => {
+    poner(s, 'texto', 'puestos_titulo', { x: 300, y: 215, ancho: 300, alto: 50, ...c, texto: 'Puestos', tamano: 38 });
+    poner(s, 'ranuras', 'puestos', { x: 300, y: 278, ancho: 330, alto: 100, ...c, columnas: 3, filas: 1, separacion: 15, contenedor: 'puestos', filtro: 'accesorio', casilla: 'punto', seleccionada: 'esquinas' });
+    poner(s, 'adorno', 'raya_1', { x: 180, y: 410, ancho: 1000, alto: 3, ...c, figura: 'divisor' });
+    poner(s, 'ranuras', 'amuletos', { x: 200, y: 450, ancho: 900, alto: 420, ...c, columnas: 9, filas: 4, separacion: 8, contenedor: 'mochila', filtro: 'accesorio', casilla: 'punto', escalonada: true, seleccionada: 'esquinas' });
+    poner(s, 'detalle', 'detalle', detalle);
+    poner(s, 'boton', 'usar', { x: 1390, y: 830, ancho: 260, alto: 56, ...c, texto: 'Poner o quitar', tecla: 'F', accion: 'usar', tamano: 32 });
+  });
+  seccion('Mapa', 'treasure-map', (s) => {
+    poner(s, 'texto', 'zona', { x: 660, y: 210, ancho: 600, alto: 60, ...c, texto: 'Claro de los Faroles', dato: 'zona.nombre', tamano: 44, centrado: true });
+    poner(s, 'minimapa', 'mapa', { x: 360, y: 290, ancho: 1200, alto: 600, ...c, redondo: false, alcance: 2400 });
+  });
+  seccion('Diario', 'open-book', (s) => poner(s, 'lista', 'lista', { x: 220, y: 220, ancho: 1480, alto: 660, ...c, categoria: 'Diario', tamano: 32 }));
+  for (const s of p.pantallas) for (const x of s.elementos) if (x.id === 'mapa') pon(x, { fondo: '#0b1020cc', borde: '#8fa8c866', grosorBorde: 2, color: '#ffffff' });
+}
+function contenidoReino(p) {
+  const sin = { atributos: [], modelo: modeloNuevo(), precio: 0, inicial: 1 };
+  objeto(p, { ...sin, nombre: 'Espina gastada', descripcion: 'Un arma antigua. El filo está mellado por los años y el uso.', icono: 'plain-dagger', ranura: 'mano_derecha', atributos: [{ clave: 'ataque', valor: 5 }] });
+  objeto(p, { ...sin, nombre: 'Mapa enrollado', tipo: 'mision', ranura: 'ninguna', descripcion: 'La tinta aún huele a musgo.', icono: 'scroll-unfurled' });
+  objeto(p, { ...sin, nombre: 'Semilla de luz', tipo: 'consumible', ranura: 'ninguna', pila: 9, inicial: 3, descripcion: 'Late despacio, como si respirara.', icono: 'crystal-shine', rareza: 'raro' });
+  objeto(p, { ...sin, nombre: 'Farol de musgo', tipo: 'mision', ranura: 'ninguna', descripcion: 'Alumbra lo justo para no perderse.', icono: 'old-lantern', rareza: 'legendario' });
+  const amuleto = (nombre, icono, rareza, descripcion, clave, valor) => objeto(p, { ...sin, nombre, icono, rareza, descripcion, tipo: 'accesorio', ranura: 'accesorio', atributos: [{ clave, valor }] });
+  amuleto('Caracola del eco', 'spiral-shell', 'comun', 'Quien la lleva escucha pasos que aún no se han dado.\n\nRevela las trampas cercanas.', 'percepción', 1);
+  amuleto('Ala de polilla', 'butterfly', 'raro', 'Suave y casi sin peso.\n\nEl salto dura un poco más.', 'salto', 2);
+  amuleto('Escarabajo fiel', 'scarab-beetle', 'poco_comun', 'Golpea el pecho cuando hay peligro.\n\nAumenta la defensa.', 'defensa', 2);
+  amuleto('Corazón de raíz', 'heart-necklace', 'epico', 'Creció alrededor de algo que ya no está.\n\nAñade una máscara de vida.', 'vida', 1);
+  ficha(p, 'Diario', 'Claro de los Faroles', 'Antes ardían mil faroles. Hoy queda uno, y nadie recuerda quién lo enciende.');
+  ficha(p, 'Diario', 'La cartógrafa', 'Tararea mientras dibuja. Dice que los mapas se terminan caminando, no con tinta.');
+}
+
+/* Mundo abierto: cristal verde y líneas finas. Composición inspirada en Breath of the Wild, con dibujos propios. */
+function pantallasAventura(p, e) {
+  const vida = { x: 86, y: 46, ancho: 420, alto: 30, dato: 'jugador.vida', icono: 'hearts', segmentos: 12, columnas: 12, separacion: 5, valor: 0.9 };
+  const hud = pantallaNueva(p, 'HUD de aventura'), der = { ancla: 'abajo_derecha' };
+  poner(hud, 'corazones', 'vida', vida);
+  poner(hud, 'anillo', 'energia', { x: 1030, y: 440, ancho: 74, alto: 74, ancla: 'centro', dato: 'jugador.energia', valor: 0.85, grosor: 13 });
+  poner(hud, 'ranuras', 'accesos', { x: 86, y: 100, ancho: 250, alto: 74, columnas: 3, filas: 1, separacion: 14, contenedor: 'rapido' });
+  poner(hud, 'minimapa', 'minimapa', { x: 1606, y: 786, ancho: 236, alto: 236, ...der, alcance: 60 });
+  poner(hud, 'anillo', 'ruido', { x: 1530, y: 812, ancho: 54, alto: 54, ...der, dato: 'jugador.ruido', valor: 0.3, grosor: 5 });
+  poner(hud, 'anillo', 'temperatura', { x: 1530, y: 876, ancho: 54, alto: 54, ...der, dato: 'mundo.temperatura', valor: 0.6, grosor: 5, arco: 270, inicio: -135 });
+  poner(hud, 'icono', 'termometro', { x: 1544, y: 890, ancho: 26, alto: 26, ...der, icono: 'thermometer-scale' });
+  poner(hud, 'icono', 'oido', { x: 1544, y: 826, ancho: 26, alto: 26, ...der, icono: 'human-ear' });
+  poner(hud, 'panel', 'fondo_hora', { x: 1430, y: 972, ancho: 156, alto: 42, ...der });
+  poner(hud, 'icono', 'clima', { x: 1442, y: 978, ancho: 30, alto: 30, ...der, icono: 'sun', dato: '' });
+  poner(hud, 'texto', 'hora', { x: 1484, y: 970, ancho: 100, alto: 44, ...der, texto: '10:35', dato: 'mundo.hora', tamano: 28 });
+  aplicarEstilo(hud, e);
+  const pintar = { vida: { color: '#f0483f', fondo: '#2a1414b3' }, energia: { color: '#5fe07a', fondo: '#0d2413a6' }, ruido: { color: '#c77dff', fondo: '#0c1512cc' }, temperatura: { color: '#ffa63d', fondo: '#1b4a6acc' }, minimapa: { fondo: '#2c3a2ccc', borde: '#f6f2dfcc', grosorBorde: 3, color: '#ffd75e' }, fondo_hora: { fondo: '#04100ab3', radio: 21, grosorBorde: 0, desenfoque: 0 } };
+  for (const x of hud.elementos) if (pintar[x.id]) pon(x, pintar[x.id]);
+
+  const aviso = pantallaNueva(p, 'Título de zona', { ocultar: 3 }), c = { ancla: 'centro' };
+  poner(aviso, 'texto', 'titulo', { x: 110, y: 220, ancho: 1700, alto: 150, ...c, texto: 'Bosque Susurrante', dato: 'anuncio.titulo', tamano: 118, centrado: true });
+  poner(aviso, 'adorno', 'linea', { x: 610, y: 382, ancho: 700, alto: 3, ...c, figura: 'divisor' });
+  poner(aviso, 'texto', 'subtitulo', { x: 460, y: 394, ancho: 1000, alto: 60, ...c, texto: 'Zona descubierta', dato: 'anuncio.subtitulo', tamano: 38, centrado: true });
+  aplicarEstilo(aviso, e);
+  pon(aviso.elementos[0], { fuente: 'Cinzel Decorative', contorno: 5 }); pon(aviso.elementos[2], { contorno: 3 }); aviso.elementos[1].color = '#ffffff';
+
+  const v = pantallaNueva(p, 'Menú de aventura', { tipo: 'ventana', tecla: 'Tab', pausa: true });
+  poner(v, 'panel', 'velo', { x: 0, y: 0, ancho: 1920, alto: 1080, ...c });
+  poner(v, 'adorno', 'raya_arriba', { x: 0, y: 160, ancho: 1920, alto: 2, ...c, figura: 'divisor' });
+  poner(v, 'adorno', 'raya_abajo', { x: 0, y: 976, ancho: 1920, alto: 2, ...c, figura: 'divisor' });
+  poner(v, 'corazones', 'vida', { ...vida, ancla: 'arriba_izquierda' });
+  poner(v, 'pestanas', 'secciones', { x: 610, y: 48, ancho: 700, alto: 84, ancla: 'arriba', aspecto: 'vecinas', centrado: true, tamano: 38 });
+  poner(v, 'icono', 'gema', { x: 1694, y: 52, ancho: 38, alto: 46, ancla: 'arriba_derecha', icono: 'emerald' });
+  poner(v, 'texto', 'dinero', { x: 1742, y: 48, ancho: 130, alto: 54, ancla: 'arriba_derecha', texto: '7603', dato: 'jugador.dinero', tamano: 34 });
+  poner(v, 'boton', 'cerrar', { x: 1640, y: 1000, ancho: 180, alto: 48, ancla: 'abajo_derecha', texto: 'Volver', tecla: 'Tab', accion: 'cerrar', tamano: 26 });
+  aplicarEstilo(v, e);
+  velo(v, '#04190fb8', 11, 0.25)();
+  for (const x of v.elementos) { if (x.tipo === 'adorno') x.color = '#d5e6cf80'; if (x.id === 'cerrar') pon(x, liso); if (x.id === 'vida') pon(x, pintar.vida); if (x.id === 'gema') x.color = '#4fe08a'; }
+  const barra = v.elementos.find((x) => x.id === 'secciones');
+  const seccion = (destino, nombre, icono, llenar) => { const s = pantallaNueva(p, nombre, { tipo: 'seccion', icono }); llenar(s); aplicarEstilo(s, e); destino.secciones.push(s.id); return s; };
+
+  const inv = seccion(barra, 'Inventario', 'knapsack', (s) => {
+    poner(s, 'pestanas', 'categorias', { x: 170, y: 186, ancho: 740, alto: 110, ...c, aspecto: 'iconos', tamano: 24 });
+    poner(s, 'modelo', 'modelo', { x: 1080, y: 176, ancho: 660, alto: 500, ...c });
+    poner(s, 'panel', 'ficha', { x: 1010, y: 690, ancho: 850, alto: 236, ...c });
+    poner(s, 'detalle', 'detalle', { x: 1010, y: 690, ancho: 510, alto: 236, ...c, tamano: 27, conAtributos: false });
+    poner(s, 'atributos', 'atributos', { x: 1520, y: 700, ancho: 330, alto: 200, ...c, columnas: 1, tamano: 24 });
+    poner(s, 'boton', 'equipar', { x: 1230, y: 1000, ancho: 190, alto: 48, ancla: 'abajo_derecha', texto: 'Usar', tecla: 'F', accion: 'usar', tamano: 26 });
+    poner(s, 'boton', 'tirar', { x: 1430, y: 1000, ancho: 190, alto: 48, ancla: 'abajo_derecha', texto: 'Soltar', tecla: 'X', accion: 'soltar', tamano: 26 });
+  });
+  for (const x of inv.elementos) if (['boton', 'atributos', 'detalle'].includes(x.tipo)) pon(x, liso); else if (x.id === 'ficha') pon(x, { fondo: '#03100ac2', desenfoque: 0 });
+  const cats = inv.elementos.find((x) => x.id === 'categorias');
+  for (const [nombre, icono, filtro] of [['Armas', 'broadsword', 'arma'], ['Protección', 'checked-shield', 'armadura'], ['Materiales', 'shiny-apple', 'material'], ['Comida', 'hot-meal', 'consumible'], ['Importante', 'star-medal', 'mision']]) {
+    const s = seccion(cats, nombre, icono, (q) => poner(q, 'ranuras', 'rejilla', { x: 170, y: 322, ancho: 740, alto: 590, ...c, columnas: 5, filas: 4, separacion: 16, contenedor: 'mochila', filtro, seleccionada: 'esquinas' }));
+    void s;
+  }
+  seccion(barra, 'Diario', 'open-book', (s) => { poner(s, 'adorno', 'marco', { x: 90, y: 200, ancho: 1740, alto: 740, ...c, figura: 'fina' }); poner(s, 'lista', 'lista', { x: 170, y: 250, ancho: 1580, alto: 640, ...c, categoria: 'Diario', tamano: 28 }); });
+  seccion(barra, 'Sistema', 'cog', (s) => { ['Guardar', 'Cargar', 'Opciones', 'Salir'].forEach((t, i) => poner(s, 'boton', t.toLowerCase(), { x: 710, y: 310 + i * 110, ancho: 500, alto: 84, ...c, texto: t, tamano: 34 })); });
+}
+function contenidoAventura(p) {
+  const cosa = (nombre, base, tipo, x) => objeto(p, { nombre, tipo, imagen: 'modelo', ranura: 'ninguna', atributos: [], precio: 0, inicial: 1, ...x, modelo: { ...modeloNuevo(base), ...x.modelo } });
+  const at = (...l) => l.map(([clave, valor]) => ({ clave, valor }));
+  cosa('Espada del vigía', 'espada', 'arma', { icono: 'broadsword', ranura: 'mano_derecha', descripcion: 'La llevaban los guardias de la frontera. Equilibrada y fiable.', atributos: at(['ataque', 24], ['aguante', 60]) });
+  cosa('Hacha de leñador', 'hacha', 'arma', { icono: 'battle-axe', ranura: 'dos_manos', descripcion: 'Pensada para los árboles, aunque no hace distinciones.', atributos: at(['ataque', 36], ['aguante', 45]), modelo: { colorPrincipal: '#9aa3a8' } });
+  cosa('Lanza de cristal', 'lanza', 'arma', { icono: 'spear-feather', ranura: 'dos_manos', rareza: 'raro', descripcion: 'La punta zumba cuando se acerca una tormenta.', atributos: at(['ataque', 30], ['aguante', 35]), modelo: { colorPrincipal: '#6fd6e8', colorDetalle: '#d8b25a', brillo: 0.4 } });
+  cosa('Arco de fresno', 'arco', 'arma', { icono: 'high-shot', ranura: 'dos_manos', descripcion: 'Madera flexible y cuerda de lino.', atributos: at(['ataque', 18], ['alcance', 80]), modelo: { colorSecundario: '#8a5a32' } });
+  cosa('Escudo de roble', 'escudo', 'armadura', { icono: 'round-shield', ranura: 'mano_izquierda', descripcion: 'También sirve para bajar cuestas, según dicen.', atributos: at(['defensa', 22]), modelo: { colorPrincipal: '#3f6fb0' } });
+  cosa('Yelmo de viaje', 'yelmo', 'armadura', { icono: 'visored-helm', ranura: 'cabeza', descripcion: 'Abollado, pero de confianza.', atributos: at(['defensa', 8]) });
+  cosa('Peto de exploración', 'coraza', 'armadura', { icono: 'breastplate', ranura: 'torso', descripcion: 'Ligero, para trepar sin agotarse.', atributos: at(['defensa', 14]), modelo: { colorPrincipal: '#4d8a78', metal: 0.4 } });
+  cosa('Manzana roja', 'manzana', 'material', { icono: 'shiny-apple', pila: 99, inicial: 22, descripcion: 'Crujiente. Mejor aún si se asa.', atributos: at(['cura', 10]), modelo: { colorPrincipal: '#d5362c', colorSecundario: '#6a4a2c', colorDetalle: '#5fa544', metal: 0, rugosidad: 0.3 } });
+  cosa('Seta de rocío', 'seta', 'material', { icono: 'mushroom', pila: 99, inicial: 12, descripcion: 'Crece junto a los arroyos y recupera el aliento.', atributos: at(['energía', 20]), modelo: { colorPrincipal: '#3f9ad6', colorSecundario: '#efe4cc', colorDetalle: '#eaf6ff', metal: 0, rugosidad: 0.55 } });
+  cosa('Zafiro', 'gema', 'material', { icono: 'cut-diamond', pila: 99, inicial: 2, rareza: 'epico', descripcion: 'Guarda un poco del frío de la montaña.', modelo: { colorPrincipal: '#3a6bff', metal: 0.2, rugosidad: 0.1 } });
+  cosa('Hierba de monte', 'hierba', 'material', { icono: 'herbs-bundle', pila: 99, inicial: 7, descripcion: 'Su olor espanta a los insectos.', modelo: { colorPrincipal: '#5f9f4e', colorSecundario: '#8a6a48', colorDetalle: '#b5d97a', metal: 0, rugosidad: 0.8 } });
+  cosa('Elixir de vigor', 'pocion', 'consumible', { icono: 'health-potion', pila: 10, inicial: 3, descripcion: 'Devuelve los corazones perdidos.', atributos: at(['cura', 60]), modelo: { colorPrincipal: '#e2483f', metal: 0, rugosidad: 0.15 } });
+  cosa('Llave de la torre', 'llave', 'mision', { icono: 'key', rareza: 'legendario', descripcion: 'La cerradura está muy, muy arriba.', modelo: { colorPrincipal: '#d9a441' } });
+  ficha(p, 'Diario', 'Enciende las torres', 'Cuatro torres vigilaban el valle. Cuando la última se apagó, llegó la niebla.', ['Habla con la anciana del molino', 'Encuentra la llave', 'Sube a la primera torre']);
+  ficha(p, 'Diario', 'Un puente roto', 'El carpintero necesita madera para arreglar el puente del río.', ['Reúne 10 troncos', 'Llévaselos al carpintero']);
+}
+
 function pantallasPuzle(p, e) {
   const hud = pantallaNueva(p, 'Barra de objetos');
   poner(hud, 'panel', 'fondo', { x: 530, y: 934, ancho: 860, alto: 126, ancla: 'abajo' });
@@ -363,6 +520,8 @@ export const PLANTILLAS = {
   terror: { nombre: 'Terror sencillo', texto: 'HUD mínimo y un maletín de 8 casillas que pausa el juego, con archivos para leer.', estilo: 'terror', pantallas: pantallasTerror, contenido: contenidoTerror },
   expediente: { nombre: 'Terror táctico', texto: 'Al estilo de Resident Evil Requiem: expediente gris, rejilla de 11×7, atributos y HUD de anillo con munición.', estilo: 'expediente', pantallas: pantallasExpediente, contenido: contenidoTerrorModerno },
   maletin: { nombre: 'Terror con maletín', texto: 'Al estilo de Resident Evil Village: maletín de cristal sobre el juego y objetos que se giran para que quepan.', estilo: 'maletin_cristal', pantallas: pantallasMaletin, contenido: contenidoTerrorModerno },
+  metroidvania: { nombre: 'Metroidvania', texto: 'Al estilo de Hollow Knight: orbe y máscaras de vida, filigranas, amuletos y avisos.', estilo: 'reino', pantallas: pantallasReino, contenido: contenidoReino },
+  aventura: { nombre: 'Aventura en mundo abierto', texto: 'Al estilo de Breath of the Wild: corazones, minimapa, inventario por categorías y modelo 3D.', estilo: 'aventura', pantallas: pantallasAventura, contenido: contenidoAventura },
   puzle: { nombre: 'Puzle', texto: 'Solo una barra de objetos abajo.', estilo: 'puzle', pantallas: pantallasPuzle, contenido: contenidoPuzle },
 };
 /** Añade las pantallas de una categoría al proyecto, con su estilo o con otro. */

@@ -53,6 +53,8 @@ var _ocultacion: Tween = null
 var _fichas_en_lista: Dictionary = {}
 
 func _ready() -> void:
+	if has_meta("anuncio"):
+		modulate.a = 0.0
 	for hijo in get_children():
 		if hijo is Button:
 			hijo.pressed.connect(_en_boton.bind(hijo))
@@ -61,6 +63,9 @@ func _ready() -> void:
 			for ranura in hijo.get_children():
 				ranura.gui_input.connect(_en_ranura.bind(hijo, ranura.get_index()))
 				ranura.set_drag_forwarding(_coger.bind(hijo, ranura.get_index()), _puede_dejar.bind(hijo), _dejar.bind(hijo, ranura.get_index()))
+				ranura.draw.connect(_adornar_ranura.bind(hijo, ranura))
+			if hijo.has_meta("escalonada"):
+				hijo.sort_children.connect(_escalonar.bind(hijo))
 		elif hijo.has_meta("secciones"):
 			for boton in hijo.get_children():
 				if boton.has_meta("seccion"):
@@ -85,6 +90,9 @@ func poner(dato: String, valor: Variant) -> void:
 	for hijo in get_children():
 		if hijo.has_method("poner"):
 			hijo.poner(dato, valor)
+		if hijo is Medidor and hijo.has_meta("dato") and dato == String(hijo.get_meta("dato")) + ".total":
+			hijo.segmentos = int(valor)
+			hijo.queue_redraw()
 		if hijo.get_meta("dato", "") != dato:
 			continue
 		if hijo is ProgressBar or hijo is Medidor:
@@ -111,15 +119,26 @@ func _medir(medidor: Control, valor: float) -> void:
 			efecto.tween_property(medidor, "modulate:a", 1.0, 0.12)
 
 ## Un HUD con la opción de ocultarse reaparece aquí y se desvanece al rato.
-func avivar() -> void:
-	if not has_meta("ocultar") or not is_inside_tree():
+func avivar(anuncio: bool = false) -> void:
+	if not has_meta("ocultar") or not is_inside_tree() or has_meta("anuncio") != anuncio:
 		return
 	if _ocultacion:
 		_ocultacion.kill()
-	modulate.a = 1.0
 	_ocultacion = create_tween()
+	if anuncio:
+		modulate.a = 0.0
+		_ocultacion.tween_property(self, "modulate:a", 1.0, 0.5)
+	else:
+		modulate.a = 1.0
 	_ocultacion.tween_interval(get_meta("ocultar"))
 	_ocultacion.tween_property(self, "modulate:a", 0.0, 0.8)
+
+## Retira un aviso que aún se esté viendo.
+func callar() -> void:
+	if has_meta("anuncio"):
+		if _ocultacion:
+			_ocultacion.kill()
+		modulate.a = 0.0
 
 func mostrar_seccion(id: String, con_sonido: bool = false) -> void:
 	for hijo in get_children():
@@ -137,14 +156,25 @@ func mostrar_seccion(id: String, con_sonido: bool = false) -> void:
 				titulo.text = boton.get_meta("nombre")
 				if titulo.has_meta("sigue"):
 					titulo.position.x = boton.position.x + (boton.size.x - titulo.size.x) / 2.0
+		_nombrar_vecinas(hijo)
 	if juego:
 		juego._actualizar()
 	if con_sonido:
 		sonar("pestana")
 
-func pasar_seccion(paso: int) -> void:
+func _nombrar_vecinas(barra: Control) -> void:
+	var botones := barra.get_children().filter(func(b): return b.has_meta("seccion"))
+	for i in botones.size():
+		if botones[i].disabled:
+			for vecina in barra.get_children().filter(func(v): return v.has_meta("vecina")):
+				vecina.text = botones[posmod(i + int(vecina.get_meta("vecina")), botones.size())].get_meta("nombre")
+
+## Con dentro = true pasa las pestañas de la sección abierta, si las tiene.
+func pasar_seccion(paso: int, dentro: bool = false) -> void:
 	for hijo in get_children():
-		if hijo.has_meta("secciones"):
+		if dentro and hijo.has_method("pasar_seccion") and hijo.visible:
+			hijo.pasar_seccion(paso)
+		elif not dentro and hijo.has_meta("secciones"):
 			var botones := hijo.get_children().filter(func(b): return b.has_meta("seccion"))
 			for i in botones.size():
 				if botones[i].disabled:
@@ -198,18 +228,64 @@ func actualizar() -> void:
 	for hijo in get_children():
 		if hijo.has_method("actualizar"):
 			hijo.actualizar()
-		elif hijo is GridContainer and juego.contenedores.has(hijo.get_meta("contenedor", "")):
+		elif hijo is GridContainer and juego.hay(hijo.get_meta("contenedor", "")):
 			var nombre: String = hijo.get_meta("contenedor")
-			var casillas: Array = juego.contenedores[nombre]
 			for i in hijo.get_child_count():
-				var casilla: Dictionary = casillas[i] if i < casillas.size() else {}
+				var indice := real(hijo, i)
+				var casilla: Dictionary = juego.casilla(nombre, indice)
 				poner_objeto(String(hijo.name), i, casilla.get("id", ""), casilla.get("cantidad", 0))
-				var elegida: bool = juego.seleccion == {"contenedor": nombre, "indice": i}
-				hijo.get_child(i).self_modulate = Color(1.9, 1.9, 1.9) if elegida else Color.WHITE
+				var elegida: bool = indice >= 0 and juego.seleccion == {"contenedor": nombre, "indice": indice}
+				var ranura := hijo.get_child(i)
+				ranura.set_meta("elegida", elegida)
+				ranura.set_meta("puesta", nombre == "mochila" and casilla.has("id") and juego.puestos.has(casilla.id))
+				ranura.self_modulate = Color(1.9, 1.9, 1.9) if elegida and not hijo.has_meta("esquinas") else Color.WHITE
+				ranura.queue_redraw()
 		elif hijo.has_meta("detalle"):
 			_escribir_detalle(hijo)
 		elif hijo.has_meta("categoria"):
 			_llenar_lista(hijo)
+
+## Casilla del inventario que muestra una ranura: con filtro, solo cuentan los objetos de ese tipo.
+func real(rejilla: GridContainer, i: int) -> int:
+	if not rejilla.has_meta("filtro"):
+		return i
+	var vistas := -1
+	var casillas: Array = juego.casillas(rejilla.get_meta("contenedor"))
+	for j in casillas.size():
+		if not casillas[j].is_empty() and BaseLumbre.objeto(casillas[j].id).tipo == rejilla.get_meta("filtro"):
+			vistas += 1
+			if vistas == i:
+				return j
+	return -1
+
+func _escalonar(rejilla: GridContainer) -> void:
+	for i in rejilla.get_child_count():
+		if (i / rejilla.columns) % 2 == 1:
+			var ranura: Control = rejilla.get_child(i)
+			ranura.position.x += (ranura.size.x + rejilla.get_theme_constant("h_separation")) / 2.0
+
+func _adornar_ranura(rejilla: GridContainer, ranura: Control) -> void:
+	var t := ranura.size
+	var luz: Color = rejilla.get_meta("luz", Color.WHITE)
+	if ranura.get_meta("puesta", false):
+		if rejilla.has_meta("puntos"):
+			for i in 7:
+				ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.06), Color(0.75, 0.85, 1.0, 0.07))
+			ranura.draw_arc(t / 2.0, t.x * 0.56, 0.0, TAU, 48, Color(luz, 0.75), 2.0, true)
+		else:
+			ranura.draw_rect(Rect2(Vector2(2, 2), t - Vector2(4, 4)), Color(0.16, 0.5, 0.95, 0.75))
+	if rejilla.has_meta("puntos") and ranura.get_child_count() == 0:
+		ranura.draw_circle(t / 2.0, t.x * 0.13, Color(luz, 0.16))
+		ranura.draw_arc(t / 2.0, t.x * 0.13, 0.0, TAU, 24, Color(luz, 0.45), 2.0, true)
+		ranura.draw_circle(t / 2.0, t.x * 0.045, Color(luz, 0.5))
+	if rejilla.has_meta("esquinas") and ranura.get_meta("elegida", false):
+		for i in 6:
+			ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.075), Color(0.55, 0.7, 1.0, 0.05))
+		var l := t.x * 0.24
+		for e in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var p: Vector2 = e * t
+			var d: Vector2 = Vector2(1, 1) - e * 2.0
+			ranura.draw_polyline(PackedVector2Array([p + Vector2(d.x * l, 0), p, p + Vector2(0, d.y * l)]), luz, 3.0, true)
 
 func _icono(objeto: Dictionary) -> TextureRect:
 	var icono := TextureRect.new()
@@ -272,6 +348,8 @@ func _en_boton(boton: Button) -> void:
 	var accion: String = boton.get_meta("accion", "ninguna")
 	if juego == null or accion == "ninguna":
 		sonar("tocar")
+		if juego:
+			juego.boton_pulsado.emit(String(boton.name))
 		return
 	match accion:
 		"usar": juego.usar_elegido()
@@ -290,15 +368,15 @@ func _en_ranura(evento: InputEvent, rejilla: GridContainer, indice: int) -> void
 		return
 	var usar: bool = evento.button_index == MOUSE_BUTTON_RIGHT or (evento.button_index == MOUSE_BUTTON_LEFT and evento.double_click)
 	if usar:
-		juego.usar(rejilla.get_meta("contenedor"), indice)
+		juego.usar(rejilla.get_meta("contenedor"), real(rejilla, indice))
 	elif evento.button_index == MOUSE_BUTTON_LEFT:
-		juego.elegir(rejilla.get_meta("contenedor"), indice)
+		juego.elegir(rejilla.get_meta("contenedor"), real(rejilla, indice))
 
 func _coger(_pos: Vector2, rejilla: GridContainer, indice: int) -> Variant:
 	if juego == null or not rejilla.has_meta("contenedor"):
 		return null
-	var casilla: Dictionary = juego.casilla(rejilla.get_meta("contenedor"), indice)
-	if casilla.is_empty():
+	var casilla: Dictionary = juego.casilla(rejilla.get_meta("contenedor"), real(rejilla, indice))
+	if casilla.is_empty() or rejilla.get_meta("contenedor") == "puestos":
 		return null
 	var o := BaseLumbre.objeto(casilla.id)
 	if o.icono != "":
@@ -307,13 +385,13 @@ func _coger(_pos: Vector2, rejilla: GridContainer, indice: int) -> Variant:
 		muestra.size = Vector2(64, 64)
 		rejilla.get_child(indice).set_drag_preview(muestra)
 	sonar("coger")
-	return {"lumbre": true, "contenedor": rejilla.get_meta("contenedor"), "indice": indice}
+	return {"lumbre": true, "contenedor": rejilla.get_meta("contenedor"), "indice": real(rejilla, indice)}
 
 func _puede_dejar(_pos: Vector2, datos: Variant, rejilla: GridContainer) -> bool:
 	return juego != null and rejilla.has_meta("contenedor") and datos is Dictionary and datos.has("lumbre")
 
 func _dejar(_pos: Vector2, datos: Variant, rejilla: GridContainer, indice: int) -> void:
-	juego.mover(datos.contenedor, datos.indice, rejilla.get_meta("contenedor"), indice)
+	juego.mover(datos.contenedor, datos.indice, rejilla.get_meta("contenedor"), real(rejilla, indice))
 `;
 
 export const GD_JUEGO = String.raw`extends CanvasLayer
@@ -324,7 +402,8 @@ export const GD_JUEGO = String.raw`extends CanvasLayer
 ##   $Lumbre.quitar("lingote_de_hierro", 10)  # false si no hay suficientes
 ##   $Lumbre.desbloquear("la_fragua_apagada") # historia, misiones, archivos...
 ##   $Lumbre.completar("la_fragua_apagada", 0)
-##   $Lumbre.seguir($Jugador)                 # el menú 3D sale junto al personaje
+##   $Lumbre.seguir($Jugador)                 # para el minimapa y los menús 3D
+##   $Lumbre.anunciar("Bosque Susurrante", "Zona descubierta")
 ##   var partida = $Lumbre.guardar_partida()  # y cargar_partida(partida)
 
 signal objeto_usado(id: String)
@@ -333,6 +412,7 @@ signal equipo_cambiado(ranura: String, id: String)
 signal inventario_cambiado
 signal ventana_cambiada(id: String, abierta: bool)
 signal ficha_cambiada(id: String)
+signal boton_pulsado(id: String) ## Botones que solo avisan a tu código
 
 const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
 const Panel3D = preload("res://lumbre/panel3d.gd")
@@ -344,6 +424,7 @@ const CASILLAS_EQUIPO: Array = ${JSON.stringify(CASILLAS_EQUIPO)}
 var contenedores: Dictionary = {}
 var maletin: Array = [] ## Objetos de varias casillas: {id, cantidad, x, y, girado}
 var maletin_tamano: Vector2i = Vector2i.ZERO ## Cámbialo para ampliar el maletín
+var puestos: Dictionary = {} ## Sin rejilla de equipo, lo equipado sigue en la mochila: id -> ranura
 var atajos: Dictionary = {} ## "1"…"9" -> id
 var fichas: Dictionary = {} ## id -> objetivos cumplidos
 var seleccion: Dictionary = {}
@@ -351,8 +432,10 @@ var _abierta: Control = null
 var _raton_antes: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _pausado_por_mi: bool = false
 var _lista: Array = []
+var _cupos: Dictionary = {} ## Mochila dividida por tipos: tipo -> casillas
+var personaje: PackedScene = null ## Si lo pones, los escaparates 3D muestran a tu personaje
 var _paneles: Dictionary = {} ## ventana -> su panel 3D
-var _seguido: Node3D = null
+var _seguido: Node = null
 var _reproductor: AudioStreamPlayer
 
 func _ready() -> void:
@@ -365,6 +448,7 @@ func _ready() -> void:
 	for pantalla in _lista:
 		pantalla.conectar(self)
 	maletin_tamano = _tamano_maletin(self)
+	_cupos = _contar_cupos()
 	for nombre in ["mochila", "equipo", "rapido"]:
 		var total := _casillas_de(self, nombre)
 		if nombre == "equipo":
@@ -402,8 +486,8 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if _abierta:
-		if evento.keycode == KEY_Q or evento.keycode == KEY_E:
-			_abierta.pasar_seccion(-1 if evento.keycode == KEY_Q else 1)
+		if evento.keycode in [KEY_Q, KEY_E, KEY_Z, KEY_C]:
+			_abierta.pasar_seccion(-1 if evento.keycode in [KEY_Q, KEY_Z] else 1, evento.keycode in [KEY_Z, KEY_C])
 			get_viewport().set_input_as_handled()
 			return
 		if _abierta.pulsar_tecla(evento.keycode):
@@ -441,11 +525,11 @@ func abrir(id: String) -> void:
 	for pantalla in _pantallas():
 		if not pantalla.has_meta("ventana"):
 			continue
-		var seccion: bool = pantalla.name != id and pantalla.has_node(id) and pantalla.get_node(id).has_method("conectar")
-		if pantalla.name != id and not seccion:
+		var camino := _camino(pantalla, id)
+		if camino.is_empty():
 			continue
-		if seccion:
-			pantalla.mostrar_seccion(id, _abierta == pantalla)
+		for i in range(1, camino.size()):
+			camino[i - 1].mostrar_seccion(String(camino[i].name), _abierta == pantalla and i == camino.size() - 1)
 		if _abierta == pantalla:
 			return
 		if _abierta:
@@ -454,9 +538,11 @@ func abrir(id: String) -> void:
 			_raton_antes = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_abierta = pantalla
+		for otra in _pantallas():
+			otra.callar()
 		pantalla.show()
 		if _paneles.has(pantalla):
-			_paneles[pantalla].aparecer(_seguido)
+			_paneles[pantalla].aparecer(_seguido as Node3D)
 		else:
 			pantalla.pivot_offset = pantalla.size / 2.0
 			pantalla.scale = Vector2(0.96, 0.96)
@@ -494,15 +580,34 @@ func _ocultar() -> void:
 ## Una ventana o sección por su nombre, esté en 3D o no.
 func pantalla(id: String) -> Control:
 	for p in _lista:
-		if p.name == id:
-			return p
-		if p.has_node(id) and p.get_node(id).has_method("conectar"):
-			return p.get_node(id)
+		var camino := _camino(p, id)
+		if not camino.is_empty():
+			return camino.back()
 	return null
 
-## Las ventanas 3D saldrán junto a este nodo, por ejemplo tu personaje. Con null vuelven a su lado.
-func seguir(nodo: Node3D) -> void:
+## Pantallas que hay que recorrer para llegar a una sección, a cualquier profundidad.
+func _camino(raiz: Control, id: String) -> Array:
+	if raiz.name == id:
+		return [raiz]
+	for hijo in raiz.get_children():
+		if hijo.has_method("conectar"):
+			var resto := _camino(hijo, id)
+			if not resto.is_empty():
+				return [raiz] + resto
+	return []
+
+## Lo llama tu juego con el personaje (Node2D o Node3D): el minimapa lo sigue y las ventanas 3D salen a su lado.
+func seguir(nodo: Node) -> void:
 	_seguido = nodo
+
+## Aviso grande que aparece y se va: una zona nueva, un objeto conseguido...
+func anunciar(titulo: String, subtitulo: String = "", objeto_id: String = "") -> void:
+	poner("anuncio.titulo", titulo)
+	poner("anuncio.subtitulo", subtitulo)
+	poner("anuncio.objeto", objeto_id)
+	for pantalla in _pantallas():
+		pantalla.avivar(true)
+	sonar("aviso")
 
 func abierta() -> String:
 	return String(_abierta.name) if _abierta else ""
@@ -515,7 +620,7 @@ func casilla_en(raiz: Node, punto: Vector2) -> Dictionary:
 		if hijo is GridContainer and hijo.has_meta("contenedor"):
 			for ranura in hijo.get_children():
 				if ranura.get_global_rect().has_point(punto):
-					return {"contenedor": hijo.get_meta("contenedor"), "indice": ranura.get_index()}
+					return {"contenedor": hijo.get_meta("contenedor"), "indice": hijo.get_parent().real(hijo, ranura.get_index())}
 		var dentro := casilla_en(hijo, punto)
 		if not dentro.is_empty():
 			return dentro
@@ -571,9 +676,20 @@ func quitar(id: String, cantidad: int = 1) -> bool:
 	_tras_cambio(antes)
 	return true
 
+func hay(contenedor: String) -> bool:
+	return contenedor == "puestos" or contenedores.has(contenedor)
+
+func casillas(contenedor: String) -> Array:
+	if contenedor == "puestos":
+		return puestos.keys().map(func(id): return {"id": id, "cantidad": 1})
+	return contenedores.get(contenedor, [])
+
 func casilla(contenedor: String, indice: int) -> Dictionary:
 	if contenedor == "maletin":
 		return maletin[indice] if indice >= 0 and indice < maletin.size() else {}
+	if contenedor == "puestos":
+		var lista := casillas("puestos")
+		return lista[indice] if indice >= 0 and indice < lista.size() else {}
 	var casillas: Array = contenedores.get(contenedor, [])
 	return casillas[indice] if indice >= 0 and indice < casillas.size() else {}
 
@@ -618,6 +734,9 @@ func usar(contenedor: String, indice: int) -> void:
 		else:
 			mover(contenedor, indice, "equipo", destino)
 		return
+	if o.ranura != "ninguna" and not contenedores.has("equipo"):
+		_alternar_puesto(c.id, o.ranura)
+		return
 	var id: String = c.id
 	if o.tipo == "consumible":
 		_restar(contenedor, indice, 1)
@@ -628,7 +747,7 @@ func usar(contenedor: String, indice: int) -> void:
 ## Los objetos de misión no se pueden tirar.
 func soltar(contenedor: String, indice: int) -> bool:
 	var c := casilla(contenedor, indice)
-	if c.is_empty() or BaseLumbre.objeto(c.id).tipo == "mision":
+	if c.is_empty() or contenedor == "puestos" or BaseLumbre.objeto(c.id).tipo == "mision":
 		sonar("error")
 		return false
 	var cuantos: int = c.cantidad
@@ -672,6 +791,30 @@ func mover(de: String, i: int, a: String, j: int) -> bool:
 	sonar("equipar" if a == "equipo" or de == "equipo" else "soltar")
 	_tras_cambio(antes)
 	return true
+
+## Pone o quita algo que se equipa sin salir de la mochila. Caben hasta tres accesorios.
+func _alternar_puesto(id: String, ranura: String) -> void:
+	if puestos.has(id):
+		puestos.erase(id)
+		equipo_cambiado.emit(ranura, "")
+	else:
+		var estorban: Dictionary = {"dos_manos": ["dos_manos", "mano_derecha", "mano_izquierda"], "mano_derecha": ["mano_derecha", "dos_manos"], "mano_izquierda": ["mano_izquierda", "dos_manos"]}
+		var iguales := puestos.keys().filter(func(x): return puestos[x] == ranura)
+		if ranura == "accesorio":
+			if iguales.size() >= 3:
+				sonar("error")
+				return
+		else:
+			for otro in puestos.keys():
+				if puestos[otro] in estorban.get(ranura, [ranura]):
+					var antes: String = puestos[otro]
+					puestos.erase(otro)
+					if antes != ranura:
+						equipo_cambiado.emit(antes, "")
+		puestos[id] = ranura
+		equipo_cambiado.emit(ranura, id)
+	sonar("equipar")
+	_tras_cambio(_equipado())
 
 # ---------- Maletín ----------
 
@@ -802,12 +945,15 @@ func equipado(ranura: String) -> String:
 	for i in contenedores.get("equipo", []).size():
 		if CASILLAS_EQUIPO[i] == ranura and not contenedores.equipo[i].is_empty():
 			return contenedores.equipo[i].id
+	for id in puestos:
+		if puestos[id] == ranura:
+			return id
 	return ""
 
 ## Suma un atributo de todo lo equipado: total("defensa").
 func total(atributo: String) -> float:
 	var suma := 0.0
-	for c in contenedores.get("equipo", []):
+	for c in contenedores.get("equipo", []) + casillas("puestos"):
 		if not c.is_empty():
 			for a in BaseLumbre.objeto(c.id).atributos:
 				if a.clave == atributo:
@@ -846,7 +992,7 @@ func _ficha_cambio(id: String) -> void:
 
 ## Se puede guardar tal cual con JSON.stringify.
 func guardar_partida() -> Dictionary:
-	return {"contenedores": contenedores.duplicate(true), "maletin": maletin.duplicate(true), "atajos": atajos.duplicate(), "fichas": fichas.duplicate(true)}
+	return {"contenedores": contenedores.duplicate(true), "maletin": maletin.duplicate(true), "atajos": atajos.duplicate(), "puestos": puestos.duplicate(), "fichas": fichas.duplicate(true)}
 
 ## Ignora lo que ya no exista en el catálogo; lo que no quepa pasa a otra casilla libre.
 func cargar_partida(partida: Dictionary) -> void:
@@ -878,6 +1024,7 @@ func cargar_partida(partida: Dictionary) -> void:
 		else:
 			sobrante.append(c)
 	atajos = partida.get("atajos", {}).duplicate()
+	puestos = partida.get("puestos", {}).duplicate()
 	for s in sobrante:
 		_guardar(s.id, s.cantidad)
 	fichas = {}
@@ -892,13 +1039,40 @@ func _pantallas() -> Array:
 	return _lista
 
 func _casillas_de(nodo: Node, nombre: String) -> int:
-	var total := 0
+	var completa := 0
+	var por_tipo: Dictionary = {}
+	for rejilla in _rejillas(nodo, nombre):
+		var n: int = rejilla.get_child_count()
+		if rejilla.has_meta("filtro"):
+			por_tipo[rejilla.get_meta("filtro")] = maxi(por_tipo.get(rejilla.get_meta("filtro"), 0), n)
+		else:
+			completa = maxi(completa, n)
+	return completa if completa > 0 else por_tipo.values().reduce(func(a, b): return a + b, 0)
+
+func _rejillas(nodo: Node, nombre: String) -> Array:
+	var lista: Array = []
 	for hijo in nodo.get_children():
 		if hijo is GridContainer and hijo.get_meta("contenedor", "") == nombre:
-			total = maxi(total, hijo.get_child_count())
+			lista.append(hijo)
 		else:
-			total = maxi(total, _casillas_de(hijo, nombre))
-	return total
+			lista.append_array(_rejillas(hijo, nombre))
+	return lista
+
+## Si todas las rejillas de la mochila tienen filtro, cada tipo tiene su propio espacio.
+func _contar_cupos() -> Dictionary:
+	var cupos: Dictionary = {}
+	for rejilla in _rejillas(self, "mochila"):
+		if not rejilla.has_meta("filtro"):
+			return {}
+		var tipo: String = rejilla.get_meta("filtro")
+		cupos[tipo] = maxi(cupos.get(tipo, 0), rejilla.get_child_count())
+	return cupos
+
+func _hay_cupo(id: String) -> bool:
+	if _cupos.is_empty():
+		return true
+	var tipo: String = BaseLumbre.objeto(id).tipo
+	return contenedores.mochila.filter(func(c): return not c.is_empty() and BaseLumbre.objeto(c.id).tipo == tipo).size() < _cupos.get(tipo, 0)
 
 func _vacias(n: int) -> Array:
 	var casillas: Array = []
@@ -920,7 +1094,7 @@ func _guardar(id: String, cantidad: int) -> int:
 					var n := clampi(pila - casillas[i].cantidad, 0, cantidad)
 					casillas[i].cantidad += n
 					cantidad -= n
-				elif not juntar and casillas[i].is_empty():
+				elif not juntar and casillas[i].is_empty() and (nombre != "mochila" or _hay_cupo(id)):
 					var n := mini(pila, cantidad)
 					casillas[i] = {"id": id, "cantidad": n}
 					cantidad -= n
@@ -983,6 +1157,11 @@ func _equipado() -> Array:
 	return contenedores.get("equipo", []).map(func(c): return c.get("id", ""))
 
 func _tras_cambio(antes: Array) -> void:
+	for id in puestos.keys():
+		if contar(id) == 0:
+			var ranura: String = puestos[id]
+			puestos.erase(id)
+			equipo_cambiado.emit(ranura, "")
 	if casilla_elegida().is_empty():
 		seleccion = {}
 	_actualizar()
@@ -1045,7 +1224,7 @@ var _soporte := Node3D.new()
 var _objeto := ""
 var _zona: Rect2
 var _lienzo: Vector2
-var _seguido: Node3D = null
+var _seguido: Node = null
 var _apertura := 0.0 ## De 0, cerrado, a 1, abierto
 var _efecto: Tween = null
 var _balanceo := Vector2.ZERO
@@ -1282,15 +1461,18 @@ func _sin_cristal(raiz: Node) -> void:
 `;
 
 export const GD_MEDIDOR = String.raw`extends Control
-## Anillo o barra por segmentos. «value» va de 0 a 1, como en una ProgressBar.
+## Anillo, orbe, fila de corazones o barra por segmentos. «value» va de 0 a 1, como en una ProgressBar.
 
 @export var valor: float = 1.0
-@export var redondo: bool = false
+@export_enum("barra", "anillo", "orbe", "corazones") var forma: String = "barra"
+@export var imagen: Texture2D ## Corazones
+@export var columnas: int = 10 ## Corazones por fila
 @export var segmentos: int = 1
 @export var grosor: float = 14.0
 @export var arco: float = 360.0
 @export var inicio: float = 0.0
 @export var hueco: float = 6.0
+@export var imagen_borde: Color = Color.WHITE ## Orbe: su aro
 @export var color: Color = Color.WHITE
 @export var fondo: Color = Color.BLACK
 @export var caja_vacia: StyleBox
@@ -1303,10 +1485,24 @@ var value: float:
 		valor = clampf(nuevo, 0.0, 1.0)
 		queue_redraw()
 
+var _filas: int = 1
+
+func _ready() -> void:
+	_filas = ceili(float(segmentos) / columnas)
+
+func _process(_delta: float) -> void:
+	if forma == "orbe" and is_visible_in_tree():
+		queue_redraw()
+
 func _draw() -> void:
+	if forma == "orbe":
+		_orbe()
+		return
 	for i in segmentos:
 		var lleno := clampf(valor * segmentos - i, 0.0, 1.0)
-		if redondo:
+		if forma == "corazones":
+			_corazon(i, lleno)
+		elif forma == "anillo":
 			var radio := (minf(size.x, size.y) - grosor) / 2.0
 			var paso := deg_to_rad(arco) / segmentos
 			var corte := hueco / maxf(radio, 1.0) if segmentos > 1 else 0.0
@@ -1322,6 +1518,38 @@ func _draw() -> void:
 			if lleno > 0.0:
 				caja.size.x *= lleno
 				draw_style_box(caja_llena, caja)
+
+## Se vacían por cuartos.
+func _corazon(i: int, lleno: float) -> void:
+	# El tamaño lo fija el diseño: si ganas corazones, crecen hacia abajo sin encogerse.
+	var lado := minf((size.x - hueco * (columnas - 1)) / columnas, (size.y - hueco * (_filas - 1)) / _filas)
+	var caja := Rect2(Vector2(i % columnas, i / columnas) * (lado + hueco), Vector2(lado, lado))
+	draw_texture_rect(imagen, caja.grow(lado * 0.09), false, Color(0, 0, 0, 0.55))
+	draw_texture_rect(imagen, caja, false, fondo)
+	lleno = ceilf(lleno * 4.0 - 0.001) / 4.0
+	if lleno > 0.0:
+		var t := imagen.get_size()
+		draw_texture_rect_region(imagen, Rect2(caja.position, Vector2(lado * lleno, lado)), Rect2(Vector2.ZERO, Vector2(t.x * lleno, t.y)), color)
+
+func _orbe() -> void:
+	var radio := minf(size.x, size.y) / 2.0 - grosor
+	var centro := size / 2.0
+	draw_circle(centro, radio, fondo)
+	if valor > 0.0:
+		var t := Time.get_ticks_msec() / 1000.0
+		var nivel := centro.y + radio - radio * 2.0 * valor
+		var puntos := PackedVector2Array()
+		for k in 33:
+			var x := lerpf(-radio, radio, k / 32.0)
+			var alto := sqrt(maxf(radio * radio - x * x, 0.0))
+			var ola := sin(x * 0.09 + t * 2.2) * radio * 0.035 * (1.0 if valor < 1.0 else 0.0)
+			puntos.append(centro + Vector2(x, clampf(nivel + ola - centro.y, -alto, alto)))
+		for k in 33:
+			var x := lerpf(radio, -radio, k / 32.0)
+			puntos.append(centro + Vector2(x, sqrt(maxf(radio * radio - x * x, 0.0)) + 0.01))
+		if not Geometry2D.triangulate_polygon(puntos).is_empty():
+			draw_colored_polygon(puntos, color)
+	draw_arc(centro, radio + grosor / 2.0, 0.0, TAU, 72, imagen_borde, grosor, true)
 `;
 
 export const GD_MALETIN = String.raw`extends Control
@@ -1529,4 +1757,180 @@ func _draw() -> void:
 		for x in [p.x, p.x + ancho]:
 			draw_line(Vector2(x, y - 5), Vector2(x, y + 5), Color(color, 0.8), 2.0)
 		i += 1
+`;
+
+export const GD_MINIMAPA = String.raw`extends Control
+## Minimapa: mira tu mundo desde arriba (o de lejos, en 2D) y sigue al nodo de $Lumbre.seguir().
+
+@export var redondo: bool = true
+@export var alcance: float = 40.0 ## Cuánto mundo se ve de alto: metros en 3D, píxeles en 2D
+@export var altura: float = 80.0 ## En 3D, a qué altura vuela la cámara. Bájala en interiores
+@export var fondo: Color = Color(0.1, 0.12, 0.12)
+@export var borde: Color = Color.WHITE
+@export var grosor: float = 3.0
+@export var color: Color = Color.WHITE
+
+const RECORTE := "shader_type canvas_item;
+uniform bool redondo = true;
+uniform vec2 medida = vec2(1.0);
+void fragment() {
+	if (redondo) {
+		float d = length(UV - vec2(0.5)) * 2.0;
+		COLOR.a *= 1.0 - smoothstep(1.0 - 3.0 / medida.x, 1.0, d);
+	}
+}"
+
+var juego: Node
+var _vista := SubViewport.new()
+var _imagen := TextureRect.new()
+var _camara3d := Camera3D.new()
+var _camara2d := Camera2D.new()
+
+func enlazar(nuevo_juego: Node, _pantalla: Control) -> void:
+	juego = nuevo_juego
+
+func _ready() -> void:
+	_vista.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_vista)
+	_camara3d.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camara3d.rotation_degrees.x = -90
+	_camara3d.far = 1000.0
+	_vista.add_child(_camara3d)
+	_vista.add_child(_camara2d)
+	_imagen.texture = _vista.get_texture()
+	_imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_imagen.show_behind_parent = true
+	var material_nuevo := ShaderMaterial.new()
+	material_nuevo.shader = Shader.new()
+	material_nuevo.shader.code = RECORTE
+	material_nuevo.set_shader_parameter("redondo", redondo)
+	material_nuevo.set_shader_parameter("medida", size)
+	_imagen.material = material_nuevo
+	add_child(_imagen)
+	_imagen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vista.size = Vector2i(size.max(Vector2(2, 2)))
+
+func _process(_delta: float) -> void:
+	var nodo: Node = juego._seguido if juego and is_instance_valid(juego._seguido) else null
+	var activo := nodo != null and is_visible_in_tree()
+	_imagen.visible = activo
+	_vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS if activo else SubViewport.UPDATE_DISABLED
+	queue_redraw()
+	if not activo:
+		return
+	if nodo is Node3D:
+		if _vista.world_3d != nodo.get_world_3d():
+			_vista.world_3d = nodo.get_world_3d()
+			_camara3d.make_current()
+		_camara3d.size = alcance
+		_camara3d.global_position = nodo.global_position + Vector3(0, altura, 0)
+	elif nodo is Node2D:
+		if _vista.world_2d != nodo.get_world_2d():
+			_vista.world_2d = nodo.get_world_2d()
+			_camara2d.make_current()
+		_camara2d.zoom = Vector2.ONE * size.y / alcance
+		_camara2d.global_position = nodo.global_position
+
+func _draw() -> void:
+	var c := size / 2.0
+	var radio := minf(size.x, size.y) / 2.0
+	var nodo: Node = juego._seguido if juego and is_instance_valid(juego._seguido) else null
+	if nodo == null:
+		if redondo:
+			draw_circle(c, radio, fondo)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, size), fondo)
+	if redondo:
+		draw_arc(c, radio - grosor / 2.0, 0.0, TAU, 96, borde, grosor, true)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, size), borde, false, grosor)
+	var giro := 0.0
+	if nodo is Node3D:
+		var frente: Vector3 = -nodo.global_basis.z
+		giro = atan2(frente.x, -frente.z)
+	elif nodo is Node2D:
+		giro = nodo.global_rotation
+	draw_set_transform(c, giro)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -13), Vector2(9, 10), Vector2(0, 5), Vector2(-9, 10)]), color)
+	draw_set_transform(Vector2.ZERO)
+`;
+
+export const GD_ESCAPARATE = String.raw`extends Control
+## Muestra en 3D el objeto elegido, o a tu personaje si pones $Lumbre.personaje. Se gira arrastrando.
+
+const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+
+var juego: Node
+var _vista := SubViewport.new()
+var _camara := Camera3D.new()
+var _soporte := Node3D.new()
+var _mostrado := ""
+
+func enlazar(nuevo_juego: Node, _pantalla: Control) -> void:
+	juego = nuevo_juego
+
+func _ready() -> void:
+	_vista.own_world_3d = true
+	_vista.transparent_bg = true
+	_vista.msaa_3d = Viewport.MSAA_4X
+	_vista.size = Vector2i(size.max(Vector2(2, 2)))
+	_vista.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	add_child(_vista)
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_CLEAR_COLOR
+	ambiente.sky = Sky.new()
+	ambiente.sky.sky_material = ProceduralSkyMaterial.new()
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	_camara.environment = ambiente
+	_camara.fov = 30.0
+	_vista.add_child(_camara)
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-35, 30, 0)
+	_vista.add_child(luz)
+	_vista.add_child(_soporte)
+	var imagen := TextureRect.new()
+	imagen.texture = _vista.get_texture()
+	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(imagen)
+	imagen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func actualizar() -> void:
+	var id: String = "@" if juego.personaje else juego.casilla_elegida().get("id", "")
+	if id == _mostrado:
+		return
+	_mostrado = id
+	for viejo in _soporte.get_children():
+		viejo.queue_free()
+	var modelo: Node3D = juego.personaje.instantiate() if id == "@" else BaseLumbre.modelo(id) if id != "" else null
+	if modelo == null:
+		return
+	var limites := _limites(modelo, Transform3D.IDENTITY)
+	modelo.position -= limites.get_center()
+	_soporte.rotation = Vector3(0.12, -0.35, 0)
+	_soporte.add_child(modelo)
+	_camara.position.z = maxf(limites.size.y, limites.size.x * size.y / size.x) / 2.0 / tan(deg_to_rad(15.0)) * 1.15 + limites.size.z / 2.0
+	_camara.far = _camara.position.z * 4.0 + 10.0
+
+func _process(delta: float) -> void:
+	if is_visible_in_tree() and _mostrado != "@" and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_soporte.rotate_y(delta * 0.6)
+
+func _gui_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseMotion and evento.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_soporte.rotate_y(evento.relative.x * 0.01)
+		accept_event()
+
+func _limites(nodo: Node, base: Transform3D) -> AABB:
+	var total := AABB()
+	var actual: Transform3D = base * nodo.transform if nodo is Node3D else base
+	if nodo is VisualInstance3D:
+		total = actual * nodo.get_aabb()
+	for hijo in nodo.get_children():
+		var suyo := _limites(hijo, actual)
+		if suyo.has_volume():
+			total = suyo if not total.has_volume() else total.merge(suyo)
+	return total
 `;

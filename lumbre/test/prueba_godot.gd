@@ -127,6 +127,99 @@ func probar_maletin() -> void:
 		j.dar("revolver_sepulcro")
 	ok(j.dar("revolver_sepulcro") == 1, "avisa si no cabe")
 
+func probar_aventura() -> void:
+	var mundo := Node3D.new()
+	root.add_child(mundo)
+	for i in 60:
+		var bloque := MeshInstance3D.new()
+		var forma := BoxMesh.new()
+		forma.size = Vector3(4 + i % 5, 2, 4 + i % 3)
+		var pintura := StandardMaterial3D.new()
+		pintura.albedo_color = Color.from_hsv(0.25 + (i % 7) * 0.04, 0.55, 0.65)
+		pintura.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bloque.mesh = forma
+		bloque.material_override = pintura
+		bloque.position = Vector3((i * 17) % 90 - 45, 0, (i * 29) % 90 - 45)
+		mundo.add_child(bloque)
+	var personaje := Node3D.new()
+	mundo.add_child(personaje)
+	personaje.rotation.y = 0.8
+	j.seguir(personaje)
+	await esperar(0.3)
+	var mapa: Control = j._pantallas()[0].get_node("minimapa")
+	ok(mapa._vista.world_3d == personaje.get_world_3d(), "el minimapa mira el mundo del jugador")
+	j.poner("jugador.vida", 0.45)
+	j.poner("jugador.vida.total", 14)
+	ok(j._pantallas()[0].get_node("vida").segmentos == 14, "ampliar los corazones")
+	await esperar(0.3)
+	await captura("hud")
+	j.anunciar("Bosque Susurrante", "Zona descubierta")
+	await esperar(0.8)
+	ok(j.pantalla("titulo_de_zona").modulate.a > 0.9, "aparece el título de zona")
+	await captura("aviso")
+	await tecla(KEY_TAB)
+	await esperar(0.2)
+	var armas: GridContainer = j.pantalla("armas").get_node("rejilla")
+	ok(armas.is_visible_in_tree(), "el inventario abre en las armas")
+	await raton(centro(armas.get_child(0)), true)
+	await raton(centro(armas.get_child(0)), false)
+	ok(j.casilla_elegida().id == "espada_del_vigia", "elegir con clic")
+	await tecla(KEY_F)
+	ok(j.equipado("mano_derecha") == "espada_del_vigia" and j.contar("espada_del_vigia") == 1, "equipar sin sacarla de la mochila")
+	await esperar(0.3)
+	await captura("ventana")
+	j.usar("mochila", armas.get_parent().real(armas, 1))
+	ok(j.equipado("mano_derecha") == "" and j.equipado("dos_manos") == "hacha_de_lenador", "dos manos quita la espada")
+	await tecla(KEY_C)
+	await tecla(KEY_C)
+	var materiales: GridContainer = j.pantalla("materiales").get_node("rejilla")
+	ok(materiales.is_visible_in_tree() and not armas.is_visible_in_tree(), "C cambia de categoría")
+	ok(j.casilla("mochila", materiales.get_parent().real(materiales, 0)).id == "manzana_roja", "cada categoría filtra lo suyo")
+	j.elegir("mochila", materiales.get_parent().real(materiales, 1))
+	await esperar(0.3)
+	await captura("materiales")
+	for i in 30:
+		j.dar("espada_del_vigia")
+	ok(j.dar("espada_del_vigia") == 1 and j.dar("zafiro") == 0, "cada categoría tiene su espacio")
+	var avisado := [""]
+	j.boton_pulsado.connect(func(id): avisado[0] = id)
+	await tecla(KEY_Q)
+	var guardar: Control = j.pantalla("sistema").get_node("guardar")
+	await raton(centro(guardar), true)
+	await raton(centro(guardar), false)
+	ok(avisado[0] == "guardar", "los botones propios avisan al juego")
+	var partida: Dictionary = JSON.parse_string(JSON.stringify(j.guardar_partida()))
+	j.puestos = {}
+	j.cargar_partida(partida)
+	ok(j.equipado("dos_manos") == "hacha_de_lenador", "guardar lo equipado")
+	j.cerrar()
+	mundo.free()
+	await process_frame
+
+func probar_reino() -> void:
+	j.anunciar("Has conseguido un mapa", "Ábrelo desde el cuaderno", "mapa_enrollado")
+	await esperar(0.8)
+	await captura("aviso")
+	await tecla(KEY_TAB)
+	j.elegir("mochila", 0)
+	await esperar(0.2)
+	await captura("ventana")
+	await tecla(KEY_E)
+	var amuletos: GridContainer = j.pantalla("amuletos").get_node("amuletos")
+	ok(amuletos.is_visible_in_tree(), "E pasa a los amuletos")
+	await raton(centro(amuletos.get_child(1)), true)
+	await raton(centro(amuletos.get_child(1)), false)
+	await tecla(KEY_F)
+	ok(j.puestos.has("ala_de_polilla") and j.total("salto") == 2.0, "ponerse un amuleto")
+	for i in [0, 2, 3]:
+		j.usar("mochila", amuletos.get_parent().real(amuletos, i))
+	ok(j.puestos.size() == 3, "caben tres amuletos")
+	await esperar(0.2)
+	await captura("amuletos")
+	j.usar("puestos", 0)
+	ok(not j.puestos.has("ala_de_polilla") and j.contar("ala_de_polilla") == 1, "quitarse un amuleto")
+	j.cerrar()
+
 func _initialize() -> void:
 	root.size = Vector2i(1920, 1080)
 	var foto := OS.get_cmdline_user_args()
@@ -140,7 +233,7 @@ func _initialize() -> void:
 	await process_frame
 	var usados: Array = []
 	j.objeto_usado.connect(func(id): usados.append(id))
-	if j.pantalla("inventario") == null:
+	if j.pantalla("inventario_2") == null:
 		await captura("hud")
 		for v in j._pantallas():
 			if v.has_meta("ventana"):
@@ -152,6 +245,10 @@ func _initialize() -> void:
 				j.cerrar()
 		if j.maletin_tamano != Vector2i.ZERO:
 			await probar_maletin()
+		elif j.pantalla("armas"):
+			await probar_aventura()
+		elif j.pantalla("amuletos"):
+			await probar_reino()
 		else:
 			ok(j.contar(j.contenedores.mochila[0].id) > 0, "empieza con objetos")
 		print("genérico: ", fallos, " fallos")

@@ -9,7 +9,7 @@ export const RANURAS = ['ninguna', 'mano_derecha', 'mano_izquierda', 'dos_manos'
 export const RAREZAS = {
   comun: '#98a2b3', poco_comun: '#62c370', raro: '#4c9be8', epico: '#b06be0', legendario: '#f0a030',
 };
-export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote', 'pistola', 'revolver', 'escopeta', 'cuchillo', 'municion', 'frasco', 'hierba', 'llave'];
+export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote', 'pistola', 'revolver', 'escopeta', 'cuchillo', 'municion', 'frasco', 'hierba', 'llave', 'arco', 'manzana', 'seta', 'gema'];
 export const FUENTES = {
   Cinzel: { paquete: 'cinzel', peso: 700, estilo: 'Fantasía clásica' },
   MedievalSharp: { paquete: 'medievalsharp', peso: 400, estilo: 'Medieval' },
@@ -21,18 +21,23 @@ export const FUENTES = {
   Bangers: { paquete: 'bangers', peso: 400, estilo: 'Cómic' },
   'Barlow Condensed': { paquete: 'barlow-condensed', peso: 500, estilo: 'Técnica estrecha' },
   Barlow: { paquete: 'barlow', peso: 500, estilo: 'Sobria' },
+  'Cormorant Garamond': { paquete: 'cormorant-garamond', peso: 600, estilo: 'Cuento antiguo' },
+  'Cinzel Decorative': { paquete: 'cinzel-decorative', peso: 700, estilo: 'Títulos épicos' },
+  'Fira Sans': { paquete: 'fira-sans', peso: 500, cursiva: true, estilo: 'Aventura, en cursiva' },
   'Special Elite': { paquete: 'special-elite', peso: 400, estilo: 'Máquina de escribir' },
   'Press Start 2P': { paquete: 'press-start-2p', peso: 400, estilo: 'Pixel retro' },
 };
-export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle', 'anillo', 'maletin', 'atributos', 'adorno'];
-export const ASPECTOS = ['normal', 'iconos', 'carrusel'];
+export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle', 'anillo', 'maletin', 'atributos', 'adorno', 'corazones', 'orbe', 'minimapa', 'modelo'];
+export const ASPECTOS = ['normal', 'iconos', 'carrusel', 'vecinas'];
+export const CASILLAS = ['caja', 'punto', 'nada'];
+export const SELECCIONES = ['brillo', 'esquinas'];
 export const TIPOS_IMAGEN = TIPOS_ELEMENTO.slice(0, 6); // Los que la IA puede reconocer en una captura
 export const CON_LETRA = ['texto', 'boton', 'pestanas', 'lista', 'detalle', 'maletin', 'atributos'];
 /** hud: siempre visible. ventana: se abre con una tecla. seccion: contenido de una pestaña de una ventana. */
 export const TIPOS_PANTALLA = ['hud', 'ventana', 'seccion'];
 export const VISTAS = ['plana', '3d'];
 export const LADOS = ['izquierda', 'centro', 'derecha'];
-export const CONTENEDORES = ['ninguno', 'mochila', 'equipo', 'rapido'];
+export const CONTENEDORES = ['ninguno', 'mochila', 'equipo', 'rapido', 'puestos'];
 export const ACCIONES = ['ninguna', 'usar', 'soltar', 'cerrar', 'abrir', 'girar', 'ordenar'];
 /** Qué se equipa en cada casilla de una rejilla «equipo», por orden. */
 export const CASILLAS_EQUIPO = ['cabeza', 'torso', 'manos', 'piernas', 'pies', 'mano_derecha', 'mano_izquierda', 'accesorio', 'accesorio', 'accesorio'];
@@ -104,6 +109,9 @@ export const Elemento = z.object({
   figura: enumDe(FIGURAS).default('esquinas'), // Adornos
   arco: z.number().min(30).max(360).default(360), inicio: z.number().min(-360).max(360).default(0), // Anillos, en grados
   centrado: z.boolean().default(false), conAtributos: z.boolean().default(true), // Detalle
+  casilla: enumDe(CASILLAS).default('caja'), escalonada: z.boolean().default(false), seleccionada: enumDe(SELECCIONES).default('brillo'), // Ranuras
+  filtro: z.enum(['', ...TIPOS]).default(''), // Ranuras: solo objetos de este tipo
+  alcance: z.number().min(1).max(20000).default(40), redondo: z.boolean().default(true), // Minimapa: cuánto mundo se ve
   gris: z.number().min(0).max(1).default(0), // Panel de cristal que quita color al juego
   ...acabado,
 });
@@ -187,14 +195,15 @@ export const elementoNuevo = (tipo, usados = new Set(), cambios = {}) => ({
   ...{
     panel: { ancho: 420, alto: 260 }, barra: { ancho: 360, alto: 30 }, texto: { ancho: 300, alto: 48 },
     boton: { ancho: 240, alto: 64 }, icono: { ancho: 72, alto: 72 }, ranuras: { ancho: 392, alto: 312 },
-    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 }, anillo: { ancho: 140, alto: 140 }, maletin: { ancho: 792, alto: 504 }, atributos: { ancho: 420, alto: 190 }, adorno: { ancho: 600, alto: 300 },
+    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 }, anillo: { ancho: 140, alto: 140 }, maletin: { ancho: 792, alto: 504 }, atributos: { ancho: 420, alto: 190 }, adorno: { ancho: 600, alto: 300 }, corazones: { ancho: 400, alto: 40 }, orbe: { ancho: 130, alto: 130 }, minimapa: { ancho: 240, alto: 240 }, modelo: { ancho: 500, alto: 500 },
   }[tipo],
-  texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: tipo === 'icono' ? 'hearts' : '', dato: '',
-  fuente: 'Cinzel', tamano: 28, color: ['barra', 'anillo'].includes(tipo) ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
+  texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: ['icono', 'corazones'].includes(tipo) ? 'hearts' : '', dato: '',
+  fuente: 'Cinzel', tamano: 28, color: ['barra', 'anillo', 'corazones'].includes(tipo) ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
   grosorBorde: ['texto', 'icono'].includes(tipo) ? 0 : 2, radio: 6, valor: 0.75, columnas: 5, filas: 4, separacion: 8,
   contenedor: tipo === 'ranuras' ? 'mochila' : 'ninguno', accion: 'ninguna', destino: '', categoria: '', secciones: [],
   forma: 'redonda', sombra: 0, relieve: 0, desenfoque: 0, contorno: 0, inclinado: 0, segmentos: 1, grosor: 14,
   aspecto: 'normal', tecla: '', figura: 'esquinas', arco: 360, inicio: 0, centrado: false, conAtributos: true, gris: 0,
+  casilla: 'caja', escalonada: false, seleccionada: 'brillo', filtro: '', alcance: 40, redondo: true,
   ...cambios, id: idLibre(cambios.id ?? tipo, usados),
 });
 

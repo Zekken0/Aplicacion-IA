@@ -114,6 +114,15 @@ test('los adornos y las fotos de objetos llegan al motor', async (t) => {
   const rutas = await exportarProyecto(d, 'godot', p, binarios);
   for (const r of rutas.filter((x) => x.endsWith('.tscn'))) for (const [, x] of (await fs.readFile(path.join(d, r), 'utf8')).matchAll(/res:\/\/([^"]+)/g)) assert.ok(rutas.includes(x), x);
 });
+test('secciones dentro de secciones se exportan y se quitan enteras', () => {
+  const p = proyectoDe('aventura', 'x'), ids = () => p.pantallas.map((s) => s.id);
+  const de = (id) => aGodot(p).find((a) => a.ruta === `lumbre/pantallas/${id}.tscn`).contenido;
+  assert.match(de('inventario'), /pantallas\/armas\.tscn/);
+  assert.match(de('armas'), /metadata\/filtro = "arma"/);
+  assert.match(de('titulo_de_zona'), /metadata\/anuncio = true/);
+  quitarPantalla(p, 'menu_de_aventura');
+  assert.deepEqual(ids(), ['hud_de_aventura', 'titulo_de_zona']);
+});
 test('la letra de la pestaña activa siempre se lee', () => {
   for (const e of ESTILOS) assert.notEqual(colorLegible(e.borde, e.borde), e.borde, e.id);
   assert.equal(colorLegible('#ffffff', '#000000'), '#ffffff');

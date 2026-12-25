@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { Proyecto, buscarIcono, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
-import { proyectoEjemplo } from '../core/ejemplo.js';
-import { aUnreal, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
-import { abrirProyecto, exportarProyecto, guardarProyecto } from '../electron/disco.mjs';
+import { PLANTILLAS, agregarPlantilla, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
+import { aGodot, aUnreal, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
+import { abrirProyecto, exportarProyecto, guardarProyecto, rutaSonido } from '../electron/disco.mjs';
 
 const temporal = (t) => fs.mkdtemp(path.join(os.tmpdir(), 'lumbre-')).then((d) => { t.after(() => fs.rm(d, { recursive: true })); return d; });
 
@@ -44,10 +44,10 @@ test('convierte un objeto de la IA', () => {
   assert.deepEqual([o.nivel, o.precio, o.pila, o.modelo.largo, o.modelo.colorPrincipal, o.atributos[0].clave], [3, 0, 1, 3, '#ffffff', 'dano']);
 });
 test('escapa el texto del usuario al exportar', () => {
-  const s = proyectoEjemplo().pantallas[0];
+  const p = proyectoEjemplo(), s = p.pantallas[0];
   s.elementos.find((e) => e.tipo === 'texto').texto = 'a "b" \\ <c>';
-  assert.match(escenaGodot(s), /text = "a \\"b\\" \\\\ <c>"/);
-  assert.match(uxmlUnity(s), /text="a &quot;b&quot; \\ &lt;c&gt;"/);
+  assert.match(escenaGodot(s, p), /text = "a \\"b\\" \\\\ <c>"/);
+  assert.match(uxmlUnity(s, p), /text="a &quot;b&quot; \\ &lt;c&gt;"/);
 });
 test('Unreal recibe una fila por objeto', () => {
   const p = proyectoEjemplo();
@@ -66,4 +66,37 @@ test('exporta a los tres motores sin rutas rotas', async (t) => {
     const ttf = await fs.readFile(path.join(d, rutas.find((r) => r.endsWith('.ttf'))));
     assert.equal(ttf.readUInt32BE(0), 0x00010000);
   }
+});
+test('cada categoría crea un proyecto válido que se exporta con su escena única', () => {
+  for (const k of Object.keys(PLANTILLAS)) {
+    const p = Proyecto.parse(proyectoDe(k, k)), archivos = aGodot(p);
+    const juego = archivos.find((a) => a.ruta === 'lumbre/juego.tscn').contenido;
+    for (const s of p.pantallas) assert.equal(juego.includes(`pantallas/${s.id}.tscn`), s.tipo !== 'seccion');
+  }
+});
+test('añadir una sección reparte la ventana, y quitarla no deja referencias', () => {
+  const p = proyectoDe('puzle', 'x');
+  const v = agregarPlantilla(p, 'mmo') && p.pantallas.find((s) => s.tipo === 'ventana');
+  const barra = v.elementos.find((e) => e.tipo === 'pestanas');
+  const s = agregarSeccion(p, v, { nombre: 'Bestiario', clase: 'lista', estilo: p.estilos.find((e) => e.id === 'terror') });
+  assert.equal(s.estilo, 'terror');
+  assert.equal(s.elementos.find((e) => e.tipo === 'lista').categoria, 'Bestiario');
+  assert.equal(barra.secciones.at(-1), s.id);
+  assert.ok(s.elementos.some((e) => e.accion === 'cerrar'), 'su fondo no deja la ventana sin botón de cerrar');
+  quitarPantalla(p, s.id);
+  assert.ok(!barra.secciones.includes(s.id));
+  quitarPantalla(p, v.id);
+  assert.deepEqual(p.pantallas.map((x) => x.tipo), ['hud', 'hud']);
+  Proyecto.parse(p);
+});
+test('abre proyectos guardados antes de haber fichas y estilos', () => {
+  const p = proyectoEjemplo();
+  delete p.fichas; delete p.estilos;
+  for (const s of p.pantallas) { delete s.tipo; delete s.tecla; for (const e of s.elementos) delete e.secciones; }
+  assert.equal(Proyecto.safeParse(p).success, true);
+});
+test('los sonidos no pueden salir de su carpeta', () => {
+  assert.throws(() => rutaSonido('../../x.ogg', '/p'));
+  assert.throws(() => rutaSonido('propio/../x.ogg', '/p'));
+  assert.equal(rutaSonido('propio/a.wav', '/p'), path.join('/p', 'sonidos', 'a.wav'));
 });

@@ -1,12 +1,21 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import wawoff2 from 'wawoff2';
+import { ESTILOS } from '../core/plantillas.js';
 import { FUENTES, Proyecto } from '../core/schema.js';
-import { CREDITOS, MOTORES, archivoFuente, fuentesUsadas, iconosUsados, tieneModelo } from '../core/exportar.js';
+import { CREDITOS, MOTORES, archivoFuente, archivoSonido, fuentesUsadas, iconosUsados, sonidosUsados, tieneModelo } from '../core/exportar.js';
 
 const require = createRequire(import.meta.url);
 export const ARCHIVO = 'lumbre.json';
+const BIBLIOTECA = fileURLToPath(new URL('../sonidos', import.meta.url));
+export function rutaSonido(sonido, proyecto) {
+  if (!/^(propio\/)?[A-Za-z0-9_]{1,64}\.(ogg|wav)$/.test(sonido)) throw new Error('Sonido no válido.');
+  if (!sonido.startsWith('propio/')) return path.join(BIBLIOTECA, sonido);
+  if (!proyecto) throw new Error('Guarda el proyecto para usar sonidos propios.');
+  return path.join(proyecto, 'sonidos', sonido.slice(7));
+}
 
 async function escribir(destino, contenido) {
   await fs.mkdir(path.dirname(destino), { recursive: true });
@@ -19,6 +28,7 @@ export async function abrirProyecto(carpeta) {
   catch (e) { throw new Error(e.code === 'ENOENT' ? `Esa carpeta no tiene un ${ARCHIVO}.` : `No se pudo leer ${ARCHIVO}: ${e.message}`); }
   const r = Proyecto.safeParse(datos);
   if (!r.success) throw new Error(`El proyecto tiene datos no válidos: ${r.error.issues[0].path.join('.')} (${r.error.issues[0].message})`);
+  if (!r.data.estilos.length) r.data.estilos = structuredClone(ESTILOS);
   return r.data;
 }
 
@@ -36,8 +46,9 @@ async function fuenteTTF(nombre) {
   return Buffer.from(await wawoff2.decompress(await fs.readFile(path.join(raiz, 'files', `${paquete}-latin-${peso}-normal.woff2`))));
 }
 
-/** binarios: { iconos: { nombre: bytes }, modelos: { idObjeto: bytes } }, creados en la ventana. */
-export async function exportarProyecto(carpeta, motor, proyecto, binarios) {
+/** origen: carpeta del proyecto, para los sonidos propios.
+ *  binarios: { iconos: { nombre: bytes }, modelos: { idObjeto: bytes } }, creados en la ventana. */
+export async function exportarProyecto(carpeta, motor, proyecto, binarios, origen = null) {
   const p = Proyecto.parse(proyecto), m = MOTORES[motor];
   if (!m) throw new Error(`Motor desconocido: ${motor}`);
   const archivos = m.generar(p);
@@ -51,6 +62,7 @@ export async function exportarProyecto(carpeta, motor, proyecto, binarios) {
     recurso(`modelos/${o.id}.glb`, Buffer.from(binarios.modelos[o.id]));
   }
   for (const f of fuentesUsadas(p)) recurso(`fuentes/${archivoFuente(f)}`, await fuenteTTF(f));
+  for (const x of sonidosUsados(p)) recurso(`sonidos/${archivoSonido(x)}`, await fs.readFile(rutaSonido(x, origen)));
   recurso('CREDITOS.txt', CREDITOS);
   for (const a of archivos) await escribir(path.join(carpeta, a.ruta), a.contenido);
   return archivos.map((a) => a.ruta);

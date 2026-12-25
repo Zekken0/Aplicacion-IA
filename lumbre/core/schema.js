@@ -18,7 +18,15 @@ export const FUENTES = {
   'Exo 2': { paquete: 'exo-2', peso: 700, estilo: 'Moderna' },
   'Press Start 2P': { paquete: 'press-start-2p', peso: 400, estilo: 'Pixel retro' },
 };
-export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras'];
+export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle'];
+export const TIPOS_IMAGEN = TIPOS_ELEMENTO.slice(0, 6); // Los que la IA puede reconocer en una captura
+export const CON_LETRA = ['texto', 'boton', 'pestanas', 'lista', 'detalle'];
+/** hud: siempre visible. ventana: se abre con una tecla. seccion: contenido de una pestaña de una ventana. */
+export const TIPOS_PANTALLA = ['hud', 'ventana', 'seccion'];
+export const CONTENEDORES = ['ninguno', 'mochila', 'equipo', 'rapido'];
+export const ACCIONES = ['ninguna', 'usar', 'soltar', 'cerrar', 'abrir'];
+/** Qué se equipa en cada casilla de una rejilla «equipo», por orden. */
+export const CASILLAS_EQUIPO = ['cabeza', 'torso', 'manos', 'piernas', 'pies', 'mano_derecha', 'mano_izquierda', 'accesorio', 'accesorio', 'accesorio'];
 export const ANCLAS = {
   arriba_izquierda: [0, 0], arriba: [0.5, 0], arriba_derecha: [1, 0],
   izquierda: [0, 0.5], centro: [0.5, 0.5], derecha: [1, 0.5],
@@ -33,6 +41,7 @@ const id = z.string().regex(/^[a-z0-9_]{1,64}$/);
 export const Modelo = z.object({
   base: enumDe(BASES),
   archivo: z.string().regex(/^[a-z0-9_]{1,64}\.glb$/).nullable(),
+  guion: z.string().max(60000).nullable().default(null), // Guion de Bob del que salió `archivo`
   largo: z.number().min(0.3).max(3),
   ancho: z.number().min(0.3).max(3),
   grosor: z.number().min(0.3).max(3),
@@ -49,6 +58,7 @@ export const Objeto = z.object({
   peso: z.number().min(0), pila: z.number().int().min(1).max(9999),
   atributos: z.array(z.object({ clave: z.string().max(60), valor: z.number() })),
   modelo: Modelo,
+  inicial: z.number().int().min(0).max(9999).default(0), // Cantidad que lleva el jugador al empezar
 });
 
 export const Elemento = z.object({
@@ -61,16 +71,41 @@ export const Elemento = z.object({
   valor: z.number().min(0).max(1),
   columnas: z.number().int().min(1).max(30), filas: z.number().int().min(1).max(30),
   separacion: z.number().min(0).max(100),
+  contenedor: enumDe(CONTENEDORES).default('ninguno'),
+  accion: enumDe(ACCIONES).default('ninguna'), destino: z.string().max(64).default(''),
+  categoria: z.string().max(60).default(''),
+  secciones: z.array(id).max(20).default([]),
+});
+
+/** Entrada de historia, misión, documento o de cualquier categoría que invente el usuario. */
+export const Ficha = z.object({
+  id, categoria: z.string().min(1).max(60), titulo: z.string().max(160), texto: z.string().max(20000),
+  objetivos: z.array(z.string().max(300)).max(50), inicial: z.boolean(),
+});
+/** Momentos de la interfaz que pueden sonar. */
+export const EVENTOS_SONIDO = {
+  tocar: 'Pulsar un botón', pasar: 'Pasar el ratón', abrir: 'Abrir una ventana', cerrar: 'Cerrar una ventana', pestana: 'Cambiar de sección',
+  coger: 'Coger un objeto', soltar: 'Dejar un objeto', equipar: 'Equipar', usar: 'Usar', error: 'No se puede', aviso: 'Historia o misión nueva',
+};
+// Un nombre suelto es de la biblioteca de Lumbre; «propio/…» está en la carpeta del proyecto; vacío es silencio.
+const sonido = z.string().regex(/^$|^(propio\/)?[A-Za-z0-9_]{1,64}\.(ogg|wav)$/).default('');
+const Sonidos = z.object(Object.fromEntries(Object.keys(EVENTOS_SONIDO).map((k) => [k, sonido])));
+export const Estilo = z.object({
+  id, nombre: z.string().max(60), fuente: enumDe(FUENTES), texto: color, acento: color,
+  fondo: color, casilla: color, borde: color, grosorBorde: z.number().min(0).max(60), radio: z.number().min(0).max(999),
+  sonidos: Sonidos.default(() => Sonidos.parse({})),
 });
 
 export const Pantalla = z.object({
   id, nombre: z.string().max(120), ancho: z.number().int().min(64).max(7680), alto: z.number().int().min(64).max(4320),
+  tipo: enumDe(TIPOS_PANTALLA).default('hud'), tecla: z.string().regex(/^[A-Za-z0-9 ]{0,20}$/).default(''), pausa: z.boolean().default(false), estilo: z.string().max(64).default(''),
   elementos: z.array(Elemento).max(400),
 });
 
 export const Proyecto = z.object({
   version: z.literal(1), nombre: z.string().min(1).max(120),
   objetos: z.array(Objeto), pantallas: z.array(Pantalla),
+  fichas: z.array(Ficha).default([]), estilos: z.array(Estilo).default([]),
 }).superRefine((p, ctx) => {
   const unicos = (lista, ruta) => {
     const vistos = new Set();
@@ -81,6 +116,8 @@ export const Proyecto = z.object({
   };
   unicos(p.objetos, ['objetos']);
   unicos(p.pantallas, ['pantallas']);
+  unicos(p.fichas, ['fichas']);
+  unicos(p.estilos, ['estilos']);
   p.pantallas.forEach((s, i) => unicos(s.elementos, ['pantallas', i, 'elementos']));
 });
 
@@ -97,7 +134,7 @@ export function idLibre(texto, usados, respaldo) {
 }
 
 export const modeloNuevo = (base = 'ninguno') => ({
-  base, archivo: null, largo: 1, ancho: 1, grosor: 1,
+  base, archivo: null, guion: null, largo: 1, ancho: 1, grosor: 1,
   colorPrincipal: '#c4ccd6', colorSecundario: '#6b4630', colorDetalle: '#d9a441',
   metal: 0.85, rugosidad: 0.35, brillo: 0,
 });
@@ -105,7 +142,7 @@ export const objetoNuevo = (usados = new Set(), cambios = {}) => {
   const nombre = cambios.nombre ?? 'Objeto nuevo';
   return {
     nombre, descripcion: '', tipo: 'arma', ranura: 'mano_derecha', rareza: 'comun', icono: 'broadsword',
-    nivel: 1, precio: 10, peso: 1, pila: 1, atributos: [{ clave: 'ataque', valor: 10 }], modelo: modeloNuevo('espada'),
+    nivel: 1, precio: 10, peso: 1, pila: 1, atributos: [{ clave: 'ataque', valor: 10 }], modelo: modeloNuevo('espada'), inicial: 0,
     ...cambios, id: idLibre(nombre, usados, 'objeto'),
   };
 };
@@ -114,10 +151,12 @@ export const elementoNuevo = (tipo, usados = new Set(), cambios = {}) => ({
   ...{
     panel: { ancho: 420, alto: 260 }, barra: { ancho: 360, alto: 30 }, texto: { ancho: 300, alto: 48 },
     boton: { ancho: 240, alto: 64 }, icono: { ancho: 72, alto: 72 }, ranuras: { ancho: 392, alto: 312 },
+    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 },
   }[tipo],
   texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: tipo === 'icono' ? 'hearts' : '', dato: '',
   fuente: 'Cinzel', tamano: 28, color: tipo === 'barra' ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
   grosorBorde: ['texto', 'icono'].includes(tipo) ? 0 : 2, radio: 6, valor: 0.75, columnas: 5, filas: 4, separacion: 8,
+  contenedor: tipo === 'ranuras' ? 'mochila' : 'ninguno', accion: 'ninguna', destino: '', categoria: '', secciones: [],
   ...cambios, id: idLibre(cambios.id ?? tipo, usados),
 });
 
@@ -158,6 +197,7 @@ export function objetoDesdeIA(ia, usados, icono) {
   const m = ia.modelo;
   const nombre = ia.nombre.slice(0, 120) || 'Objeto de IA';
   return Objeto.parse({
+    inicial: 0,
     id: idLibre(nombre, usados, 'objeto'), nombre, descripcion: ia.descripcion.slice(0, 1000),
     tipo: ia.tipo, ranura: ia.ranura, rareza: ia.rareza, icono: icono(ia.icono),
     nivel: Math.round(acotar(ia.nivel, 0, 1e6)), precio: Math.round(acotar(ia.precio, 0, 1e9)),

@@ -1,27 +1,30 @@
 # Plan de Lumbre
 
-## Hecho (0.1)
+## Hecho (0.2)
 
-- Catálogo de objetos con rareza, ranura, atributos y más de 4000 iconos.
-- Diez modelos base con proporciones, colores y materiales ajustables, e importación de `.glb`.
-- Editor de interfaces: paneles, barras, textos, botones, iconos y rejillas de inventario.
-- Interfaz a partir de una imagen y objeto a partir de texto o foto.
-- Exportación a Godot 4 (escenas completas), Unity (UXML) y Unreal (DataTable y recursos).
+- Categorías de juego: MMO y rol, terror y puzle.
+- Ventanas con secciones a elegir (inventario, misiones, historia o cualquier otra) y estilos editables.
+- Sonidos por estilo, con biblioteca propia e importación.
+- Objetos con icono, atributos y modelo 3D: diez bases ajustables, `.glb` importados o forjados con Bob.
+- IA: pantalla desde una imagen, objeto desde texto o foto, y modelo detallado con autocorrección.
+- Godot: una sola escena con HUD, ventanas e inventario funcionando, y guardado de partida.
+- Unity (UXML) y Unreal (DataTable y recursos), sin lógica de inventario.
 
 ## Siguiente
 
-1. **Afinar la IA con capturas reales.** Probar HUD de varios estilos y pedir cambios por texto sobre una pantalla ya creada.
-2. **Marcos con imagen.** Bordes decorados (9 cortes) además de los de color; los packs de Kenney son un buen punto de partida.
-3. **Biblioteca de modelos.** Explorar e importar packs CC0 de Quaternius y KayKit, y combinar piezas de armadura.
-4. **Lógica de inventario en Godot.** Arrastrar entre ranuras, apilar, equipar y guardar partida.
-5. **Sistemas de MMO.** Tablas de botín, recetas, tiendas y conjuntos; después, exportar el catálogo para el servidor.
-6. **Unity y Unreal.** Probar en los editores reales y convertir las pantallas en widgets UMG.
+1. **Probar la IA con una clave real:** capturas de HUD de varios estilos y modelos de Bob.
+2. **Mecánicas por categoría:** combinar objetos y casillas de varios tamaños (terror); tiendas, botín y recetas (MMO).
+3. **Marcos con imagen** además de los de color, y edición de una pantalla pidiéndole cambios a la IA.
+4. **Más categorías:** aventura gráfica, disparos, granja.
+5. **Biblioteca de modelos** CC0 de Quaternius y KayKit.
+6. **Unity y Unreal:** llevar la lógica de inventario y crear widgets UMG.
 
 ## Límites actuales
 
-- La IA elige y ajusta un modelo base; no esculpe una malla nueva desde una foto.
+- El inventario se maneja con ratón y teclado; falta el mando.
+- Bob exporta colores y materiales lisos: sus texturas no llegan al juego.
 - Las pantallas usan formas y colores, no texturas recortadas de la referencia.
-- La exportación se ha comprobado cargándola en Godot 4.5.1. La de Unity y Unreal solo tiene pruebas de estructura.
+- La exportación se ha probado en Godot 4.5.1. La de Unity y Unreal solo tiene pruebas de estructura.
 
 ## Recursos y licencias
 
@@ -29,6 +32,7 @@
 |---|---|---|
 | [game-icons.net](https://game-icons.net/about.html) | CC BY 3.0, con crédito | Incluido |
 | Cinzel, MedievalSharp, Pirata One, Orbitron, Rajdhani, Exo 2, Press Start 2P | OFL 1.1 | Incluido |
+| Sonidos de Kenney: [Interface Sounds](https://opengameart.org/content/interface-sounds) y [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects) | CC0 | Incluido |
 | [Kenney UI Pack](https://www.kenney.nl/assets/ui-pack) | CC0 | Propuesto |
 | [Quaternius Fantasy Props](https://quaternius.com/packs/fantasypropsmegakit.html) y [trajes modulares](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html) | CC0 | Propuesto |
 | [KayKit](https://kaylousberg.itch.io/kaykit) | CC0 | Propuesto |

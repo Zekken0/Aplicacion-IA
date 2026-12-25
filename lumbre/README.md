@@ -16,9 +16,18 @@ npm start
 
 `npm test` pasa las pruebas y `npm run dist` crea el instalador de tu sistema.
 
+## Crear un juego
+
+1. **Nuevo** y elige categoría: MMO y rol, terror o puzle. Puedes mezclarlas después con «Nueva pantalla».
+2. **Objetos:** datos, icono, modelo 3D y cuántos lleva el jugador al empezar.
+3. **Historia y misiones:** fichas agrupadas en las categorías que quieras.
+4. **Interfaces:** mueve y edita cada pieza. En una ventana, «Añadir sección» crea pestañas (misiones, historia, bestiario…) con el mismo estilo u otro.
+5. **Editar estilo:** letra, colores, bordes y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
+6. **Exportar.**
+
 ## IA
 
-«Desde una imagen» convierte la captura de un HUD en elementos editables, y «Crear con IA» hace un objeto a partir de texto o una foto. Ambas usan la API de Claude con tu propia clave, que se paga por uso:
+«Desde una imagen» convierte la captura de un HUD en elementos editables, «Crear con IA» hace un objeto a partir de texto o una foto, y «Forjar con IA» diseña un modelo 3D detallado. Usan la API de Claude con tu propia clave, que se paga por uso:
 
 1. Crea una clave en [platform.claude.com](https://platform.claude.com).
 2. En Lumbre, abre Ajustes, pégala y pulsa «Cargar modelos».
@@ -26,20 +35,30 @@ npm start
 
 La clave se cifra con el almacén seguro de tu sistema. También sirve la variable `ANTHROPIC_API_KEY`.
 
-## Usar lo exportado en Godot
+## Modelos detallados con Bob
+
+[Bob](https://github.com/Bndrwe/bob) construye modelos 3D a partir de un guion de texto. No viene con Lumbre: en Ajustes, pulsa «Elegir programa» y señala tu `bob-gpu-windows-x86_64.exe`. Guarda el proyecto y en cualquier objeto tendrás:
+
+- **Forjar con IA:** la IA escribe el guion, Bob lo construye y la IA corrige los errores y pule el resultado.
+- **Editar guion:** cámbialo a mano y vuelve a forjar, sin gastar IA.
+
+## En Godot
+
+Exporta a la carpeta de tu proyecto y arrastra `res://lumbre/juego.tscn` a tu escena principal. Ya incluye HUD, ventanas con su tecla, pestañas, sonidos, y un inventario donde arrastrar, apilar, equipar, usar y soltar. Desde tu código:
 
 ```gdscript
-const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+$Lumbre.poner("jugador.vida", 0.5)      # barras de 0 a 1, o textos
+$Lumbre.dar("pocion_de_vida", 3)
+$Lumbre.total("defensa")                # suma de lo equipado
+$Lumbre.desbloquear("la_fragua_apagada")
+$Lumbre.completar("la_fragua_apagada", 0)
+var partida = $Lumbre.guardar_partida() # y cargar_partida(partida)
 
-func _ready():
-	var hud = preload("res://lumbre/pantallas/hud_principal.tscn").instantiate()
-	add_child(hud)
-	hud.poner("jugador.vida", 0.5)
-	hud.poner_objeto("barra_accion", 0, "pocion_de_vida", 5)
-	add_child(BaseLumbre.modelo("espada_del_alba"))
+$Lumbre.objeto_usado.connect(func(id): print("Usó ", id))
+$Lumbre.equipo_cambiado.connect(func(ranura, id): print(ranura, " = ", id))
 ```
 
-No edites los archivos de `res://lumbre/`: se reemplazan al volver a exportar. Instancia o hereda las escenas desde las tuyas.
+Lumbre avisa de que se usó una poción; curar al jugador lo decide tu juego. No edites los archivos de `res://lumbre/`: se reemplazan al volver a exportar.
 
 ## Estructura
 
@@ -48,8 +67,11 @@ No edites los archivos de `res://lumbre/`: se reemplazan al volver a exportar. I
 | `core/` | Datos y exportadores, sin dependencias de la ventana |
 | `electron/` | Ventana, disco e IA |
 | `src/` | Interfaz y modelos 3D |
+| `sonidos/` | Biblioteca de sonidos |
 | `test/` | Pruebas |
 
-El proyecto se guarda como una carpeta con `lumbre.json` y los modelos importados en `modelos/`.
+El proyecto se guarda como una carpeta con `lumbre.json` y los modelos y sonidos añadidos en `modelos/` y `sonidos/`.
+
+Con `LUMBRE_BOB=<ruta de Bob>`, `npm test` también ejecuta Bob. `test/prueba_godot.gd` comprueba dentro de Godot un proyecto MMO recién exportado.
 
 Consulta el [plan](PLAN.md) para ver lo que sigue.

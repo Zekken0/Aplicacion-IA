@@ -1,15 +1,16 @@
 import '@fontsource/exo-2/latin-400.css'; import '@fontsource/exo-2/latin-700.css';
 import '@fontsource/cinzel/latin-700.css'; import '@fontsource/medievalsharp/latin-400.css'; import '@fontsource/pirata-one/latin-400.css';
 import '@fontsource/orbitron/latin-700.css'; import '@fontsource/rajdhani/latin-700.css'; import '@fontsource/press-start-2p/latin-400.css';
-import { ANCLAS, BASES, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla } from '../core/schema.js';
-import { iconosUsados, tieneModelo } from '../core/exportar.js';
-import { proyectoEjemplo, proyectoVacio } from '../core/ejemplo.js';
+import { ACCIONES, ANCLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla } from '../core/schema.js';
+import { iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
+import { GUION_EJEMPLO } from '../core/guion.js';
+import { CLASES_SECCION, PLANTILLAS, agregarPlantilla, agregarSeccion, aplicarEstilo, estiloDe, pantallaNueva, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { Visor, aGLB } from './modelos3d.js';
-import { campo, campoColor, h, legible, nombresIconos, pngIcono, prepararImagen, resolverIcono, svgIcono } from './util.js';
+import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), dialogo = $('#dialogo');
-let p = proyectoEjemplo(), pestana = 'objetos', selObj = p.objetos[0].id, selPan = p.pantallas[0].id, selEl = null, filtro = '';
+let p = proyectoEjemplo(), pestana = 'objetos', selObj = p.objetos[0].id, selPan = p.pantallas[0].id, selEl = null, selFicha = null, filtro = '';
 let sucio = false, visor = null;
 const referencias = new Map(); // id de pantalla -> { url, opacidad }; no se guarda en el proyecto
 
@@ -33,7 +34,7 @@ function marcar(v) {
 }
 let reloj;
 function avisar(texto, error = false) {
-  const a = $('#aviso'); a.textContent = texto; a.className = 'ver' + (error ? ' error' : '');
+  const a = $('#aviso'); (dialogo.open ? dialogo : document.body).append(a); a.textContent = texto; a.className = 'ver' + (error ? ' error' : '');
   clearTimeout(reloj); reloj = setTimeout(() => { a.className = ''; }, error ? 7000 : 3200);
 }
 async function llamar(canal, ...args) {
@@ -42,7 +43,7 @@ async function llamar(canal, ...args) {
   return r.ok;
 }
 const intentar = (fn) => async (...a) => { try { await fn(...a); } catch (e) { avisar(e.message, true); } };
-const nombreTipo = (t) => (t === 'boton' ? 'botón' : t);
+const nombreTipo = (t) => ({ boton: 'botón', pestanas: 'pestañas' })[t] ?? t;
 const ids = (lista) => new Set(lista.map((x) => x.id));
 const objeto = () => p.objetos.find((o) => o.id === selObj);
 const pantalla = () => p.pantallas.find((s) => s.id === selPan);
@@ -60,7 +61,7 @@ function pintar() {
   $('#nombre-proyecto').value = p.nombre;
   document.querySelectorAll('#pestanas button').forEach((b) => b.classList.toggle('activa', b.dataset.vista === pestana));
   vista.className = pestana === 'exportar' ? '' : 'tres';
-  ({ objetos: vistaObjetos, interfaces: vistaInterfaces, exportar: vistaExportar })[pestana]();
+  ({ objetos: vistaObjetos, fichas: vistaFichas, interfaces: vistaInterfaces, exportar: vistaExportar })[pestana]();
 }
 
 /* ---------- Objetos ---------- */
@@ -102,30 +103,74 @@ function vistaObjetos() {
     campo('Descripción', o.descripcion, pon('descripcion'), { largo: true }),
     h('div', { class: 'fila' }, campo('Tipo', o.tipo, pon('tipo'), { opciones: TIPOS }), campo('Rareza', o.rareza, pon('rareza', pintar), { opciones: Object.keys(RAREZAS) })),
     h('div', { class: 'fila' }, campo('Se equipa en', o.ranura, pon('ranura'), { opciones: RANURAS }), campo('Nivel', o.nivel, pon('nivel'), { min: 0 })),
-    h('div', { class: 'fila' }, campo('Precio', o.precio, pon('precio'), { min: 0 }), campo('Peso', o.peso, pon('peso'), { min: 0, paso: 'any' }), campo('Apilable', o.pila, pon('pila'), { min: 1, max: 9999 })),
+    h('div', { class: 'fila' }, campo('Precio', o.precio, pon('precio'), { min: 0 }), campo('Peso', o.peso, pon('peso'), { min: 0, paso: 'any' }), campo('Apilable', o.pila, pon('pila'), { min: 1, max: 9999 }), campo('Al empezar', o.inicial, pon('inicial'), { min: 0, max: 9999 })),
     h('h2', {}, 'Atributos'), atributos,
     h('h2', {}, 'Modelo 3D'),
-    m.archivo ? h('p', {}, `Modelo importado: ${m.archivo}`) : campo('Modelo base', m.base, (v) => { cambiar(() => { m.base = v; }); pintar(); }, { opciones: BASES }),
+    m.archivo ? h('p', {}, m.guion ? 'Forjado con Bob' : `Modelo importado: ${m.archivo}`) : campo('Modelo base', m.base, (v) => { cambiar(() => { m.base = v; }); pintar(); }, { opciones: BASES }),
     ...(m.archivo || m.base === 'ninguno' ? [] : [
       h('div', { class: 'fila' }, campo('Largo', m.largo, ponM('largo'), med), campo('Ancho', m.ancho, ponM('ancho'), med), campo('Grosor', m.grosor, ponM('grosor'), med)),
       h('div', { class: 'fila' }, campo('Principal', m.colorPrincipal, ponM('colorPrincipal'), { tipo: 'color' }), campo('Secundario', m.colorSecundario, ponM('colorSecundario'), { tipo: 'color' }), campo('Detalle', m.colorDetalle, ponM('colorDetalle'), { tipo: 'color' })),
       h('div', { class: 'fila' }, campo('Metal', m.metal, ponM('metal'), uno), campo('Rugosidad', m.rugosidad, ponM('rugosidad'), uno), campo('Brillo', m.brillo, ponM('brillo'), { ...uno, max: 3 })),
     ]),
+    h('div', { class: 'fila' }, h('button', { class: 'principal', onclick: intentar(async () => { await llamar('puedoForjar'); dialogoForja(o); }) }, m.guion ? 'Mejorar con IA' : 'Forjar con IA'), h('button', { onclick: intentar(async () => { await llamar('puedoForjar'); dialogoGuion(o); }) }, 'Editar guion')),
     m.archivo ? h('button', { onclick: () => { cambiar(() => { m.archivo = null; }); pintar(); } }, 'Volver al modelo base')
-      : h('button', { onclick: intentar(async () => { const f = await llamar('importarModelo'); if (f) { cambiar(() => { m.archivo = f; }); pintar(); } }) }, 'Importar modelo .glb'),
+      : h('button', { onclick: intentar(async () => { const f = await llamar('importarModelo'); if (f) { cambiar(() => { m.archivo = f; m.guion = null; }); pintar(); } }) }, 'Importar modelo .glb'),
     h('div', { class: 'fila' },
       h('button', { onclick: () => { cambiar(() => { const { id: _, ...resto } = structuredClone(o); const c = objetoNuevo(ids(p.objetos), { ...resto, nombre: `${o.nombre} (copia)`.slice(0, 120) }); p.objetos.push(c); selObj = c.id; }); pintar(); } }, 'Duplicar'),
       h('button', { class: 'peligro', onclick: () => { cambiar(() => { p.objetos = p.objetos.filter((x) => x !== o); }); pintar(); avisar('Objeto eliminado. Ctrl+Z para recuperarlo.'); } }, 'Eliminar')));
 }
 
+/* ---------- Historia, misiones y otras fichas ---------- */
+function vistaFichas() {
+  const f = p.fichas.find((x) => x.id === selFicha) ?? p.fichas[0], lista = h('div', { class: 'lista' });
+  const categorias = [...new Set(['Misiones', 'Historia', ...p.pantallas.flatMap((s) => s.elementos.map((e) => e.categoria)), ...p.fichas.map((x) => x.categoria)])].filter(Boolean);
+  const nueva = () => { cambiar(() => { const n = { id: idLibre('ficha', ids(p.fichas)), categoria: f?.categoria ?? 'Misiones', titulo: 'Sin título', texto: '', objetivos: [], inicial: true }; p.fichas.push(n); selFicha = n.id; }); pintar(); };
+  const pintarLista = () => lista.replaceChildren(...categorias.flatMap((c) => {
+    const suyas = p.fichas.filter((x) => x.categoria === c);
+    return suyas.length ? [h('h2', {}, c), ...suyas.map((x) => h('button', { class: x === f ? 'activa' : '', onclick: () => { selFicha = x.id; pintar(); } }, h('span', {}, x.titulo)))] : [];
+  }));
+  pintarLista();
+  const centro = h('section', { class: 'pagina' });
+  vista.replaceChildren(h('aside', {}, h('button', { class: 'principal', onclick: nueva }, 'Nueva ficha'), lista), centro, h('aside', {}, h('h2', {}, 'Dónde se ven'),
+    h('p', {}, 'Cada ficha aparece en las listas de su misma categoría. Para mostrar una categoría nueva, abre una ventana en Interfaces y pulsa «Añadir sección».')));
+  if (!f) { centro.append(h('h1', {}, 'Aún no hay fichas'), h('p', {}, 'Escribe aquí las misiones, la historia, los documentos o lo que quiera contar tu juego.')); return; }
+  const pon = (k, extra) => (v) => { cambiar(() => { f[k] = v; }, `${f.id}.${k}`); extra?.(); };
+  const categoria = h('input', { value: f.categoria, maxLength: 60, onchange: () => { if (categoria.value.trim()) cambiar(() => { f.categoria = categoria.value.trim(); }); pintar(); } });
+  categoria.setAttribute('list', 'categorias');
+  const id = campo('Identificador para tu código', f.id, () => {}); id.querySelector('input').readOnly = true;
+  centro.append(campo('Título', f.titulo, pon('titulo', pintarLista), { max: 160 }),
+    h('div', { class: 'fila' }, h('label', { class: 'campo' }, 'Categoría (elige una o escribe otra)', categoria, h('datalist', { id: 'categorias' }, categorias.map((c) => h('option', { value: c })))), id),
+    campo('Texto', f.texto, pon('texto'), { largo: true, max: 20000 }),
+    campo('Objetivos, uno por línea (opcional)', f.objetivos.join('\n'), (v) => pon('objetivos')(v.split('\n').map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, 50)), { largo: true, max: 15000 }),
+    h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: f.inicial, onchange: (e) => pon('inicial')(e.target.checked) }), 'Visible desde el principio. Si no, tu juego la desbloquea.'),
+    h('button', { class: 'peligro', style: 'align-self:start', onclick: () => { cambiar(() => { p.fichas = p.fichas.filter((x) => x !== f); }); pintar(); avisar('Ficha eliminada. Ctrl+Z para recuperarla.'); } }, 'Eliminar ficha'));
+}
+
 /* ---------- Interfaces ---------- */
-function dibujar(e) {
+function dibujar(e, s = pantalla()) {
   const d = h('div', { class: 'el' + (e.id === selEl ? ' sel' : '') });
   d.dataset.id = e.id;
   Object.assign(d.style, { left: `${e.x}px`, top: `${e.y}px`, width: `${e.ancho}px`, height: `${e.alto}px` });
   const caja = (n, fondo) => Object.assign(n.style, { background: fondo, border: `${e.grosorBorde}px solid ${e.borde}`, borderRadius: `${e.radio}px` });
   if (['panel', 'barra', 'boton'].includes(e.tipo)) caja(d, e.fondo);
   if (e.tipo === 'barra') { d.style.overflow = 'hidden'; d.append(h('div', { style: `height:100%;width:${e.valor * 100}%;background:${e.color}` })); }
+  const letra = { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2 };
+  if (e.tipo === 'detalle') {
+    caja(d, e.fondo); Object.assign(d.style, letra, { padding: '16px', whiteSpace: 'pre-wrap', overflow: 'hidden' });
+    const o = p.objetos[0]; d.append(o ? `${o.nombre}\n\n${o.descripcion}` : 'Nombre y descripción del objeto elegido');
+  }
+  if (e.tipo === 'lista') {
+    const suyas = p.fichas.filter((f) => f.categoria === e.categoria), f = suyas[0];
+    const col = (ancho, t) => { const c = h('div', {}, t); caja(c, e.fondo); Object.assign(c.style, letra, { flex: ancho, padding: '16px', whiteSpace: 'pre-wrap', overflow: 'hidden' }); return c; };
+    Object.assign(d.style, { display: 'flex', gap: '12px' });
+    d.append(col(0.6, suyas.map((x) => x.titulo).join('\n') || `Sin fichas de «${e.categoria}»`), col(1, f ? [f.titulo, '', f.texto, '', ...f.objetivos.map((x) => `[  ] ${x}`)].join('\n') : ''));
+  }
+  if (e.tipo === 'pestanas') {
+    Object.assign(d.style, { display: 'flex', gap: '6px', flexDirection: e.alto > e.ancho ? 'column' : 'row' });
+    const lista = seccionesDe(p, e), activa = selPan === s.id || !lista.some((x) => x.id === selPan) ? lista[0]?.id : selPan;
+    for (const x of lista) { const b = h('div', {}, x.nombre); caja(b, x.id === activa ? e.borde : e.fondo); Object.assign(b.style, letra, { flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
+    if (!lista.length) { d.append('Sin secciones'); Object.assign(d.style, letra); }
+  }
   if (['texto', 'boton'].includes(e.tipo)) {
     Object.assign(d.style, { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, display: 'flex', alignItems: 'center', justifyContent: e.tipo === 'boton' ? 'center' : 'start', overflow: 'hidden', whiteSpace: 'pre', lineHeight: 1 });
     d.append(e.texto);
@@ -136,7 +181,7 @@ function dibujar(e) {
     for (let i = 0; i < e.columnas * e.filas; i++) {
       const c = h('div'); caja(c, e.fondo);
       Object.assign(c.style, { position: 'absolute', width: `${g.lado}px`, height: `${g.lado}px`, padding: `${g.lado * 0.1}px`, left: `${g.dx + (i % e.columnas) * (g.lado + e.separacion)}px`, top: `${g.dy + Math.floor(i / e.columnas) * (g.lado + e.separacion)}px` });
-      const o = p.objetos[i]; // Vista previa con los objetos del catálogo; no se exporta.
+      const o = e.contenedor === 'mochila' ? p.objetos[i] : null; // Vista previa con los objetos del catálogo; no se exporta.
       if (o) c.innerHTML = svgIcono(o.icono, RAREZAS[o.rareza]);
       d.append(c);
     }
@@ -145,12 +190,21 @@ function dibujar(e) {
 }
 
 let obsLienzo;
+const ventanaDe = (s) => p.pantallas.find((x) => x.elementos.some((e) => e.secciones.includes(s.id)));
+/** Ventana y sección se editan por separado, pero se ven juntas. */
+function acompanantes(s) {
+  const v = s.tipo === 'seccion' ? ventanaDe(s) : null;
+  if (v) return { detras: v, delante: null };
+  const pestanas = s.elementos.find((e) => e.tipo === 'pestanas');
+  return { detras: null, delante: pestanas ? seccionesDe(p, pestanas)[0] : null };
+}
+const capa = (s) => s && h('div', { style: 'position:absolute;inset:0;pointer-events:none;opacity:.55' }, s.elementos.map((e) => { const d = dibujar(e, s); d.classList.remove('sel'); return d; }));
+const nombrePantalla = (s) => { const v = s.tipo === 'seccion' && ventanaDe(s); return v ? `${v.nombre} › ${s.nombre}` : s.nombre; };
 function vistaInterfaces() {
   const s = pantalla(), caja = h('section', { class: 'visor' }), ficha = h('aside'), capas = h('div', { class: 'lista' });
-  const nueva = () => { cambiar(() => { const n = { id: idLibre('pantalla', ids(p.pantallas)), nombre: 'Pantalla nueva', ancho: 1920, alto: 1080, elementos: [] }; p.pantallas.push(n); selPan = n.id; }); selEl = null; pintar(); };
   vista.replaceChildren(h('aside', {},
-    h('div', { class: 'fila' }, h('button', { onclick: nueva }, 'Nueva pantalla'), h('button', { class: 'principal', onclick: dialogoImagenIA }, 'Desde una imagen')),
-    s && campo('Pantalla', s.id, (v) => { selPan = v; selEl = null; pintar(); }, { opciones: p.pantallas.map((x) => [x.id, x.nombre]) }),
+    h('div', { class: 'fila' }, h('button', { onclick: dialogoPantalla }, 'Nueva pantalla'), h('button', { class: 'principal', onclick: dialogoImagenIA }, 'Desde una imagen')),
+    s && campo('Pantalla', s.id, (v) => { selPan = v; selEl = null; pintar(); }, { opciones: p.pantallas.map((x) => [x.id, nombrePantalla(x)]) }),
     s && h('div', { class: 'anadir' }, TIPOS_ELEMENTO.map((t) => h('button', { onclick: () => { cambiar(() => { const e = elementoNuevo(t, ids(s.elementos)); s.elementos.push(e); selEl = e.id; }); pintar(); } }, `+ ${nombreTipo(t)}`))),
     s && h('h2', {}, 'Capas, de delante hacia atrás'), capas), caja, ficha);
   obsLienzo?.disconnect();
@@ -169,7 +223,8 @@ function vistaInterfaces() {
   obsLienzo = new ResizeObserver(encajar); obsLienzo.observe(caja);
   const colocar = (e) => { tirador?.remove(); if (e) { tirador = h('div', { class: 'tirador', style: `left:${e.x + e.ancho}px;top:${e.y + e.alto}px` }); lienzo.append(tirador); } };
   const redibujar = () => {
-    lienzo.replaceChildren(...s.elementos.map(dibujar));
+    const { detras, delante } = acompanantes(s);
+    lienzo.replaceChildren(...[capa(detras), ...s.elementos.map((e) => dibujar(e, s)), capa(delante)].filter(Boolean));
     if (ref) lienzo.append(h('img', { src: ref.url, alt: '', style: `opacity:${ref.opacidad}` }));
     colocar(elemento());
   };
@@ -188,7 +243,7 @@ function vistaInterfaces() {
       if (!dx && !dy && e.x === ini.x && e.y === ini.y && e.ancho === ini.ancho && e.alto === ini.alto) return;
       ultimaVez = Date.now();
       cambiar(() => { if (estira) { e.ancho = Math.max(4, ini.ancho + dx); e.alto = Math.max(4, ini.alto + dy); } else { e.x = ini.x + dx; e.y = ini.y + dy; } }, clave);
-      lienzo.querySelector('.el.sel').replaceWith(dibujar(e)); colocar(e);
+      lienzo.querySelector('.el.sel').replaceWith(dibujar(e, s)); colocar(e);
     };
     lienzo.addEventListener('pointermove', al);
     lienzo.addEventListener('lostpointercapture', () => { lienzo.removeEventListener('pointermove', al); pintarFicha(); }, { once: true });
@@ -200,14 +255,21 @@ function vistaInterfaces() {
       ficha.replaceChildren(h('h2', {}, 'Pantalla'),
         campo('Nombre', s.nombre, (v) => cambiar(() => { s.nombre = v; }, `${s.id}.n`), { max: 120 }),
         h('div', { class: 'fila' }, campo('Ancho', s.ancho, (v) => { cambiar(() => { s.ancho = v; }, `${s.id}.w`); lienzo.style.width = `${v}px`; encajar(); }, { min: 64, max: 7680 }), campo('Alto', s.alto, (v) => { cambiar(() => { s.alto = v; }, `${s.id}.h`); lienzo.style.height = `${v}px`; encajar(); }, { min: 64, max: 4320 })),
+        campo('Tipo', s.tipo, (v) => { cambiar(() => { s.tipo = v; }); pintar(); }, { opciones: [['hud', 'HUD, siempre visible'], ['ventana', 'Ventana que se abre'], ['seccion', 'Sección de una ventana']] }),
+        ...(s.tipo === 'ventana' ? [
+          h('div', { class: 'fila' }, campoTecla(s), h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: s.pausa, onchange: (ev) => cambiar(() => { s.pausa = ev.target.checked; }) }), 'Pausa el juego')),
+          h('h2', {}, 'Secciones'), ...listaSecciones(s), h('button', { onclick: () => dialogoSeccion(s) }, 'Añadir sección')] : []),
+        h('h2', {}, 'Estilo y sonidos'),
+        campo('Estilo', p.estilos.some((x) => x.id === s.estilo) ? s.estilo : '', (v) => { const x = p.estilos.find((y) => y.id === v); if (x) { cambiar(() => aplicarEstilo(s, x)); pintar(); } }, { opciones: [...(p.estilos.some((x) => x.id === s.estilo) ? [] : [['', 'Sin estilo']]), ...p.estilos.map((x) => [x.id, x.nombre])] }),
+        h('div', { class: 'fila' }, h('button', { onclick: () => dialogoEstilo(s) }, 'Editar estilo'), h('button', { onclick: () => { const x = estiloDe(p, s); cambiar(() => p.pantallas.forEach((y) => aplicarEstilo(y, x))); pintar(); avisar(`Estilo ${x.nombre} en todas las pantallas`); } }, 'Usar en todas')),
         ...(ref ? [campo('Opacidad de la imagen de referencia', ref.opacidad, (v) => { ref.opacidad = v; redibujar(); }, { min: 0, max: 1, paso: 0.05, deslizar: true }), h('button', { onclick: () => { referencias.delete(s.id); pintar(); } }, 'Quitar referencia')] : []),
         h('p', {}, 'Selecciona un elemento para editarlo.'),
-        h('button', { class: 'peligro', onclick: () => { cambiar(() => { p.pantallas = p.pantallas.filter((x) => x !== s); }); pintar(); avisar('Pantalla eliminada. Ctrl+Z para recuperarla.'); } }, 'Eliminar pantalla'));
+        h('button', { class: 'peligro', onclick: () => { cambiar(() => quitarPantalla(p, s.id)); pintar(); avisar('Pantalla eliminada. Ctrl+Z para recuperarla.'); } }, 'Eliminar pantalla'));
       return;
     }
     const pon = (k) => (v) => { cambiar(() => { e[k] = v; }, `${s.id}.${e.id}.${k}`); redibujar(); };
     const orden = (d) => () => { const i = s.elementos.indexOf(e), j = i + d; if (j < 0 || j >= s.elementos.length) return; cambiar(() => { s.elementos.splice(i, 1); s.elementos.splice(j, 0, e); }); redibujar(); pintarCapas(); };
-    const letras = ['texto', 'boton'].includes(e.tipo), conCaja = !['texto', 'icono'].includes(e.tipo);
+    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono'].includes(e.tipo);
     const muestra = h('div', { class: 'muestra' }, '0123456789 ñÁ');
     const ponMuestra = () => { muestra.style.fontFamily = `"${e.fuente}"`; muestra.style.fontWeight = FUENTES[e.fuente].peso; };
     ponMuestra();
@@ -216,11 +278,17 @@ function vistaInterfaces() {
     ficha.replaceChildren(nombre,
       h('div', { class: 'fila' }, campo('X', e.x, pon('x'), { paso: 'any' }), campo('Y', e.y, pon('y'), { paso: 'any' }), campo('Ancho', e.ancho, pon('ancho'), { min: 1, paso: 'any' }), campo('Alto', e.alto, pon('alto'), { min: 1, paso: 'any' })),
       campo('Se ancla a', e.ancla, pon('ancla'), { opciones: Object.keys(ANCLAS) }),
-      ...(letras ? [campo('Texto', e.texto, pon('texto')), h('div', { class: 'fila' }, campo('Fuente', e.fuente, (v) => { pon('fuente')(v); ponMuestra(); }, { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) }), campo('Tamaño', e.tamano, pon('tamano'), { min: 4, max: 300 })), muestra] : []),
+      ...(['texto', 'boton'].includes(e.tipo) ? [campo('Texto', e.texto, pon('texto'))] : []),
+      ...(letras ? [h('div', { class: 'fila' }, campo('Fuente', e.fuente, (v) => { pon('fuente')(v); ponMuestra(); }, { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) }), campo('Tamaño', e.tamano, pon('tamano'), { min: 4, max: 300 })), muestra] : []),
       ...(e.tipo === 'icono' ? [h('button', { onclick: () => elegirIcono((i) => { pon('icono')(i); }) }, 'Elegir icono')] : []),
       ...(e.tipo === 'barra' ? [campo('Relleno de muestra', e.valor, pon('valor'), { min: 0, max: 1, paso: 0.01, deslizar: true })] : []),
       ...(e.tipo === 'ranuras' ? [h('div', { class: 'fila' }, campo('Columnas', e.columnas, pon('columnas'), { min: 1, max: 30 }), campo('Filas', e.filas, pon('filas'), { min: 1, max: 30 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }))] : []),
-      ...(['texto', 'boton', 'icono', 'barra'].includes(e.tipo) ? [campoColor('Color', e.color, pon('color'))] : []),
+      ...(e.tipo === 'ranuras' ? [campo('Qué contiene', e.contenedor, pon('contenedor'), { opciones: CONTENEDORES.map((x) => [x, { ninguno: 'Nada, lo lleno por código', mochila: 'Mochila', equipo: 'Equipo puesto', rapido: 'Acceso rápido (teclas 1 a 9)' }[x]]) })] : []),
+      ...(e.tipo === 'boton' ? [campo('Al pulsarlo', e.accion, (v) => { pon('accion')(v); pintarFicha(); }, { opciones: ACCIONES.map((x) => [x, { ninguna: 'Avisa a tu código', usar: 'Usa el objeto elegido', soltar: 'Suelta el objeto elegido', cerrar: 'Cierra la ventana', abrir: 'Abre otra ventana' }[x]]) })] : []),
+      ...(e.accion === 'abrir' ? [campo('Ventana', e.destino, pon('destino'), { opciones: [['', 'Elige una'], ...p.pantallas.filter((x) => x.tipo !== 'hud').map((x) => [x.id, nombrePantalla(x)])] })] : []),
+      ...(e.tipo === 'lista' ? [campo('Categoría de fichas que muestra', e.categoria, pon('categoria'), { max: 60 })] : []),
+      ...(e.tipo === 'pestanas' ? [h('p', {}, 'Las secciones se añaden y ordenan en el panel de la ventana.')] : []),
+      ...([...CON_LETRA, 'icono', 'barra'].includes(e.tipo) ? [campoColor('Color', e.color, pon('color'))] : []),
       ...(conCaja ? [campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Borde', e.borde, pon('borde')), h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 999 }))] : []),
       ...(['texto', 'boton', 'barra'].includes(e.tipo) ? [campo('Dato del juego que muestra', e.dato, pon('dato'), { max: 80 })] : []),
       h('div', { class: 'fila' }, h('button', { onclick: orden(1) }, 'Traer adelante'), h('button', { onclick: orden(-1) }, 'Enviar atrás')),
@@ -232,6 +300,26 @@ function borrarElemento() {
   const s = pantalla(), e = elemento();
   if (!e) return;
   cambiar(() => { s.elementos = s.elementos.filter((x) => x !== e); }); selEl = null; pintar();
+}
+
+function campoTecla(s) {
+  const i = h('input', { value: s.tecla, readOnly: true, placeholder: 'Ninguna' });
+  i.onkeydown = (ev) => {
+    if (ev.key === 'Escape') return i.blur();
+    ev.preventDefault(); ev.stopPropagation();
+    const t = /^[a-z0-9]$/i.test(ev.key) ? ev.key.toUpperCase() : { Tab: 'Tab', ' ': 'Space', Enter: 'Enter', Backspace: '' }[ev.key] ?? (/^F\d+$/.test(ev.key) ? ev.key : null);
+    if (t === null) return;
+    const otra = t && p.pantallas.find((x) => x !== s && x.tipo === 'ventana' && x.tecla === t);
+    if (otra) return avisar(`${otra.nombre} ya usa esa tecla`, true);
+    cambiar(() => { s.tecla = t; }); i.value = t; i.blur();
+  };
+  return h('label', { class: 'campo' }, 'Tecla (haz clic y púlsala)', i);
+}
+function listaSecciones(s) {
+  const barra = s.elementos.find((e) => e.tipo === 'pestanas');
+  if (!barra) return [h('p', {}, 'Todavía ninguna. Al añadir la primera, lo que ya hay en la ventana pasa a ser otra pestaña.')];
+  return seccionesDe(p, barra).map((x, i) => h('div', { class: 'fila' }, h('button', { onclick: () => { selPan = x.id; selEl = null; pintar(); } }, x.nombre),
+    h('button', { class: 'fijo', 'aria-label': `Subir ${x.nombre}`, disabled: !i, onclick: () => { cambiar(() => { const j = barra.secciones.indexOf(x.id); barra.secciones.splice(j, 1); barra.secciones.splice(j - 1, 0, x.id); }); pintar(); } }, '↑')));
 }
 
 /* ---------- Exportar ---------- */
@@ -252,19 +340,82 @@ function vistaExportar() {
   vista.replaceChildren(h('div', { class: 'pagina' },
     h('div', {}, h('h1', {}, 'Exportar a tu motor'), h('p', {}, `${p.objetos.length} objetos y ${p.pantallas.length} pantallas. Al volver a exportar se reemplazan los archivos generados por Lumbre.`)),
     h('div', { class: 'motores' },
-      h('section', {}, h('h2', {}, 'Godot 4'), h('p', {}, 'Escenas .tscn listas para instanciar, catálogo de objetos, modelos, iconos y fuentes. Elige la carpeta donde está project.godot.'), boton('godot', 'Godot')),
-      h('section', {}, h('h2', {}, 'Unity'), h('p', {}, 'Pantallas para UI Toolkit (UXML), catálogo en C#, iconos y modelos. Los modelos necesitan el paquete glTFast. Elige la carpeta Assets.'), boton('unity', 'Unity')),
+      h('section', {}, h('h2', {}, 'Godot 4'), h('p', {}, 'Una sola escena, juego.tscn, con el HUD, las ventanas, los sonidos y el inventario ya funcionando: arrástrala a tu juego. Elige la carpeta donde está project.godot.'), boton('godot', 'Godot')),
+      h('section', {}, h('h2', {}, 'Unity'), h('p', {}, 'Pantallas para UI Toolkit (UXML), catálogo en C#, iconos, sonidos y modelos. El inventario aún no trae lógica. Los modelos necesitan el paquete glTFast. Elige la carpeta Assets.'), boton('unity', 'Unity')),
       h('section', {}, h('h2', {}, 'Unreal'), h('p', {}, 'DataTable de objetos con su struct, modelos, iconos y fuentes. Las pantallas salen como datos: aún no se convierten en widgets UMG.'), boton('unreal', 'Unreal'))),
-    h('p', {}, 'Los iconos son de game-icons.net (CC BY 3.0). El archivo CREDITOS.txt trae el texto que debes incluir en tu juego.')));
+    h('p', {}, 'Los iconos son de game-icons.net (CC BY 3.0). Los sonidos son de Kenney (CC0). El archivo CREDITOS.txt trae el texto que debes incluir en tu juego.')));
 }
 
 /* ---------- Diálogos ---------- */
 function abrirDialogo(...contenido) {
   const f = h('form', { method: 'dialog' }, ...contenido);
-  dialogo.replaceChildren(f); dialogo.showModal();
+  document.body.append($('#aviso')); dialogo.replaceChildren(f); dialogo.showModal();
+  dialogo.addEventListener('close', () => document.body.append($('#aviso')), { once: true });
   return f;
 }
 const cancelar = () => h('button', { type: 'button', onclick: () => dialogo.close() }, 'Cancelar');
+
+const opcionesEstilo = () => p.estilos.map((x) => [x.id, x.nombre]);
+const tarjetas = (al) => h('div', { class: 'tarjetas' }, Object.entries(PLANTILLAS).map(([k, t]) => h('button', { type: 'button', onclick: () => al(k) }, h('b', {}, t.nombre), h('span', {}, t.texto))));
+
+function dialogoNuevo() {
+  const crear = intentar(async (k) => { await llamar('sinGuardar', 'nuevo'); dialogo.close(); reiniciar(proyectoDe(k, PLANTILLAS[k] ? `Mi juego de ${PLANTILLAS[k].nombre}` : 'Proyecto sin título')); if (k !== 'vacio') pestana = 'interfaces'; pintar(); marcar(true); });
+  abrirDialogo(h('h1', {}, '¿Qué tipo de juego es?'), h('p', {}, 'Empiezas con un HUD, un inventario y unos objetos de muestra. Luego puedes cambiarlo todo y mezclar categorías.'), tarjetas(crear), h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', onclick: () => crear('vacio') }, 'Empezar vacío')));
+}
+function dialogoPantalla() {
+  let estilo = '';
+  const lista = () => p.estilos.find((x) => x.id === estilo) ?? null;
+  const ir = (s) => { selPan = s.id; selEl = null; dialogo.close(); pintar(); };
+  abrirDialogo(h('h1', {}, 'Nueva pantalla'), campo('Estilo', '', (v) => { estilo = v; }, { opciones: [['', 'El propio de cada categoría'], ...opcionesEstilo()] }),
+    h('h2', {}, 'Pantallas de una categoría'), tarjetas((k) => { let s; cambiar(() => { s = agregarPlantilla(p, k, lista()); }); ir(s); }),
+    h('h2', {}, 'O empieza desde cero'), h('div', { class: 'fila' }, ...[['hud', 'HUD vacío', 'HUD nuevo'], ['ventana', 'Ventana vacía', 'Ventana nueva']].map(([tipo, t, nombre]) => h('button', { type: 'button', onclick: () => {
+      let s; cambiar(() => {
+        s = pantallaNueva(p, nombre, { tipo });
+        if (tipo === 'ventana') s.elementos.push(elementoNuevo('panel', new Set(), { id: 'fondo', ancla: 'centro', x: 460, y: 200, ancho: 1000, alto: 700 }), elementoNuevo('boton', new Set(['fondo']), { id: 'cerrar', ancla: 'centro', x: 1210, y: 810, ancho: 200, alto: 60, texto: 'Cerrar', accion: 'cerrar' }));
+        aplicarEstilo(s, lista() ?? p.estilos[0]);
+      }); ir(s);
+    } }, t))), cancelar());
+}
+function dialogoSeccion(v) {
+  let nombre = 'Misiones', clase = 'misiones', estilo = v.estilo;
+  const n = campo('Nombre', nombre, (x) => { nombre = x; }, { max: 60 });
+  abrirDialogo(h('h1', {}, `Añadir sección a ${v.nombre}`),
+    campo('Contenido', clase, (x) => { clase = x; if (['misiones', 'historia'].includes(x)) { nombre = CLASES_SECCION[x]; n.querySelector('input').value = nombre; } else { nombre = ''; n.querySelector('input').value = ''; n.querySelector('input').focus(); } }, { opciones: Object.entries(CLASES_SECCION) }), n,
+    campo('Estilo', estilo, (x) => { estilo = x; }, { opciones: p.estilos.map((x) => [x.id, x.id === v.estilo ? `${x.nombre} (el de la ventana)` : x.nombre]) }),
+    h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', class: 'principal', onclick: () => {
+      if (!nombre.trim()) return avisar('Ponle un nombre a la sección.', true);
+      cambiar(() => { const s = agregarSeccion(p, v, { nombre: nombre.trim(), clase, estilo: p.estilos.find((x) => x.id === estilo) }); selPan = s.id; selEl = null; });
+      dialogo.close(); pintar();
+    } }, 'Añadir')));
+}
+function dialogoEstilo(s) {
+  const original = estiloDe(p, s), e = structuredClone(original), usan = p.pantallas.filter((x) => x.estilo === e.id).length;
+  const pon = (k) => (v) => { e[k] = v; };
+  const propios = new Set(p.estilos.flatMap((x) => Object.values(x.sonidos)).filter((x) => x.startsWith('propio/')));
+  const opciones = () => [['', 'Silencio'], ...[...propios].map((x) => [x, `Tuyo: ${x.slice(7)}`]), ...bibliotecaSonidos.map((x) => [x, x.replace('.ogg', '')])];
+  const filas = h('div', { class: 'sonidos' });
+  const pintarSonidos = () => filas.replaceChildren(...Object.entries(EVENTOS_SONIDO).map(([k, t]) => h('div', { class: 'fila', style: 'align-items:end' },
+    campo(t, e.sonidos[k], (v) => { e.sonidos[k] = v; oir(v); }, { opciones: opciones() }),
+    h('button', { type: 'button', class: 'fijo', 'aria-label': `Oír: ${t}`, onclick: () => oir(e.sonidos[k]) }, '▶'),
+    h('button', { type: 'button', class: 'fijo', onclick: intentar(async () => { const x = await llamar('importarSonido'); if (x) { propios.add(x); e.sonidos[k] = x; pintarSonidos(); oir(x); } }) }, 'Tuyo…'))));
+  const oir = intentar(async (x) => { if (x) await tocarSonido(x, () => llamar('leerSonido', x)); });
+  pintarSonidos();
+  const aplicar = (nuevo) => () => {
+    if (!e.nombre.trim()) return avisar('Ponle un nombre al estilo.', true);
+    cambiar(() => {
+      if (nuevo) { e.id = idLibre(e.nombre, ids(p.estilos), 'estilo'); p.estilos.push(e); aplicarEstilo(s, e); }
+      else { p.estilos[p.estilos.findIndex((x) => x.id === e.id)] = e; p.pantallas.filter((x) => x.estilo === e.id || x === s).forEach((x) => aplicarEstilo(x, e)); }
+    });
+    dialogo.close(); pintar();
+  };
+  abrirDialogo(h('h1', {}, 'Editar estilo'),
+    h('div', { class: 'fila' }, campo('Nombre', e.nombre, pon('nombre'), { max: 60 }), campo('Fuente', e.fuente, pon('fuente'), { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) })),
+    h('div', { class: 'dos' }, campoColor('Texto', e.texto, pon('texto')), campoColor('Títulos e iconos', e.acento, pon('acento')), campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Casillas y botones', e.casilla, pon('casilla')), campoColor('Bordes', e.borde, pon('borde')),
+      h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 600 }))),
+    h('h2', {}, 'Sonidos'), filas,
+    h('p', {}, `Al guardar se actualizan las pantallas que usan este estilo (${usan}), incluidos los colores que cambiaste a mano en ellas.`),
+    h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', onclick: aplicar(true) }, 'Guardar como estilo nuevo'), h('button', { type: 'button', class: 'principal', onclick: aplicar(false) }, 'Guardar')));
+}
 
 function elegirIcono(al) {
   const zona = h('div', { class: 'iconos' });
@@ -276,23 +427,23 @@ function elegirIcono(al) {
   buscar('');
 }
 
-function dialogoIA({ titulo, texto, ejemplo, exigeImagen, accion, trabajar }) {
+function dialogoIA({ titulo, texto, ejemplo, inicial = '', extra = null, espera = 'un minuto', exigeImagen, accion, trabajar }) {
   let imagen = null;
-  const previa = h('img', { class: 'previa', alt: 'Imagen de referencia', hidden: true }), notas = h('textarea', { placeholder: ejemplo, maxLength: 2000 });
+  const previa = h('img', { class: 'previa', alt: 'Imagen de referencia', hidden: true }), notas = h('textarea', { placeholder: ejemplo, maxLength: 2000, value: inicial });
   const usar = intentar(async (archivo) => { if (!archivo?.type.startsWith('image/')) return; imagen = await prepararImagen(archivo); previa.src = imagen.vista; previa.hidden = false; });
   const enviar = h('button', { class: 'principal', type: 'button' }, accion);
   let vigente = true;
   enviar.onclick = intentar(async () => {
     if (exigeImagen && !imagen) throw new Error('Añade primero una imagen.');
     if (!imagen && !notas.value.trim()) throw new Error('Escribe una descripción o añade una imagen.');
-    enviar.disabled = true; enviar.textContent = 'Trabajando… puede tardar un minuto';
+    enviar.disabled = true; enviar.textContent = `Trabajando… puede tardar ${espera}`;
     try { await trabajar({ imagen: imagen && { datos: imagen.datos, ancho: imagen.ancho, alto: imagen.alto }, notas: notas.value.trim() }, imagen, () => vigente); if (vigente) dialogo.close(); }
     finally { enviar.disabled = false; enviar.textContent = accion; }
   });
   dialogo.addEventListener('close', () => { vigente = false; }, { once: true });
   const f = abrirDialogo(h('h1', {}, titulo), h('p', {}, texto),
     h('label', { class: 'campo' }, 'Imagen (también puedes pegarla o arrastrarla aquí)', h('input', { type: 'file', accept: 'image/*', onchange: (e) => usar(e.target.files[0]) })), previa,
-    h('label', { class: 'campo' }, 'Indicaciones', notas), h('p', {}, 'La imagen y el texto se envían a la API de Claude con tu clave.'), h('div', { class: 'fila' }, cancelar(), enviar));
+    h('label', { class: 'campo' }, 'Indicaciones', notas), extra, h('p', {}, 'La imagen y el texto se envían a la API de Claude con tu clave.'), h('div', { class: 'fila' }, cancelar(), enviar));
   f.addEventListener('paste', (e) => usar([...e.clipboardData.files][0]));
   f.addEventListener('dragover', (e) => e.preventDefault());
   f.addEventListener('drop', (e) => { e.preventDefault(); usar(e.dataTransfer.files[0]); });
@@ -321,6 +472,37 @@ const dialogoObjetoIA = () => dialogoIA({
   },
 });
 
+/** Pone en el objeto el modelo recién forjado. */
+function estrenar(idObjeto, r) {
+  const o = p.objetos.find((x) => x.id === idObjeto);
+  if (!o) throw new Error('El objeto ya no existe.');
+  cambiar(() => { o.modelo.archivo = r.archivo; o.modelo.guion = r.guion; });
+  selObj = o.id; pintar();
+  avisar(r.avisos.length ? `Modelo forjado. Aviso de Bob: ${r.avisos[0]}` : 'Modelo forjado');
+}
+function dialogoForja(o) {
+  const mejora = Boolean(o.modelo.guion), revisar = h('input', { type: 'checkbox', checked: true, style: 'width:auto' });
+  dialogoIA({
+    titulo: mejora ? `Mejorar ${o.nombre}` : `Forjar ${o.nombre}`, accion: mejora ? 'Aplicar cambios' : 'Forjar', espera: 'varios minutos',
+    texto: mejora ? 'Di qué quieres cambiar y la IA modifica el modelo actual.' : 'La IA diseña un modelo detallado pieza a pieza y Bob lo construye.',
+    ejemplo: mejora ? 'Por ejemplo: hoja más ancha, runas en la guarda y pomo con forma de lobo' : 'Describe forma, materiales y adornos',
+    inicial: mejora ? '' : [o.nombre, o.descripcion].filter(Boolean).join('. '),
+    extra: h('label', { style: 'display:flex;gap:8px;align-items:center' }, revisar, 'Que la IA mire el resultado y lo pula (más detalle, gasta más)'),
+    async trabajar(datos, _imagen, vigente) {
+      const r = await llamar('forjarConIA', { ...datos, nombre: o.id, guion: o.modelo.guion, revisar: revisar.checked });
+      if (vigente()) estrenar(o.id, r);
+    },
+  });
+}
+function dialogoGuion(o) {
+  const texto = h('textarea', { value: o.modelo.guion ?? GUION_EJEMPLO, spellcheck: false, maxLength: 60000, style: 'height:46vh;font-family:monospace;font-size:13px', 'aria-label': 'Guion' });
+  const boton = h('button', { type: 'button', class: 'principal', onclick: intentar(async () => {
+    boton.disabled = true;
+    try { const r = await llamar('forjarGuion', { nombre: o.id, guion: texto.value }); dialogo.close(); estrenar(o.id, r); } finally { boton.disabled = false; }
+  }) }, 'Forjar');
+  abrirDialogo(h('h1', {}, 'Guion de Bob'), h('p', {}, 'Cambia medidas, colores o piezas y vuelve a forjar. No gasta IA.'), texto, h('div', { class: 'fila' }, cancelar(), boton));
+}
+
 async function dialogoAjustes() {
   const a = await llamar('ajustes');
   const clave = h('input', { type: 'password', autocomplete: 'off', placeholder: a.hayClave ? 'Guardada. Escribe otra para cambiarla' : 'sk-ant-…' });
@@ -336,8 +518,11 @@ async function dialogoAjustes() {
       modelo.value = lista.some((m) => m.id === a.modelo) ? a.modelo : (lista.find((m) => m.id.includes('opus')) ?? lista[0]).id;
     } finally { cargar.disabled = false; }
   }) }, 'Cargar modelos');
-  abrirDialogo(h('h1', {}, 'Ajustes de IA'), h('p', {}, 'Las funciones de IA usan la API de Claude y se pagan por uso en tu cuenta de platform.claude.com. El resto de Lumbre funciona sin clave.'),
+  const rutaBob = h('p', { style: 'overflow-wrap:anywhere' }, a.bob || 'Sin configurar');
+  const elegirBob = h('button', { type: 'button', class: 'fijo', onclick: intentar(async () => { const r = await llamar('elegirBob'); if (r) { rutaBob.textContent = r.ruta; avisar(`Bob ${r.version} listo`); } }) }, 'Elegir programa');
+  abrirDialogo(h('h1', {}, 'Ajustes'), h('p', {}, 'Las funciones de IA usan la API de Claude y se pagan por uso en tu cuenta de platform.claude.com. El resto de Lumbre funciona sin clave.'),
     h('label', { class: 'campo' }, 'Clave de API', clave), h('div', { class: 'fila', style: 'align-items:end' }, h('label', { class: 'campo' }, 'Modelo', modelo), cargar),
+    h('h2', {}, 'Bob, para modelos detallados'), h('div', { class: 'fila' }, rutaBob, elegirBob),
     h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', class: 'principal', onclick: intentar(async () => { await llamar('guardarAjustes', { clave: clave.value.trim(), modelo: modelo.value }); dialogo.close(); avisar('Ajustes guardados'); }) }, 'Guardar ajustes')));
 }
 
@@ -346,7 +531,7 @@ const guardar = intentar(async () => { const antes = foto(); const r = await lla
 const seguro = () => !sucio || confirm('Hay cambios sin guardar. ¿Continuar y perderlos?');
 $('#guardar').onclick = guardar;
 $('#abrir').onclick = intentar(async () => { if (!seguro()) return; const r = await llamar('abrir'); if (r) reiniciar(r.proyecto); });
-$('#nuevo').onclick = intentar(async () => { if (!seguro()) return; await llamar('sinGuardar', 'nuevo'); sucio = true; reiniciar(proyectoVacio()); });
+$('#nuevo').onclick = () => { if (seguro()) dialogoNuevo(); };
 $('#ajustes').onclick = intentar(dialogoAjustes);
 $('#nombre-proyecto').oninput = (e) => { if (e.target.value.trim()) cambiar(() => { p.nombre = e.target.value; }, 'proyecto'); };
 $('#nombre-proyecto').onblur = (e) => { e.target.value = p.nombre; };

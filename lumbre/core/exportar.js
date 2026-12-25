@@ -1,5 +1,6 @@
 // Exportadores. Cada uno recibe el proyecto y devuelve [{ ruta, contenido }], sin tocar el disco.
-import { ANCLAS, FUENTES, RAREZAS, rejilla, slug } from './schema.js';
+import { GD_BASE, GD_JUEGO, GD_PANTALLA } from './godot.js';
+import { ANCLAS, CON_LETRA, FUENTES, RAREZAS, rejilla, slug } from './schema.js';
 
 const json = (v) => JSON.stringify(v, null, 2) + '\n';
 export const tieneModelo = (o) => o.modelo.base !== 'ninguno' || o.modelo.archivo !== null;
@@ -7,7 +8,12 @@ export const archivoFuente = (f) => `${slug(f)}.ttf`;
 export function iconosUsados(p) {
   return [...new Set([...p.objetos.map((o) => o.icono), ...p.pantallas.flatMap((s) => s.elementos.map((e) => e.tipo === 'icono' ? e.icono : ''))])].filter(Boolean);
 }
-export const fuentesUsadas = (p) => [...new Set(p.pantallas.flatMap((s) => s.elementos.filter((e) => ['texto', 'boton'].includes(e.tipo)).map((e) => e.fuente)))];
+export const fuentesUsadas = (p) => [...new Set(p.pantallas.flatMap((s) => s.elementos.filter((e) => CON_LETRA.includes(e.tipo)).map((e) => e.fuente)))];
+/** Pantallas que muestra una barra de pestañas, sin las que ya no existan. */
+export const seccionesDe = (p, e) => e.secciones.map((x) => p.pantallas.find((s) => s.id === x)).filter((s) => s?.tipo === 'seccion');
+const sonidosDe = (p, s) => p.estilos.find((e) => e.id === s.estilo)?.sonidos ?? {};
+export const archivoSonido = (x) => x.replace('propio/', 'propio_');
+export const sonidosUsados = (p) => [...new Set(p.pantallas.flatMap((s) => Object.values(sonidosDe(p, s))))].filter(Boolean);
 
 const objetosPlanos = (p) => p.objetos.map((o) => ({
   id: o.id, nombre: o.nombre, descripcion: o.descripcion, tipo: o.tipo, ranura: o.ranura, rareza: o.rareza, colorRareza: RAREZAS[o.rareza],
@@ -24,6 +30,10 @@ Iconos: game-icons.net (Lorc, Delapouite y colaboradores), licencia CC BY 3.0.
 Fuentes (${Object.keys(FUENTES).join(', ')}): SIL Open Font License 1.1.
   https://openfontlicense.org
 
+Sonidos: Kenney (www.kenney.nl), Creative Commons CC0. El crédito es opcional.
+  Los que empiezan por "terror_" son versiones de Lumbre de esos sonidos; los "retro_" los genera Lumbre.
+  Los que empiezan por "propio_" los añadiste tú: revisa su licencia.
+
 Los modelos base los genera Lumbre y son tuyos.
 `;
 
@@ -35,8 +45,8 @@ function gcolor(hex) {
   return `Color(${v.map(num).join(', ')})`;
 }
 
-export function escenaGodot(s) {
-  const ext = [], sub = [], nodos = [];
+export function escenaGodot(s, p) {
+  const ext = [], sub = [], nodos = [], secciones = [];
   const idsExt = new Map();
   const recurso = (tipo, ruta) => {
     if (!idsExt.has(ruta)) {
@@ -45,19 +55,21 @@ export function escenaGodot(s) {
     }
     return `ExtResource("${idsExt.get(ruta)}")`;
   };
-  const caja = (e, fondo, borde = e.grosorBorde) => {
+  const caja = (e, fondo, borde = e.grosorBorde, margen = 0) => {
     const idCaja = `caja${sub.length + 1}`;
     const lados = ['left', 'top', 'right', 'bottom'], esq = ['top_left', 'top_right', 'bottom_right', 'bottom_left'];
     sub.push([`[sub_resource type="StyleBoxFlat" id="${idCaja}"]`, `bg_color = ${gcolor(fondo)}`,
       ...lados.map((l) => `border_width_${l} = ${Math.round(borde)}`), `border_color = ${gcolor(e.borde)}`,
-      ...esq.map((l) => `corner_radius_${l} = ${Math.round(e.radio)}`)].join('\n'));
+      ...esq.map((l) => `corner_radius_${l} = ${Math.round(e.radio)}`),
+      ...(margen ? lados.map((l) => `content_margin_${l} = ${margen}.0`) : [])].join('\n'));
     return `SubResource("${idCaja}")`;
   };
   const guion = recurso('Script', 'pantalla.gd');
   for (const e of s.elementos) {
     const [ax, ay] = ANCLAS[e.ancla];
     let { x, y, ancho, alto } = e;
-    const props = [];
+    const props = [], hijos = [];
+    const letra = () => recurso('FontFile', `fuentes/${archivoFuente(e.fuente)}`);
     let tipo = 'Panel';
     const fuente = () => props.push(`theme_override_fonts/font = ${recurso('FontFile', `fuentes/${archivoFuente(e.fuente)}`)}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`);
     if (e.tipo === 'panel') props.push(`theme_override_styles/panel = ${caja(e, e.fondo)}`);
@@ -72,7 +84,8 @@ export function escenaGodot(s) {
     if (e.tipo === 'boton') {
       tipo = 'Button'; fuente();
       const normal = caja(e, e.fondo), activo = caja(e, e.borde);
-      props.push(`theme_override_styles/normal = ${normal}`, `theme_override_styles/hover = ${activo}`, `theme_override_styles/pressed = ${activo}`, `text = ${gstr(e.texto)}`);
+      props.push(`theme_override_styles/normal = ${normal}`, `theme_override_styles/hover = ${activo}`, `theme_override_styles/pressed = ${activo}`, 'focus_mode = 0', `text = ${gstr(e.texto)}`,
+        `metadata/accion = ${gstr(e.accion)}`, ...(e.accion === 'abrir' ? [`metadata/destino = ${gstr(e.destino)}`] : []));
     }
     if (e.tipo === 'icono') {
       tipo = 'TextureRect';
@@ -87,12 +100,37 @@ export function escenaGodot(s) {
       alto = g.lado * e.filas + e.separacion * (e.filas - 1);
       props.push(`columns = ${e.columnas}`, `theme_override_constants/h_separation = ${Math.round(e.separacion)}`, `theme_override_constants/v_separation = ${Math.round(e.separacion)}`);
     }
+    const rico = (estilo) => [`theme_override_fonts/normal_font = ${letra()}`, `theme_override_font_sizes/normal_font_size = ${Math.round(e.tamano)}`, `theme_override_colors/default_color = ${gcolor(e.color)}`, `theme_override_styles/normal = ${estilo}`];
+    if (e.tipo === 'detalle') { tipo = 'RichTextLabel'; props.push(...rico(caja(e, e.fondo, e.grosorBorde, 16)), 'metadata/detalle = true'); }
+    if (e.tipo === 'lista') {
+      tipo = 'HBoxContainer';
+      const estilo = caja(e, e.fondo, e.grosorBorde, 16), vacio = 'SubResource("sin_foco")';
+      props.push('theme_override_constants/separation = 12', `metadata/categoria = ${gstr(e.categoria)}`);
+      hijos.push([`[node name="titulos" type="ItemList" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', 'size_flags_stretch_ratio = 0.6', 'allow_search = false',
+        `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_selected_color = ${gcolor(e.color)}`,
+        `theme_override_styles/panel = ${estilo}`, `theme_override_styles/focus = ${vacio}`].join('\n'),
+      [`[node name="texto" type="RichTextLabel" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', ...rico(estilo)].join('\n'));
+      if (!sub.some((x) => x.includes('id="sin_foco"'))) sub.push('[sub_resource type="StyleBoxEmpty" id="sin_foco"]');
+    }
+    if (e.tipo === 'pestanas') {
+      tipo = alto > ancho ? 'VBoxContainer' : 'HBoxContainer';
+      const lista = seccionesDe(p, e), normal = caja(e, e.fondo), activa = caja(e, e.borde);
+      props.push('theme_override_constants/separation = 6', 'metadata/secciones = true');
+      lista.forEach((x, i) => {
+        hijos.push([`[node name="pestana_${x.id}" type="Button" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', 'size_flags_vertical = 3', 'focus_mode = 0', ...(i ? [] : ['disabled = true']),
+          `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_disabled_color = ${gcolor(e.color)}`,
+          `theme_override_styles/normal = ${normal}`, ...['hover', 'pressed', 'disabled'].map((k) => `theme_override_styles/${k} = ${activa}`), `text = ${gstr(x.nombre)}`, `metadata/seccion = ${gstr(x.id)}`].join('\n'));
+        secciones.push([`[node name="${x.id}" parent="." instance=${recurso('PackedScene', `pantallas/${x.id}.tscn`)}]`, 'layout_mode = 1', ...(i ? ['visible = false'] : [])].join('\n'));
+      });
+    }
+    if (e.tipo === 'ranuras' && e.contenedor !== 'ninguno') props.push(`metadata/contenedor = ${gstr(e.contenedor)}`);
     const ox = x - ax * s.ancho, oy = y - ay * s.alto;
     nodos.push([`[node name="${e.id}" type="${tipo}" parent="."]`, 'layout_mode = 1', 'anchors_preset = -1',
       `anchor_left = ${num(ax)}`, `anchor_top = ${num(ay)}`, `anchor_right = ${num(ax)}`, `anchor_bottom = ${num(ay)}`,
       `offset_left = ${num(ox)}`, `offset_top = ${num(oy)}`, `offset_right = ${num(ox + ancho)}`, `offset_bottom = ${num(oy + alto)}`,
-      ...(['boton', 'ranuras'].includes(e.tipo) ? [] : ['mouse_filter = 2']), ...props,
+      ...(['boton', 'ranuras', 'pestanas', 'lista', 'detalle'].includes(e.tipo) ? [] : ['mouse_filter = 2']), ...props,
       ...(e.dato ? [`metadata/dato = ${gstr(e.dato)}`] : [])].join('\n'));
+    nodos.push(...hijos);
     if (e.tipo === 'ranuras') {
       const estilo = caja(e, e.fondo);
       for (let i = 0; i < e.columnas * e.filas; i++) {
@@ -100,100 +138,31 @@ export function escenaGodot(s) {
       }
     }
   }
-  const raiz = [`[node name="${s.id}" type="Control"]`, 'layout_mode = 3', 'anchors_preset = 15', 'anchor_right = 1.0', 'anchor_bottom = 1.0', 'mouse_filter = 2', `script = ${guion}`].join('\n');
-  return [`[gd_scene load_steps=${ext.length + sub.length + 1} format=3]`, ext.join('\n'), ...sub, raiz, ...nodos].join('\n\n') + '\n';
+  const raiz = [`[node name="${s.id}" type="Control"]`, 'layout_mode = 3', 'anchors_preset = 15', 'anchor_right = 1.0', 'anchor_bottom = 1.0', 'mouse_filter = 2', `script = ${guion}`,
+    `metadata/sonidos = {${Object.entries(sonidosDe(p, s)).filter(([, v]) => v).map(([k, v]) => `${gstr(k)}: ${gstr(archivoSonido(v))}`).join(', ')}}`,
+    ...(s.tipo === 'ventana' ? ['metadata/ventana = true', `metadata/tecla = ${gstr(s.tecla)}`, `metadata/pausa = ${s.pausa}`] : [])].join('\n');
+  return [`[gd_scene load_steps=${ext.length + sub.length + 1} format=3]`, ext.join('\n'), ...sub, raiz, ...nodos, ...secciones].join('\n\n') + '\n';
 }
 
-const GD_PANTALLA = `extends Control
-## Pantalla generada por Lumbre. Cambia lo que muestra con:
-##   $hud_principal.poner("jugador.vida", 0.5)
-##   $inventario.poner_objeto("mochila", 0, "espada_del_alba", 1)
+/** La escena que se arrastra al juego: HUD, ventanas y sistema de objetos juntos. */
+export function escenaJuego(p) {
+  const orden = [...p.pantallas.filter((s) => s.tipo === 'hud'), ...p.pantallas.filter((s) => s.tipo === 'ventana')];
+  const ext = ['[ext_resource type="Script" path="res://lumbre/juego.gd" id="guion"]',
+    ...orden.map((s, i) => `[ext_resource type="PackedScene" path="res://lumbre/pantallas/${s.id}.tscn" id="p${i}"]`)];
+  const nodos = orden.map((s, i) => [`[node name="${s.id}" parent="." instance=ExtResource("p${i}")]`, ...(s.tipo === 'ventana' ? ['visible = false'] : [])].join('\n'));
+  // process_mode 3: sigue respondiendo cuando una ventana pausa el juego.
+  return [`[gd_scene load_steps=${ext.length + 1} format=3]`, ext.join('\n'), '[node name="Lumbre" type="CanvasLayer"]\nprocess_mode = 3\nscript = ExtResource("guion")', ...nodos].join('\n\n') + '\n';
+}
 
-signal ranura_pulsada(rejilla: String, indice: int)
-signal boton_pulsado(id: String)
-
-const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
-
-func _ready() -> void:
-	for hijo in get_children():
-		if hijo is Button:
-			hijo.pressed.connect(func(): boton_pulsado.emit(String(hijo.name)))
-		elif hijo is GridContainer:
-			for ranura in hijo.get_children():
-				ranura.gui_input.connect(_en_ranura.bind(String(hijo.name), ranura.get_index()))
-
-## Barras: valor de 0 a 1. Textos y botones: cualquier valor.
-func poner(dato: String, valor: Variant) -> void:
-	for hijo in get_children():
-		if hijo.get_meta("dato", "") != dato:
-			continue
-		if hijo is ProgressBar:
-			hijo.value = float(valor)
-		elif hijo is Label or hijo is Button:
-			hijo.text = str(valor)
-
-## Con id vacío deja la ranura libre.
-func poner_objeto(rejilla: String, indice: int, id: String, cantidad: int = 1) -> void:
-	var ranura := get_node(rejilla).get_child(indice)
-	for viejo in ranura.get_children():
-		ranura.remove_child(viejo)
-		viejo.queue_free()
-	var objeto := BaseLumbre.objeto(id)
-	if objeto.is_empty():
-		return
-	ranura.tooltip_text = "%s\\n%s" % [objeto.nombre, objeto.descripcion]
-	if objeto.icono != "":
-		var icono := TextureRect.new()
-		icono.texture = load("res://lumbre/" + objeto.icono)
-		icono.self_modulate = Color(objeto.colorRareza)
-		icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icono.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ranura.add_child(icono)
-		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
-	if cantidad > 1:
-		var numero := Label.new()
-		numero.text = str(cantidad)
-		numero.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		numero.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		numero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ranura.add_child(numero)
-		numero.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
-
-func _en_ranura(evento: InputEvent, rejilla: String, indice: int) -> void:
-	if evento is InputEventMouseButton and evento.pressed and evento.button_index == MOUSE_BUTTON_LEFT:
-		ranura_pulsada.emit(rejilla, indice)
-`;
-const GD_BASE = `extends RefCounted
-## Catálogo de objetos generado por Lumbre.
-##   const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
-##   var espada = BaseLumbre.objeto("espada_del_alba")
-
-const DATOS: JSON = preload("res://lumbre/objetos.json")
-static var _indice: Dictionary = {}
-
-static func objeto(id: String) -> Dictionary:
-	if _indice.is_empty():
-		for o in DATOS.data.objetos:
-			_indice[o.id] = o
-	return _indice.get(id, {})
-
-static func todos() -> Array:
-	return DATOS.data.objetos
-
-## Crea una instancia 3D del modelo, o null si el objeto no tiene.
-static func modelo(id: String) -> Node3D:
-	var o := objeto(id)
-	if o.is_empty() or o.modelo == "":
-		return null
-	return load("res://lumbre/" + o.modelo).instantiate()
-`;
 export function aGodot(p) {
   return [
-    { ruta: 'lumbre/objetos.json', contenido: json({ objetos: objetosPlanos(p) }) },
+    { ruta: 'lumbre/objetos.json', contenido: json({ objetos: objetosPlanos(p).map((o) => ({ ...o, inicial: p.objetos.find((x) => x.id === o.id).inicial })) }) },
+    { ruta: 'lumbre/fichas.json', contenido: json({ fichas: p.fichas }) },
     { ruta: 'lumbre/base_lumbre.gd', contenido: GD_BASE },
     { ruta: 'lumbre/pantalla.gd', contenido: GD_PANTALLA },
-    ...p.pantallas.map((s) => ({ ruta: `lumbre/pantallas/${s.id}.tscn`, contenido: escenaGodot(s) })),
+    { ruta: 'lumbre/juego.gd', contenido: GD_JUEGO },
+    { ruta: 'lumbre/juego.tscn', contenido: escenaJuego(p) },
+    ...p.pantallas.map((s) => ({ ruta: `lumbre/pantallas/${s.id}.tscn`, contenido: escenaGodot(s, p) })),
   ];
 }
 
@@ -203,7 +172,7 @@ function ucolor(hex) {
   const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${v.join(', ')}, ${hex.length > 7 ? num(parseInt(hex.slice(7, 9), 16) / 255) : 1})`;
 }
-export function uxmlUnity(s) {
+export function uxmlUnity(s, p) {
   const px = (n) => `${num(n)}px`;
   const filas = s.elementos.map((e) => {
     const [ax, ay] = ANCLAS[e.ancla];
@@ -223,6 +192,9 @@ export function uxmlUnity(s) {
           `width: ${px(g.lado)}`, `height: ${px(g.lado)}`, ...cuadro(e.fondo)].join('; '))};" />`);
         return nodo('VisualElement', [], '', `\n    ${celdas.join('\n    ')}\n  `);
       }
+      case 'pestanas': return nodo('VisualElement', [`flex-direction: ${e.alto > e.ancho ? 'column' : 'row'}`], '', seccionesDe(p, e).map((x) => `<ui:Button name="pestana_${x.id}" text="${xml(x.nombre)}" style="${xml(['flex-grow: 1', 'margin: 0', ...cuadro(e.fondo), ...letra].join('; '))};" />`).join(''));
+      case 'lista': return nodo('ListView', [...cuadro(e.fondo), ...letra]);
+      case 'detalle': return nodo('Label', [...cuadro(e.fondo), ...letra, 'white-space: normal', '-unity-text-align: upper-left']);
       default: return nodo('VisualElement', cuadro(e.fondo));
     }
   });
@@ -273,8 +245,9 @@ namespace Lumbre
 export function aUnity(p) {
   return [
     { ruta: 'Lumbre/Resources/Lumbre/objetos.json', contenido: json({ objetos: objetosPlanos(p) }) },
+    { ruta: 'Lumbre/Resources/Lumbre/fichas.json', contenido: json({ fichas: p.fichas }) },
     { ruta: 'Lumbre/BaseLumbre.cs', contenido: CS_BASE },
-    ...p.pantallas.map((s) => ({ ruta: `Lumbre/Resources/Lumbre/pantallas/${s.id}.uxml`, contenido: uxmlUnity(s) })),
+    ...p.pantallas.map((s) => ({ ruta: `Lumbre/Resources/Lumbre/pantallas/${s.id}.uxml`, contenido: uxmlUnity(s, p) })),
   ];
 }
 
@@ -311,6 +284,7 @@ export function aUnreal(p) {
   }));
   return [
     { ruta: 'LumbreUnreal/objetos_datatable.json', contenido: json(filas) },
+    { ruta: 'LumbreUnreal/fichas.json', contenido: json({ fichas: p.fichas }) },
     { ruta: 'LumbreUnreal/LumbreTipos.h', contenido: H_UNREAL },
     // UMG guarda sus widgets en binario, así que por ahora las pantallas van como datos.
     ...p.pantallas.map((s) => ({ ruta: `LumbreUnreal/pantallas/${s.id}.json`, contenido: json(s) })),

@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { idLibre } from '../core/schema.js';
-import { abrirProyecto, exportarProyecto, guardarProyecto } from './disco.mjs';
-import { crearObjeto, imagenAPantalla, listarModelos } from './ia.mjs';
+import { abrirProyecto, exportarProyecto, guardarProyecto, rutaSonido } from './disco.mjs';
+import { forjar, versionBob } from './bob.mjs';
+import { crearObjeto, forjarConIA, imagenAPantalla, listarModelos } from './ia.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 let ventana, carpeta = null, sinGuardar = false;
@@ -29,6 +30,25 @@ async function conModelo() {
   if (!c.modelo) throw new Error('Elige un modelo de IA en Ajustes.');
   return c;
 }
+async function programaBob() {
+  const { bob } = await leerAjustes();
+  if (!bob) throw new Error('Indica dónde está Bob en Ajustes para forjar modelos detallados.');
+  return bob;
+}
+async function escribirAjustes(a) {
+  await fs.mkdir(path.dirname(rutaAjustes()), { recursive: true });
+  await fs.writeFile(rutaAjustes(), JSON.stringify(a), { mode: 0o600 });
+}
+/** Guarda un .glb en el proyecto con un nombre libre, para que Deshacer siga encontrando el anterior. */
+async function guardarModelo(nombre, datos, destino = carpeta) {
+  const dir = path.join(destino, 'modelos');
+  await fs.mkdir(dir, { recursive: true });
+  const usados = new Set((await fs.readdir(dir)).map((f) => path.parse(f).name));
+  const archivo = `${idLibre(nombre, usados, 'modelo')}.glb`;
+  await fs.writeFile(path.join(dir, archivo), datos);
+  return archivo;
+}
+const exigirCarpeta = () => { if (!carpeta) throw new Error('Guarda el proyecto antes de añadir archivos.'); return carpeta; };
 async function elegirCarpeta(title) {
   const r = await dialog.showOpenDialog(ventana, { title, properties: ['openDirectory', 'createDirectory'] });
   return r.canceled ? null : r.filePaths[0];
@@ -58,17 +78,12 @@ const acciones = {
     return { carpeta };
   },
   async importarModelo() {
-    if (!carpeta) throw new Error('Guarda el proyecto antes de importar modelos.');
+    exigirCarpeta();
     const r = await dialog.showOpenDialog(ventana, { title: 'Importar modelo', filters: [{ name: 'glTF binario', extensions: ['glb'] }], properties: ['openFile'] });
     if (r.canceled) return null;
     const datos = await fs.readFile(r.filePaths[0]);
     if (datos.subarray(0, 4).toString() !== 'glTF') throw new Error('Ese archivo no es un .glb válido.');
-    const dir = path.join(carpeta, 'modelos');
-    await fs.mkdir(dir, { recursive: true });
-    const usados = new Set((await fs.readdir(dir)).map((f) => path.parse(f).name));
-    const archivo = `${idLibre(path.parse(r.filePaths[0]).name, usados, 'modelo')}.glb`;
-    await fs.writeFile(path.join(dir, archivo), datos);
-    return archivo;
+    return guardarModelo(path.parse(r.filePaths[0]).name, datos);
   },
   async leerModelo(archivo) {
     if (!carpeta || !/^[a-z0-9_]{1,64}\.glb$/.test(archivo)) throw new Error('Modelo no disponible.');
@@ -79,12 +94,12 @@ const acciones = {
       godot: 'Carpeta de tu proyecto de Godot (donde está project.godot)', unity: 'Carpeta Assets de tu proyecto de Unity', unreal: 'Carpeta donde dejar los archivos para Unreal',
     }[motor]);
     if (!destino) return null;
-    const archivos = await exportarProyecto(destino, motor, proyecto, binarios);
+    const archivos = await exportarProyecto(destino, motor, proyecto, binarios, carpeta);
     return { destino, total: archivos.length };
   },
   async ajustes() {
     const a = await leerAjustes();
-    return { hayClave: Boolean(a.clave || process.env.ANTHROPIC_API_KEY), modelo: a.modelo ?? '' };
+    return { hayClave: Boolean(a.clave || process.env.ANTHROPIC_API_KEY), modelo: a.modelo ?? '', bob: a.bob ?? '' };
   },
   async guardarAjustes({ clave, modelo }) {
     const a = await leerAjustes();
@@ -93,13 +108,45 @@ const acciones = {
       a.clave = safeStorage.encryptString(clave).toString('base64');
     }
     if (modelo !== undefined) a.modelo = modelo;
-    await fs.mkdir(path.dirname(rutaAjustes()), { recursive: true });
-    await fs.writeFile(rutaAjustes(), JSON.stringify(a), { mode: 0o600 });
+    await escribirAjustes(a);
     return acciones.ajustes();
   },
   async modelosIA() { return listarModelos((await credenciales()).clave); },
   async imagenAPantalla(d) { return imagenAPantalla({ ...d, ...await conModelo() }); },
   async crearObjeto(d) { return crearObjeto({ ...d, ...await conModelo() }); },
+  async importarSonido() {
+    exigirCarpeta();
+    const r = await dialog.showOpenDialog(ventana, { title: 'Importar sonido', filters: [{ name: 'Sonido', extensions: ['ogg', 'wav'] }], properties: ['openFile'] });
+    if (r.canceled) return null;
+    const datos = await fs.readFile(r.filePaths[0]), firma = datos.toString('latin1', 0, 4);
+    const ext = { OggS: 'ogg', RIFF: 'wav' }[firma];
+    if (!ext) throw new Error('Ese archivo no es un .ogg o .wav válido.');
+    const dir = path.join(carpeta, 'sonidos');
+    await fs.mkdir(dir, { recursive: true });
+    const usados = new Set((await fs.readdir(dir)).map((f) => path.parse(f).name));
+    const archivo = `${idLibre(path.parse(r.filePaths[0]).name, usados, 'sonido')}.${ext}`;
+    await fs.writeFile(path.join(dir, archivo), datos);
+    return `propio/${archivo}`;
+  },
+  async leerSonido(s) { return fs.readFile(rutaSonido(s, carpeta)); },
+  async elegirBob() {
+    const r = await dialog.showOpenDialog(ventana, { title: 'Elegir el programa Bob', properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Programa', extensions: ['exe'] }] : [] });
+    if (r.canceled) return null;
+    const version = await versionBob(r.filePaths[0]);
+    await escribirAjustes({ ...await leerAjustes(), bob: r.filePaths[0] });
+    return { ruta: r.filePaths[0], version };
+  },
+  async puedoForjar() { exigirCarpeta(); await programaBob(); },
+  async forjarGuion({ nombre, guion }) {
+    const destino = exigirCarpeta(), r = await forjar(await programaBob(), guion);
+    if (r.error) throw new Error(`Bob: ${r.error}`);
+    return { archivo: await guardarModelo(nombre, r.glb, destino), guion, avisos: r.avisos };
+  },
+  async forjarConIA({ nombre, ...d }) {
+    const destino = exigirCarpeta(), programa = await programaBob();
+    const r = await forjarConIA({ ...d, ...await conModelo(), programa });
+    return { archivo: await guardarModelo(nombre, r.glb, destino), guion: r.guion, avisos: r.avisos };
+  },
   sinGuardar(v) { sinGuardar = Boolean(v); if (v === 'nuevo') carpeta = null; },
 };
 // Los errores viajan como datos para que la ventana muestre el mensaje limpio.

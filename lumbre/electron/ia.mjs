@@ -1,13 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
-import { ANCLAS, BASES, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO } from '../core/schema.js';
+import { forjar, guiaBob, leeArchivos } from './bob.mjs';
+import { ANCLAS, BASES, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_IMAGEN } from '../core/schema.js';
 
 const claves = (o) => z.enum(Array.isArray(o) ? o : Object.keys(o));
 const PantallaIA = z.object({
   nombre: z.string(),
   elementos: z.array(z.object({
-    nombre: z.string(), tipo: claves(TIPOS_ELEMENTO), ancla: claves(ANCLAS),
+    nombre: z.string(), tipo: claves(TIPOS_IMAGEN), ancla: claves(ANCLAS),
     x: z.number(), y: z.number(), ancho: z.number(), alto: z.number(),
     texto: z.string(), icono: z.string(), dato: z.string(), fuente: claves(FUENTES), tamano: z.number(),
     color: z.string(), fondo: z.string(), borde: z.string(), grosorBorde: z.number(), radio: z.number(), valor: z.number(),
@@ -54,6 +55,12 @@ function explicar(error) {
   return `La IA no devolvió un resultado utilizable. Prueba otra vez. (${error.message})`;
 }
 
+function revisarFinal(r) {
+  if (r.stop_reason === 'refusal') throw new Error('La IA no quiso procesar esta petición. Prueba con otra imagen o descripción.');
+  if (r.stop_reason === 'max_tokens') throw new Error('La respuesta es demasiado larga. Pide algo más simple o recorta la imagen por zonas.');
+  if (r.stop_reason !== 'end_turn') throw new Error('La IA no devolvió un resultado utilizable. Prueba otra vez.');
+}
+
 async function pedir({ clave, modelo, sistema, formato, texto, imagen }) {
   const content = [];
   if (imagen) content.push({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: imagen.datos } });
@@ -66,9 +73,8 @@ async function pedir({ clave, modelo, sistema, formato, texto, imagen }) {
       output_config: { format: zodOutputFormat(formato) },
     }).finalMessage();
   } catch (error) { throw new Error(explicar(error)); }
-  if (r.stop_reason === 'refusal') throw new Error('La IA no quiso procesar esta petición. Prueba con otra imagen o descripción.');
-  if (r.stop_reason === 'max_tokens') throw new Error('La interfaz es demasiado compleja para una sola vez. Recorta la imagen por zonas.');
-  if (r.stop_reason !== 'end_turn' || !r.parsed_output) throw new Error('La IA no devolvió un resultado utilizable. Prueba otra vez.');
+  revisarFinal(r);
+  if (!r.parsed_output) throw new Error('La IA no devolvió un resultado utilizable. Prueba otra vez.');
   return r.parsed_output;
 }
 
@@ -89,4 +95,56 @@ export async function listarModelos(clave) {
     }
     return lista;
   } catch (error) { throw new Error(explicar(error)); }
+}
+
+const SISTEMA_FORJA = `Modelas objetos 3D detallados para videojuegos escribiendo guiones para el programa Bob. Responde con el guion completo en un único bloque de código y nada más.
+
+- Construye el objeto con piezas con nombre, cada una con su mat(...). Los nombres van en minúsculas y sin acentos; las piezas auxiliares empiezan por "_".
+- Busca una silueta reconocible y detalle real: biseles, curvas, molduras, remaches, grabados, gemas, correas. Usa perfiles, sweep, loft o revolve cuando una caja o un cilindro se quedarían cortos.
+- Las piezas deben tocarse o solaparse un poco; nada flotando.
+- Medidas en metros y a tamaño real. El frente mira hacia -Y y el eje Z va hacia arriba. Un arma va vertical, con la punta hacia +Z y el origen en la empuñadura.
+- Es para un juego: no pases de unas 30000 caras en total. En piezas pequeñas usa pocos segmentos.
+- Al juego solo llegan color, metallic, roughness, alpha y emissive. No dependas de texturas ni de shaders, y no cargues archivos externos.
+- No añadas ground, camera, light, world ni render: la vista previa se encuadra sola.`;
+
+export function sacarGuion(contenido) {
+  const texto = contenido.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  return (/```[^\n]*\n([\s\S]*?)```/.exec(texto)?.[1] ?? texto).trim();
+}
+
+/** Escribe un guion, lo ejecuta y deja que la IA corrija los fallos. Con `revisar`, mira el resultado y lo mejora una vez. */
+export async function forjarConIA({ clave, modelo, programa, notas, imagen, guion, revisar }) {
+  const c = cliente(clave);
+  const system = [{ type: 'text', text: `${SISTEMA_FORJA}\n\n<guia_de_bob>\n${await guiaBob(programa)}\n</guia_de_bob>`, cache_control: { type: 'ephemeral' } }];
+  const png = (datos) => ({ type: 'image', source: { type: 'base64', media_type: 'image/png', data: datos } });
+  const messages = [{
+    role: 'user', content: [
+      ...(imagen ? [png(imagen.datos)] : []),
+      { type: 'text', text: guion ? `Guion actual:\n\`\`\`\n${guion}\n\`\`\`\n\nCambios que quiero: ${notas || 'acércalo a la imagen.'}` : `Modela este objeto${imagen ? ', tomando la imagen como referencia' : ''}: ${notas || 'el de la imagen'}` },
+    ],
+  }];
+  let mejor = null, ultimoError = '', porRevisar = revisar;
+  for (let intento = 0; intento < 5; intento++) {
+    let r;
+    try { r = await c.messages.stream({ model: modelo, max_tokens: 64000, system, messages }).finalMessage(); revisarFinal(r); }
+    catch (error) {
+      if (mejor) return mejor; // La pieza ya existe: un fallo al pulirla no debe perderla.
+      throw error instanceof Anthropic.APIError ? new Error(explicar(error)) : error;
+    }
+    messages.push({ role: 'assistant', content: r.content });
+    const nuevo = sacarGuion(r.content);
+    const pieza = nuevo.length > 60000 ? { error: 'el guion es demasiado largo' }
+      : leeArchivos(nuevo) ? { error: 'el guion no puede cargar archivos ni texturas externas' } : await forjar(programa, nuevo);
+    if (pieza.error) {
+      ultimoError = pieza.error;
+      messages.push({ role: 'user', content: `Bob no pudo ejecutar el guion:\n${pieza.error}\n\nCorrígelo y devuelve el guion completo.` });
+      continue;
+    }
+    mejor = { guion: nuevo, ...pieza };
+    if (!porRevisar) return mejor;
+    porRevisar = false;
+    messages.push({ role: 'user', content: [png(pieza.imagen.toString('base64')), { type: 'text', text: `Así ha quedado.${pieza.avisos.length ? ` Avisos de Bob: ${pieza.avisos.join('; ')}.` : ''} Compáralo con lo pedido, corrige proporciones, huecos y piezas mal colocadas, y añade el detalle que falte. Devuelve el guion completo.` }] });
+  }
+  if (mejor) return mejor;
+  throw new Error(`La IA no consiguió un modelo válido tras varios intentos. Último error de Bob: ${ultimoError}`);
 }

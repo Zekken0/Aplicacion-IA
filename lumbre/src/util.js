@@ -70,3 +70,15 @@ export function campoColor(etiqueta, valor, al) {
   const dar = () => al(a === 255 ? rgb : rgb + a.toString(16).padStart(2, '0'));
   return h('div', { class: 'fila' }, campo(etiqueta, rgb, (v) => { rgb = v; dar(); }, { tipo: 'color' }), campo('Opacidad', a, (v) => { a = v; dar(); }, { deslizar: true, min: 0, max: 255 }));
 }
+
+const urls = import.meta.glob('../sonidos/*.ogg', { eager: true, query: '?url', import: 'default' });
+const biblioteca = new Map(Object.entries(urls).map(([r, u]) => [r.split('/').at(-1), u]));
+export const bibliotecaSonidos = [...biblioteca.keys()].sort((a, b) => a.localeCompare(b));
+let sonando;
+export async function tocarSonido(nombre, leerPropio) {
+  sonando?.pause();
+  let url = biblioteca.get(nombre);
+  if (!url) { url = URL.createObjectURL(new Blob([await leerPropio()])); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+  sonando = new Audio(url);
+  await sonando.play();
+}

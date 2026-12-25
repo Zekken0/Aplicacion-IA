@@ -42,3 +42,7 @@ dialog form{display:flex;flex-direction:column;gap:14px}
 .previa{max-height:220px;max-width:100%;object-fit:contain;align-self:center}
 #aviso{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--f2);border:1px solid var(--linea);border-radius:7px;padding:10px 16px;max-width:70vw;opacity:0;pointer-events:none;transition:opacity .15s;z-index:30}#aviso.ver{opacity:1}#aviso.error{border-color:#d8604f}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.marca-si{display:flex;gap:8px;align-items:center;color:var(--suave)}.marca-si input{width:auto}
+.tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tarjetas button{display:flex;flex-direction:column;gap:6px;text-align:left;white-space:normal;padding:14px}.tarjetas span{color:var(--suave);font-size:13px}
+.dos,.sonidos{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.pagina textarea{min-height:130px}
+section.pagina{justify-content:start}dialog{width:min(780px,92vw)}

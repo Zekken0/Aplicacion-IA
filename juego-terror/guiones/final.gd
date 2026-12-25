@@ -7,7 +7,7 @@ const TEXTO := [
 	"«Has tardado mucho», dice.",
 	"Y se levanta el velo.",
 ]
-const CREDITOS := "VALDESOMBRA\n\nHecho con Godot 4\n\n\nCasas, muebles y ruinas\nFurniture & Home Studio\n\nÁrboles y plantas\nGenerador de Árboles\n\nCielos\nEntorno Studio\n\nAnimales\nAureus Fauna\n\nInterfaz y objetos\nLumbre\n\nSonidos\nForja de Sonidos\n\nPlano del pueblo\nMapa Cenital\n\nIglesia, coche y criatura\nBob\n\n\nRata: iRahulRajput, CC-BY 4.0 (sketchfab.com/rt699448)\nVoz de cuervo: Matteo Marcandella, CC-BY 4.0\nIconos: game-icons.net, CC-BY 3.0\nMúsica del menú: TokyoGeisha, CC0\nAmbientes: Joth, CC0\nRespiración: primbal, CC0\nLos demás, en CREDITOS.txt\n\n\nEl pueblo se inspira en Belchite viejo (Zaragoza).\nEl sanatorio, en Beelitz-Heilstätten (Alemania).\n\n\n\nGracias por jugar"
+const CREDITOS := "VALDESOMBRA\n\nHecho con Godot 4\n\n\nCasas, muebles y ruinas\nFurniture & Home Studio\n\nÁrboles y plantas\nGenerador de Árboles\n\nCielos\nEntorno Studio\n\nAnimales\nAureus Fauna\n\nInterfaz y objetos\nLumbre\n\nSonidos\nForja de Sonidos\n\nPlano del pueblo\nMapa Cenital\n\nIglesia, coche y criatura\nBob\n\n\nRata: iRahulRajput, CC-BY 4.0 (sketchfab.com/rt699448)\nVoz de la rata: Matteo Marcandella, CC-BY 4.0\nIconos: game-icons.net, CC-BY 3.0\nMúsica del menú: TokyoGeisha, CC0\nAmbientes: Joth, CC0\nRespiración: primbal, CC0\nLos demás, en CREDITOS.txt\n\n\nEl pueblo se inspira en Belchite viejo (Zaragoza).\nEl sanatorio, en Beelitz-Heilstätten (Alemania).\n\n\n\nGracias por jugar"
 
 
 func _ready() -> void:

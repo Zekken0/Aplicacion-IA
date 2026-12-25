@@ -1,9 +1,12 @@
 # Plan de Lumbre
 
-## Hecho (0.2)
+## Hecho (0.3)
 
 - Categorías de juego: MMO y rol, terror y puzle.
 - Ventanas con secciones a elegir (inventario, misiones, historia o cualquier otra) y estilos editables.
+- Catorce diseños, claros, oscuros y transparentes, con vista previa sobre fondos de prueba.
+- Ventanas en 3D a un lado de la pantalla o junto al personaje, con el modelo del objeto.
+- Anillos, barras por segmentos, formas inclinadas y HUD que se oculta solo.
 - Sonidos por estilo, con biblioteca propia e importación.
 - Objetos con icono, atributos y modelo 3D: diez bases ajustables, `.glb` importados o forjados con Bob.
 - IA: pantalla desde una imagen, objeto desde texto o foto, y modelo detallado con autocorrección.
@@ -21,6 +24,8 @@
 
 ## Límites actuales
 
+- El difuminado del cristal solo se ve en paneles planos; en 3D quedan transparentes.
+- En Unity los anillos salen como barras, y las ventanas 3D, planas.
 - El inventario se maneja con ratón y teclado; falta el mando.
 - Bob exporta colores y materiales lisos: sus texturas no llegan al juego.
 - Las pantallas usan formas y colores, no texturas recortadas de la referencia.
@@ -37,4 +42,6 @@
 | [Quaternius Fantasy Props](https://quaternius.com/packs/fantasypropsmegakit.html) y [trajes modulares](https://quaternius.com/packs/modularcharacteroutfitsfantasy.html) | CC0 | Propuesto |
 | [KayKit](https://kaylousberg.itch.io/kaykit) | CC0 | Propuesto |
 
-Referencias de diseño, sin código copiado: [screenshot-to-code](https://github.com/abi/screenshot-to-code) (imagen a interfaz), [GLoot](https://github.com/peter-kish/gloot) e [Inventory Forge](https://github.com/Menkos/inventory-forge) (inventarios en Godot).
+Referencias de diseño, sin código ni arte copiado: [screenshot-to-code](https://github.com/abi/screenshot-to-code) (imagen a interfaz), [GLoot](https://github.com/peter-kish/gloot) e [Inventory Forge](https://github.com/Menkos/inventory-forge) (inventarios en Godot).
+
+Ideas de HUD: [interfaz dentro del mundo en Dead Space](https://www.gfinityesports.com/article/the-unsung-hero-of-dead-space-why-diegetic-hud-design-is-crucial-for-ultimate-immersion), [Persona 5 y NieR: Automata](https://www.thegamer.com/games-with-stylish-great-user-interfaces-ui-hud-menus/), [inventarios memorables](https://www.gamesradar.com/greatest-inventories-in-video-games) y [vida en círculo](https://gamedeveloper.com/audio/6-examples-of-ui-design-that-every-game-developer-should-study).

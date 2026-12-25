@@ -1,18 +1,29 @@
 // Estilos, categorías de juego y secciones.
 import { elementoNuevo, idLibre, modeloNuevo, objetoNuevo } from './schema.js';
 
+const SONIDOS = {
+  fantasia: { tocar: 'click_003.ogg', pasar: 'tick_002.ogg', abrir: 'bookOpen.ogg', cerrar: 'bookClose.ogg', pestana: 'bookFlip1.ogg', coger: 'handleSmallLeather.ogg', soltar: 'dropLeather.ogg', equipar: 'clothBelt.ogg', usar: 'glass_001.ogg', error: 'error_004.ogg', aviso: 'confirmation_002.ogg' },
+  terror: { tocar: 'terror_tocar.ogg', pasar: 'terror_pasar.ogg', abrir: 'terror_abrir.ogg', cerrar: 'terror_cerrar.ogg', pestana: 'terror_pestana.ogg', coger: 'terror_coger.ogg', soltar: 'terror_soltar.ogg', equipar: 'terror_equipar.ogg', usar: 'terror_usar.ogg', error: 'terror_error.ogg', aviso: 'terror_aviso.ogg' },
+  puzle: { tocar: 'pluck_001.ogg', pasar: 'tick_001.ogg', abrir: 'maximize_006.ogg', cerrar: 'minimize_006.ogg', pestana: 'select_002.ogg', coger: 'pluck_002.ogg', soltar: 'drop_002.ogg', equipar: 'drop_003.ogg', usar: 'confirmation_001.ogg', error: 'error_005.ogg', aviso: 'confirmation_003.ogg' },
+  ciencia_ficcion: { tocar: 'select_006.ogg', pasar: 'tick_004.ogg', abrir: 'open_002.ogg', cerrar: 'close_002.ogg', pestana: 'switch_002.ogg', coger: 'toggle_001.ogg', soltar: 'toggle_002.ogg', equipar: 'switch_005.ogg', usar: 'confirmation_004.ogg', error: 'glitch_002.ogg', aviso: 'question_003.ogg' },
+  retro: { tocar: 'retro_tocar.ogg', pasar: 'retro_pasar.ogg', abrir: 'retro_abrir.ogg', cerrar: 'retro_cerrar.ogg', pestana: 'retro_pestana.ogg', coger: 'retro_coger.ogg', soltar: 'retro_soltar.ogg', equipar: 'retro_equipar.ogg', usar: 'retro_usar.ogg', error: 'retro_error.ogg', aviso: 'retro_aviso.ogg' },
+};
 export const ESTILOS = [
-  { id: 'fantasia', nombre: 'Fantasía', fuente: 'Cinzel', texto: '#f3ead9', acento: '#e8c98a', fondo: '#17191fe6', casilla: '#0e1014cc', borde: '#8c6d3f', grosorBorde: 2, radio: 8,
-    sonidos: { tocar: 'click_003.ogg', pasar: 'tick_002.ogg', abrir: 'bookOpen.ogg', cerrar: 'bookClose.ogg', pestana: 'bookFlip1.ogg', coger: 'handleSmallLeather.ogg', soltar: 'dropLeather.ogg', equipar: 'clothBelt.ogg', usar: 'glass_001.ogg', error: 'error_004.ogg', aviso: 'confirmation_002.ogg' } },
-  { id: 'terror', nombre: 'Terror', fuente: 'Rajdhani', texto: '#c9cdc6', acento: '#b8463c', fondo: '#0a0c0beb', casilla: '#161a18e6', borde: '#4a524d', grosorBorde: 1, radio: 0,
-    sonidos: { tocar: 'terror_tocar.ogg', pasar: 'terror_pasar.ogg', abrir: 'terror_abrir.ogg', cerrar: 'terror_cerrar.ogg', pestana: 'terror_pestana.ogg', coger: 'terror_coger.ogg', soltar: 'terror_soltar.ogg', equipar: 'terror_equipar.ogg', usar: 'terror_usar.ogg', error: 'terror_error.ogg', aviso: 'terror_aviso.ogg' } },
-  { id: 'puzle', nombre: 'Puzle', fuente: 'Exo 2', texto: '#2b3140', acento: '#e2694f', fondo: '#fff8ecf2', casilla: '#efe1cbff', borde: '#d9c3a0', grosorBorde: 3, radio: 20,
-    sonidos: { tocar: 'pluck_001.ogg', pasar: 'tick_001.ogg', abrir: 'maximize_006.ogg', cerrar: 'minimize_006.ogg', pestana: 'select_002.ogg', coger: 'pluck_002.ogg', soltar: 'drop_002.ogg', equipar: 'drop_003.ogg', usar: 'confirmation_001.ogg', error: 'error_005.ogg', aviso: 'confirmation_003.ogg' } },
-  { id: 'ciencia_ficcion', nombre: 'Ciencia ficción', fuente: 'Orbitron', texto: '#d8f1ff', acento: '#4cc3ff', fondo: '#07131ee0', casilla: '#0c2233cc', borde: '#2b7ea6', grosorBorde: 2, radio: 4,
-    sonidos: { tocar: 'select_006.ogg', pasar: 'tick_004.ogg', abrir: 'open_002.ogg', cerrar: 'close_002.ogg', pestana: 'switch_002.ogg', coger: 'toggle_001.ogg', soltar: 'toggle_002.ogg', equipar: 'switch_005.ogg', usar: 'confirmation_004.ogg', error: 'glitch_002.ogg', aviso: 'question_003.ogg' } },
-  { id: 'retro', nombre: 'Píxel retro', fuente: 'Press Start 2P', texto: '#ffffff', acento: '#ffd23f', fondo: '#1d2b53ff', casilla: '#111a35ff', borde: '#ffffff', grosorBorde: 4, radio: 0,
-    sonidos: { tocar: 'retro_tocar.ogg', pasar: 'retro_pasar.ogg', abrir: 'retro_abrir.ogg', cerrar: 'retro_cerrar.ogg', pestana: 'retro_pestana.ogg', coger: 'retro_coger.ogg', soltar: 'retro_soltar.ogg', equipar: 'retro_equipar.ogg', usar: 'retro_usar.ogg', error: 'retro_error.ogg', aviso: 'retro_aviso.ogg' } },
-];
+  { id: 'cristal', nombre: 'Cristal', fuente: 'Exo 2', texto: '#ffffff', acento: '#ffffff', fondo: '#ffffff30', casilla: '#ffffff2b', borde: '#ffffff9c', grosorBorde: 2, radio: 20, desenfoque: 8, contorno: 4, sonidos: SONIDOS.puzle },
+  { id: 'transparente', nombre: 'Transparente', fuente: 'Rajdhani', texto: '#ffffff', acento: '#ffe08a', fondo: '#00000000', casilla: '#00000033', borde: '#ffffffd9', grosorBorde: 2, radio: 6, contorno: 5, sonidos: SONIDOS.fantasia },
+  { id: 'pergamino', nombre: 'Pergamino', fuente: 'MedievalSharp', texto: '#3b2412', acento: '#8c2f1b', fondo: '#f2dfb6f5', casilla: '#e0c593ff', borde: '#8a5a2b', grosorBorde: 3, radio: 6, sombra: 18, sonidos: SONIDOS.fantasia },
+  { id: 'holograma', nombre: 'Holograma', fuente: 'Orbitron', texto: '#e4fdff', acento: '#6ff3ff', fondo: '#0fd7ff26', casilla: '#0fd7ff24', borde: '#6ff3ff', grosorBorde: 2, radio: 18, forma: 'cortada', contorno: 3, sonidos: SONIDOS.ciencia_ficcion },
+  { id: 'caricatura', nombre: 'Caricatura', fuente: 'Fredoka', texto: '#4a2600', acento: '#ffffff', fondo: '#46a6ffeb', casilla: '#ffd84dff', borde: '#24509e', grosorBorde: 5, radio: 24, relieve: 8, sombra: 12, sonidos: SONIDOS.puzle },
+  { id: 'nube', nombre: 'Claro', fuente: 'Exo 2', texto: '#25304a', acento: '#3f6fe0', fondo: '#ffffffee', casilla: '#edf2faff', borde: '#cfd9ea', grosorBorde: 2, radio: 18, sombra: 24, sonidos: SONIDOS.puzle },
+  { id: 'madera', nombre: 'Madera', fuente: 'Fredoka', texto: '#ffeccb', acento: '#ffd27a', fondo: '#96623aff', casilla: '#6b4426ff', borde: '#40260f', grosorBorde: 5, radio: 14, relieve: 7, sombra: 14, sonidos: SONIDOS.fantasia },
+  { id: 'rebelde', nombre: 'Rebelde', fuente: 'Bangers', texto: '#121212', acento: '#ffffff', fondo: '#e0243af2', casilla: '#ffffffff', borde: '#121212', grosorBorde: 5, radio: 0, inclinado: 10, sonidos: SONIDOS.puzle },
+  { id: 'androide', nombre: 'Androide', fuente: 'Exo 2', texto: '#454138', acento: '#454138', fondo: '#dad4bbeb', casilla: '#c6bfa3ff', borde: '#6e6a58', grosorBorde: 1, radio: 0, sombra: 10, sonidos: SONIDOS.ciencia_ficcion },
+  { id: 'puzle', nombre: 'Puzle', fuente: 'Exo 2', texto: '#2b3140', acento: '#e2694f', fondo: '#fff8ecf2', casilla: '#efe1cbff', borde: '#d9c3a0', grosorBorde: 3, radio: 20, relieve: 4, sonidos: SONIDOS.puzle },
+  { id: 'fantasia', nombre: 'Fantasía', fuente: 'Cinzel', texto: '#f3ead9', acento: '#e8c98a', fondo: '#17191fe6', casilla: '#0e1014cc', borde: '#8c6d3f', grosorBorde: 2, radio: 8, sombra: 16, sonidos: SONIDOS.fantasia },
+  { id: 'terror', nombre: 'Terror', fuente: 'Rajdhani', texto: '#d3d7d0', acento: '#d0574c', fondo: '#0a0c0b99', casilla: '#161a1899', borde: '#5d6861', grosorBorde: 1, radio: 0, desenfoque: 5, sonidos: SONIDOS.terror },
+  { id: 'ciencia_ficcion', nombre: 'Ciencia ficción', fuente: 'Orbitron', texto: '#d8f1ff', acento: '#4cc3ff', fondo: '#07131ee0', casilla: '#0c2233cc', borde: '#2b7ea6', grosorBorde: 2, radio: 12, forma: 'cortada', sonidos: SONIDOS.ciencia_ficcion },
+  { id: 'retro', nombre: 'Píxel retro', fuente: 'Press Start 2P', texto: '#ffffff', acento: '#ffd23f', fondo: '#1d2b53ff', casilla: '#111a35ff', borde: '#ffffff', grosorBorde: 4, radio: 0, sonidos: SONIDOS.retro },
+].map((e) => ({ forma: 'redonda', sombra: 0, relieve: 0, desenfoque: 0, contorno: 0, inclinado: 0, ...e }));
 
 /** Cambia letra, colores y bordes. Respeta posiciones, iconos y el relleno de las barras. */
 export function aplicarEstilo(pantalla, e) {
@@ -20,19 +31,30 @@ export function aplicarEstilo(pantalla, e) {
   for (const x of pantalla.elementos) {
     if (x.tipo === 'icono') { x.color = e.acento; continue; }
     x.fuente = e.fuente;
+    x.contorno = e.contorno;
+    if (x.tipo === 'anillo') { x.fondo = e.casilla; continue; }
     if (x.tipo !== 'barra') x.color = x.tipo === 'texto' && x.tamano >= 36 ? e.acento : e.texto;
     if (x.tipo === 'texto') continue;
-    Object.assign(x, { fondo: x.tipo === 'panel' ? e.fondo : e.casilla, borde: e.borde, radio: x.tipo === 'panel' ? e.radio * 1.5 : e.radio, grosorBorde: e.grosorBorde });
+    Object.assign(x, { fondo: x.tipo === 'panel' ? e.fondo : e.casilla, borde: e.borde, radio: x.tipo === 'panel' ? e.radio * 1.5 : e.radio, grosorBorde: e.grosorBorde, forma: e.forma,
+      inclinado: ['panel', 'boton', 'barra', 'pestanas'].includes(x.tipo) ? (x.tipo === 'panel' ? e.inclinado * 0.3 : e.inclinado) : 0,
+      relieve: ['panel', 'boton', 'pestanas'].includes(x.tipo) ? e.relieve : 0, sombra: x.tipo === 'panel' ? e.sombra : 0, desenfoque: x.tipo === 'panel' ? e.desenfoque : 0 });
   }
 }
 export const estiloDe = (p, pantalla) => p.estilos.find((e) => e.id === pantalla?.estilo) ?? p.estilos[0] ?? ESTILOS[0];
+
+/** Los proyectos antiguos reciben los diseños que se han ido añadiendo. */
+export function completarEstilos(p) {
+  const hay = new Set(p.estilos.map((e) => e.id));
+  p.estilos.push(...structuredClone(ESTILOS.filter((e) => !hay.has(e.id))));
+  return p;
+}
 
 export function proyectoVacio(nombre = 'Proyecto sin título') {
   return { version: 1, nombre, objetos: [], pantallas: [], fichas: [], estilos: structuredClone(ESTILOS) };
 }
 
 export function pantallaNueva(p, nombre, cambios = {}) {
-  const s = { id: idLibre(nombre, new Set(p.pantallas.map((x) => x.id)), 'pantalla'), nombre, ancho: 1920, alto: 1080, tipo: 'hud', tecla: '', pausa: false, estilo: '', elementos: [], ...cambios };
+  const s = { id: idLibre(nombre, new Set(p.pantallas.map((x) => x.id)), 'pantalla'), nombre, ancho: 1920, alto: 1080, tipo: 'hud', tecla: '', pausa: false, estilo: '', vista: 'plana', lado: 'derecha', escala: 0.8, giro: -20, inclinacion: 4, modelo3d: true, ocultar: 0, elementos: [], ...cambios };
   p.pantallas.push(s);
   return s;
 }
@@ -105,9 +127,9 @@ function pantallasMMO(p, e) {
   poner(hud, 'icono', 'icono_oro', { x: 1688, y: 44, ancho: 44, alto: 44, ancla: 'arriba_derecha', icono: 'coins' });
   poner(hud, 'texto', 'oro', { x: 1744, y: 40, ancho: 140, alto: 52, ancla: 'arriba_derecha', texto: '12 480', dato: 'jugador.oro', tamano: 32 });
   aplicarEstilo(hud, e);
-  hud.elementos.find((x) => x.id === 'experiencia').grosorBorde = 0;
+  Object.assign(hud.elementos.find((x) => x.id === 'experiencia'), { grosorBorde: 0, radio: Math.min(e.radio, 5) });
 
-  const v = pantallaNueva(p, 'Inventario', { tipo: 'ventana', tecla: 'I' });
+  const v = pantallaNueva(p, 'Inventario', { tipo: 'ventana', tecla: 'I', vista: '3d' });
   poner(v, 'panel', 'fondo', { x: 360, y: 262, ancho: 1200, alto: 680, ancla: 'centro' });
   poner(v, 'texto', 'titulo', { x: 410, y: 284, ancho: 600, alto: 60, ancla: 'centro', texto: 'Inventario', tamano: 42 });
   poner(v, 'ranuras', 'equipo', { x: 410, y: 360, ancho: 180, alto: 460, ancla: 'centro', columnas: 2, filas: 5, separacion: 12, contenedor: 'equipo' });
@@ -141,7 +163,7 @@ function pantallasTerror(p, e) {
   poner(hud, 'texto', 'municion', { x: 1710, y: 990, ancho: 160, alto: 44, ancla: 'abajo_derecha', texto: '12 / 30', dato: 'arma.municion', tamano: 32 });
   aplicarEstilo(hud, e);
 
-  const v = pantallaNueva(p, 'Maletín', { tipo: 'ventana', tecla: 'Tab', pausa: true });
+  const v = pantallaNueva(p, 'Maletín', { tipo: 'ventana', tecla: 'Tab', pausa: true, vista: '3d', lado: 'izquierda', giro: 18, escala: 0.75 });
   poner(v, 'panel', 'fondo', { x: 260, y: 170, ancho: 1400, alto: 740, ancla: 'centro' });
   poner(v, 'detalle', 'detalle', { x: 310, y: 230, ancho: 480, alto: 520, ancla: 'centro', tamano: 26 });
   poner(v, 'ranuras', 'mochila', { x: 830, y: 230, ancho: 780, alto: 520, ancla: 'centro', columnas: 4, filas: 2, separacion: 8, contenedor: 'mochila' });
@@ -173,8 +195,36 @@ function contenidoPuzle(p) {
   objeto(p, { ...sin, nombre: 'Gema azul', icono: 'cut-diamond', rareza: 'raro', descripcion: 'Encaja en una ranura redonda.' });
 }
 
+/** Otros HUD, para sustituir al de la categoría o combinarlos. */
+export const HUDS = {
+  anillos: { nombre: 'Anillos', texto: 'Vida y energía en círculos, abajo a la izquierda.', estilo: 'transparente', crear(s) {
+    poner(s, 'anillo', 'vida', { x: 48, y: 852, ancho: 180, alto: 180, ancla: 'abajo_izquierda', dato: 'jugador.vida', color: '#ff5d62', valor: 0.8, grosor: 16 });
+    poner(s, 'anillo', 'mana', { x: 72, y: 876, ancho: 132, alto: 132, ancla: 'abajo_izquierda', dato: 'jugador.mana', color: '#58b4ff', valor: 0.6, grosor: 10, segmentos: 8 });
+    poner(s, 'icono', 'retrato', { x: 104, y: 908, ancho: 68, alto: 68, ancla: 'abajo_izquierda', icono: 'visored-helm' });
+    poner(s, 'texto', 'nivel', { x: 246, y: 962, ancho: 200, alto: 60, ancla: 'abajo_izquierda', texto: 'Nv 20', dato: 'jugador.nivel', tamano: 40 });
+    poner(s, 'ranuras', 'barra_accion', { x: 1470, y: 942, ancho: 402, alto: 90, ancla: 'abajo_derecha', columnas: 4, filas: 1, separacion: 14, contenedor: 'rapido' });
+  } },
+  angular: { nombre: 'Angular', texto: 'Barras inclinadas por segmentos, con mucho carácter.', estilo: 'rebelde', crear(s) {
+    poner(s, 'texto', 'nombre_jugador', { x: 70, y: 40, ancho: 420, alto: 64, texto: 'Aldara', dato: 'jugador.nombre', tamano: 54 });
+    poner(s, 'barra', 'vida', { x: 60, y: 108, ancho: 560, alto: 40, dato: 'jugador.vida', color: '#ffd23c', valor: 0.8, segmentos: 10, separacion: 6 });
+    poner(s, 'barra', 'mana', { x: 44, y: 158, ancho: 380, alto: 24, dato: 'jugador.mana', color: '#39c6ff', valor: 0.6, segmentos: 6, separacion: 6 });
+    poner(s, 'ranuras', 'barra_accion', { x: 1390, y: 944, ancho: 480, alto: 90, ancla: 'abajo_derecha', columnas: 5, filas: 1, separacion: 12, contenedor: 'rapido' });
+  } },
+  discreto: { nombre: 'Discreto', texto: 'Líneas finas que se desvanecen cuando no pasa nada.', estilo: 'transparente', ocultar: 4, crear(s) {
+    poner(s, 'barra', 'vida', { x: 760, y: 1010, ancho: 400, alto: 8, ancla: 'abajo', dato: 'jugador.vida', color: '#ffffff', valor: 0.8 });
+    poner(s, 'barra', 'energia', { x: 810, y: 1028, ancho: 300, alto: 4, ancla: 'abajo', dato: 'jugador.energia', color: '#ffe08a', valor: 0.6 });
+  }, ajustar(s) { for (const e of s.elementos) Object.assign(e, { grosorBorde: 0, radio: 4 }); } },
+};
+export function agregarHUD(p, clave, estiloElegido = null) {
+  const h = HUDS[clave], s = pantallaNueva(p, `HUD ${h.nombre.toLowerCase()}`, { ocultar: h.ocultar ?? 0 });
+  h.crear(s);
+  aplicarEstilo(s, estiloElegido ?? estilo(p, h.estilo));
+  h.ajustar?.(s);
+  return s;
+}
+
 export const PLANTILLAS = {
-  mmo: { nombre: 'MMO y rol', texto: 'Vida, maná, barra de acción, equipo, mochila, misiones e historia.', estilo: 'fantasia', pantallas: pantallasMMO, contenido: contenidoMMO },
+  mmo: { nombre: 'MMO y rol', texto: 'Vida, maná, barra de acción, equipo, mochila, misiones e historia.', estilo: 'cristal', pantallas: pantallasMMO, contenido: contenidoMMO },
   terror: { nombre: 'Terror y supervivencia', texto: 'HUD mínimo y un maletín de 8 casillas que pausa el juego, con archivos para leer.', estilo: 'terror', pantallas: pantallasTerror, contenido: contenidoTerror },
   puzle: { nombre: 'Puzle', texto: 'Solo una barra de objetos abajo.', estilo: 'puzle', pantallas: pantallasPuzle, contenido: contenidoPuzle },
 };

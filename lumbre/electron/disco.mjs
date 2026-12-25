@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import wawoff2 from 'wawoff2';
-import { ESTILOS } from '../core/plantillas.js';
+import { completarEstilos } from '../core/plantillas.js';
 import { FUENTES, Proyecto } from '../core/schema.js';
 import { CREDITOS, MOTORES, archivoFuente, archivoSonido, fuentesUsadas, iconosUsados, sonidosUsados, tieneModelo } from '../core/exportar.js';
 
@@ -28,8 +28,7 @@ export async function abrirProyecto(carpeta) {
   catch (e) { throw new Error(e.code === 'ENOENT' ? `Esa carpeta no tiene un ${ARCHIVO}.` : `No se pudo leer ${ARCHIVO}: ${e.message}`); }
   const r = Proyecto.safeParse(datos);
   if (!r.success) throw new Error(`El proyecto tiene datos no válidos: ${r.error.issues[0].path.join('.')} (${r.error.issues[0].message})`);
-  if (!r.data.estilos.length) r.data.estilos = structuredClone(ESTILOS);
-  return r.data;
+  return completarEstilos(r.data);
 }
 
 /** Escribe en un temporal y renombra, para no dejar el proyecto a medias si algo falla. */

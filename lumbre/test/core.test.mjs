@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Proyecto, buscarIcono, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
-import { PLANTILLAS, agregarPlantilla, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
+import { Proyecto, buscarIcono, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
+import { ESTILOS, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, aplicarEstilo, pantallaNueva, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { aGodot, aUnreal, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
 import { abrirProyecto, exportarProyecto, guardarProyecto, rutaSonido } from '../electron/disco.mjs';
 
@@ -88,6 +88,20 @@ test('añadir una sección reparte la ventana, y quitarla no deja referencias', 
   quitarPantalla(p, v.id);
   assert.deepEqual(p.pantallas.map((x) => x.tipo), ['hud', 'hud']);
   Proyecto.parse(p);
+});
+test('todos los diseños y HUD se exportan, también en 3D', () => {
+  const p = proyectoDe('mmo', 'x');
+  for (const k of Object.keys(HUDS)) agregarHUD(p, k);
+  for (const e of p.estilos) aplicarEstilo(pantallaNueva(p, e.nombre, { elementos: structuredClone(p.pantallas[0].elementos) }), e);
+  const archivos = aGodot(Proyecto.parse(p)), de = (id) => archivos.find((a) => a.ruta === `lumbre/pantallas/${id}.tscn`).contenido;
+  assert.match(de('inventario'), /metadata\/vista3d = true/);
+  assert.match(de('hud_anillos'), /medidor\.gd/);
+  assert.match(de('cristal'), /cristal\.gdshader/);
+  assert.match(de('hud_discreto'), /metadata\/ocultar = 4/);
+});
+test('la letra de la pestaña activa siempre se lee', () => {
+  for (const e of ESTILOS) assert.notEqual(colorLegible(e.borde, e.borde), e.borde, e.id);
+  assert.equal(colorLegible('#ffffff', '#000000'), '#ffffff');
 });
 test('abre proyectos guardados antes de haber fichas y estilos', () => {
   const p = proyectoEjemplo();

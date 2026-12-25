@@ -1,10 +1,12 @@
 import '@fontsource/exo-2/latin-400.css'; import '@fontsource/exo-2/latin-700.css';
 import '@fontsource/cinzel/latin-700.css'; import '@fontsource/medievalsharp/latin-400.css'; import '@fontsource/pirata-one/latin-400.css';
+import '@fontsource/fredoka/latin-700.css'; import '@fontsource/bangers/latin-400.css';
 import '@fontsource/orbitron/latin-700.css'; import '@fontsource/rajdhani/latin-700.css'; import '@fontsource/press-start-2p/latin-400.css';
-import { ACCIONES, ANCLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla } from '../core/schema.js';
+import { ACCIONES, ANCLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FORMAS, LADOS, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, colorActivo, colorContorno, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla, zona } from '../core/schema.js';
+import { ESCENAS, urlEscena } from './escenas.js';
 import { iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
 import { GUION_EJEMPLO } from '../core/guion.js';
-import { CLASES_SECCION, PLANTILLAS, agregarPlantilla, agregarSeccion, aplicarEstilo, estiloDe, pantallaNueva, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
+import { CLASES_SECCION, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, agregarSeccion, aplicarEstilo, estiloDe, pantallaNueva, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { Visor, aGLB } from './modelos3d.js';
 import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
 
@@ -12,6 +14,8 @@ const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), dialogo = $('#dialogo');
 let p = proyectoEjemplo(), pestana = 'objetos', selObj = p.objetos[0].id, selPan = p.pantallas[0].id, selEl = null, selFicha = null, filtro = '';
 let sucio = false, visor = null;
+let escena = 'valle', escenaPropia = null, jugando = false; // Fondo de prueba y vista previa; no se guardan en el proyecto
+const fondoEscena = () => (escena === 'propia' ? escenaPropia : escena === 'liso' ? '' : urlEscena(escena));
 const referencias = new Map(); // id de pantalla -> { url, opacidad }; no se guarda en el proyecto
 
 /* ---------- Estado ---------- */
@@ -151,10 +155,27 @@ function dibujar(e, s = pantalla()) {
   const d = h('div', { class: 'el' + (e.id === selEl ? ' sel' : '') });
   d.dataset.id = e.id;
   Object.assign(d.style, { left: `${e.x}px`, top: `${e.y}px`, width: `${e.ancho}px`, height: `${e.alto}px` });
-  const caja = (n, fondo) => Object.assign(n.style, { background: fondo, border: `${e.grosorBorde}px solid ${e.borde}`, borderRadius: `${e.radio}px` });
-  if (['panel', 'barra', 'boton'].includes(e.tipo)) caja(d, e.fondo);
-  if (e.tipo === 'barra') { d.style.overflow = 'hidden'; d.append(h('div', { style: `height:100%;width:${e.valor * 100}%;background:${e.color}` })); }
-  const letra = { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2 };
+  const caja = (n, fondo) => Object.assign(n.style, {
+    background: fondo, border: `${e.grosorBorde}px solid ${e.borde}`, borderBottomWidth: `${e.grosorBorde + (e.grosorBorde ? e.relieve : 0)}px`, borderRadius: `${e.radio}px`,
+    cornerShape: e.forma === 'cortada' ? 'bevel' : '', boxShadow: e.sombra ? `0 ${e.sombra / 3}px ${e.sombra}px #0005` : '',
+    transform: e.inclinado ? `skewX(${-e.inclinado}deg)` : '', backdropFilter: e.desenfoque ? `blur(${e.desenfoque}px)` : '',
+  });
+  const recto = (texto) => h('span', { style: e.inclinado ? `transform:skewX(${e.inclinado}deg)` : '' }, texto);
+  const porTramos = e.tipo === 'barra' && e.segmentos > 1;
+  if (['panel', 'barra', 'boton'].includes(e.tipo) && !porTramos) caja(d, e.fondo);
+  if (porTramos) {
+    Object.assign(d.style, { display: 'flex', gap: `${e.separacion}px` });
+    for (let i = 0; i < e.segmentos; i++) {
+      const lleno = Math.min(1, Math.max(0, e.valor * e.segmentos - i)) * 100, t = h('div'); caja(t, `linear-gradient(90deg,${e.color} ${lleno}%,${e.fondo} ${lleno}%)`); t.style.flex = 1; d.append(t);
+    }
+  }
+  if (e.tipo === 'anillo') {
+    const lado = Math.min(e.ancho, e.alto), r = Math.max(1, (lado - e.grosor) / 2), vuelta = 2 * Math.PI * r, paso = vuelta / e.segmentos, corte = e.segmentos > 1 ? e.separacion : 0;
+    const arco = (color, desde, largo) => (largo > 0 ? `<circle cx="${e.ancho / 2}" cy="${e.alto / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${e.grosor}" stroke-dasharray="${largo} ${vuelta}" stroke-dashoffset="${-desde}" transform="rotate(-90 ${e.ancho / 2} ${e.alto / 2})"/>` : '');
+    d.innerHTML = `<svg viewBox="0 0 ${e.ancho} ${e.alto}">${Array.from({ length: e.segmentos }, (_, i) => arco(e.fondo, paso * i + corte / 2, paso - corte) + arco(e.color, paso * i + corte / 2, (paso - corte) * Math.min(1, Math.max(0, e.valor * e.segmentos - i)))).join('')}</svg>`;
+  }
+  if (e.tipo === 'barra' && !porTramos) { d.style.overflow = 'hidden'; d.append(h('div', { style: `height:100%;width:${e.valor * 100}%;background:${e.color}` })); }
+  const letra = { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2, ...(e.contorno ? { webkitTextStroke: `${e.contorno * 0.9}px ${colorContorno(e.color)}`, paintOrder: 'stroke fill' } : {}) };
   if (e.tipo === 'detalle') {
     caja(d, e.fondo); Object.assign(d.style, letra, { padding: '16px', whiteSpace: 'pre-wrap', overflow: 'hidden' });
     const o = p.objetos[0]; d.append(o ? `${o.nombre}\n\n${o.descripcion}` : 'Nombre y descripción del objeto elegido');
@@ -168,12 +189,12 @@ function dibujar(e, s = pantalla()) {
   if (e.tipo === 'pestanas') {
     Object.assign(d.style, { display: 'flex', gap: '6px', flexDirection: e.alto > e.ancho ? 'column' : 'row' });
     const lista = seccionesDe(p, e), activa = selPan === s.id || !lista.some((x) => x.id === selPan) ? lista[0]?.id : selPan;
-    for (const x of lista) { const b = h('div', {}, x.nombre); caja(b, x.id === activa ? e.borde : e.fondo); Object.assign(b.style, letra, { flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
+    for (const x of lista) { const b = h('div', {}, recto(x.nombre)); caja(b, x.id === activa ? e.borde : e.fondo); Object.assign(b.style, letra, { color: x.id === activa ? colorActivo(e) : e.color, flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
     if (!lista.length) { d.append('Sin secciones'); Object.assign(d.style, letra); }
   }
   if (['texto', 'boton'].includes(e.tipo)) {
-    Object.assign(d.style, { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontSize: `${e.tamano}px`, color: e.color, display: 'flex', alignItems: 'center', justifyContent: e.tipo === 'boton' ? 'center' : 'start', overflow: 'hidden', whiteSpace: 'pre', lineHeight: 1 });
-    d.append(e.texto);
+    Object.assign(d.style, letra, { display: 'flex', alignItems: 'center', justifyContent: e.tipo === 'boton' ? 'center' : 'start', overflow: 'hidden', whiteSpace: 'pre', lineHeight: 1 });
+    d.append(recto(e.texto));
   }
   if (e.tipo === 'icono') d.innerHTML = svgIcono(e.icono, e.color);
   if (e.tipo === 'ranuras') {
@@ -198,6 +219,26 @@ function acompanantes(s) {
   const pestanas = s.elementos.find((e) => e.tipo === 'pestanas');
   return { detras: null, delante: pestanas ? seccionesDe(p, pestanas)[0] : null };
 }
+const ventanaMostrada = (s) => (s.tipo === 'ventana' ? s : s.tipo === 'seccion' ? ventanaDe(s) : null);
+/** Lo mismo que se verá en Godot: los HUD y, encima, la ventana con su sección, plana o en 3D. */
+function vistaJuego(s) {
+  const v = ventanaMostrada(s), quieto = (x) => x.elementos.map((e) => { const d = dibujar(e, x); d.classList.remove('sel'); return d; });
+  const huds = s.tipo === 'hud' ? [s] : p.pantallas.filter((x) => x.tipo === 'hud').slice(0, 1);
+  const capas = huds.map((x) => h('div', { class: 'capa' }, quieto(x)));
+  if (!v) return capas;
+  const barra = v.elementos.find((e) => e.tipo === 'pestanas');
+  const dentro = s.tipo === 'seccion' ? s : barra && seccionesDe(p, barra)[0];
+  const hoja = h('div', { class: 'capa ventana' }, quieto(v), dentro ? quieto(dentro) : []);
+  if (v.vista !== '3d') return [...capas, hoja];
+  // Mismos números que panel3d.gd: cámara de 40° y margen de 100 px.
+  const z = zona(v), cx = z.x + z.ancho / 2, cy = z.y + z.alto / 2, lado = LADOS.indexOf(v.lado) - 1;
+  const x = v.ancho / 2 + lado * Math.max(0, v.ancho / 2 - z.ancho * v.escala / 2 - 100);
+  Object.assign(hoja.style, { transformOrigin: `${cx}px ${cy}px` });
+  const pose = (giro, escala) => `translate(${x - cx}px,${v.alto / 2 - cy}px) rotateX(${-v.inclinacion}deg) rotateY(${giro}deg) scale(${escala})`;
+  hoja.style.transform = pose(v.giro, v.escala);
+  hoja.animate([{ transform: pose(v.giro + (v.giro > 0 ? 70 : -70), v.escala * 0.7), opacity: 0 }, { transform: pose(v.giro, v.escala), opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  return [...capas, h('div', { class: 'capa', style: `perspective:${v.alto / 2 / Math.tan(Math.PI / 9)}px` }, hoja)];
+}
 const capa = (s) => s && h('div', { style: 'position:absolute;inset:0;pointer-events:none;opacity:.55' }, s.elementos.map((e) => { const d = dibujar(e, s); d.classList.remove('sel'); return d; }));
 const nombrePantalla = (s) => { const v = s.tipo === 'seccion' && ventanaDe(s); return v ? `${v.nombre} › ${s.nombre}` : s.nombre; };
 function vistaInterfaces() {
@@ -207,22 +248,34 @@ function vistaInterfaces() {
     s && campo('Pantalla', s.id, (v) => { selPan = v; selEl = null; pintar(); }, { opciones: p.pantallas.map((x) => [x.id, nombrePantalla(x)]) }),
     s && h('div', { class: 'anadir' }, TIPOS_ELEMENTO.map((t) => h('button', { onclick: () => { cambiar(() => { const e = elementoNuevo(t, ids(s.elementos)); s.elementos.push(e); selEl = e.id; }); pintar(); } }, `+ ${nombreTipo(t)}`))),
     s && h('h2', {}, 'Capas, de delante hacia atrás'), capas), caja, ficha);
+  vista.classList.toggle('en-juego', jugando && Boolean(s));
   obsLienzo?.disconnect();
   if (!s) { caja.append(h('div', { class: 'vacio' }, h('h2', {}, 'Aún no hay pantallas'), h('p', {}, 'Crea una vacía o pásale a la IA la imagen de un HUD que te guste.'))); return; }
 
   const ref = referencias.get(s.id);
   const lienzo = h('div', { class: 'lienzo' + (ref ? ' damero' : ''), style: `width:${s.ancho}px;height:${s.alto}px` });
+  const vestir = () => { lienzo.style.backgroundImage = !ref && fondoEscena() ? `url("${fondoEscena()}")` : ''; };
+  vestir();
+  const elegirEscena = campo('Fondo de prueba', escena, (v) => {
+    if (v !== 'propia') { escena = v; vestir(); return; }
+    const f = h('input', { type: 'file', accept: 'image/*', onchange: intentar(async () => { if (f.files[0]) { escenaPropia = (await prepararImagen(f.files[0])).vista; escena = 'propia'; } pintar(); }), oncancel: () => pintar() });
+    f.click();
+  }, { opciones: [...Object.entries(ESCENAS).map(([k, x]) => [k, x[0]]), ['liso', 'Liso'], ['propia', 'Una captura de mi juego…']] });
+  const verJuego = h('button', { class: jugando ? 'principal' : '', onclick: () => { jugando = !jugando; if (jugando && !ventanaMostrada(s) && p.pantallas.some((x) => x.tipo === 'ventana')) avisar('Abre una ventana para verla sobre el HUD.'); pintar(); } }, jugando ? 'Volver a editar' : 'Ver en el juego');
+  caja.append(h('div', { class: 'mandos' }, elegirEscena, verJuego));
   let z = 1, tirador;
   caja.append(lienzo);
   const encajar = () => {
     if (!caja.clientWidth) return;
-    z = Math.min((caja.clientWidth - 40) / s.ancho, (caja.clientHeight - 40) / s.alto);
+    z = Math.min((caja.clientWidth - 40) / s.ancho, (caja.clientHeight - 130) / s.alto);
     lienzo.style.transform = `translate(${(caja.clientWidth - s.ancho * z) / 2}px,${(caja.clientHeight - s.alto * z) / 2}px) scale(${z})`;
     lienzo.style.setProperty('--z', z);
   };
   obsLienzo = new ResizeObserver(encajar); obsLienzo.observe(caja);
   const colocar = (e) => { tirador?.remove(); if (e) { tirador = h('div', { class: 'tirador', style: `left:${e.x + e.ancho}px;top:${e.y + e.alto}px` }); lienzo.append(tirador); } };
   const redibujar = () => {
+    lienzo.classList.toggle('jugando', jugando);
+    if (jugando) { lienzo.replaceChildren(...vistaJuego(s)); return; }
     const { detras, delante } = acompanantes(s);
     lienzo.replaceChildren(...[capa(detras), ...s.elementos.map((e) => dibujar(e, s)), capa(delante)].filter(Boolean));
     if (ref) lienzo.append(h('img', { src: ref.url, alt: '', style: `opacity:${ref.opacidad}` }));
@@ -230,6 +283,7 @@ function vistaInterfaces() {
   };
   const elegir = (id) => { selEl = id; redibujar(); pintarCapas(); pintarFicha(); };
   lienzo.addEventListener('pointerdown', (ev) => {
+    if (jugando) return;
     const estira = ev.target === tirador;
     const id = estira ? selEl : ev.target.closest('.el')?.dataset.id ?? null;
     document.activeElement?.blur();
@@ -256,11 +310,17 @@ function vistaInterfaces() {
         campo('Nombre', s.nombre, (v) => cambiar(() => { s.nombre = v; }, `${s.id}.n`), { max: 120 }),
         h('div', { class: 'fila' }, campo('Ancho', s.ancho, (v) => { cambiar(() => { s.ancho = v; }, `${s.id}.w`); lienzo.style.width = `${v}px`; encajar(); }, { min: 64, max: 7680 }), campo('Alto', s.alto, (v) => { cambiar(() => { s.alto = v; }, `${s.id}.h`); lienzo.style.height = `${v}px`; encajar(); }, { min: 64, max: 4320 })),
         campo('Tipo', s.tipo, (v) => { cambiar(() => { s.tipo = v; }); pintar(); }, { opciones: [['hud', 'HUD, siempre visible'], ['ventana', 'Ventana que se abre'], ['seccion', 'Sección de una ventana']] }),
+        ...(s.tipo === 'hud' ? [campo('Se oculta tras estos segundos sin cambios (0, nunca)', s.ocultar, (v) => cambiar(() => { s.ocultar = v; }, `${s.id}.o`), { min: 0, max: 60 })] : []),
         ...(s.tipo === 'ventana' ? [
+          campo('Cómo aparece', s.vista, (v) => { cambiar(() => { s.vista = v; }); jugando = true; pintar(); }, { opciones: [['3d', 'En 3D, girada a un lado'], ['plana', 'Plana, donde la dibujas']] }),
+          ...(s.vista === '3d' ? [
+            campo('Lado', s.lado, (v) => { cambiar(() => { s.lado = v; const g = Math.abs(s.giro); s.giro = v === 'centro' ? 0 : v === 'izquierda' ? g || 20 : -(g || 20); }); jugando = true; pintar(); }, { opciones: LADOS }),
+            ...[['Tamaño', 'escala', { min: 0.3, max: 1.2, paso: 0.05 }], ['Giro', 'giro', { min: -60, max: 60 }], ['Inclinación', 'inclinacion', { min: -45, max: 45 }]].map(([t, k, o]) => campo(t, s[k], (v) => { cambiar(() => { s[k] = v; }, `${s.id}.${k}`); if (jugando) redibujar(); }, { ...o, deslizar: true })),
+            h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: s.modelo3d, onchange: (ev) => cambiar(() => { s.modelo3d = ev.target.checked; }) }), 'Mostrar el modelo 3D del objeto elegido')] : []),
           h('div', { class: 'fila' }, campoTecla(s), h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: s.pausa, onchange: (ev) => cambiar(() => { s.pausa = ev.target.checked; }) }), 'Pausa el juego')),
           h('h2', {}, 'Secciones'), ...listaSecciones(s), h('button', { onclick: () => dialogoSeccion(s) }, 'Añadir sección')] : []),
         h('h2', {}, 'Estilo y sonidos'),
-        campo('Estilo', p.estilos.some((x) => x.id === s.estilo) ? s.estilo : '', (v) => { const x = p.estilos.find((y) => y.id === v); if (x) { cambiar(() => aplicarEstilo(s, x)); pintar(); } }, { opciones: [...(p.estilos.some((x) => x.id === s.estilo) ? [] : [['', 'Sin estilo']]), ...p.estilos.map((x) => [x.id, x.nombre])] }),
+        h('button', { class: 'principal', onclick: () => dialogoDisenos(s) }, `Diseño: ${p.estilos.find((x) => x.id === s.estilo)?.nombre ?? 'sin elegir'}`),
         h('div', { class: 'fila' }, h('button', { onclick: () => dialogoEstilo(s) }, 'Editar estilo'), h('button', { onclick: () => { const x = estiloDe(p, s); cambiar(() => p.pantallas.forEach((y) => aplicarEstilo(y, x))); pintar(); avisar(`Estilo ${x.nombre} en todas las pantallas`); } }, 'Usar en todas')),
         ...(ref ? [campo('Opacidad de la imagen de referencia', ref.opacidad, (v) => { ref.opacidad = v; redibujar(); }, { min: 0, max: 1, paso: 0.05, deslizar: true }), h('button', { onclick: () => { referencias.delete(s.id); pintar(); } }, 'Quitar referencia')] : []),
         h('p', {}, 'Selecciona un elemento para editarlo.'),
@@ -269,7 +329,7 @@ function vistaInterfaces() {
     }
     const pon = (k) => (v) => { cambiar(() => { e[k] = v; }, `${s.id}.${e.id}.${k}`); redibujar(); };
     const orden = (d) => () => { const i = s.elementos.indexOf(e), j = i + d; if (j < 0 || j >= s.elementos.length) return; cambiar(() => { s.elementos.splice(i, 1); s.elementos.splice(j, 0, e); }); redibujar(); pintarCapas(); };
-    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono'].includes(e.tipo);
+    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono', 'anillo'].includes(e.tipo);
     const muestra = h('div', { class: 'muestra' }, '0123456789 ñÁ');
     const ponMuestra = () => { muestra.style.fontFamily = `"${e.fuente}"`; muestra.style.fontWeight = FUENTES[e.fuente].peso; };
     ponMuestra();
@@ -281,16 +341,19 @@ function vistaInterfaces() {
       ...(['texto', 'boton'].includes(e.tipo) ? [campo('Texto', e.texto, pon('texto'))] : []),
       ...(letras ? [h('div', { class: 'fila' }, campo('Fuente', e.fuente, (v) => { pon('fuente')(v); ponMuestra(); }, { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) }), campo('Tamaño', e.tamano, pon('tamano'), { min: 4, max: 300 })), muestra] : []),
       ...(e.tipo === 'icono' ? [h('button', { onclick: () => elegirIcono((i) => { pon('icono')(i); }) }, 'Elegir icono')] : []),
-      ...(e.tipo === 'barra' ? [campo('Relleno de muestra', e.valor, pon('valor'), { min: 0, max: 1, paso: 0.01, deslizar: true })] : []),
+      ...(['barra', 'anillo'].includes(e.tipo) ? [campo('Relleno de muestra', e.valor, pon('valor'), { min: 0, max: 1, paso: 0.01, deslizar: true })] : []),
+      ...(['barra', 'anillo'].includes(e.tipo) ? [h('div', { class: 'fila' }, campo('Segmentos', e.segmentos, pon('segmentos'), { min: 1, max: 40 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }), ...(e.tipo === 'anillo' ? [campo('Grosor', e.grosor, pon('grosor'), { min: 1, max: 200 })] : []))] : []),
       ...(e.tipo === 'ranuras' ? [h('div', { class: 'fila' }, campo('Columnas', e.columnas, pon('columnas'), { min: 1, max: 30 }), campo('Filas', e.filas, pon('filas'), { min: 1, max: 30 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }))] : []),
       ...(e.tipo === 'ranuras' ? [campo('Qué contiene', e.contenedor, pon('contenedor'), { opciones: CONTENEDORES.map((x) => [x, { ninguno: 'Nada, lo lleno por código', mochila: 'Mochila', equipo: 'Equipo puesto', rapido: 'Acceso rápido (teclas 1 a 9)' }[x]]) })] : []),
       ...(e.tipo === 'boton' ? [campo('Al pulsarlo', e.accion, (v) => { pon('accion')(v); pintarFicha(); }, { opciones: ACCIONES.map((x) => [x, { ninguna: 'Avisa a tu código', usar: 'Usa el objeto elegido', soltar: 'Suelta el objeto elegido', cerrar: 'Cierra la ventana', abrir: 'Abre otra ventana' }[x]]) })] : []),
       ...(e.accion === 'abrir' ? [campo('Ventana', e.destino, pon('destino'), { opciones: [['', 'Elige una'], ...p.pantallas.filter((x) => x.tipo !== 'hud').map((x) => [x.id, nombrePantalla(x)])] })] : []),
       ...(e.tipo === 'lista' ? [campo('Categoría de fichas que muestra', e.categoria, pon('categoria'), { max: 60 })] : []),
       ...(e.tipo === 'pestanas' ? [h('p', {}, 'Las secciones se añaden y ordenan en el panel de la ventana.')] : []),
-      ...([...CON_LETRA, 'icono', 'barra'].includes(e.tipo) ? [campoColor('Color', e.color, pon('color'))] : []),
-      ...(conCaja ? [campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Borde', e.borde, pon('borde')), h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 999 }))] : []),
-      ...(['texto', 'boton', 'barra'].includes(e.tipo) ? [campo('Dato del juego que muestra', e.dato, pon('dato'), { max: 80 })] : []),
+      ...([...CON_LETRA, 'icono', 'barra', 'anillo'].includes(e.tipo) ? [campoColor('Color', e.color, pon('color'))] : []),
+      ...(e.tipo === 'anillo' ? [campoColor('Fondo', e.fondo, pon('fondo'))] : []),
+      ...(letras ? [campo('Contorno de la letra', e.contorno, pon('contorno'), { min: 0, max: 12 })] : []),
+      ...(conCaja ? [campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Borde', e.borde, pon('borde')), h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 999 })), camposAcabado(e, pon)] : []),
+      ...(['texto', 'boton', 'barra', 'anillo'].includes(e.tipo) ? [campo('Dato del juego que muestra', e.dato, pon('dato'), { max: 80 })] : []),
       h('div', { class: 'fila' }, h('button', { onclick: orden(1) }, 'Traer adelante'), h('button', { onclick: orden(-1) }, 'Enviar atrás')),
       h('button', { class: 'peligro', onclick: borrarElemento }, 'Eliminar elemento'));
   };
@@ -301,6 +364,10 @@ function borrarElemento() {
   if (!e) return;
   cambiar(() => { s.elementos = s.elementos.filter((x) => x !== e); }); selEl = null; pintar();
 }
+
+const camposAcabado = (e, pon) => h('div', { class: 'dos' },
+  campo('Forma', e.forma, pon('forma'), { opciones: FORMAS.map((x) => [x, { redonda: 'Redonda', cortada: 'Cortada' }[x]]) }), campo('Inclinado', e.inclinado, pon('inclinado'), { min: -30, max: 30, paso: 'any' }),
+  campo('Relieve', e.relieve, pon('relieve'), { min: 0, max: 30 }), campo('Sombra', e.sombra, pon('sombra'), { min: 0, max: 60 }), campo('Cristal', e.desenfoque, pon('desenfoque'), { min: 0, max: 20 }));
 
 function campoTecla(s) {
   const i = h('input', { value: s.tecla, readOnly: true, placeholder: 'Ninguna' });
@@ -368,6 +435,7 @@ function dialogoPantalla() {
   const ir = (s) => { selPan = s.id; selEl = null; dialogo.close(); pintar(); };
   abrirDialogo(h('h1', {}, 'Nueva pantalla'), campo('Estilo', '', (v) => { estilo = v; }, { opciones: [['', 'El propio de cada categoría'], ...opcionesEstilo()] }),
     h('h2', {}, 'Pantallas de una categoría'), tarjetas((k) => { let s; cambiar(() => { s = agregarPlantilla(p, k, lista()); }); ir(s); }),
+    h('h2', {}, 'Otros HUD'), h('div', { class: 'tarjetas' }, Object.entries(HUDS).map(([k, t]) => h('button', { type: 'button', onclick: () => { let s; cambiar(() => { s = agregarHUD(p, k, lista()); }); ir(s); } }, h('b', {}, t.nombre), h('span', {}, t.texto)))),
     h('h2', {}, 'O empieza desde cero'), h('div', { class: 'fila' }, ...[['hud', 'HUD vacío', 'HUD nuevo'], ['ventana', 'Ventana vacía', 'Ventana nueva']].map(([tipo, t, nombre]) => h('button', { type: 'button', onclick: () => {
       let s; cambiar(() => {
         s = pantallaNueva(p, nombre, { tipo });
@@ -375,6 +443,19 @@ function dialogoPantalla() {
         aplicarEstilo(s, lista() ?? p.estilos[0]);
       }); ir(s);
     } }, t))), cancelar());
+}
+/** Cada diseño, dibujado de verdad sobre el fondo de prueba. */
+function dialogoDisenos(s) {
+  const muestra = { id: '', elementos: [], tipo: 'hud' }, pieza = (tipo, x, y, ancho, alto, extra) => muestra.elementos.push(elementoNuevo(tipo, new Set(muestra.elementos.map((e) => e.id)), { x, y, ancho, alto, ...extra }));
+  pieza('panel', 30, 30, 540, 300); pieza('texto', 60, 46, 300, 50, { texto: 'Inventario', tamano: 38 }); pieza('barra', 60, 108, 480, 26, { valor: 0.7 });
+  pieza('ranuras', 60, 152, 480, 84, { columnas: 5, filas: 1, separacion: 12 }); pieza('boton', 60, 256, 200, 50, { texto: 'Usar', tamano: 26 }); pieza('boton', 340, 256, 200, 50, { texto: 'Cerrar', tamano: 26 });
+  const usar = (x) => { const suyas = s.tipo === 'ventana' ? s.elementos.flatMap((e) => seccionesDe(p, e)) : []; cambiar(() => [s, ...suyas].forEach((y) => aplicarEstilo(y, x))); dialogo.close(); pintar(); };
+  abrirDialogo(h('h1', {}, 'Elige un diseño'), h('p', {}, s.tipo === 'ventana' ? 'Se aplica a la ventana y a sus secciones. Luego puedes dar otro a una sección.' : 'Se aplica a esta pantalla.'),
+    h('div', { class: 'disenos' }, p.estilos.map((x) => {
+      const m = structuredClone(muestra); aplicarEstilo(m, x);
+      return h('button', { type: 'button', 'aria-label': x.nombre, class: x.id === s.estilo ? 'activa' : '', onclick: () => usar(x) },
+        h('div', { class: 'mini', style: fondoEscena() ? `background-image:url("${fondoEscena()}")` : '' }, h('div', { class: 'mini-lienzo' }, m.elementos.map((e) => { const d = dibujar(e, m); d.classList.remove('sel'); return d; }))), x.nombre);
+    })), cancelar());
 }
 function dialogoSeccion(v) {
   let nombre = 'Misiones', clase = 'misiones', estilo = v.estilo;
@@ -411,7 +492,7 @@ function dialogoEstilo(s) {
   abrirDialogo(h('h1', {}, 'Editar estilo'),
     h('div', { class: 'fila' }, campo('Nombre', e.nombre, pon('nombre'), { max: 60 }), campo('Fuente', e.fuente, pon('fuente'), { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) })),
     h('div', { class: 'dos' }, campoColor('Texto', e.texto, pon('texto')), campoColor('Títulos e iconos', e.acento, pon('acento')), campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Casillas y botones', e.casilla, pon('casilla')), campoColor('Bordes', e.borde, pon('borde')),
-      h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 600 }))),
+      h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 600 })), campo('Contorno de las letras', e.contorno, pon('contorno'), { min: 0, max: 12 })), camposAcabado(e, pon),
     h('h2', {}, 'Sonidos'), filas,
     h('p', {}, `Al guardar se actualizan las pantallas que usan este estilo (${usan}), incluidos los colores que cambiaste a mano en ellas.`),
     h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', onclick: aplicar(true) }, 'Guardar como estilo nuevo'), h('button', { type: 'button', class: 'principal', onclick: aplicar(false) }, 'Guardar')));

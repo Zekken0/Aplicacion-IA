@@ -22,8 +22,13 @@ npm start
 2. **Objetos:** datos, icono, modelo 3D y cuántos lleva el jugador al empezar.
 3. **Historia y misiones:** fichas agrupadas en las categorías que quieras.
 4. **Interfaces:** mueve y edita cada pieza. En una ventana, «Añadir sección» crea pestañas (misiones, historia, bestiario…) con el mismo estilo u otro.
-5. **Editar estilo:** letra, colores, bordes y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
-6. **Exportar.**
+5. **Diseño:** elige entre 14 (cristal, transparente, pergamino, holograma, caricatura, claro, madera, rebelde…). «Editar estilo» cambia letra, colores, transparencia, forma, relieve y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
+6. **Ver en el juego:** enseña la interfaz sobre un fondo de prueba o una captura de tu juego.
+7. **Exportar.**
+
+### Ventanas en 3D
+
+Una ventana puede aparecer girada en el espacio, a un lado y sin tapar toda la pantalla, con el modelo del objeto elegido dando vueltas. Se ajustan lado, tamaño, giro e inclinación. Funciona en juegos 2D y 3D.
 
 ## IA
 
@@ -49,6 +54,8 @@ Exporta a la carpeta de tu proyecto y arrastra `res://lumbre/juego.tscn` a tu es
 ```gdscript
 $Lumbre.poner("jugador.vida", 0.5)      # barras de 0 a 1, o textos
 $Lumbre.dar("pocion_de_vida", 3)
+$Lumbre.abrir("inventario")
+$Lumbre.seguir($Jugador)                # las ventanas 3D salen junto al personaje (Node3D)
 $Lumbre.total("defensa")                # suma de lo equipado
 $Lumbre.desbloquear("la_fragua_apagada")
 $Lumbre.completar("la_fragua_apagada", 0)
@@ -72,6 +79,6 @@ Lumbre avisa de que se usó una poción; curar al jugador lo decide tu juego. No
 
 El proyecto se guarda como una carpeta con `lumbre.json` y los modelos y sonidos añadidos en `modelos/` y `sonidos/`.
 
-Con `LUMBRE_BOB=<ruta de Bob>`, `npm test` también ejecuta Bob. `test/prueba_godot.gd` comprueba dentro de Godot un proyecto MMO recién exportado.
+Con `LUMBRE_BOB=<ruta de Bob>`, `npm test` también ejecuta Bob. Con pantalla, `test/prueba_godot.gd` comprueba dentro de Godot un proyecto MMO recién exportado.
 
 Consulta el [plan](PLAN.md) para ver lo que sigue.

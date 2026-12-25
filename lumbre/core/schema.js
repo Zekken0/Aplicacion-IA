@@ -6,7 +6,7 @@ z.config({ jitless: true }); // La ventana prohíbe eval por seguridad.
 export const TIPOS = ['arma', 'armadura', 'consumible', 'material', 'accesorio', 'mision'];
 export const RANURAS = ['ninguna', 'mano_derecha', 'mano_izquierda', 'dos_manos', 'cabeza', 'torso', 'manos', 'piernas', 'pies', 'accesorio'];
 export const RAREZAS = {
-  comun: '#b8bcc4', poco_comun: '#62c370', raro: '#4c9be8', epico: '#b06be0', legendario: '#f0a030',
+  comun: '#98a2b3', poco_comun: '#62c370', raro: '#4c9be8', epico: '#b06be0', legendario: '#f0a030',
 };
 export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote'];
 export const FUENTES = {
@@ -16,13 +16,17 @@ export const FUENTES = {
   Orbitron: { paquete: 'orbitron', peso: 700, estilo: 'Ciencia ficción' },
   Rajdhani: { paquete: 'rajdhani', peso: 700, estilo: 'Números compactos' },
   'Exo 2': { paquete: 'exo-2', peso: 700, estilo: 'Moderna' },
+  Fredoka: { paquete: 'fredoka', peso: 700, estilo: 'Caricatura' },
+  Bangers: { paquete: 'bangers', peso: 400, estilo: 'Cómic' },
   'Press Start 2P': { paquete: 'press-start-2p', peso: 400, estilo: 'Pixel retro' },
 };
-export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle'];
+export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras', 'pestanas', 'lista', 'detalle', 'anillo'];
 export const TIPOS_IMAGEN = TIPOS_ELEMENTO.slice(0, 6); // Los que la IA puede reconocer en una captura
 export const CON_LETRA = ['texto', 'boton', 'pestanas', 'lista', 'detalle'];
 /** hud: siempre visible. ventana: se abre con una tecla. seccion: contenido de una pestaña de una ventana. */
 export const TIPOS_PANTALLA = ['hud', 'ventana', 'seccion'];
+export const VISTAS = ['plana', '3d'];
+export const LADOS = ['izquierda', 'centro', 'derecha'];
 export const CONTENEDORES = ['ninguno', 'mochila', 'equipo', 'rapido'];
 export const ACCIONES = ['ninguna', 'usar', 'soltar', 'cerrar', 'abrir'];
 /** Qué se equipa en cada casilla de una rejilla «equipo», por orden. */
@@ -61,6 +65,17 @@ export const Objeto = z.object({
   inicial: z.number().int().min(0).max(9999).default(0), // Cantidad que lleva el jugador al empezar
 });
 
+/** Acabado de cajas y letras, común a elementos y estilos. */
+export const FORMAS = ['redonda', 'cortada'];
+const acabado = {
+  forma: enumDe(FORMAS).default('redonda'), // Esquinas
+  sombra: z.number().min(0).max(60).default(0),
+  relieve: z.number().min(0).max(30).default(0), // Canto inferior más grueso, como una tecla
+  desenfoque: z.number().min(0).max(20).default(0), // Difumina el juego detrás de los paneles
+  inclinado: z.number().min(-30).max(30).default(0), // Grados que se tumban las cajas
+  contorno: z.number().min(0).max(12).default(0), // Borde de las letras, para leer sobre cualquier fondo
+};
+
 export const Elemento = z.object({
   id, tipo: enumDe(TIPOS_ELEMENTO), ancla: enumDe(ANCLAS),
   x: z.number(), y: z.number(), ancho: z.number().min(1), alto: z.number().min(1),
@@ -75,6 +90,8 @@ export const Elemento = z.object({
   accion: enumDe(ACCIONES).default('ninguna'), destino: z.string().max(64).default(''),
   categoria: z.string().max(60).default(''),
   secciones: z.array(id).max(20).default([]),
+  segmentos: z.number().int().min(1).max(40).default(1), grosor: z.number().min(1).max(200).default(14), // Barras y anillos
+  ...acabado,
 });
 
 /** Entrada de historia, misión, documento o de cualquier categoría que invente el usuario. */
@@ -93,12 +110,17 @@ const Sonidos = z.object(Object.fromEntries(Object.keys(EVENTOS_SONIDO).map((k) 
 export const Estilo = z.object({
   id, nombre: z.string().max(60), fuente: enumDe(FUENTES), texto: color, acento: color,
   fondo: color, casilla: color, borde: color, grosorBorde: z.number().min(0).max(60), radio: z.number().min(0).max(999),
+  ...acabado,
   sonidos: Sonidos.default(() => Sonidos.parse({})),
 });
 
 export const Pantalla = z.object({
   id, nombre: z.string().max(120), ancho: z.number().int().min(64).max(7680), alto: z.number().int().min(64).max(4320),
   tipo: enumDe(TIPOS_PANTALLA).default('hud'), tecla: z.string().regex(/^[A-Za-z0-9 ]{0,20}$/).default(''), pausa: z.boolean().default(false), estilo: z.string().max(64).default(''),
+  // Solo ventanas: «3d» la muestra girada en el espacio, a un lado, en vez de pegada a la pantalla.
+  vista: enumDe(VISTAS).default('plana'), lado: enumDe(LADOS).default('derecha'), escala: z.number().min(0.3).max(1.2).default(0.8),
+  giro: z.number().min(-60).max(60).default(-20), inclinacion: z.number().min(-45).max(45).default(4), modelo3d: z.boolean().default(true),
+  ocultar: z.number().min(0).max(60).default(0), // Solo HUD: segundos sin cambios hasta desvanecerse; 0 es nunca
   elementos: z.array(Elemento).max(400),
 });
 
@@ -151,12 +173,13 @@ export const elementoNuevo = (tipo, usados = new Set(), cambios = {}) => ({
   ...{
     panel: { ancho: 420, alto: 260 }, barra: { ancho: 360, alto: 30 }, texto: { ancho: 300, alto: 48 },
     boton: { ancho: 240, alto: 64 }, icono: { ancho: 72, alto: 72 }, ranuras: { ancho: 392, alto: 312 },
-    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 },
+    pestanas: { ancho: 800, alto: 56 }, lista: { ancho: 900, alto: 480 }, detalle: { ancho: 420, alto: 300 }, anillo: { ancho: 140, alto: 140 },
   }[tipo],
   texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: tipo === 'icono' ? 'hearts' : '', dato: '',
-  fuente: 'Cinzel', tamano: 28, color: tipo === 'barra' ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
+  fuente: 'Cinzel', tamano: 28, color: ['barra', 'anillo'].includes(tipo) ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
   grosorBorde: ['texto', 'icono'].includes(tipo) ? 0 : 2, radio: 6, valor: 0.75, columnas: 5, filas: 4, separacion: 8,
   contenedor: tipo === 'ranuras' ? 'mochila' : 'ninguno', accion: 'ninguna', destino: '', categoria: '', secciones: [],
+  forma: 'redonda', sombra: 0, relieve: 0, desenfoque: 0, contorno: 0, inclinado: 0, segmentos: 1, grosor: 14,
   ...cambios, id: idLibre(cambios.id ?? tipo, usados),
 });
 
@@ -225,6 +248,26 @@ export function rejilla(e) {
     dx: Math.floor((e.ancho - lado * e.columnas - e.separacion * (e.columnas - 1)) / 2),
     dy: Math.floor((e.alto - lado * e.filas - e.separacion * (e.filas - 1)) / 2),
   };
+}
+
+/** Rectángulo que ocupa lo dibujado en una pantalla. */
+export function zona(s) {
+  if (!s.elementos.length) return { x: 0, y: 0, ancho: s.ancho, alto: s.alto };
+  const x = Math.min(...s.elementos.map((e) => e.x)), y = Math.min(...s.elementos.map((e) => e.y));
+  return { x, y, ancho: Math.max(...s.elementos.map((e) => e.x + e.ancho)) - x, alto: Math.max(...s.elementos.map((e) => e.y + e.alto)) - y };
+}
+const luz = (hex) => [1, 3, 5].reduce((t, i, k) => t + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2 * [0.2126, 0.7152, 0.0722][k], 0);
+/** El color pedido si se lee sobre ese fondo; si no, blanco o negro. */
+export function colorLegible(color, fondo) {
+  const a = luz(color), b = luz(fondo);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 3 ? color : b > 0.2 ? '#14161c' : '#ffffff';
+}
+/** Letra sobre una pestaña o botón activos, cuyo fondo es el color del borde. El contorno ya basta para leerla. */
+export const colorActivo = (e) => (e.contorno ? e.color : colorLegible(e.color, e.borde));
+/** Contorno que contrasta con un color de letra. */
+export function colorContorno(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 128 ? '#14161ccc' : '#ffffffcc';
 }
 
 /** Busca un icono por nombre exacto o por palabras parecidas. */

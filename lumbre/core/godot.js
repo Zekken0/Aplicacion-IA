@@ -47,7 +47,9 @@ signal ranura_pulsada(rejilla: String, indice: int)
 signal boton_pulsado(id: String)
 
 const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+const Medidor = preload("res://lumbre/medidor.gd")
 var juego: Node = null
+var _ocultacion: Tween = null
 var _fichas_en_lista: Dictionary = {}
 
 func _ready() -> void:
@@ -79,10 +81,34 @@ func poner(dato: String, valor: Variant) -> void:
 			hijo.poner(dato, valor)
 		if hijo.get_meta("dato", "") != dato:
 			continue
-		if hijo is ProgressBar:
-			hijo.value = float(valor)
+		if hijo is ProgressBar or hijo is Medidor:
+			_medir(hijo, float(valor))
 		elif hijo is Label or hijo is Button:
 			hijo.text = str(valor)
+
+## Desliza la barra hasta el nuevo valor y la hace parpadear si queda poco.
+func _medir(medidor: Control, valor: float) -> void:
+	if is_equal_approx(medidor.get_meta("objetivo", medidor.value), valor):
+		return
+	medidor.set_meta("objetivo", valor)
+	avivar()
+	var efecto := create_tween()
+	efecto.tween_property(medidor, "value", valor, 0.2)
+	if valor < 0.25:
+		for i in 3:
+			efecto.tween_property(medidor, "modulate:a", 0.35, 0.12)
+			efecto.tween_property(medidor, "modulate:a", 1.0, 0.12)
+
+## Un HUD con la opción de ocultarse reaparece aquí y se desvanece al rato.
+func avivar() -> void:
+	if not has_meta("ocultar") or not is_inside_tree():
+		return
+	if _ocultacion:
+		_ocultacion.kill()
+	modulate.a = 1.0
+	_ocultacion = create_tween()
+	_ocultacion.tween_interval(get_meta("ocultar"))
+	_ocultacion.tween_property(self, "modulate:a", 0.0, 0.8)
 
 func mostrar_seccion(id: String, con_sonido: bool = false) -> void:
 	for hijo in get_children():
@@ -92,6 +118,8 @@ func mostrar_seccion(id: String, con_sonido: bool = false) -> void:
 			var activa: bool = boton.get_meta("seccion") == id
 			boton.disabled = activa
 			get_node(String(boton.get_meta("seccion"))).visible = activa
+	if juego:
+		juego._actualizar()
 	if con_sonido:
 		sonar("pestana")
 
@@ -128,6 +156,7 @@ func sonar(evento: String) -> void:
 
 ## Lo llama juego.gd cada vez que algo cambia.
 func actualizar() -> void:
+	avivar()
 	for hijo in get_children():
 		if hijo.has_method("actualizar"):
 			hijo.actualizar()
@@ -249,6 +278,7 @@ export const GD_JUEGO = String.raw`extends CanvasLayer
 ##   $Lumbre.quitar("lingote_de_hierro", 10)  # false si no hay suficientes
 ##   $Lumbre.desbloquear("la_fragua_apagada") # historia, misiones, archivos...
 ##   $Lumbre.completar("la_fragua_apagada", 0)
+##   $Lumbre.seguir($Jugador)                 # el menú 3D sale junto al personaje
 ##   var partida = $Lumbre.guardar_partida()  # y cargar_partida(partida)
 
 signal objeto_usado(id: String)
@@ -259,6 +289,7 @@ signal ventana_cambiada(id: String, abierta: bool)
 signal ficha_cambiada(id: String)
 
 const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+const Panel3D = preload("res://lumbre/panel3d.gd")
 const CASILLAS_EQUIPO: Array = ${JSON.stringify(CASILLAS_EQUIPO)}
 
 @export_range(0.0, 1.0) var volumen: float = 0.8
@@ -270,6 +301,9 @@ var seleccion: Dictionary = {}
 var _abierta: Control = null
 var _raton_antes: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _pausado_por_mi: bool = false
+var _lista: Array = []
+var _paneles: Dictionary = {} ## ventana -> su panel 3D
+var _seguido: Node3D = null
 var _reproductor: AudioStreamPlayer
 
 func _ready() -> void:
@@ -278,7 +312,8 @@ func _ready() -> void:
 	_reproductor.bus = bus_de_sonido
 	add_child(_reproductor)
 	_reproductor.play()
-	for pantalla in _pantallas():
+	_lista = get_children().filter(func(n): return n.has_method("conectar"))
+	for pantalla in _lista:
 		pantalla.conectar(self)
 	for nombre in ["mochila", "equipo", "rapido"]:
 		var total := _casillas_de(self, nombre)
@@ -292,6 +327,12 @@ func _ready() -> void:
 	for f in BaseLumbre.todas_las_fichas():
 		if f.inicial:
 			fichas[f.id] = []
+	for pantalla in _lista:
+		if pantalla.has_meta("vista3d"):
+			var panel: Control = Panel3D.new()
+			add_child(panel)
+			panel.preparar(self, pantalla)
+			_paneles[pantalla] = panel
 	_actualizar()
 
 func _unhandled_key_input(evento: InputEvent) -> void:
@@ -338,6 +379,15 @@ func abrir(id: String) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_abierta = pantalla
 		pantalla.show()
+		if _paneles.has(pantalla):
+			_paneles[pantalla].aparecer(_seguido)
+		else:
+			pantalla.pivot_offset = pantalla.size / 2.0
+			pantalla.scale = Vector2(0.96, 0.96)
+			pantalla.modulate.a = 0.0
+			var efecto := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			efecto.tween_property(pantalla, "scale", Vector2.ONE, 0.16)
+			efecto.tween_property(pantalla, "modulate:a", 1.0, 0.16)
 		if pantalla.get_meta("pausa", false) and not get_tree().paused:
 			get_tree().paused = true
 			_pausado_por_mi = true
@@ -356,11 +406,44 @@ func cerrar() -> void:
 func _ocultar() -> void:
 	var pantalla := _abierta
 	_abierta = null
-	pantalla.hide()
+	if _paneles.has(pantalla):
+		_paneles[pantalla].desaparecer()
+	else:
+		pantalla.hide()
 	if _pausado_por_mi:
 		get_tree().paused = false
 		_pausado_por_mi = false
 	ventana_cambiada.emit(String(pantalla.name), false)
+
+## Una ventana o sección por su nombre, esté en 3D o no.
+func pantalla(id: String) -> Control:
+	for p in _lista:
+		if p.name == id:
+			return p
+		if p.has_node(id) and p.get_node(id).has_method("conectar"):
+			return p.get_node(id)
+	return null
+
+## Las ventanas 3D saldrán junto a este nodo, por ejemplo tu personaje. Con null vuelven a su lado.
+func seguir(nodo: Node3D) -> void:
+	_seguido = nodo
+
+func abierta() -> String:
+	return String(_abierta.name) if _abierta else ""
+
+## Casilla de inventario visible bajo un punto, o {}.
+func casilla_en(raiz: Node, punto: Vector2) -> Dictionary:
+	for hijo in raiz.get_children():
+		if not (hijo is Control) or not hijo.is_visible_in_tree():
+			continue
+		if hijo is GridContainer and hijo.has_meta("contenedor"):
+			for ranura in hijo.get_children():
+				if ranura.get_global_rect().has_point(punto):
+					return {"contenedor": hijo.get_meta("contenedor"), "indice": ranura.get_index()}
+		var dentro := casilla_en(hijo, punto)
+		if not dentro.is_empty():
+			return dentro
+	return {}
 
 func sonar(evento: String, sonidos: Dictionary = {}) -> void:
 	if sonidos.is_empty():
@@ -585,7 +668,7 @@ func cargar_partida(partida: Dictionary) -> void:
 # ---------- Interno ----------
 
 func _pantallas() -> Array:
-	return get_children().filter(func(n): return n.has_method("conectar"))
+	return _lista
 
 func _casillas_de(nodo: Node, nombre: String) -> int:
 	var total := 0
@@ -683,4 +766,326 @@ func _tras_cambio(antes: Array) -> void:
 func _actualizar() -> void:
 	for pantalla in _pantallas():
 		pantalla.actualizar()
+	for panel in _paneles.values():
+		panel.actualizar()
+`;
+
+export const CRISTAL = `shader_type canvas_item;
+// Panel de cristal: difumina lo que haya detrás y lo tiñe con el color del panel.
+uniform sampler2D pantalla : hint_screen_texture, repeat_disable, filter_linear;
+uniform float radio = 8.0;
+uniform float opacidad = 0.3;
+uniform bool activo = true;
+
+void fragment() {
+	if (activo) {
+		vec3 suma = texture(pantalla, SCREEN_UV).rgb;
+		float peso = 1.0;
+		for (int i = 0; i < 40; i++) {
+			// Espiral de puntos repartidos por igual en un disco.
+			float r = sqrt((float(i) + 0.5) / 40.0) * radio * 3.0;
+			float a = float(i) * 2.39996;
+			suma += texture(pantalla, SCREEN_UV + vec2(cos(a), sin(a)) * r * SCREEN_PIXEL_SIZE).rgb;
+			peso += 1.0;
+		}
+		float cubre = clamp(COLOR.a / max(opacidad, 0.02), 0.0, 1.0);
+		COLOR = vec4(mix(suma / peso, COLOR.rgb, COLOR.a), cubre);
+	}
+}
+`;
+
+export const GD_PANEL3D = String.raw`extends Control
+## Muestra una ventana de Lumbre como un panel en el espacio: girado, a un lado y con animación.
+## Vale para juegos 2D y 3D. Lo crea juego.gd; no hace falta colocarlo a mano.
+
+const PIXEL := 0.001 ## Tamaño en el espacio de un píxel de la ventana
+const FOV := 40.0
+
+var juego: Node
+var ventana: Control
+var _ui := SubViewport.new()
+var _mundo := SubViewport.new()
+var _camara := Camera3D.new()
+var _pivote := Node3D.new()
+var _placa := MeshInstance3D.new()
+var _material := StandardMaterial3D.new()
+var _soporte := Node3D.new()
+var _objeto := ""
+var _zona: Rect2
+var _lienzo: Vector2
+var _seguido: Node3D = null
+var _apertura := 0.0 ## De 0, cerrado, a 1, abierto
+var _efecto: Tween = null
+var _balanceo := Vector2.ZERO
+var _raton := Vector2.ZERO ## Última posición recibida
+
+func preparar(nuevo_juego: Node, nueva_ventana: Control) -> void:
+	juego = nuevo_juego
+	ventana = nueva_ventana
+	name = "panel3d_" + ventana.name
+	_zona = ventana.get_meta("zona")
+	_lienzo = Vector2(ventana.get_meta("lienzo"))
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hide()
+
+	_ui.size = Vector2i(_lienzo)
+	_ui.transparent_bg = true
+	_ui.gui_embed_subwindows = true
+	_ui.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_ui)
+	ventana.reparent(_ui, false)
+	ventana.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sin_cristal(ventana)
+
+	_mundo.own_world_3d = true
+	_mundo.transparent_bg = true
+	_mundo.msaa_3d = Viewport.MSAA_4X
+	_mundo.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_mundo)
+	_camara.fov = FOV
+	_camara.near = 0.05
+	_camara.position.z = _lienzo.y * PIXEL / 2.0 / tan(deg_to_rad(FOV / 2.0))
+	var ambiente := Environment.new()
+	ambiente.background_mode = Environment.BG_CLEAR_COLOR
+	ambiente.sky = Sky.new()
+	ambiente.sky.sky_material = ProceduralSkyMaterial.new()
+	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	_camara.environment = ambiente
+	_mundo.add_child(_camara)
+	var luz := DirectionalLight3D.new()
+	luz.rotation_degrees = Vector3(-35, 25, 0)
+	_mundo.add_child(luz)
+
+	var forma := QuadMesh.new()
+	forma.size = _lienzo * PIXEL
+	_placa.mesh = forma
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.blend_mode = BaseMaterial3D.BLEND_MODE_PREMULT_ALPHA
+	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_material.albedo_texture = _ui.get_texture()
+	_placa.material_override = _material
+	_placa.position = -_en_placa(_zona.get_center())
+	_mundo.add_child(_pivote)
+	_pivote.add_child(_placa)
+	_placa.add_child(_soporte)
+
+	var imagen := TextureRect.new()
+	imagen.texture = _mundo.get_texture()
+	imagen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	imagen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# La textura ya trae el color multiplicado por su transparencia.
+	var mezcla := CanvasItemMaterial.new()
+	mezcla.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	imagen.material = mezcla
+	add_child(imagen)
+	imagen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(_medir)
+	mouse_entered.connect(func(): _ui.notification(NOTIFICATION_VP_MOUSE_ENTER))
+	mouse_exited.connect(func(): _ui.notification(NOTIFICATION_VP_MOUSE_EXIT))
+	_medir()
+
+func aparecer(junto_a: Node3D = null) -> void:
+	_seguido = junto_a
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_ui.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	show()
+	actualizar()
+	_animar(1.0, 0.35)
+
+func desaparecer() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_animar(0.0, 0.18)
+	_efecto.tween_callback(_apagar)
+
+func _apagar() -> void:
+	hide()
+	ventana.hide()
+	_ui.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_mundo.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+func _animar(hasta: float, segundos: float) -> void:
+	if _efecto:
+		_efecto.kill()
+	_efecto = create_tween().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	_efecto.tween_property(self, "_apertura", hasta, segundos)
+	_colocar()
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	# El panel se balancea un poco hacia el ratón.
+	var raton := (get_local_mouse_position() / size - Vector2(0.5, 0.5)).clampf(-0.5, 0.5)
+	_balanceo = _balanceo.lerp(raton * 7.0, minf(delta * 5.0, 1.0))
+	_soporte.rotate_y(delta * 0.9)
+	_colocar()
+
+func _colocar() -> void:
+	var escala: float = ventana.get_meta("escala")
+	var lado: int = ventana.get_meta("lado")
+	var medio := _lienzo.y * PIXEL / 2.0
+	var ancho := _zona.size.x * PIXEL * escala
+	var borde := maxf(medio * size.x / size.y - ancho / 2.0 - 0.1, 0.0)
+	var centro := Vector2(borde * lado, 0.0)
+	if is_instance_valid(_seguido) and _seguido.is_inside_tree():
+		var camara := _seguido.get_viewport().get_camera_3d()
+		if camara and not camara.is_position_behind(_seguido.global_position):
+			var punto := camara.unproject_position(_seguido.global_position) / size
+			centro.x = (punto.x - 0.5) * 2.0 * medio * size.x / size.y + (ancho / 2.0 + 0.12) * lado
+			centro.y = (0.5 - punto.y) * 2.0 * medio
+			var alto := maxf(medio - _zona.size.y * PIXEL * escala / 2.0 - 0.05, 0.0)
+			centro = centro.clamp(Vector2(-borde, -alto), Vector2(borde, alto))
+	var giro: float = ventana.get_meta("giro")
+	_pivote.position = Vector3(centro.x, centro.y, -0.5 * (1.0 - _apertura))
+	_pivote.rotation_degrees = Vector3(ventana.get_meta("inclinacion") + _balanceo.y, giro + _balanceo.x + (70.0 if giro > 0.0 else -70.0) * (1.0 - _apertura), 0.0)
+	_pivote.scale = Vector3.ONE * escala * lerpf(0.7, 1.0, _apertura)
+	_material.albedo_color = Color(_apertura, _apertura, _apertura, _apertura)
+	_soporte.visible = _apertura > 0.6
+
+func _medir() -> void:
+	_mundo.size = Vector2i(size.max(Vector2(2, 2)))
+
+func _en_placa(p: Vector2) -> Vector3:
+	return Vector3(p.x - _lienzo.x / 2.0, _lienzo.y / 2.0 - p.y, 0.0) * PIXEL
+
+## Pasa un punto de la pantalla a la ventana dibujada en el panel.
+func a_ventana(punto: Vector2) -> Vector2:
+	var origen := _placa.to_local(_camara.project_ray_origin(punto))
+	var destino := _placa.to_local(_camara.project_ray_origin(punto) + _camara.project_ray_normal(punto))
+	var rumbo := destino - origen
+	if absf(rumbo.z) < 0.00001:
+		return Vector2(-1, -1)
+	var toque := origen - rumbo * (origen.z / rumbo.z)
+	return Vector2(toque.x / PIXEL + _lienzo.x / 2.0, _lienzo.y / 2.0 - toque.y / PIXEL)
+
+## Al revés: dónde se ve en pantalla un punto de la ventana.
+func a_pantalla(punto: Vector2) -> Vector2:
+	return _camara.unproject_position(_placa.to_global(_en_placa(punto)))
+
+# Fuera del panel el ratón sigue llegando al juego y al HUD.
+func _has_point(punto: Vector2) -> bool:
+	return _zona.has_point(a_ventana(punto))
+
+func _gui_input(evento: InputEvent) -> void:
+	if not (evento is InputEventMouse):
+		return
+	_raton = evento.position
+	var suelta: bool = evento is InputEventMouseButton and evento.button_index == MOUSE_BUTTON_LEFT and not evento.pressed
+	if suelta and _ui.gui_is_dragging() and not _has_point(evento.position):
+		# Arrastre desde el panel hasta el HUD, por ejemplo a la barra rápida.
+		var datos: Variant = _ui.gui_get_drag_data()
+		for pantalla in juego._pantallas():
+			var destino: Dictionary = {} if pantalla.has_meta("ventana") else juego.casilla_en(pantalla, evento.global_position)
+			if not destino.is_empty() and datos is Dictionary and datos.has("lumbre"):
+				juego.mover(datos.contenedor, datos.indice, destino.contenedor, destino.indice)
+	var copia: InputEventMouse = evento.duplicate()
+	copia.position = a_ventana(evento.position)
+	copia.global_position = copia.position
+	if evento is InputEventMouseMotion:
+		copia.relative = copia.position - a_ventana(evento.position - evento.relative)
+	_ui.push_input(copia, true)
+	accept_event()
+
+func _can_drop_data(_punto: Vector2, datos: Variant) -> bool:
+	return datos is Dictionary and datos.has("lumbre") and not juego.casilla_en(ventana, a_ventana(_raton)).is_empty()
+
+func _drop_data(_punto: Vector2, datos: Variant) -> void:
+	var destino: Dictionary = juego.casilla_en(ventana, a_ventana(_raton))
+	juego.mover(datos.contenedor, datos.indice, destino.contenedor, destino.indice)
+
+## Pone el modelo 3D del objeto elegido delante de su descripción.
+func actualizar() -> void:
+	if not ventana.get_meta("modelo3d", false):
+		return
+	var hueco := _detalle(ventana)
+	var id: String = juego.casilla_elegida().get("id", "") if hueco else ""
+	if hueco:
+		var caja := hueco.get_global_rect()
+		_soporte.position = _en_placa(Vector2(caja.get_center().x, caja.end.y - caja.size.x * 0.5)) + Vector3(0, 0, 0.1)
+	if id == _objeto:
+		return
+	_objeto = id
+	for viejo in _soporte.get_children():
+		viejo.queue_free()
+	var modelo: Node3D = juego.BaseLumbre.modelo(id) if id != "" else null
+	if modelo == null:
+		return
+	var limites := _limites(modelo, Transform3D.IDENTITY)
+	var ajuste := hueco.size.x * PIXEL * 0.8 / maxf(limites.size.length(), 0.001)
+	modelo.scale = Vector3.ONE * ajuste
+	modelo.position = -limites.get_center() * ajuste
+	_soporte.rotation = Vector3.ZERO
+	_soporte.add_child(modelo)
+
+func _detalle(raiz: Node) -> Control:
+	for hijo in raiz.get_children():
+		if hijo is Control and hijo.is_visible_in_tree():
+			if hijo.has_meta("detalle"):
+				return hijo
+			var dentro := _detalle(hijo)
+			if dentro:
+				return dentro
+	return null
+
+func _limites(nodo: Node, base: Transform3D) -> AABB:
+	var total := AABB()
+	var actual: Transform3D = base * nodo.transform if nodo is Node3D else base
+	if nodo is MeshInstance3D:
+		total = actual * nodo.get_aabb()
+	for hijo in nodo.get_children():
+		var suyo := _limites(hijo, actual)
+		if suyo.has_volume():
+			total = suyo if not total.has_volume() else total.merge(suyo)
+	return total
+
+# Dentro del panel no hay juego que difuminar: el cristal queda solo transparente.
+func _sin_cristal(raiz: Node) -> void:
+	for hijo in raiz.get_children():
+		if hijo is Panel and hijo.material is ShaderMaterial:
+			hijo.material = null
+		_sin_cristal(hijo)
+`;
+
+export const GD_MEDIDOR = String.raw`extends Control
+## Anillo o barra por segmentos. «value» va de 0 a 1, como en una ProgressBar.
+
+@export var valor: float = 1.0
+@export var redondo: bool = false
+@export var segmentos: int = 1
+@export var grosor: float = 14.0
+@export var hueco: float = 6.0
+@export var color: Color = Color.WHITE
+@export var fondo: Color = Color.BLACK
+@export var caja_vacia: StyleBox
+@export var caja_llena: StyleBox
+
+var value: float:
+	get:
+		return valor
+	set(nuevo):
+		valor = clampf(nuevo, 0.0, 1.0)
+		queue_redraw()
+
+func _draw() -> void:
+	for i in segmentos:
+		var lleno := clampf(valor * segmentos - i, 0.0, 1.0)
+		if redondo:
+			var radio := (minf(size.x, size.y) - grosor) / 2.0
+			var paso := TAU / segmentos
+			var corte := hueco / maxf(radio, 1.0) if segmentos > 1 else 0.0
+			var desde := -PI / 2.0 + paso * i + corte / 2.0
+			var tramo := paso - corte
+			draw_arc(size / 2.0, radio, desde, desde + tramo, 64, fondo, grosor, true)
+			if lleno > 0.0:
+				draw_arc(size / 2.0, radio, desde, desde + tramo * lleno, 64, color, grosor, true)
+		else:
+			var ancho := (size.x - hueco * (segmentos - 1)) / segmentos
+			var caja := Rect2((ancho + hueco) * i, 0, ancho, size.y)
+			draw_style_box(caja_vacia, caja)
+			if lleno > 0.0:
+				caja.size.x *= lleno
+				draw_style_box(caja_llena, caja)
 `;

@@ -1,6 +1,6 @@
 // Exportadores. Cada uno recibe el proyecto y devuelve [{ ruta, contenido }], sin tocar el disco.
-import { GD_BASE, GD_JUEGO, GD_PANTALLA } from './godot.js';
-import { ANCLAS, CON_LETRA, FUENTES, RAREZAS, rejilla, slug } from './schema.js';
+import { CRISTAL, GD_BASE, GD_JUEGO, GD_MEDIDOR, GD_PANEL3D, GD_PANTALLA } from './godot.js';
+import { ANCLAS, CON_LETRA, FUENTES, LADOS, RAREZAS, colorContorno, colorActivo, rejilla, slug, zona } from './schema.js';
 
 const json = (v) => JSON.stringify(v, null, 2) + '\n';
 export const tieneModelo = (o) => o.modelo.base !== 'ninguno' || o.modelo.archivo !== null;
@@ -56,11 +56,15 @@ export function escenaGodot(s, p) {
     return `ExtResource("${idsExt.get(ruta)}")`;
   };
   const caja = (e, fondo, borde = e.grosorBorde, margen = 0) => {
+    // Con dos vértices por esquina el redondeo queda en un corte recto.
     const idCaja = `caja${sub.length + 1}`;
     const lados = ['left', 'top', 'right', 'bottom'], esq = ['top_left', 'top_right', 'bottom_right', 'bottom_left'];
     sub.push([`[sub_resource type="StyleBoxFlat" id="${idCaja}"]`, `bg_color = ${gcolor(fondo)}`,
-      ...lados.map((l) => `border_width_${l} = ${Math.round(borde)}`), `border_color = ${gcolor(e.borde)}`,
+      ...lados.map((l) => `border_width_${l} = ${Math.round(borde + (l === 'bottom' && borde ? e.relieve : 0))}`), `border_color = ${gcolor(e.borde)}`,
       ...esq.map((l) => `corner_radius_${l} = ${Math.round(e.radio)}`),
+      ...(e.forma === 'cortada' ? ['corner_detail = 1'] : []),
+      ...(e.inclinado ? [`skew = Vector2(${num(Math.tan(e.inclinado * Math.PI / 180))}, 0)`] : []),
+      ...(e.sombra ? ['shadow_color = Color(0, 0, 0, 0.35)', `shadow_size = ${Math.round(e.sombra)}`, `shadow_offset = Vector2(0, ${num(e.sombra / 3)})`] : []),
       ...(margen ? lados.map((l) => `content_margin_${l} = ${margen}.0`) : [])].join('\n'));
     return `SubResource("${idCaja}")`;
   };
@@ -71,9 +75,21 @@ export function escenaGodot(s, p) {
     const props = [], hijos = [];
     const letra = () => recurso('FontFile', `fuentes/${archivoFuente(e.fuente)}`);
     let tipo = 'Panel';
-    const fuente = () => props.push(`theme_override_fonts/font = ${recurso('FontFile', `fuentes/${archivoFuente(e.fuente)}`)}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`);
-    if (e.tipo === 'panel') props.push(`theme_override_styles/panel = ${caja(e, e.fondo)}`);
-    if (e.tipo === 'barra') {
+    const contorno = (...claves) => (e.contorno ? [`theme_override_constants/outline_size = ${Math.round(e.contorno * 1.3)}`, ...claves.map((k) => `theme_override_colors/${k} = ${gcolor(colorContorno(e.color))}`)] : []);
+    const fuente = () => props.push(`theme_override_fonts/font = ${recurso('FontFile', `fuentes/${archivoFuente(e.fuente)}`)}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, ...contorno('font_outline_color'));
+    if (e.tipo === 'panel') {
+      props.push(`theme_override_styles/panel = ${caja(e, e.fondo)}`);
+      if (e.desenfoque) {
+        const m = `cristal${sub.length + 1}`;
+        sub.push([`[sub_resource type="ShaderMaterial" id="${m}"]`, `shader = ${recurso('Shader', 'cristal.gdshader')}`, `shader_parameter/radio = ${num(e.desenfoque)}`, `shader_parameter/opacidad = ${gcolor(e.fondo).split(', ').at(-1).slice(0, -1)}`].join('\n'));
+        props.push(`material = SubResource("${m}")`);
+      }
+    }
+    if (e.tipo === 'anillo' || (e.tipo === 'barra' && e.segmentos > 1)) {
+      tipo = 'Control';
+      props.push(`script = ${recurso('Script', 'medidor.gd')}`, `redondo = ${e.tipo === 'anillo'}`, `valor = ${num(e.valor)}`, `segmentos = ${e.segmentos}`, `grosor = ${num(e.grosor)}`, `hueco = ${num(e.separacion)}`, `color = ${gcolor(e.color)}`, `fondo = ${gcolor(e.fondo)}`);
+      if (e.tipo === 'barra') props.push(`caja_vacia = ${caja(e, e.fondo)}`, `caja_llena = ${caja(e, e.color)}`);
+    } else if (e.tipo === 'barra') {
       tipo = 'ProgressBar';
       props.push(`theme_override_styles/background = ${caja(e, e.fondo)}`, `theme_override_styles/fill = ${caja(e, e.color)}`,
         // Sin esto el texto oculto impone una altura mínima a las barras finas.
@@ -83,6 +99,7 @@ export function escenaGodot(s, p) {
     if (e.tipo === 'texto') { tipo = 'Label'; fuente(); props.push(`text = ${gstr(e.texto)}`, 'vertical_alignment = 1', 'clip_text = true'); }
     if (e.tipo === 'boton') {
       tipo = 'Button'; fuente();
+      props.push(`theme_override_colors/font_hover_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_pressed_color = ${gcolor(colorActivo(e))}`);
       const normal = caja(e, e.fondo), activo = caja(e, e.borde);
       props.push(`theme_override_styles/normal = ${normal}`, `theme_override_styles/hover = ${activo}`, `theme_override_styles/pressed = ${activo}`, 'focus_mode = 0', `text = ${gstr(e.texto)}`,
         `metadata/accion = ${gstr(e.accion)}`, ...(e.accion === 'abrir' ? [`metadata/destino = ${gstr(e.destino)}`] : []));
@@ -100,14 +117,14 @@ export function escenaGodot(s, p) {
       alto = g.lado * e.filas + e.separacion * (e.filas - 1);
       props.push(`columns = ${e.columnas}`, `theme_override_constants/h_separation = ${Math.round(e.separacion)}`, `theme_override_constants/v_separation = ${Math.round(e.separacion)}`);
     }
-    const rico = (estilo) => [`theme_override_fonts/normal_font = ${letra()}`, `theme_override_font_sizes/normal_font_size = ${Math.round(e.tamano)}`, `theme_override_colors/default_color = ${gcolor(e.color)}`, `theme_override_styles/normal = ${estilo}`];
+    const rico = (estilo) => [`theme_override_fonts/normal_font = ${letra()}`, `theme_override_font_sizes/normal_font_size = ${Math.round(e.tamano)}`, `theme_override_colors/default_color = ${gcolor(e.color)}`, ...contorno('font_outline_color'), `theme_override_styles/normal = ${estilo}`];
     if (e.tipo === 'detalle') { tipo = 'RichTextLabel'; props.push(...rico(caja(e, e.fondo, e.grosorBorde, 16)), 'metadata/detalle = true'); }
     if (e.tipo === 'lista') {
       tipo = 'HBoxContainer';
       const estilo = caja(e, e.fondo, e.grosorBorde, 16), vacio = 'SubResource("sin_foco")';
       props.push('theme_override_constants/separation = 12', `metadata/categoria = ${gstr(e.categoria)}`);
       hijos.push([`[node name="titulos" type="ItemList" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', 'size_flags_stretch_ratio = 0.6', 'allow_search = false',
-        `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_selected_color = ${gcolor(e.color)}`,
+        `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_selected_color = ${gcolor(e.color)}`, `theme_override_colors/font_hovered_color = ${gcolor(e.color)}`, ...contorno('font_outline_color'),
         `theme_override_styles/panel = ${estilo}`, `theme_override_styles/focus = ${vacio}`].join('\n'),
       [`[node name="texto" type="RichTextLabel" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', ...rico(estilo)].join('\n'));
       if (!sub.some((x) => x.includes('id="sin_foco"'))) sub.push('[sub_resource type="StyleBoxEmpty" id="sin_foco"]');
@@ -118,7 +135,7 @@ export function escenaGodot(s, p) {
       props.push('theme_override_constants/separation = 6', 'metadata/secciones = true');
       lista.forEach((x, i) => {
         hijos.push([`[node name="pestana_${x.id}" type="Button" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', 'size_flags_vertical = 3', 'focus_mode = 0', ...(i ? [] : ['disabled = true']),
-          `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_disabled_color = ${gcolor(e.color)}`,
+          `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_disabled_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_hover_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_pressed_color = ${gcolor(colorActivo(e))}`, ...contorno('font_outline_color'),
           `theme_override_styles/normal = ${normal}`, ...['hover', 'pressed', 'disabled'].map((k) => `theme_override_styles/${k} = ${activa}`), `text = ${gstr(x.nombre)}`, `metadata/seccion = ${gstr(x.id)}`].join('\n'));
         secciones.push([`[node name="${x.id}" parent="." instance=${recurso('PackedScene', `pantallas/${x.id}.tscn`)}]`, 'layout_mode = 1', ...(i ? ['visible = false'] : [])].join('\n'));
       });
@@ -138,9 +155,13 @@ export function escenaGodot(s, p) {
       }
     }
   }
+  const z = zona(s);
   const raiz = [`[node name="${s.id}" type="Control"]`, 'layout_mode = 3', 'anchors_preset = 15', 'anchor_right = 1.0', 'anchor_bottom = 1.0', 'mouse_filter = 2', `script = ${guion}`,
     `metadata/sonidos = {${Object.entries(sonidosDe(p, s)).filter(([, v]) => v).map(([k, v]) => `${gstr(k)}: ${gstr(archivoSonido(v))}`).join(', ')}}`,
-    ...(s.tipo === 'ventana' ? ['metadata/ventana = true', `metadata/tecla = ${gstr(s.tecla)}`, `metadata/pausa = ${s.pausa}`] : [])].join('\n');
+    ...(s.tipo === 'hud' && s.ocultar ? [`metadata/ocultar = ${num(s.ocultar)}`] : []),
+    ...(s.tipo === 'ventana' ? ['metadata/ventana = true', `metadata/tecla = ${gstr(s.tecla)}`, `metadata/pausa = ${s.pausa}`,
+      ...(s.vista === '3d' ? ['metadata/vista3d = true', `metadata/lienzo = Vector2i(${s.ancho}, ${s.alto})`, `metadata/zona = Rect2(${[z.x, z.y, z.ancho, z.alto].map(num).join(', ')})`, `metadata/lado = ${LADOS.indexOf(s.lado) - 1}`,
+        `metadata/escala = ${num(s.escala)}`, `metadata/giro = ${num(s.giro)}`, `metadata/inclinacion = ${num(s.inclinacion)}`, `metadata/modelo3d = ${s.modelo3d}`] : [])] : [])].join('\n');
   return [`[gd_scene load_steps=${ext.length + sub.length + 1} format=3]`, ext.join('\n'), ...sub, raiz, ...nodos, ...secciones].join('\n\n') + '\n';
 }
 
@@ -161,6 +182,9 @@ export function aGodot(p) {
     { ruta: 'lumbre/base_lumbre.gd', contenido: GD_BASE },
     { ruta: 'lumbre/pantalla.gd', contenido: GD_PANTALLA },
     { ruta: 'lumbre/juego.gd', contenido: GD_JUEGO },
+    { ruta: 'lumbre/panel3d.gd', contenido: GD_PANEL3D },
+    { ruta: 'lumbre/medidor.gd', contenido: GD_MEDIDOR },
+    { ruta: 'lumbre/cristal.gdshader', contenido: CRISTAL },
     { ruta: 'lumbre/juego.tscn', contenido: escenaJuego(p) },
     ...p.pantallas.map((s) => ({ ruta: `lumbre/pantallas/${s.id}.tscn`, contenido: escenaGodot(s, p) })),
   ];
@@ -177,10 +201,12 @@ export function uxmlUnity(s, p) {
   const filas = s.elementos.map((e) => {
     const [ax, ay] = ANCLAS[e.ancla];
     const est = [`position: absolute`, `left: ${ax * 100}%`, `top: ${ay * 100}%`, `margin-left: ${px(e.x - ax * s.ancho)}`, `margin-top: ${px(e.y - ay * s.alto)}`, `width: ${px(e.ancho)}`, `height: ${px(e.alto)}`, 'padding: 0'];
-    const cuadro = (fondo) => [`background-color: ${ucolor(fondo)}`, `border-width: ${px(e.grosorBorde)}`, `border-color: ${ucolor(e.borde)}`, `border-radius: ${px(e.radio)}`];
-    const letra = [`-unity-font-definition: url('project://database/Assets/Lumbre/Resources/Lumbre/fuentes/${archivoFuente(e.fuente)}')`, `font-size: ${px(e.tamano)}`, `color: ${ucolor(e.color)}`];
+    const cuadro = (fondo) => [`background-color: ${ucolor(fondo)}`, `border-width: ${px(e.grosorBorde)}`, `border-bottom-width: ${px(e.grosorBorde + (e.grosorBorde ? e.relieve : 0))}`, `border-color: ${ucolor(e.borde)}`, `border-radius: ${px(e.radio)}`];
+    const letra = [`-unity-font-definition: url('project://database/Assets/Lumbre/Resources/Lumbre/fuentes/${archivoFuente(e.fuente)}')`, `font-size: ${px(e.tamano)}`, `color: ${ucolor(e.color)}`, ...(e.contorno ? [`-unity-text-outline-width: ${px(e.contorno / 2)}`, `-unity-text-outline-color: ${ucolor(colorContorno(e.color))}`] : [])];
     const nodo = (tag, estilos, attrs = '', dentro = '') => `  <ui:${tag} name="${e.id}"${e.dato ? ` view-data-key="${xml(e.dato)}"` : ''}${attrs} style="${xml([...est, ...estilos].join('; '))};">${dentro}</ui:${tag}>`;
     switch (e.tipo) {
+      // UI Toolkit no tiene anillos de serie: sale como barra.
+      case 'anillo':
       case 'barra': return nodo('VisualElement', cuadro(e.fondo), '', `<ui:VisualElement name="relleno" style="height: 100%; width: ${num(e.valor * 100)}%; background-color: ${ucolor(e.color)};" />`);
       case 'texto': return nodo('Label', [...letra, '-unity-text-align: middle-left'], ` text="${xml(e.texto)}"`);
       case 'boton': return nodo('Button', [...cuadro(e.fondo), ...letra], ` text="${xml(e.texto)}"`);

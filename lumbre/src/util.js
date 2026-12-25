@@ -3,7 +3,10 @@ import { buscarIcono } from '../core/schema.js';
 
 export const nombresIconos = new Set(Object.keys(juego.icons));
 export const resolverIcono = (t) => buscarIcono(t, nombresIconos);
+/** Archivos propios del proyecto abierto: «propio/…» -> url. */
+export const propios = new Map();
 export function svgIcono(nombre, color = 'currentColor') {
+  if (propios.has(nombre)) return `<img src="${propios.get(nombre)}" alt="">`;
   const i = juego.icons[nombre];
   if (!i) return '';
   const caja = `0 0 ${i.width ?? juego.width ?? 512} ${i.height ?? juego.height ?? 512}`;
@@ -17,6 +20,13 @@ export async function pngDeSVG(svg, ancho, alto) {
   return new Uint8Array(await (await aPNG(c)).arrayBuffer());
 }
 export async function pngIcono(nombre) {
+  if (nombre.startsWith('propio/')) {
+    if (!propios.has(nombre)) throw new Error(`Falta la imagen ${nombre.slice(7)}`);
+    const im = await cargar(propios.get(nombre)), k = Math.min(256 / (im.naturalWidth || 256), 256 / (im.naturalHeight || 256)), w = (im.naturalWidth || 256) * k, al = (im.naturalHeight || 256) * k;
+    const l = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    l.getContext('2d').drawImage(im, (256 - w) / 2, (256 - al) / 2, w, al);
+    return new Uint8Array(await (await aPNG(l)).arrayBuffer());
+  }
   const svg = svgIcono(nombre, '#ffffff').replace('<svg ', '<svg width="256" height="256" ');
   if (!svg) throw new Error(`Icono desconocido: ${nombre}`);
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });

@@ -18,13 +18,30 @@ npm start
 
 ## Crear un juego
 
-1. **Nuevo** y elige categoría: MMO y rol, tres de terror, metroidvania, aventura en mundo abierto o puzle. Puedes mezclarlas después con «Nueva pantalla».
+1. **Nuevo** y elige categoría: MMO y rol, tres de terror, metroidvania, aventura en mundo abierto, suspense, samurái o puzle. Puedes mezclarlas después con «Nueva pantalla».
 2. **Objetos:** datos, icono, modelo 3D y cuántos lleva el jugador al empezar.
 3. **Historia y misiones:** fichas agrupadas en las categorías que quieras.
 4. **Interfaces:** mueve y edita cada pieza. En una ventana, «Añadir sección» crea pestañas (misiones, historia, bestiario…) con el mismo estilo u otro.
-5. **Diseño:** elige entre 18 (cristal, transparente, pergamino, holograma, caricatura, claro, madera, rebelde…). «Editar estilo» cambia letra, colores, transparencia, forma, relieve y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
+5. **Diseño:** elige entre 20 (cristal, transparente, pergamino, holograma, caricatura, claro, madera, rebelde…). «Editar estilo» cambia letra, colores, transparencia, forma, relieve y sonidos. Puedes usar tus propios `.ogg` o `.wav`.
 6. **Ver en el juego:** enseña la interfaz sobre un fondo de prueba o una captura de tu juego.
 7. **Exportar.**
+
+### Todo se puede cambiar
+
+Los diseños son un punto de partida. Selecciona cualquier pieza y cambia lo que quieras; con «Editar estilo» lo cambias de golpe en todas las pantallas que lo usan.
+
+| Quieres cambiar | Dónde |
+|---|---|
+| Tipo de letra | «Letra»: elige una incluida o «Añadir mi letra» (.ttf, .otf) |
+| Fondos y marcos | Un adorno: su color, su dibujo o «Una imagen mía» |
+| Iconos | «Elegir icono»: más de 4000, o «Usar mi imagen» |
+| Colores | Los de cada pieza, incluidos lo elegido, lo equipado y el dibujo de las teclas |
+| Rarezas | «Su color», en la ficha de un objeto |
+| Teclas | En cada ventana, botón y barra de pestañas |
+| Sonidos | «Editar estilo», con los tuyos si quieres |
+| Animación al abrir | En el panel de cada ventana o HUD |
+
+Tus archivos se copian a la carpeta `recursos/` del proyecto.
 
 ### Maletín
 
@@ -50,6 +67,13 @@ Las categorías «Terror táctico» y «Terror con maletín» usan una rejilla d
 - **Equipar sin sacar de la mochila:** si no hay rejilla de equipo, lo equipado se marca donde está. Caben tres accesorios.
 - **Tu personaje en el menú:** `$Lumbre.personaje = preload("res://jugador.tscn")` lo muestra en lugar del objeto elegido. Debe ser una escena 3D.
 - **Botones propios** (guardar, salir…): `$Lumbre.boton_pulsado.connect(func(id): …)`.
+
+### Suspense y samurái
+
+- **Tablero de casos:** muestra las fichas de una categoría como fotos y notas unidas con hilo. En cada ficha eliges de cuál cuelga y qué foto lleva. Al llamar a `$Lumbre.desbloquear("radio")`, la pista se clava sola.
+- **Objetivos:** una lista corta con lo siguiente que hay que hacer. Avanza con `$Lumbre.completar("id", 0)`.
+- **HUD que esperan apagados,** como el del jefe o la pantalla de muerte: `$Lumbre.mostrar_hud("jefe")` y `$Lumbre.mostrar_hud("jefe", false)`.
+- **Barra de postura:** marca «Crece desde el centro» en cualquier barra.
 
 ### Ventanas en 3D
 
@@ -102,7 +126,7 @@ Lumbre avisa de que se usó una poción; curar al jugador lo decide tu juego. No
 | `sonidos/` | Biblioteca de sonidos |
 | `test/` | Pruebas |
 
-El proyecto se guarda como una carpeta con `lumbre.json` y los modelos y sonidos añadidos en `modelos/` y `sonidos/`.
+El proyecto se guarda como una carpeta con `lumbre.json` y los modelos, sonidos, letras e imágenes que añadas en `modelos/`, `sonidos/` y `recursos/`.
 
 Con `LUMBRE_BOB=<ruta de Bob>`, `npm test` también ejecuta Bob. Con pantalla, `test/prueba_godot.gd` comprueba dentro de Godot un proyecto MMO recién exportado.
 

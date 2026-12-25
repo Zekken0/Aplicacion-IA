@@ -3,16 +3,18 @@ import '@fontsource/cinzel/latin-700.css'; import '@fontsource/medievalsharp/lat
 import '@fontsource/fredoka/latin-700.css'; import '@fontsource/bangers/latin-400.css';
 import '@fontsource/barlow/latin-500.css'; import '@fontsource/barlow-condensed/latin-500.css'; import '@fontsource/special-elite/latin-400.css';
 import '@fontsource/cormorant-garamond/latin-600.css'; import '@fontsource/cinzel-decorative/latin-700.css'; import '@fontsource/fira-sans/latin-500-italic.css';
+import '@fontsource/anton/latin-400.css'; import '@fontsource/caveat-brush/latin-400.css'; import '@fontsource/shippori-mincho/latin-600.css';
 import '@fontsource/orbitron/latin-700.css'; import '@fontsource/rajdhani/latin-700.css'; import '@fontsource/press-start-2p/latin-400.css';
-import { ACCIONES, ANCLAS, ASPECTOS, CASILLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FORMAS, LADOS, SELECCIONES, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, colorActivo, colorContorno, elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla, zona } from '../core/schema.js';
+import { ACCIONES, ANCLAS, ASPECTOS, CASILLAS, BASES, CON_LETRA, CONTENEDORES, EVENTOS_SONIDO, FORMAS, LADOS, SELECCIONES, FUENTES, RANURAS, RAREZAS, TIPOS, TIPOS_ELEMENTO, activo, colorActivo, colorContorno, colorLegible, esPropio, infoFuente,  elementoNuevo, idLibre, objetoDesdeIA, objetoNuevo, pantallaDesdeIA, rejilla, zona } from '../core/schema.js';
 import { ESCENAS, urlEscena } from './escenas.js';
-import { FIGURAS, adornoSVG, disenoPestanas } from '../core/adornos.js';
+import { FIGURAS, PESADAS, TEXTURAS, adornoSVG, disenoPestanas, teclasSeccion, texturaSVG } from '../core/adornos.js';
+import { TARJETAS, giroTarjeta, tenderTablero } from '../core/tablero.js';
 import { acomodar } from '../core/maletin.js';
-import { adornosUsados, conFoto, esAnuncio, iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
+import { adornosUsados, colorTarjeta, medidaTextura, conFoto, esAnuncio, iconosUsados, seccionesDe, tieneModelo } from '../core/exportar.js';
 import { GUION_EJEMPLO } from '../core/guion.js';
 import { CLASES_SECCION, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, agregarSeccion, aplicarEstilo, estiloDe, pantallaNueva, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { Visor, aGLB, foto as fotografiar } from './modelos3d.js';
-import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngDeSVG, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
+import { bibliotecaSonidos, campo, campoColor, h, legible, nombresIconos, pngDeSVG, propios, pngIcono, prepararImagen, resolverIcono, svgIcono, tocarSonido } from './util.js';
 
 const $ = (s) => document.querySelector(s);
 const vista = $('#vista'), dialogo = $('#dialogo');
@@ -109,9 +111,9 @@ function vistaObjetos() {
   const m = o.modelo;
   const med = { min: 0.3, max: 3, paso: 0.05, deslizar: true }, uno = { min: 0, max: 1, paso: 0.05, deslizar: true };
   ficha.append(
-    h('div', { class: 'fila' }, h('button', { class: 'fijo', 'aria-label': 'Cambiar icono', style: 'width:58px;height:58px;padding:6px', html: svgIcono(o.icono, RAREZAS[o.rareza]), onclick: () => elegirIcono((i) => { cambiar(() => { o.icono = i; }); pintar(); }) }), campo('Nombre', o.nombre, pon('nombre', pintarLista), { max: 120 })),
+    h('div', { class: 'fila' }, h('button', { class: 'fijo', 'aria-label': 'Cambiar icono', style: 'width:58px;height:58px;padding:6px', html: svgIcono(o.icono, p.rarezas[o.rareza]), onclick: () => elegirIcono((i) => { cambiar(() => { o.icono = i; }); pintar(); }) }), campo('Nombre', o.nombre, pon('nombre', pintarLista), { max: 120 })),
     campo('Descripción', o.descripcion, pon('descripcion'), { largo: true }),
-    h('div', { class: 'fila' }, campo('Tipo', o.tipo, pon('tipo'), { opciones: TIPOS }), campo('Rareza', o.rareza, pon('rareza', pintar), { opciones: Object.keys(RAREZAS) })),
+    h('div', { class: 'fila' }, campo('Tipo', o.tipo, pon('tipo'), { opciones: TIPOS }), campo('Rareza', o.rareza, pon('rareza', pintar), { opciones: Object.keys(RAREZAS) }), campo('Su color', p.rarezas[o.rareza], (v) => { cambiar(() => { p.rarezas[o.rareza] = v; }, `rareza.${o.rareza}`); pintarLista(); }, { tipo: 'color' })),
     h('div', { class: 'fila' }, campo('Se equipa en', o.ranura, pon('ranura'), { opciones: RANURAS }), campo('Nivel', o.nivel, pon('nivel'), { min: 0 })),
     h('div', { class: 'fila' }, campo('Precio', o.precio, pon('precio'), { min: 0 }), campo('Peso', o.peso, pon('peso'), { min: 0, paso: 'any' }), campo('Apilable', o.pila, pon('pila'), { min: 1, max: 9999 }), campo('Al empezar', o.inicial, pon('inicial'), { min: 0, max: 9999 })),
     h('div', { class: 'fila' }, campo('Imagen', o.imagen, pon('imagen', pintar), { opciones: [['icono', 'Icono plano'], ['modelo', 'Foto del modelo 3D']] }), campo('Casillas de ancho', o.celdasAncho, pon('celdasAncho'), { min: 1, max: 8 }), campo('de alto', o.celdasAlto, pon('celdasAlto'), { min: 1, max: 8 })),
@@ -152,9 +154,39 @@ function vistaFichas() {
   centro.append(campo('Título', f.titulo, pon('titulo', pintarLista), { max: 160 }),
     h('div', { class: 'fila' }, h('label', { class: 'campo' }, 'Categoría (elige una o escribe otra)', categoria, h('datalist', { id: 'categorias' }, categorias.map((c) => h('option', { value: c })))), id),
     campo('Texto', f.texto, pon('texto'), { largo: true, max: 20000 }),
+    h('div', { class: 'fila', style: 'align-items:end' }, campo('En un tablero, cuelga de', f.enlace, pon('enlace'), { opciones: [['', 'Nada: es la carpeta del caso'], ...p.fichas.filter((x) => x !== f && x.categoria === f.categoria).map((x) => [x.id, x.titulo])] }),
+      h('button', { class: 'fijo', onclick: () => elegirIcono((i) => { cambiar(() => { f.icono = i; }); pintar(); }) }, f.icono ? h('i', { class: 'icono-boton', html: svgIcono(f.icono) }) : '', f.icono ? 'Cambiar foto' : 'Ponerle foto'), ...(f.icono ? [h('button', { class: 'fijo', onclick: () => { cambiar(() => { f.icono = ''; }); pintar(); } }, 'Quitar foto')] : [])),
     campo('Objetivos, uno por línea (opcional)', f.objetivos.join('\n'), (v) => pon('objetivos')(v.split('\n').map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, 50)), { largo: true, max: 15000 }),
     h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: f.inicial, onchange: (e) => pon('inicial')(e.target.checked) }), 'Visible desde el principio. Si no, tu juego la desbloquea.'),
     h('button', { class: 'peligro', style: 'align-self:start', onclick: () => { cambiar(() => { p.fichas = p.fichas.filter((x) => x !== f); }); pintar(); avisar('Ficha eliminada. Ctrl+Z para recuperarla.'); } }, 'Eliminar ficha'));
+}
+
+/* ---------- Archivos propios: letras e imágenes ---------- */
+const cssFuente = (f) => { const i = infoFuente(f); return { fontFamily: `"${i.familia}"`, fontWeight: i.peso, fontStyle: i.cursiva }; };
+const TIPO = { ttf: 'font/ttf', otf: 'font/otf', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml' };
+async function cargarPropio(x) {
+  if (!esPropio(x) || propios.has(x)) return;
+  const datos = await llamar('leerRecurso', x), url = URL.createObjectURL(new Blob([datos], { type: TIPO[x.split('.').at(-1)] }));
+  if (/\.(ttf|otf)$/.test(x)) document.fonts.add(await new FontFace(infoFuente(x).familia, `url(${url})`).load());
+  propios.set(x, url);
+}
+/** Al abrir un proyecto carga todo lo que nombra como «propio/…» y avisa de lo que falte. */
+async function cargarPropios() {
+  const faltan = [];
+  for (const x of new Set(JSON.stringify(p).match(/propio\/[a-z0-9_]+\.(?:ttf|otf|png|jpg|webp|svg)/g) ?? [])) await cargarPropio(x).catch(() => faltan.push(x.slice(7)));
+  if (faltan.length) avisar(`Faltan archivos en la carpeta «recursos»: ${faltan.join(', ')}`, true);
+}
+const anadirPropio = (clase, al) => intentar(async () => { const x = await llamar('importarRecurso', clase); if (x) { await cargarPropio(x); al(x); } });
+function campoFuente(valor, al) {
+  const mias = [...new Set([...propios.keys(), valor])].filter((x) => /^propio\/.*\.(ttf|otf)$/.test(x));
+  const c = campo('Letra', valor, (v) => { if (v !== '+') return al(v); c.querySelector('select').value = valor; anadirPropio('letra', (x) => { c.querySelector('select').prepend(h('option', { value: x }, `Mía: ${x.slice(7)}`)); c.querySelector('select').value = x; al(x); })(); },
+    { opciones: [...mias.map((x) => [x, `Mía: ${x.slice(7)}`]), ...Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]), ['+', 'Añadir mi letra (.ttf, .otf)…']] });
+  return c;
+}
+/** Un color que puede quedarse «como el borde». */
+function campoColorOpcional(etiqueta, valor, respaldo, al) {
+  const caja = h('div', {}), pintar_ = (v) => caja.replaceChildren(v ? campoColor(etiqueta, v, al) : h('label', { class: 'campo' }, etiqueta, h('button', { type: 'button', onclick: () => { al(respaldo); pintar_(respaldo); } }, 'Automático. Elegir color')), ...(v ? [h('button', { type: 'button', class: 'mini-boton', onclick: () => { al(''); pintar_(''); } }, 'Volver a automático')] : []));
+  pintar_(valor); return caja;
 }
 
 /* ---------- Imagen de cada objeto ---------- */
@@ -163,7 +195,7 @@ const claveFoto = (o) => JSON.stringify([o.modelo, o.celdasAncho, o.celdasAlto])
 let porRepintar;
 /** Su foto en 3D si la usa (mientras se hace, el icono), o su icono. */
 function retrato(o) {
-  if (!conFoto(o)) return h('i', { class: 'retrato', html: svgIcono(o.icono, RAREZAS[o.rareza]) });
+  if (!conFoto(o)) return h('i', { class: 'retrato', html: svgIcono(o.icono, p.rarezas[o.rareza]) });
   const k = claveFoto(o), i = h('i', { class: 'retrato' });
   if (listas.has(k)) i.append(h('img', { src: listas.get(k), alt: '' }));
   else {
@@ -178,15 +210,23 @@ function dibujar(e, s = pantalla()) {
   const d = h('div', { class: 'el' + (e.id === selEl ? ' sel' : '') });
   d.dataset.id = e.id;
   Object.assign(d.style, { left: `${e.x}px`, top: `${e.y}px`, width: `${e.ancho}px`, height: `${e.alto}px` });
-  const caja = (n, fondo) => Object.assign(n.style, {
+  let caja = (n, fondo) => Object.assign(n.style, {
     background: fondo, border: `${e.grosorBorde}px solid ${e.borde}`, borderBottomWidth: `${e.grosorBorde + (e.grosorBorde ? e.relieve : 0)}px`, borderRadius: `${e.radio}px`,
     cornerShape: e.forma === 'cortada' ? 'bevel' : '', boxShadow: e.sombra ? `0 ${e.sombra / 3}px ${e.sombra}px #0005` : '',
     transform: e.inclinado ? `skewX(${-e.inclinado}deg)` : '', backdropFilter: e.desenfoque ? `blur(${e.desenfoque}px) grayscale(${e.gris})` : '',
   });
+  if (e.textura !== 'ninguna' && ['boton', 'pestanas', 'ranuras'].includes(e.tipo)) {
+    const lisa = caja, [tw, th] = medidaTextura(e).map(Math.round);
+    caja = (n, fondo) => { lisa(n, fondo); Object.assign(n.style, { background: `url("data:image/svg+xml,${encodeURIComponent(texturaSVG(e.textura, tw, th, fondo))}") center/100% 100% no-repeat`, borderColor: 'transparent', boxShadow: '' }); };
+  }
   const recto = (texto) => h('span', { style: e.inclinado ? `transform:skewX(${e.inclinado}deg)` : '' }, texto);
-  const porTramos = e.tipo === 'barra' && e.segmentos > 1;
+  const porTramos = e.tipo === 'barra' && (e.segmentos > 1 || e.desdeCentro);
   if (['panel', 'barra', 'boton'].includes(e.tipo) && !porTramos) caja(d, e.fondo);
-  if (porTramos) {
+  if (e.tipo === 'barra' && e.desdeCentro) {
+    const huso = (q, alto) => h('div', { style: `position:absolute;left:${50 - q / 2}%;width:${q}%;top:${50 - alto / 2}%;height:${alto}%;clip-path:polygon(0 50%,6% 0,94% 0,100% 50%,94% 100%,6% 100%);background:` });
+    const a = huso(100, 100), b = huso(e.valor * 100, 72); a.style.background = e.fondo; b.style.background = e.color;
+    d.append(a, b, h('div', { style: `position:absolute;left:calc(50% - 1.5px);width:3px;top:-25%;height:150%;background:${e.borde}` }));
+  } else if (porTramos) {
     Object.assign(d.style, { display: 'flex', gap: `${e.separacion}px` });
     for (let i = 0; i < e.segmentos; i++) {
       const lleno = Math.min(1, Math.max(0, e.valor * e.segmentos - i)) * 100, t = h('div'); caja(t, `linear-gradient(90deg,${e.color} ${lleno}%,${e.fondo} ${lleno}%)`); t.style.flex = 1; d.append(t);
@@ -198,7 +238,7 @@ function dibujar(e, s = pantalla()) {
     d.innerHTML = `<svg viewBox="0 0 ${e.ancho} ${e.alto}">${Array.from({ length: e.segmentos }, (_, i) => arco(e.fondo, paso * i + corte / 2, paso - corte) + arco(e.color, paso * i + corte / 2, (paso - corte) * Math.min(1, Math.max(0, e.valor * e.segmentos - i)))).join('')}</svg>`;
   }
   if (e.tipo === 'barra' && !porTramos) { d.style.overflow = 'hidden'; d.append(h('div', { style: `height:100%;width:${e.valor * 100}%;background:${e.color}` })); }
-  const letra = { fontFamily: `"${e.fuente}"`, fontWeight: FUENTES[e.fuente].peso, fontStyle: FUENTES[e.fuente].cursiva ? 'italic' : '', fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2, ...(e.contorno ? { webkitTextStroke: `${e.contorno * 0.9}px ${colorContorno(e.color)}`, paintOrder: 'stroke fill' } : {}) };
+  const letra = { ...cssFuente(e.fuente), fontSize: `${e.tamano}px`, color: e.color, lineHeight: 1.2, ...(e.contorno ? { webkitTextStroke: `${e.contorno * 0.9}px ${colorContorno(e.color)}`, paintOrder: 'stroke fill' } : {}) };
   if (e.tipo === 'detalle') {
     caja(d, e.fondo); Object.assign(d.style, letra, { padding: '16px', whiteSpace: 'pre-wrap', overflow: 'hidden' });
     const o = p.objetos[0];
@@ -211,7 +251,36 @@ function dibujar(e, s = pantalla()) {
     Object.assign(d.style, { display: 'flex', gap: '12px' });
     d.append(col(0.6, suyas.map((x) => x.titulo).join('\n') || `Sin fichas de «${e.categoria}»`), col(1, f ? [f.titulo, '', f.texto, '', ...f.objetivos.map((x) => `[  ] ${x}`)].join('\n') : ''));
   }
-  if (e.tipo === 'adorno') d.innerHTML = adornoSVG(e);
+  if (e.tipo === 'adorno') {
+    if (e.figura === 'imagen') d.append(propios.has(e.imagen) ? h('img', { src: propios.get(e.imagen), alt: '', draggable: false, style: `width:100%;height:100%;opacity:${e.color.length > 7 ? parseInt(e.color.slice(7), 16) / 255 : 1}` }) : h('div', { class: 'hueco' }, 'Elige una imagen'));
+    else if (PESADAS.has(e.figura)) d.style.background = `url("data:image/svg+xml,${encodeURIComponent(adornoSVG(e))}") 0 0/100% 100%`;
+    else d.innerHTML = adornoSVG(e);
+  }
+  if (e.tipo === 'objetivos') {
+    const suyas = p.fichas.filter((f) => f.categoria === e.categoria && f.objetivos.length), t = e.tamano;
+    const cuadro = (texto, sangra) => h('div', { style: `display:flex;gap:.4em;align-items:center;margin-top:.35em;padding-left:${sangra}px` }, h('i', { style: `flex:none;width:.62em;height:.62em;border:1.5px solid` }), texto);
+    const c = h('div', { style: 'padding:14px 18px' }, h('div', { style: `color:${e.acento || e.color};border-bottom:1px solid ${e.color.slice(0, 7)}4d;padding-bottom:.25em` }, `${e.texto}  ${suyas.length}`), ...suyas.slice(0, e.filas).flatMap((f) => [cuadro(f.titulo, 0), cuadro(f.objetivos[0], t * 0.9)]));
+    caja(c, e.fondo); Object.assign(d.style, letra, { overflow: 'hidden', whiteSpace: 'nowrap' }); d.append(c);
+  }
+  if (e.tipo === 'tablero') {
+    const t = tenderTablero(p.fichas.filter((f) => f.categoria === e.categoria));
+    if (!t.length) d.append(h('div', { class: 'hueco' }, `Crea fichas de la categoría «${e.categoria}»`));
+    else {
+      const x0 = Math.min(...t.map((q) => q.x - TARJETAS[q.clase][0] / 2)) - 40, y0 = Math.min(...t.map((q) => q.y - TARJETAS[q.clase][1] / 2)) - 40, x1 = Math.max(...t.map((q) => q.x + TARJETAS[q.clase][0] / 2)) + 40, y1 = Math.max(...t.map((q) => q.y + TARJETAS[q.clase][1] / 2)) + 40;
+      const k = Math.min(1.15, Math.max(0.3, Math.min(e.ancho / (x1 - x0), e.alto / (y1 - y0)))), alfiler = (q) => [q.x, q.y - TARJETAS[q.clase][1] * 0.44];
+      const capa_ = h('div', { style: `position:absolute;left:${e.ancho / 2 - ((x0 + x1) / 2) * k}px;top:${e.alto / 2 - ((y0 + y1) / 2) * k}px;transform:scale(${k});transform-origin:0 0` });
+      for (const q of t) {
+        const [w, al] = TARJETAS[q.clase], n = h('div', { class: `tarjeta ${q.clase}`, style: `left:${q.x - w / 2}px;top:${q.y - al / 2}px;width:${w}px;height:${al}px;rotate:${giroTarjeta(q.ficha.id)}deg;background:url("data:image/svg+xml,${encodeURIComponent(adornoSVG({ figura: q.clase, ancho: w, alto: al, color: colorTarjeta(e, q.clase) }))}")` });
+        Object.assign(n.style, cssFuente(e.fuente));
+        if (q.clase === 'foto') n.append(h('i', { html: svgIcono(q.ficha.icono, '#d1e0d6') }));
+        n.append(h('b', {}, q.ficha.titulo), ...(q.clase === 'nota' ? [h('p', {}, q.ficha.texto)] : []));
+        capa_.append(n);
+      }
+      const hilos = t.flatMap((q) => { const o = t.find((z) => z.ficha.id === q.desde); if (!o || o === q) return []; const [a, b] = [alfiler(o), alfiler(q)]; return [`<path d="M${a.join(' ')}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 + Math.hypot(a[0] - b[0], a[1] - b[1]) * 0.1} ${b.join(' ')}" fill="none"/>`]; });
+      capa_.append(h('div', { class: 'hilos', style: `color:${activo(e)}`, html: `<svg width="1" height="1" overflow="visible" stroke="currentColor" stroke-width="3">${hilos.join('')}${t.map((q) => { const [a, b] = alfiler(q); return `<circle cx="${a}" cy="${b}" r="7" fill="currentColor" stroke="none"/><circle cx="${a - 2}" cy="${b - 2}" r="2.5" fill="#fff9" stroke="none"/>`; }).join('')}</svg>` }));
+      d.style.overflow = 'hidden'; d.append(capa_);
+    }
+  }
   if (e.tipo === 'atributos') {
     caja(d, e.fondo);
     const ats = (p.objetos.find((o) => o.atributos.length > 2) ?? p.objetos[0])?.atributos ?? [];
@@ -236,13 +305,13 @@ function dibujar(e, s = pantalla()) {
     if (o) d.append(retrato({ ...o, imagen: 'modelo', celdasAncho: 3, celdasAlto: Math.max(1, Math.round((3 * e.alto) / e.ancho)) })); else d.append(h('div', { style: 'display:grid;place-items:center;height:100%;font-size:26px' }, 'Modelo del objeto elegido'));
   }
   if (e.tipo === 'maletin') {
-    const g = rejilla(e), t = g.lado + e.separacion, borde = e.borde.slice(0, 7);
+    const g = rejilla(e), t = g.lado + e.separacion, borde = activo(e).slice(0, 7);
     const en = (x, y, w, al, fondo) => { const c = h('div'); caja(c, fondo); Object.assign(c.style, { position: 'absolute', left: `${g.dx + x * t}px`, top: `${g.dy + y * t}px`, width: `${w * t - e.separacion}px`, height: `${al * t - e.separacion}px` }); return c; };
     for (let y = 0; y < e.filas; y++) for (let x = 0; x < e.columnas; x++) { const c = en(x, y, 1, 1, e.fondo); c.classList.add('celda'); c.style.color = `${e.color.slice(0, 7)}29`; d.append(c); }
     acomodar(p.objetos.filter((o) => o.inicial > 0), e.columnas, e.filas).forEach((f, i) => {
       const c = en(f.x, f.y, f.ancho, f.alto, borde + (i ? '38' : '88')), im = retrato(f.objeto);
       if (f.girado) { im.classList.add('girado'); Object.assign(im.style, { width: `${f.alto * t}px`, height: `${f.ancho * t}px` }); }
-      c.append(im, ...(f.objeto.pila > 1 ? [h('b', { style: `font:${FUENTES[e.fuente].peso} ${e.tamano}px "${e.fuente}";color:${e.color}` }, String(Math.min(f.objeto.inicial, f.objeto.pila)))] : []));
+      c.append(im, ...(f.objeto.pila > 1 ? [h('b', { style: `font:${infoFuente(e.fuente).peso} ${e.tamano}px "${infoFuente(e.fuente).familia}";color:${e.color}` }, String(Math.min(f.objeto.inicial, f.objeto.pila)))] : []));
       if (!i) c.append(h('u', { style: `background:${e.color}` }));
       c.classList.add('ficha'); d.append(c);
     });
@@ -254,7 +323,7 @@ function dibujar(e, s = pantalla()) {
       const c = h('div', { style: `position:absolute;left:${z.sigue && suya ? suya.x + suya.ancho / 2 - z.ancho / 2 : z.x}px;top:${z.y}px;width:${z.ancho}px;height:${z.alto}px;display:grid;place-items:center` });
       if (z.tipo === 'titulo') { Object.assign(c.style, letra); c.append(activa?.nombre ?? 'Sin secciones'); }
       else if (z.tipo === 'vecina') { const n = lista.length; Object.assign(c.style, letra, { fontSize: `${e.tamano * 0.72}px`, placeItems: ['center start', 'center', 'center end'][z.alinea], whiteSpace: 'nowrap' }); c.append(lista[(lista.indexOf(activa) + z.paso + n) % n]?.nombre ?? ''); }
-      else if (z.tecla) { c.className = 'tecla'; Object.assign(c.style, { fontFamily: `"${e.fuente}"`, fontSize: `${z.alto * 0.68}px` }); c.append(z.texto); }
+      else if (z.tecla) { c.className = 'tecla'; Object.assign(c.style, cssFuente(e.fuente), { fontSize: `${z.alto * 0.68}px`, background: e.colorTecla, color: colorLegible('#14171a', e.colorTecla) }); c.append(z.texto); }
       else if (z.tipo === 'paso') { Object.assign(c.style, letra, { fontSize: `${e.tamano * 1.4}px` }); c.append(z.texto); }
       else {
         const si = z.seccion === activa;
@@ -268,7 +337,7 @@ function dibujar(e, s = pantalla()) {
   if (e.tipo === 'pestanas' && e.aspecto === 'normal') {
     Object.assign(d.style, { display: 'flex', gap: '6px', flexDirection: e.alto > e.ancho ? 'column' : 'row' });
     const lista = seccionesDe(p, e), activa = (lista.find((x) => cadena(pantalla()).includes(x)) ?? lista[0])?.id;
-    for (const x of lista) { const b = h('div', {}, recto(x.nombre)); caja(b, x.id === activa ? e.borde : e.fondo); Object.assign(b.style, letra, { color: x.id === activa ? colorActivo(e) : e.color, flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
+    for (const x of lista) { const b = h('div', {}, recto(x.nombre)); caja(b, x.id === activa ? activo(e) : e.fondo); Object.assign(b.style, letra, { color: x.id === activa ? colorActivo(e) : e.color, flex: 1, display: 'grid', placeItems: 'center', overflow: 'hidden' }); d.append(b); }
     if (!lista.length) { d.append('Sin secciones'); Object.assign(d.style, letra); }
   }
   if (['texto', 'boton'].includes(e.tipo)) {
@@ -276,7 +345,7 @@ function dibujar(e, s = pantalla()) {
     if (e.tipo === 'boton' && e.tecla) {
       const lado = Math.min(e.alto * 0.62, e.tamano * 1.35);
       d.style.justifyContent = 'start';
-      d.append(h('span', { class: 'tecla', style: `margin:0 ${e.tamano * 0.45}px 0 ${e.tamano * 0.35}px;min-width:${lado * Math.max(1, e.tecla.length * 0.45)}px;height:${lado}px;font-size:${lado * 0.68}px` }, e.tecla));
+      d.append(h('span', { class: 'tecla', style: `margin:0 ${e.tamano * 0.45}px 0 ${e.tamano * 0.35}px;min-width:${lado * Math.max(1, e.tecla.length * 0.45)}px;height:${lado}px;font-size:${lado * 0.68}px;background:${e.colorTecla};color:${colorLegible('#14171a', e.colorTecla)}` }, e.tecla));
     }
     d.append(recto(e.texto));
   }
@@ -284,13 +353,15 @@ function dibujar(e, s = pantalla()) {
   if (e.tipo === 'ranuras') {
     const g = rejilla(e), muestras = p.objetos.filter((o) => !e.filtro || o.tipo === e.filtro);
     for (let i = 0; i < e.columnas * e.filas; i++) {
-      const c = h('div'); if (e.casilla === 'caja') caja(c, e.fondo);
-      const corre = e.escalonada && Math.floor(i / e.columnas) % 2 ? (g.lado + e.separacion) / 2 : 0;
-      Object.assign(c.style, { position: 'absolute', width: `${g.lado}px`, height: `${g.lado}px`, padding: `${g.lado * 0.1}px`, left: `${g.dx + corre + (i % e.columnas) * (g.lado + e.separacion)}px`, top: `${g.dy + Math.floor(i / e.columnas) * (g.lado + e.separacion)}px` });
+      const c = h('div'); if (['caja', 'fila'].includes(e.casilla)) caja(c, e.fondo);
+      const corre = e.escalonada && Math.floor(i / e.columnas) % 2 ? (g.an + e.separacion) / 2 : 0;
+      Object.assign(c.style, { position: 'absolute', width: `${g.an}px`, height: `${g.al}px`, padding: `${g.lado * 0.1}px`, left: `${g.dx + corre + (i % e.columnas) * (g.an + e.separacion)}px`, top: `${g.dy + Math.floor(i / e.columnas) * (g.al + e.separacion)}px` });
       const o = e.contenedor === 'mochila' ? muestras[i] : null; // Vista previa con los objetos del catálogo; no se exporta.
-      if (o) c.append(retrato(o), ...(o.inicial > 1 ? [h('b', { class: 'cuantos' }, String(o.inicial))] : []));
+      if (o && e.casilla === 'fila') { Object.assign(c.style, letra, { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 14px' }); const im = retrato(o); Object.assign(im.style, { width: `${g.al * 2}px`, flex: 'none' }); c.append(o.nombre + (o.inicial > 1 ? `  ×${o.inicial}` : ''), im); }
+      else if (o) c.append(retrato(o), ...(o.inicial > 1 ? [h('b', { class: 'cuantos' }, String(o.inicial))] : []));
       else if (e.casilla === 'punto') c.append(h('s', { class: 'punto', style: `color:${e.color}` }));
       if (o && !i && e.seleccionada === 'esquinas') c.append(h('u', { class: 'marco', style: `color:${e.color}` }));
+      if (o && !i && e.seleccionada === 'enso') c.append(h('u', { class: 'enso', html: adornoSVG({ figura: 'enso', ancho: 160, alto: 160, color: activo(e) }) }));
       d.append(c);
     }
   }
@@ -307,7 +378,7 @@ const ventanaMostrada = (s) => cadena(s).find((x) => x.tipo === 'ventana') ?? nu
 /** Lo mismo que se verá en Godot: los HUD y, encima, la ventana con su sección, plana o en 3D. */
 function vistaJuego(s) {
   const v = ventanaMostrada(s), quieto = (x) => x.elementos.map((e) => { const d = dibujar(e, x); d.classList.remove('sel'); return d; });
-  const huds = s.tipo === 'hud' ? [s] : p.pantallas.filter((x) => x.tipo === 'hud' && !esAnuncio(x)).slice(0, 1);
+  const huds = s.tipo === 'hud' ? [s] : p.pantallas.filter((x) => x.tipo === 'hud' && !x.apagada && !esAnuncio(x)).slice(0, 1);
   const capas = huds.map((x) => h('div', { class: 'capa' }, quieto(x)));
   if (!v) return capas;
   const hoja = h('div', { class: 'capa ventana' }, [...cadena(s), ...interior(s)].flatMap(quieto));
@@ -318,7 +389,7 @@ function vistaJuego(s) {
   Object.assign(hoja.style, { transformOrigin: `${cx}px ${cy}px` });
   const pose = (giro, escala) => `translate(${x - cx}px,${v.alto / 2 - cy}px) rotateX(${-v.inclinacion}deg) rotateY(${giro}deg) scale(${escala})`;
   hoja.style.transform = pose(v.giro, v.escala);
-  hoja.animate([{ transform: pose(v.giro + (v.giro > 0 ? 70 : -70), v.escala * 0.7), opacity: 0 }, { transform: pose(v.giro, v.escala), opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  hoja.animate([{ transform: pose(v.giro + (v.giro > 0 ? 70 : -70), v.escala * 0.7), opacity: 0 }, { transform: pose(v.giro, v.escala), opacity: 1 }], { duration: v.animacion * 1000, easing: 'cubic-bezier(.2,.8,.3,1)' });
   return [...capas, h('div', { class: 'capa', style: `perspective:${v.alto / 2 / Math.tan(Math.PI / 9)}px` }, hoja)];
 }
 const capa = (s) => s && h('div', { style: 'position:absolute;inset:0;pointer-events:none;opacity:.55' }, s.elementos.map((e) => { const d = dibujar(e, s); d.classList.remove('sel'); return d; }));
@@ -393,6 +464,8 @@ function vistaInterfaces() {
         campo('Tipo', s.tipo, (v) => { cambiar(() => { s.tipo = v; }); pintar(); }, { opciones: [['hud', 'HUD, siempre visible'], ['ventana', 'Ventana que se abre'], ['seccion', 'Sección de una ventana']] }),
         ...(s.tipo === 'seccion' ? [h('div', { class: 'fila' }, h('i', { style: 'display:flex;width:34px;flex:none', html: svgIcono(s.icono) }), h('button', { onclick: () => elegirIcono((i) => { cambiar(() => { s.icono = i; }); pintar(); }) }, 'Icono de la sección'))] : []),
         ...(esAnuncio(s) ? [h('p', {}, 'Es un aviso: solo aparece con $Lumbre.anunciar("título", "subtítulo").')] : []),
+        ...(s.tipo === 'hud' && !esAnuncio(s) ? [h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: s.apagada, onchange: (ev) => cambiar(() => { s.apagada = ev.target.checked; }) }), `Empieza apagado. Se enciende con $Lumbre.mostrar_hud("${s.id}")`)] : []),
+        ...(s.tipo !== 'seccion' ? [campo('Segundos de animación al aparecer', s.animacion, (v) => cambiar(() => { s.animacion = v; }, `${s.id}.an`), { min: 0, max: 3, paso: 0.05 })] : []),
         ...(s.tipo === 'hud' ? [campo('Se oculta tras estos segundos sin cambios (0, nunca)', s.ocultar, (v) => cambiar(() => { s.ocultar = v; }, `${s.id}.o`), { min: 0, max: 60 })] : []),
         ...(s.tipo === 'ventana' ? [
           campo('Cómo aparece', s.vista, (v) => { cambiar(() => { s.vista = v; }); jugando = true; pintar(); }, { opciones: [['3d', 'En 3D, girada a un lado'], ['plana', 'Plana, donde la dibujas']] }),
@@ -413,9 +486,9 @@ function vistaInterfaces() {
     }
     const pon = (k) => (v) => { cambiar(() => { e[k] = v; }, `${s.id}.${e.id}.${k}`); redibujar(); };
     const orden = (d) => () => { const i = s.elementos.indexOf(e), j = i + d; if (j < 0 || j >= s.elementos.length) return; cambiar(() => { s.elementos.splice(i, 1); s.elementos.splice(j, 0, e); }); redibujar(); pintarCapas(); };
-    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono', 'anillo', 'adorno', 'orbe', 'corazones', 'modelo'].includes(e.tipo);
+    const letras = CON_LETRA.includes(e.tipo), conCaja = !['texto', 'icono', 'anillo', 'adorno', 'orbe', 'corazones', 'modelo', 'tablero'].includes(e.tipo);
     const muestra = h('div', { class: 'muestra' }, '0123456789 ñÁ');
-    const ponMuestra = () => { muestra.style.fontFamily = `"${e.fuente}"`; muestra.style.fontWeight = FUENTES[e.fuente].peso; muestra.style.fontStyle = FUENTES[e.fuente].cursiva ? 'italic' : ''; };
+    const ponMuestra = () => Object.assign(muestra.style, cssFuente(e.fuente));
     ponMuestra();
     const nombre = campo('Identificador', e.id, () => {});
     nombre.querySelector('input').onchange = (ev) => { const v = idLibre(ev.target.value, new Set(s.elementos.filter((x) => x !== e).map((x) => x.id))); cambiar(() => { e.id = v; }); elegir(v); };
@@ -423,7 +496,7 @@ function vistaInterfaces() {
       h('div', { class: 'fila' }, campo('X', e.x, pon('x'), { paso: 'any' }), campo('Y', e.y, pon('y'), { paso: 'any' }), campo('Ancho', e.ancho, pon('ancho'), { min: 1, paso: 'any' }), campo('Alto', e.alto, pon('alto'), { min: 1, paso: 'any' })),
       campo('Se ancla a', e.ancla, pon('ancla'), { opciones: Object.keys(ANCLAS) }),
       ...(['texto', 'boton'].includes(e.tipo) ? [campo('Texto', e.texto, pon('texto'))] : []),
-      ...(letras ? [h('div', { class: 'fila' }, campo('Fuente', e.fuente, (v) => { pon('fuente')(v); ponMuestra(); }, { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) }), campo('Tamaño', e.tamano, pon('tamano'), { min: 4, max: 300 })), muestra] : []),
+      ...(letras ? [h('div', { class: 'fila' }, campoFuente(e.fuente, (v) => { pon('fuente')(v); ponMuestra(); }), campo('Tamaño', e.tamano, pon('tamano'), { min: 4, max: 300 })), muestra] : []),
       ...(['icono', 'corazones'].includes(e.tipo) ? [h('button', { onclick: () => elegirIcono((i) => { pon('icono')(i); }) }, 'Elegir icono')] : []),
       ...(['barra', 'anillo', 'orbe', 'corazones'].includes(e.tipo) ? [campo('Relleno de muestra', e.valor, pon('valor'), { min: 0, max: 1, paso: 0.01, deslizar: true })] : []),
       ...(['barra', 'anillo', 'corazones'].includes(e.tipo) ? [h('div', { class: 'fila' }, campo(e.tipo === 'corazones' ? 'Cantidad' : 'Segmentos', e.segmentos, pon('segmentos'), { min: 1, max: 40 }), campo('Separación', e.separacion, pon('separacion'), { min: 0, max: 100 }), ...(e.tipo === 'anillo' ? [campo('Grosor', e.grosor, pon('grosor'), { min: 1, max: 200 })] : []))] : []),
@@ -431,8 +504,18 @@ function vistaInterfaces() {
       ...((e.tipo === 'pestanas' && e.aspecto === 'vecinas') || e.tipo === 'texto' ? [h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: e.centrado, onchange: (ev) => pon('centrado')(ev.target.checked) }), 'Centrado')] : []),
       ...(e.tipo === 'ranuras' ? [
         campo('Solo muestra', e.filtro, pon('filtro'), { opciones: [['', 'Todo'], ...TIPOS.map((x) => [x, legible(x)])] }),
-        h('div', { class: 'fila' }, campo('Casillas vacías', e.casilla, pon('casilla'), { opciones: CASILLAS.map((x) => [x, { caja: 'Cajas', punto: 'Puntos', nada: 'Nada' }[x]]) }), campo('Al elegir', e.seleccionada, pon('seleccionada'), { opciones: SELECCIONES.map((x) => [x, { brillo: 'Brilla', esquinas: 'Esquinas' }[x]]) })),
+        h('div', { class: 'fila' }, campo('Casillas vacías', e.casilla, pon('casilla'), { opciones: CASILLAS.map((x) => [x, { caja: 'Cajas', punto: 'Puntos', nada: 'Nada', fila: 'Filas con nombre' }[x]]) }), campo('Al elegir', e.seleccionada, pon('seleccionada'), { opciones: SELECCIONES.map((x) => [x, { brillo: 'Brilla', esquinas: 'Esquinas', enso: 'Círculo de tinta' }[x]]) })),
         h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: e.escalonada, onchange: (ev) => pon('escalonada')(ev.target.checked) }), 'Filas escalonadas')] : []),
+      ...(['tablero', 'objetivos'].includes(e.tipo) ? [campo('Categoría de fichas que muestra', e.categoria, pon('categoria'), { max: 60 })] : []),
+      ...(e.tipo === 'tablero' ? [h('p', {}, 'Cada ficha elige de cuál cuelga en Historia y misiones. En el juego se arrastra, se acerca con la rueda y se pulsa para leer.'), campoColor('Papel', e.fondo, pon('fondo')), campoColor('Carpeta', e.borde, pon('borde')), campoColorOpcional('Hilo y alfileres', e.acento, e.borde, pon('acento'))] : []),
+      ...(e.tipo === 'objetivos' ? [campo('Título', e.texto, pon('texto')), campo('Cuántos muestra', e.filas, pon('filas'), { min: 1, max: 30 })] : []),
+      ...(e.tipo === 'barra' ? [h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: e.desdeCentro, onchange: (ev) => pon('desdeCentro')(ev.target.checked) }), 'Crece desde el centro')] : []),
+      ...(e.tipo === 'pestanas' ? [h('div', { class: 'fila' }, campoTecla(e, `${s.id}.${e.id}.a`, redibujar, 'teclaAntes', 'Tecla anterior', teclasSeccion(e, s.tipo === 'seccion')[0]), campoTecla(e, `${s.id}.${e.id}.d`, redibujar, 'teclaDespues', 'Tecla siguiente', teclasSeccion(e, s.tipo === 'seccion')[1]))] : []),
+      ...(e.figura === 'imagen' && e.tipo === 'adorno' ? [h('button', { class: 'principal', onclick: anadirPropio('imagen', (x) => { pon('imagen')(x); }) }, e.imagen ? `Cambiar imagen (${e.imagen.slice(7)})` : 'Elegir mi imagen…')] : []),
+      ...(['boton', 'pestanas', 'ranuras'].includes(e.tipo) ? [campo('Textura del fondo', e.textura, pon('textura'), { opciones: Object.entries(TEXTURAS) })] : []),
+      ...(['boton', 'pestanas', 'ranuras', 'maletin', 'objetivos'].includes(e.tipo) ? [campoColorOpcional({ boton: 'Al señalarlo', pestanas: 'Pestaña activa', objetivos: 'Título' }[e.tipo] ?? 'Lo elegido', e.acento, e.borde, pon('acento'))] : []),
+      ...(e.tipo === 'ranuras' ? [campoColor('Lo equipado', e.colorPuesto, pon('colorPuesto'))] : []),
+      ...((e.tipo === 'boton' && e.tecla) || e.tipo === 'maletin' || (e.tipo === 'pestanas' && ['iconos', 'vecinas'].includes(e.aspecto)) ? [campoColor('Dibujo de las teclas', e.colorTecla, pon('colorTecla'))] : []),
       ...(e.tipo === 'minimapa' ? [h('p', {}, 'Llama a $Lumbre.seguir($Jugador) para que muestre tu mundo, en 2D o en 3D.'), h('div', { class: 'fila' }, campo('Mundo visible (m o px)', e.alcance, pon('alcance'), { min: 1, max: 20000 }), h('label', { class: 'marca-si' }, h('input', { type: 'checkbox', checked: e.redondo, onchange: (ev) => pon('redondo')(ev.target.checked) }), 'Redondo'))] : []),
       ...(e.tipo === 'modelo' ? [h('p', {}, 'Muestra girando el objeto elegido. Con $Lumbre.personaje enseña a tu personaje.')] : []),
       ...(e.tipo === 'orbe' ? [campo('Grosor del aro', e.grosor, pon('grosor'), { min: 1, max: 200 }), campoColor('Aro', e.borde, pon('borde'))] : []),
@@ -471,8 +554,8 @@ const camposAcabado = (e, pon) => h('div', { class: 'dos' },
   campo('Relieve', e.relieve, pon('relieve'), { min: 0, max: 30 }), campo('Sombra', e.sombra, pon('sombra'), { min: 0, max: 60 }), campo('Cristal', e.desenfoque, pon('desenfoque'), { min: 0, max: 20 }),
   ...(e.tipo === 'panel' ? [campo('Quita color', e.gris, pon('gris'), { min: 0, max: 1, paso: 0.05, deslizar: true })] : []));
 
-function campoTecla(s, clave = null, al = null) {
-  const i = h('input', { value: s.tecla, readOnly: true, placeholder: 'Ninguna' });
+function campoTecla(s, clave = null, al = null, prop = 'tecla', etiqueta = 'Tecla (haz clic y púlsala)', vacia = 'Ninguna') {
+  const i = h('input', { value: s[prop], readOnly: true, placeholder: vacia });
   i.onkeydown = (ev) => {
     if (ev.key === 'Escape') return i.blur();
     ev.preventDefault(); ev.stopPropagation();
@@ -480,9 +563,9 @@ function campoTecla(s, clave = null, al = null) {
     if (t === null) return;
     const otra = t && !clave && p.pantallas.find((x) => x !== s && x.tipo === 'ventana' && x.tecla === t);
     if (otra) return avisar(`${otra.nombre} ya usa esa tecla`, true);
-    cambiar(() => { s.tecla = t; }); i.value = t; i.blur(); al?.();
+    cambiar(() => { s[prop] = t; }); i.value = t; i.blur(); al?.();
   };
-  return h('label', { class: 'campo' }, 'Tecla (haz clic y púlsala)', i);
+  return h('label', { class: 'campo' }, etiqueta, i);
 }
 function listaSecciones(s) {
   const barra = s.elementos.find((e) => e.tipo === 'pestanas');
@@ -530,7 +613,7 @@ const opcionesEstilo = () => p.estilos.map((x) => [x.id, x.nombre]);
 const tarjetas = (al) => h('div', { class: 'tarjetas' }, Object.entries(PLANTILLAS).map(([k, t]) => h('button', { type: 'button', onclick: () => al(k) }, h('b', {}, t.nombre), h('span', {}, t.texto))));
 
 function dialogoNuevo() {
-  const crear = intentar(async (k) => { await llamar('sinGuardar', 'nuevo'); dialogo.close(); reiniciar(proyectoDe(k, PLANTILLAS[k] ? `Mi juego de ${PLANTILLAS[k].nombre}` : 'Proyecto sin título')); if (k !== 'vacio') pestana = 'interfaces'; pintar(); marcar(true); });
+  const crear = intentar(async (k) => { await llamar('sinGuardar', 'nuevo'); propios.clear(); dialogo.close(); reiniciar(proyectoDe(k, PLANTILLAS[k] ? `Mi juego de ${PLANTILLAS[k].nombre}` : 'Proyecto sin título')); if (k !== 'vacio') pestana = 'interfaces'; pintar(); marcar(true); });
   abrirDialogo(h('h1', {}, '¿Qué tipo de juego es?'), h('p', {}, 'Empiezas con un HUD, un inventario y unos objetos de muestra. Luego puedes cambiarlo todo y mezclar categorías.'), tarjetas(crear), h('div', { class: 'fila' }, cancelar(), h('button', { type: 'button', onclick: () => crear('vacio') }, 'Empezar vacío')));
 }
 function dialogoPantalla() {
@@ -594,8 +677,8 @@ function dialogoEstilo(s) {
     dialogo.close(); pintar();
   };
   abrirDialogo(h('h1', {}, 'Editar estilo'),
-    h('div', { class: 'fila' }, campo('Nombre', e.nombre, pon('nombre'), { max: 60 }), campo('Fuente', e.fuente, pon('fuente'), { opciones: Object.entries(FUENTES).map(([k, f]) => [k, `${k} (${f.estilo})`]) })),
-    h('div', { class: 'dos' }, campoColor('Texto', e.texto, pon('texto')), campoColor('Títulos e iconos', e.acento, pon('acento')), campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Casillas y botones', e.casilla, pon('casilla')), campoColor('Bordes', e.borde, pon('borde')),
+    h('div', { class: 'fila' }, campo('Nombre', e.nombre, pon('nombre'), { max: 60 }), campoFuente(e.fuente, pon('fuente'))),
+    h('div', { class: 'dos' }, campoColor('Texto', e.texto, pon('texto')), campoColor('Títulos e iconos', e.acento, pon('acento')), campoColor('Fondo', e.fondo, pon('fondo')), campoColor('Casillas y botones', e.casilla, pon('casilla')), campoColor('Bordes', e.borde, pon('borde')), campoColorOpcional('Lo activo y elegido', e.activo, e.borde, pon('activo')), campoColor('Lo equipado', e.puesto, pon('puesto')), campoColor('Dibujo de las teclas', e.tecla, pon('tecla')), campo('Fondo de botones y casillas', e.textura, pon('textura'), { opciones: Object.entries(TEXTURAS) }),
       h('div', { class: 'fila' }, campo('Grosor del borde', e.grosorBorde, pon('grosorBorde'), { min: 0, max: 60 }), campo('Esquinas', e.radio, pon('radio'), { min: 0, max: 600 })), campo('Contorno de las letras', e.contorno, pon('contorno'), { min: 0, max: 12 })), camposAcabado(e, pon),
     h('h2', {}, 'Sonidos'), filas,
     h('p', {}, `Al guardar se actualizan las pantallas que usan este estilo (${usan}), incluidos los colores que cambiaste a mano en ellas.`),
@@ -608,7 +691,9 @@ function elegirIcono(al) {
     const q = t.toLowerCase().trim();
     zona.replaceChildren(...[...nombresIconos].filter((n) => n.replaceAll('-', ' ').includes(q)).slice(0, 240).map((n) => h('button', { type: 'button', title: n, 'aria-label': n, html: svgIcono(n), onclick: () => { dialogo.close(); al(n); } })));
   };
-  abrirDialogo(h('h1', {}, 'Elegir icono'), h('input', { placeholder: 'Busca en inglés: sword, helmet, potion…', 'aria-label': 'Buscar icono', oninput: (e) => buscar(e.target.value) }), zona, cancelar());
+  const mio = anadirPropio('imagen', (x) => { dialogo.close(); al(x); });
+  abrirDialogo(h('div', { class: 'fila' }, h('h1', {}, 'Elegir icono'), h('button', { type: 'button', class: 'fijo', onclick: mio }, 'Usar mi imagen…')),
+    ...([...propios.keys()].some((x) => !/\.(ttf|otf)$/.test(x)) ? [h('div', { class: 'iconos mias' }, [...propios.keys()].filter((x) => !/\.(ttf|otf)$/.test(x)).map((x) => h('button', { type: 'button', title: x.slice(7), html: svgIcono(x), onclick: () => { dialogo.close(); al(x); } })))] : []), h('input', { placeholder: 'Busca en inglés: sword, helmet, potion…', 'aria-label': 'Buscar icono', oninput: (e) => buscar(e.target.value) }), zona, cancelar());
   buscar('');
 }
 
@@ -715,7 +800,7 @@ async function dialogoAjustes() {
 const guardar = intentar(async () => { const antes = foto(); const r = await llamar('guardar', p); if (r) { if (foto() === antes) marcar(false); avisar(`Guardado en ${r.carpeta}`); } });
 const seguro = () => !sucio || confirm('Hay cambios sin guardar. ¿Continuar y perderlos?');
 $('#guardar').onclick = guardar;
-$('#abrir').onclick = intentar(async () => { if (!seguro()) return; const r = await llamar('abrir'); if (r) reiniciar(r.proyecto); });
+$('#abrir').onclick = intentar(async () => { if (!seguro()) return; const r = await llamar('abrir'); if (r) { propios.clear(); reiniciar(r.proyecto); await cargarPropios(); pintar(); } });
 $('#nuevo').onclick = () => { if (seguro()) dialogoNuevo(); };
 $('#ajustes').onclick = intentar(dialogoAjustes);
 $('#nombre-proyecto').oninput = (e) => { if (e.target.value.trim()) cambiar(() => { p.nombre = e.target.value; }, 'proyecto'); };

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { idLibre } from '../core/schema.js';
-import { abrirProyecto, exportarProyecto, guardarProyecto, rutaSonido } from './disco.mjs';
+import { abrirProyecto, exportarProyecto, guardarProyecto, rutaRecurso, rutaSonido } from './disco.mjs';
 import { forjar, versionBob } from './bob.mjs';
 import { crearObjeto, forjarConIA, imagenAPantalla, listarModelos } from './ia.mjs';
 
@@ -128,6 +128,20 @@ const acciones = {
     await fs.writeFile(path.join(dir, archivo), datos);
     return `propio/${archivo}`;
   },
+  async importarRecurso(clase) {
+    exigirCarpeta();
+    const letra = clase === 'letra', extensiones = letra ? ['ttf', 'otf'] : ['png', 'jpg', 'jpeg', 'webp', 'svg'];
+    const r = await dialog.showOpenDialog(ventana, { title: letra ? 'Añadir tipo de letra' : 'Añadir imagen', filters: [{ name: letra ? 'Tipo de letra' : 'Imagen', extensions: extensiones }], properties: ['openFile'] });
+    if (r.canceled) return null;
+    const { name, ext } = path.parse(r.filePaths[0]), tipo = ext.slice(1).toLowerCase().replace('jpeg', 'jpg');
+    if (!extensiones.includes(tipo)) throw new Error(`Ese tipo de archivo no sirve. Usa ${extensiones.join(', ')}.`);
+    const dir = path.join(carpeta, 'recursos');
+    await fs.mkdir(dir, { recursive: true });
+    const archivo = `${idLibre(name, new Set((await fs.readdir(dir)).map((f) => path.parse(f).name)), clase)}.${tipo}`;
+    await fs.copyFile(r.filePaths[0], path.join(dir, archivo));
+    return `propio/${archivo}`;
+  },
+  async leerRecurso(x) { return fs.readFile(rutaRecurso(x, carpeta)); },
   async leerSonido(s) { return fs.readFile(rutaSonido(s, carpeta)); },
   async elegirBob() {
     const r = await dialog.showOpenDialog(ventana, { title: 'Elegir el programa Bob', properties: ['openFile'], filters: process.platform === 'win32' ? [{ name: 'Programa', extensions: ['exe'] }] : [] });

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Proyecto, buscarIcono, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
+import { tenderTablero } from '../core/tablero.js';
+import { Proyecto, buscarIcono, elementoNuevo, colorLegible, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
 import { ESTILOS, HUDS, PLANTILLAS, agregarHUD, agregarPlantilla, aplicarEstilo, pantallaNueva, agregarSeccion, proyectoDe, proyectoEjemplo, quitarPantalla } from '../core/plantillas.js';
 import { acomodar } from '../core/maletin.js';
 import { aGodot, aUnreal, adornosUsados, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
@@ -122,6 +123,30 @@ test('secciones dentro de secciones se exportan y se quitan enteras', () => {
   assert.match(de('titulo_de_zona'), /metadata\/anuncio = true/);
   quitarPantalla(p, 'menu_de_aventura');
   assert.deepEqual(ids(), ['hud_de_aventura', 'titulo_de_zona']);
+});
+test('el tablero cuelga cada ficha de la suya, sin repetir ni perder ninguna', () => {
+  const f = (id, enlace, icono = '') => ({ id, enlace, icono });
+  const t = tenderTablero([f('caso', ''), f('nota', 'caso'), f('foto1', 'nota', 'key'), f('foto2', 'nota', 'key'), f('a', 'b'), f('b', 'a'), f('perdida', 'no_existe')]);
+  assert.equal(new Set(t.map((x) => x.ficha.id)).size, 7);
+  const de = (id) => t.find((x) => x.ficha.id === id);
+  assert.deepEqual([de('caso').clase, de('nota').clase, de('foto1').clase], ['carpeta', 'nota', 'foto']);
+  assert.equal(de('foto1').y, de('foto2').y);
+  assert.equal(de('foto2').desde, 'foto1');
+});
+test('letras, imágenes y colores propios llegan a la exportación', async (t) => {
+  const p = proyectoDe('puzle', 'x'), origen = await temporal(t), d = await temporal(t);
+  await fs.mkdir(path.join(origen, 'recursos'));
+  for (const x of ['letra.ttf', 'fondo.png']) await fs.writeFile(path.join(origen, 'recursos', x), 'x');
+  const s = p.pantallas[0];
+  s.elementos.push(elementoNuevo('texto', new Set(), { id: 'mio', fuente: 'propio/letra.ttf' }), elementoNuevo('adorno', new Set(), { id: 'fondo_mio', figura: 'imagen', imagen: 'propio/fondo.png' }));
+  p.objetos[0].icono = 'propio/fondo.png'; p.rarezas.comun = '#010203';
+  const uno = new Uint8Array([1]), binarios = { iconos: Object.fromEntries(iconosUsados(p).map((i) => [i, uno])), modelos: {}, objetos: {}, adornos: Object.fromEntries(adornosUsados(p).map((a) => [a.nombre, uno])) };
+  await assert.rejects(exportarProyecto(d, 'godot', p, binarios), /Guarda el proyecto/);
+  const rutas = await exportarProyecto(d, 'godot', p, binarios, origen);
+  for (const r of ['lumbre/fuentes/propio_letra.ttf', 'lumbre/adornos/propio_fondo.png', 'lumbre/iconos/propio_fondo.png']) assert.ok(rutas.includes(r), r);
+  assert.match(await fs.readFile(path.join(d, 'lumbre/objetos.json'), 'utf8'), /#010203/);
+  s.elementos.at(-1).imagen = 'propio/../../x.png';
+  assert.equal(Proyecto.safeParse(p).success, false);
 });
 test('la letra de la pestaña activa siempre se lee', () => {
   for (const e of ESTILOS) assert.notEqual(colorLegible(e.borde, e.borde), e.borde, e.id);

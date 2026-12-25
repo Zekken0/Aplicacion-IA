@@ -1,17 +1,35 @@
 // Exportadores. Cada uno recibe el proyecto y devuelve [{ ruta, contenido }], sin tocar el disco.
-import { CRISTAL, GD_ATRIBUTOS, GD_BASE, GD_ESCAPARATE, GD_JUEGO, GD_MALETIN, GD_MEDIDOR, GD_MINIMAPA, GD_PANEL3D, GD_PANTALLA } from './godot.js';
-import { adornoSVG, disenoPestanas } from './adornos.js';
-import { ANCLAS, CON_LETRA, FUENTES, LADOS, RAREZAS, colorContorno, colorActivo, rejilla, slug, zona } from './schema.js';
+import { CRISTAL, GD_ATRIBUTOS, GD_BASE, GD_ESCAPARATE, GD_JUEGO, GD_MALETIN, GD_MEDIDOR, GD_MINIMAPA, GD_OBJETIVOS, GD_PANEL3D, GD_PANTALLA, GD_TABLERO } from './godot.js';
+import { adornoSVG, disenoPestanas, teclasSeccion, texturaSVG } from './adornos.js';
+import { TARJETAS } from './tablero.js';
+import { ANCLAS, CON_LETRA, FUENTES, LADOS, RAREZAS, activo, archivoPropio, colorActivo, colorContorno, colorLegible, esPropio, rejilla, slug, zona } from './schema.js';
 
 const json = (v) => JSON.stringify(v, null, 2) + '\n';
 export const tieneModelo = (o) => o.modelo.base !== 'ninguno' || o.modelo.archivo !== null;
-export const archivoFuente = (f) => `${slug(f)}.ttf`;
+export const archivoFuente = (f) => (esPropio(f) ? archivoPropio(f) : `${slug(f)}.ttf`);
+export const archivoIcono = (i) => `iconos/${archivoPropio(i).replace(/\.\w+$/, '')}.png`;
+/** Letras e imágenes que añadió el usuario: { recurso, ruta }. Los iconos propios los convierte la ventana. */
+export const recursosPropios = (p) => [...new Map([...fuentesUsadas(p).filter(esPropio).map((f) => [f, `fuentes/${archivoPropio(f)}`]), ...p.pantallas.flatMap((s) => s.elementos.filter((e) => e.tipo === 'adorno' && e.figura === 'imagen' && e.imagen).map((e) => [e.imagen, `adornos/${archivoPropio(e.imagen)}`]))])].map(([recurso, ruta]) => ({ recurso, ruta }));
+const conTextura = (e) => e.textura !== 'ninguna' && ['boton', 'pestanas', 'ranuras'].includes(e.tipo);
 export const conFoto = (o) => o.imagen === 'modelo' && tieneModelo(o);
 export function iconosUsados(p) {
-  return [...new Set([...p.objetos.filter((o) => !conFoto(o)).map((o) => o.icono), ...p.pantallas.flatMap((s) => [s.tipo === 'seccion' ? s.icono : '', ...s.elementos.map((e) => ['icono', 'corazones'].includes(e.tipo) ? e.icono : '')])])].filter(Boolean);
+  return [...new Set([...p.objetos.filter((o) => !conFoto(o)).map((o) => o.icono), ...p.pantallas.flatMap((s) => [s.tipo === 'seccion' ? s.icono : '', ...s.elementos.map((e) => ['icono', 'corazones'].includes(e.tipo) ? e.icono : '')]), ...p.fichas.map((f) => (enTablero(p, f) ? f.icono : ''))])].filter(Boolean);
 }
+const enTablero = (p, f) => p.pantallas.some((s) => s.elementos.some((e) => e.tipo === 'tablero' && e.categoria === f.categoria));
 /** Dibujos vectoriales que la ventana convierte en PNG al exportar. */
-export const adornosUsados = (p) => p.pantallas.flatMap((s) => s.elementos.filter((e) => e.tipo === 'adorno').map((e) => ({ nombre: `${s.id}__${e.id}`, ancho: Math.round(e.ancho), alto: Math.round(e.alto), svg: adornoSVG(e) })));
+export const adornosUsados = (p) => p.pantallas.flatMap((s) => s.elementos.flatMap((e) => {
+  const n = `${s.id}__${e.id}`, g = rejilla(e), lista = [];
+  const pon = (sufijo, ancho, alto, svg) => lista.push({ nombre: n + sufijo, ancho: Math.max(1, Math.round(ancho)), alto: Math.max(1, Math.round(alto)), svg });
+  if (e.tipo === 'adorno' && e.figura !== 'imagen') pon('', e.ancho, e.alto, adornoSVG(e));
+  if (conTextura(e)) { const [w, h] = medidaTextura(e, g); pon('__tx', w, h, texturaSVG(e.textura, Math.round(w), Math.round(h), '#ffffff')); }
+  if (e.tipo === 'ranuras' && e.seleccionada === 'enso') pon('__enso', 160, 160, adornoSVG({ figura: 'enso', ancho: 160, alto: 160, color: '#ffffff' }));
+  if (e.tipo === 'tablero') for (const [k, [w, h]] of Object.entries(TARJETAS)) pon(`__${k}`, w, h, adornoSVG({ figura: k, ancho: w, alto: h, color: colorTarjeta(e, k) }));
+  return lista;
+}));
+/** Tamaño de cada pincelada: un botón, una pestaña o una casilla. */
+export const medidaTextura = (e, g = rejilla(e)) => (e.tipo === 'ranuras' ? [g.an, g.al] : e.tipo === 'pestanas' ? (e.alto > e.ancho ? [e.ancho, 64] : [Math.max(60, e.ancho / Math.max(1, e.secciones.length)), e.alto]) : [e.ancho, e.alto]);
+/** Carpeta del color del borde; notas y fotos, del color del fondo. */
+export const colorTarjeta = (e, clase) => (clase === 'carpeta' ? e.borde : e.fondo).slice(0, 7);
 export const fuentesUsadas = (p) => [...new Set(p.pantallas.flatMap((s) => s.elementos.filter((e) => CON_LETRA.includes(e.tipo)).map((e) => e.fuente)))];
 /** Pantallas que muestra una barra de pestañas, sin las que ya no existan. */
 export const seccionesDe = (p, e) => e.secciones.map((x) => p.pantallas.find((s) => s.id === x)).filter((s) => s?.tipo === 'seccion');
@@ -19,11 +37,12 @@ const sonidosDe = (p, s) => p.estilos.find((e) => e.id === s.estilo)?.sonidos ??
 export const archivoSonido = (x) => x.replace('propio/', 'propio_');
 export const sonidosUsados = (p) => [...new Set(p.pantallas.flatMap((s) => Object.values(sonidosDe(p, s))))].filter(Boolean);
 
+const fichasPlanas = (p) => p.fichas.map((f) => ({ ...f, icono: f.icono && enTablero(p, f) ? archivoIcono(f.icono) : '', foto: esPropio(f.icono) }));
 const objetosPlanos = (p) => p.objetos.map((o) => ({
-  id: o.id, nombre: o.nombre, descripcion: o.descripcion, tipo: o.tipo, ranura: o.ranura, rareza: o.rareza, colorRareza: RAREZAS[o.rareza],
+  id: o.id, nombre: o.nombre, descripcion: o.descripcion, tipo: o.tipo, ranura: o.ranura, rareza: o.rareza, colorRareza: p.rarezas?.[o.rareza] ?? RAREZAS[o.rareza],
   nivel: o.nivel, precio: o.precio, peso: o.peso, pila: o.pila, atributos: o.atributos,
-  celdasAncho: o.celdasAncho, celdasAlto: o.celdasAlto, foto: conFoto(o),
-  icono: conFoto(o) ? `objetos/${o.id}.png` : o.icono ? `iconos/${o.icono}.png` : '', modelo: tieneModelo(o) ? `modelos/${o.id}.glb` : '',
+  celdasAncho: o.celdasAncho, celdasAlto: o.celdasAlto, foto: conFoto(o) || esPropio(o.icono),
+  icono: conFoto(o) ? `objetos/${o.id}.png` : o.icono ? archivoIcono(o.icono) : '', modelo: tieneModelo(o) ? `modelos/${o.id}.glb` : '',
 }));
 
 export const CREDITOS = `Recursos incluidos por Lumbre
@@ -39,7 +58,7 @@ Fuente Special Elite: Apache License 2.0.
 
 Sonidos: Kenney (www.kenney.nl), Creative Commons CC0. El crédito es opcional.
   Los que empiezan por "terror_" son versiones de Lumbre de esos sonidos; los "retro_" los genera Lumbre.
-  Los que empiezan por "propio_" los añadiste tú: revisa su licencia.
+  Los que empiezan por "propio_" los añadiste tú: revisa su licencia. Lo mismo con tus letras e imágenes.
 
 Los modelos base los genera Lumbre y son tuyos.
 `;
@@ -58,7 +77,7 @@ export const esAnuncio = (s) => s.tipo === 'hud' && s.elementos.some((e) => e.da
 /** Una tecla dibujada: cuadrado claro con la letra oscura. */
 function teclaGodot(e, padre, nombre, texto, x, y, ancho, alto, fuente, caja) {
   return [`[node name="${nombre}" type="Label" parent="${padre}"]`, 'layout_mode = 0', `offset_left = ${num(x)}`, `offset_top = ${num(y)}`, `offset_right = ${num(x + ancho)}`, `offset_bottom = ${num(y + alto)}`, 'mouse_filter = 2',
-    `theme_override_fonts/font = ${fuente}`, `theme_override_font_sizes/font_size = ${Math.round(alto * 0.68)}`, 'theme_override_colors/font_color = Color(0.08, 0.09, 0.1, 1)', `theme_override_styles/normal = ${caja({ ...e, grosorBorde: 0, radio: 2, relieve: 0, sombra: 0, inclinado: 0 }, '#dfe5e9e6')}`,
+    `theme_override_fonts/font = ${fuente}`, `theme_override_font_sizes/font_size = ${Math.round(alto * 0.68)}`, `theme_override_colors/font_color = ${gcolor(colorLegible('#14171a', e.colorTecla))}`, `theme_override_styles/normal = ${caja({ ...e, textura: 'ninguna', grosorBorde: 0, radio: 2, relieve: 0, sombra: 0, inclinado: 0 }, e.colorTecla)}`,
     'horizontal_alignment = 1', 'vertical_alignment = 1', `text = ${gstr(texto)}`].join('\n');
 }
 
@@ -73,6 +92,11 @@ export function escenaGodot(s, p) {
     return `ExtResource("${idsExt.get(ruta)}")`;
   };
   const caja = (e, fondo, borde = e.grosorBorde, margen = 0) => {
+    if (conTextura(e)) {
+      const idTx = `caja${sub.length + 1}`;
+      sub.push([`[sub_resource type="StyleBoxTexture" id="${idTx}"]`, `texture = ${recurso('Texture2D', `adornos/${s.id}__${e.id}__tx.png`)}`, `modulate_color = ${gcolor(fondo)}`].join('\n'));
+      return `SubResource("${idTx}")`;
+    }
     // Con dos vértices por esquina el redondeo queda en un corte recto.
     const idCaja = `caja${sub.length + 1}`;
     const lados = ['left', 'top', 'right', 'bottom'], esq = ['top_left', 'top_right', 'bottom_right', 'bottom_left'];
@@ -102,9 +126,9 @@ export function escenaGodot(s, p) {
         props.push(`material = SubResource("${m}")`);
       }
     }
-    if (['anillo', 'orbe', 'corazones'].includes(e.tipo) || (e.tipo === 'barra' && e.segmentos > 1)) {
+    if (['anillo', 'orbe', 'corazones'].includes(e.tipo) || (e.tipo === 'barra' && (e.segmentos > 1 || e.desdeCentro))) {
       tipo = 'Control';
-      props.push(`script = ${recurso('Script', 'medidor.gd')}`, `forma = "${e.tipo}"`, `columnas = ${e.columnas}`, `imagen_borde = ${gcolor(e.borde)}`, ...(e.tipo === 'corazones' && e.icono ? [`imagen = ${recurso('Texture2D', `iconos/${e.icono}.png`)}`] : []), `valor = ${num(e.valor)}`, `segmentos = ${e.segmentos}`, `grosor = ${num(e.grosor)}`, `hueco = ${num(e.separacion)}`, `arco = ${num(e.arco)}`, `inicio = ${num(e.inicio)}`, `color = ${gcolor(e.color)}`, `fondo = ${gcolor(e.fondo)}`);
+      props.push(`script = ${recurso('Script', 'medidor.gd')}`, `forma = "${e.tipo}"`, `desde_centro = ${e.desdeCentro}`, `columnas = ${e.columnas}`, `imagen_borde = ${gcolor(e.borde)}`, ...(e.tipo === 'corazones' && e.icono ? [`imagen = ${recurso('Texture2D', archivoIcono(e.icono))}`] : []), `valor = ${num(e.valor)}`, `segmentos = ${e.segmentos}`, `grosor = ${num(e.grosor)}`, `hueco = ${num(e.separacion)}`, `arco = ${num(e.arco)}`, `inicio = ${num(e.inicio)}`, `color = ${gcolor(e.color)}`, `fondo = ${gcolor(e.fondo)}`);
       if (e.tipo === 'barra') props.push(`caja_vacia = ${caja(e, e.fondo)}`, `caja_llena = ${caja(e, e.color)}`);
     } else if (e.tipo === 'barra') {
       tipo = 'ProgressBar';
@@ -117,8 +141,8 @@ export function escenaGodot(s, p) {
     if (e.tipo === 'boton') {
       tipo = 'Button'; fuente();
       props.push(`theme_override_colors/font_hover_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_pressed_color = ${gcolor(colorActivo(e))}`);
-      const normal = caja(e, e.fondo), activo = caja(e, e.borde);
-      props.push(`theme_override_styles/normal = ${normal}`, `theme_override_styles/hover = ${activo}`, `theme_override_styles/pressed = ${activo}`, 'focus_mode = 0', `text = ${gstr(e.texto)}`,
+      const normal = caja(e, e.fondo), encendido = caja(e, activo(e));
+      props.push(`theme_override_styles/normal = ${normal}`, `theme_override_styles/hover = ${encendido}`, `theme_override_styles/pressed = ${encendido}`, 'focus_mode = 0', `text = ${gstr(e.texto)}`,
         ...(e.tecla ? ['alignment = 0', `metadata/tecla = ${gstr(e.tecla)}`] : []),
         `metadata/accion = ${gstr(e.accion)}`, ...(e.accion === 'abrir' ? [`metadata/destino = ${gstr(e.destino)}`] : []));
     }
@@ -128,19 +152,21 @@ export function escenaGodot(s, p) {
       const hueco = caja(e, e.fondo, e.grosorBorde).match(/"(.+)"/)[1], i = sub.findIndex((x) => x.includes(`id="${hueco}"`));
       sub[i] += `\ncontent_margin_left = ${num(ancha + e.tamano * 0.9)}`;
       props.splice(props.findIndex((x) => x.startsWith('theme_override_styles/normal')), 1, `theme_override_styles/normal = SubResource("${hueco}")`);
-      const activo = caja(e, e.borde).match(/"(.+)"/)[1]; sub[sub.findIndex((x) => x.includes(`id="${activo}"`))] += `\ncontent_margin_left = ${num(ancha + e.tamano * 0.9)}`;
-      for (const k of ['hover', 'pressed']) props.splice(props.findIndex((x) => x.startsWith(`theme_override_styles/${k}`)), 1, `theme_override_styles/${k} = SubResource("${activo}")`);
+      const encendido = caja(e, activo(e)).match(/"(.+)"/)[1]; sub[sub.findIndex((x) => x.includes(`id="${encendido}"`))] += `\ncontent_margin_left = ${num(ancha + e.tamano * 0.9)}`;
+      for (const k of ['hover', 'pressed']) props.splice(props.findIndex((x) => x.startsWith(`theme_override_styles/${k}`)), 1, `theme_override_styles/${k} = SubResource("${encendido}")`);
       hijos.push(teclaGodot(e, e.id, 'tecla', e.tecla, e.tamano * 0.35, (e.alto - lado) / 2, ancha, lado, letra(), caja));
     }
-    if (e.tipo === 'adorno') { tipo = 'TextureRect'; props.push(`texture = ${recurso('Texture2D', `adornos/${s.id}__${e.id}.png`)}`, 'expand_mode = 1'); }
+    if (e.tipo === 'adorno') { tipo = 'TextureRect'; const ruta = e.figura === 'imagen' ? e.imagen && `adornos/${archivoPropio(e.imagen)}` : `adornos/${s.id}__${e.id}.png`; props.push(...(ruta ? [`texture = ${recurso('Texture2D', ruta)}`] : []), 'expand_mode = 1', ...(e.figura === 'imagen' ? [`self_modulate = ${gcolor('#ffffff' + e.color.slice(7))}`] : [])); }
     if (e.tipo === 'maletin') {
       tipo = 'Control';
-      const g = rejilla(e), mezcla = (n) => caja({ ...e, relieve: 0 }, e.borde.slice(0, 7) + n);
+      const g = rejilla(e), mezcla = (n) => caja({ ...e, relieve: 0 }, activo(e).slice(0, 7) + n);
       x += g.dx; y += g.dy; ancho = g.lado * e.columnas + e.separacion * (e.columnas - 1); alto = g.lado * e.filas + e.separacion * (e.filas - 1);
       props.push(`script = ${recurso('Script', 'maletin.gd')}`, `columnas = ${e.columnas}`, `filas = ${e.filas}`, `lado = ${g.lado}.0`, `separacion = ${num(e.separacion)}`, `tamano = ${Math.round(e.tamano)}`, `color = ${gcolor(e.color)}`, `fuente = ${letra()}`,
-        `caja = ${caja(e, e.fondo)}`, `caja_objeto = ${mezcla('38')}`, `caja_elegida = ${mezcla('88')}`, 'metadata/maletin = true');
+        `caja = ${caja(e, e.fondo)}`, `caja_objeto = ${mezcla('38')}`, `caja_elegida = ${mezcla('88')}`, `color_tecla = ${gcolor(e.colorTecla)}`, 'metadata/maletin = true');
     }
     if (e.tipo === 'minimapa') { tipo = 'Control'; props.push(`script = ${recurso('Script', 'minimapa.gd')}`, `redondo = ${e.redondo}`, `alcance = ${num(e.alcance)}`, `fondo = ${gcolor(e.fondo)}`, `borde = ${gcolor(e.borde)}`, `grosor = ${num(Math.max(1, e.grosorBorde))}`, `color = ${gcolor(e.color)}`); }
+    if (e.tipo === 'tablero') { tipo = 'Control'; props.push('clip_contents = true', `script = ${recurso('Script', 'tablero.gd')}`, `categoria = ${gstr(e.categoria)}`, ...Object.keys(TARJETAS).map((k) => `${k} = ${recurso('Texture2D', `adornos/${s.id}__${e.id}__${k}.png`)}`), `fuente = ${letra()}`, `tamano = ${Math.round(e.tamano)}`, `color = ${gcolor(e.color)}`, `hilo = ${gcolor(activo(e))}`); }
+    if (e.tipo === 'objetivos') { tipo = 'Control'; props.push(`script = ${recurso('Script', 'objetivos.gd')}`, `categoria = ${gstr(e.categoria)}`, `titulo = ${gstr(e.texto)}`, `maximo = ${e.filas}`, `caja = ${caja(e, e.fondo)}`, `fuente = ${letra()}`, `tamano = ${Math.round(e.tamano)}`, `color = ${gcolor(e.color)}`, `acento = ${gcolor(e.acento || e.color)}`); }
     if (e.tipo === 'modelo') { tipo = 'Control'; props.push(`script = ${recurso('Script', 'escaparate.gd')}`); }
     if (e.tipo === 'atributos') {
       tipo = 'Control';
@@ -148,15 +174,15 @@ export function escenaGodot(s, p) {
     }
     if (e.tipo === 'icono') {
       tipo = 'TextureRect';
-      if (e.icono) props.push(`texture = ${recurso('Texture2D', `iconos/${e.icono}.png`)}`);
-      props.push(`self_modulate = ${gcolor(e.color)}`, 'expand_mode = 1', 'stretch_mode = 5');
+      if (e.icono) props.push(`texture = ${recurso('Texture2D', archivoIcono(e.icono))}`);
+      props.push(`self_modulate = ${gcolor(esPropio(e.icono) ? '#ffffff' : e.color)}`, 'expand_mode = 1', 'stretch_mode = 5');
     }
     const g = rejilla(e);
     if (e.tipo === 'ranuras') {
       tipo = 'GridContainer';
       x += g.dx; y += g.dy;
-      ancho = g.lado * e.columnas + e.separacion * (e.columnas - 1);
-      alto = g.lado * e.filas + e.separacion * (e.filas - 1);
+      ancho = g.an * e.columnas + e.separacion * (e.columnas - 1);
+      alto = g.al * e.filas + e.separacion * (e.filas - 1);
       props.push(`columns = ${e.columnas}`, `theme_override_constants/h_separation = ${Math.round(e.separacion)}`, `theme_override_constants/v_separation = ${Math.round(e.separacion)}`);
     }
     const rico = (estilo) => [`theme_override_fonts/normal_font = ${letra()}`, `theme_override_font_sizes/normal_font_size = ${Math.round(e.tamano)}`, `theme_override_colors/default_color = ${gcolor(e.color)}`, ...contorno('font_outline_color'), `theme_override_styles/normal = ${estilo}`];
@@ -173,8 +199,8 @@ export function escenaGodot(s, p) {
     }
     if (e.tipo === 'pestanas' && e.aspecto === 'normal') {
       tipo = alto > ancho ? 'VBoxContainer' : 'HBoxContainer';
-      const lista = seccionesDe(p, e), normal = caja(e, e.fondo), activa = caja(e, e.borde);
-      props.push('theme_override_constants/separation = 6', 'metadata/secciones = true');
+      const lista = seccionesDe(p, e), normal = caja(e, e.fondo), activa = caja(e, activo(e));
+      props.push('theme_override_constants/separation = 6', 'metadata/secciones = true', `metadata/teclas = PackedStringArray(${teclasSeccion(e, s.tipo === 'seccion').map(gstr).join(', ')})`);
       lista.forEach((x, i) => {
         hijos.push([`[node name="pestana_${x.id}" type="Button" parent="${e.id}"]`, 'layout_mode = 2', 'size_flags_horizontal = 3', 'size_flags_vertical = 3', 'focus_mode = 0', ...(i ? [] : ['disabled = true']),
           `theme_override_fonts/font = ${letra()}`, `theme_override_font_sizes/font_size = ${Math.round(e.tamano)}`, `theme_override_colors/font_color = ${gcolor(e.color)}`, `theme_override_colors/font_disabled_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_hover_color = ${gcolor(colorActivo(e))}`, `theme_override_colors/font_pressed_color = ${gcolor(colorActivo(e))}`, ...contorno('font_outline_color'),
@@ -186,7 +212,7 @@ export function escenaGodot(s, p) {
       tipo = 'Control';
       const lista = seccionesDe(p, e), limpio = `SubResource("sin_foco")`, marco = caja({ ...e, relieve: 0, sombra: 0 }, '#ffffff14'), punto = caja({ ...e, grosorBorde: 0, radio: 9 }, e.color);
       if (!sub.some((z) => z.includes('id="sin_foco"'))) sub.push('[sub_resource type="StyleBoxEmpty" id="sin_foco"]');
-      props.push('metadata/secciones = true', `metadata/apagadas = ${e.aspecto === 'iconos' ? 0.6 : 0.35}`);
+      props.push('metadata/secciones = true', `metadata/teclas = PackedStringArray(${teclasSeccion(e, s.tipo === 'seccion').map(gstr).join(', ')})`, `metadata/apagadas = ${e.aspecto === 'iconos' ? 0.6 : 0.35}`);
       const caben = (z) => ['layout_mode = 0', `offset_left = ${num(z.x)}`, `offset_top = ${num(z.y)}`, `offset_right = ${num(z.x + z.ancho)}`, `offset_bottom = ${num(z.y + z.alto)}`];
       const tintes = ['icon_normal_color', 'icon_hover_color', 'icon_pressed_color', 'icon_disabled_color', 'font_color', 'font_hover_color', 'font_pressed_color'].map((k) => `theme_override_colors/${k} = ${gcolor(e.color)}`);
       let k = 0;
@@ -204,25 +230,25 @@ export function escenaGodot(s, p) {
         } else {
           hijos.push([`[node name="pestana_${z.seccion.id}" type="Button" parent="${e.id}"]`, ...caben(z), 'focus_mode = 0', ...(i ? [`modulate = Color(1, 1, 1, ${e.aspecto === 'iconos' ? 0.6 : 0.35})`] : ['disabled = true']), ...tintes,
             ...(z.tipo === 'punto' ? ['normal', 'hover', 'pressed', 'disabled'].map((q) => `theme_override_styles/${q} = ${punto}`)
-              : [`theme_override_styles/normal = ${limpio}`, ...['hover', 'pressed', 'disabled'].map((q) => `theme_override_styles/${q} = ${marco}`), ...(z.seccion.icono ? [`icon = ${recurso('Texture2D', `iconos/${z.seccion.icono}.png`)}`, 'expand_icon = true', 'icon_alignment = 1'] : [`text = ${gstr(z.seccion.nombre.slice(0, 1))}`])]),
+              : [`theme_override_styles/normal = ${limpio}`, ...['hover', 'pressed', 'disabled'].map((q) => `theme_override_styles/${q} = ${marco}`), ...(z.seccion.icono ? [`icon = ${recurso('Texture2D', archivoIcono(z.seccion.icono))}`, 'expand_icon = true', 'icon_alignment = 1'] : [`text = ${gstr(z.seccion.nombre.slice(0, 1))}`])]),
             `metadata/seccion = ${gstr(z.seccion.id)}`, `metadata/nombre = ${gstr(z.seccion.nombre)}`].join('\n'));
         }
       }
       lista.forEach((q, i) => secciones.push([`[node name="${q.id}" parent="." instance=${recurso('PackedScene', `pantallas/${q.id}.tscn`)}]`, 'layout_mode = 1', ...(i ? ['visible = false'] : [])].join('\n')));
     }
     if (e.tipo === 'ranuras' && e.contenedor !== 'ninguno') props.push(`metadata/contenedor = ${gstr(e.contenedor)}`);
-    if (e.tipo === 'ranuras') props.push(...(e.filtro ? [`metadata/filtro = ${gstr(e.filtro)}`] : []), ...(e.casilla === 'punto' ? ['metadata/puntos = true'] : []), ...(e.escalonada ? ['metadata/escalonada = true'] : []), ...(e.seleccionada === 'esquinas' ? ['metadata/esquinas = true'] : []), `metadata/luz = ${gcolor(e.color)}`);
+    if (e.tipo === 'ranuras') props.push(...(e.filtro ? [`metadata/filtro = ${gstr(e.filtro)}`] : []), ...(e.casilla === 'punto' ? ['metadata/puntos = true'] : []), ...(e.escalonada ? ['metadata/escalonada = true'] : []), ...(e.seleccionada === 'esquinas' ? ['metadata/esquinas = true'] : []), ...(e.seleccionada === 'enso' ? [`metadata/enso = ${recurso('Texture2D', `adornos/${s.id}__${e.id}__enso.png`)}`] : []), ...(e.casilla === 'fila' ? [`metadata/letra_fila = ${letra()}`, `metadata/tamano_fila = ${Math.round(e.tamano)}`] : []), `metadata/luz = ${gcolor(e.color)}`, `metadata/acento = ${gcolor(e.acento || e.color)}`, `metadata/puesto = ${gcolor(e.colorPuesto)}`);
     const ox = x - ax * s.ancho, oy = y - ay * s.alto;
     nodos.push([`[node name="${e.id}" type="${tipo}" parent="."]`, 'layout_mode = 1', 'anchors_preset = -1',
       `anchor_left = ${num(ax)}`, `anchor_top = ${num(ay)}`, `anchor_right = ${num(ax)}`, `anchor_bottom = ${num(ay)}`,
       `offset_left = ${num(ox)}`, `offset_top = ${num(oy)}`, `offset_right = ${num(ox + ancho)}`, `offset_bottom = ${num(oy + alto)}`,
-      ...(['boton', 'ranuras', 'pestanas', 'lista', 'detalle', 'maletin', 'modelo'].includes(e.tipo) ? [] : ['mouse_filter = 2']), ...props,
+      ...(['boton', 'ranuras', 'pestanas', 'lista', 'detalle', 'maletin', 'modelo', 'tablero'].includes(e.tipo) ? [] : ['mouse_filter = 2']), ...props,
       ...(e.dato ? [`metadata/dato = ${gstr(e.dato)}`] : [])].join('\n'));
     nodos.push(...hijos);
     if (e.tipo === 'ranuras') {
-      const estilo = e.casilla === 'caja' ? caja(e, e.fondo) : caja({ ...e, grosorBorde: 0, relieve: 0, sombra: 0 }, '#00000000');
+      const estilo = ['caja', 'fila'].includes(e.casilla) ? caja(e, e.fondo) : caja({ ...e, textura: 'ninguna', grosorBorde: 0, relieve: 0, sombra: 0 }, '#00000000');
       for (let i = 0; i < e.columnas * e.filas; i++) {
-        nodos.push([`[node name="ranura_${i}" type="Panel" parent="${e.id}"]`, `custom_minimum_size = Vector2(${g.lado}, ${g.lado})`, 'layout_mode = 2', `theme_override_styles/panel = ${estilo}`].join('\n'));
+        nodos.push([`[node name="ranura_${i}" type="Panel" parent="${e.id}"]`, `custom_minimum_size = Vector2(${g.an}, ${g.al})`, 'layout_mode = 2', `theme_override_styles/panel = ${estilo}`].join('\n'));
       }
     }
   }
@@ -231,6 +257,7 @@ export function escenaGodot(s, p) {
     `metadata/sonidos = {${Object.entries(sonidosDe(p, s)).filter(([, v]) => v).map(([k, v]) => `${gstr(k)}: ${gstr(archivoSonido(v))}`).join(', ')}}`,
     ...(esAnuncio(s) ? ['metadata/anuncio = true', ...(s.ocultar ? [] : ['metadata/ocultar = 3.0'])] : []),
     ...(s.tipo === 'hud' && s.ocultar ? [`metadata/ocultar = ${num(s.ocultar)}`] : []),
+    `metadata/animacion = ${num(s.animacion)}`, ...(s.tipo === 'hud' && s.apagada ? ['metadata/apagada = true'] : []),
     ...(s.tipo === 'ventana' ? ['metadata/ventana = true', `metadata/tecla = ${gstr(s.tecla)}`, `metadata/pausa = ${s.pausa}`,
       ...(s.vista === '3d' ? ['metadata/vista3d = true', `metadata/lienzo = Vector2i(${s.ancho}, ${s.alto})`, `metadata/zona = Rect2(${[z.x, z.y, z.ancho, z.alto].map(num).join(', ')})`, `metadata/lado = ${LADOS.indexOf(s.lado) - 1}`,
         `metadata/escala = ${num(s.escala)}`, `metadata/giro = ${num(s.giro)}`, `metadata/inclinacion = ${num(s.inclinacion)}`, `metadata/modelo3d = ${s.modelo3d}`] : [])] : [])].join('\n');
@@ -250,13 +277,15 @@ export function escenaJuego(p) {
 export function aGodot(p) {
   return [
     { ruta: 'lumbre/objetos.json', contenido: json({ objetos: objetosPlanos(p).map((o) => ({ ...o, inicial: p.objetos.find((x) => x.id === o.id).inicial })) }) },
-    { ruta: 'lumbre/fichas.json', contenido: json({ fichas: p.fichas }) },
+    { ruta: 'lumbre/fichas.json', contenido: json({ fichas: fichasPlanas(p) }) },
     { ruta: 'lumbre/base_lumbre.gd', contenido: GD_BASE },
     { ruta: 'lumbre/pantalla.gd', contenido: GD_PANTALLA },
     { ruta: 'lumbre/juego.gd', contenido: GD_JUEGO },
     { ruta: 'lumbre/panel3d.gd', contenido: GD_PANEL3D },
     { ruta: 'lumbre/maletin.gd', contenido: GD_MALETIN },
     { ruta: 'lumbre/atributos.gd', contenido: GD_ATRIBUTOS },
+    { ruta: 'lumbre/tablero.gd', contenido: GD_TABLERO },
+    { ruta: 'lumbre/objetivos.gd', contenido: GD_OBJETIVOS },
     { ruta: 'lumbre/minimapa.gd', contenido: GD_MINIMAPA },
     { ruta: 'lumbre/escaparate.gd', contenido: GD_ESCAPARATE },
     { ruta: 'lumbre/medidor.gd', contenido: GD_MEDIDOR },
@@ -290,12 +319,12 @@ export function uxmlUnity(s, p) {
       case 'ranuras': {
         const g = rejilla(e);
         const celdas = Array.from({ length: e.filas * e.columnas }, (_, i) => `<ui:VisualElement name="ranura_${i}" style="${xml(['position: absolute',
-          `left: ${px(g.dx + (i % e.columnas) * (g.lado + e.separacion))}`, `top: ${px(g.dy + Math.floor(i / e.columnas) * (g.lado + e.separacion))}`,
-          `width: ${px(g.lado)}`, `height: ${px(g.lado)}`, ...cuadro(e.fondo)].join('; '))};" />`);
+          `left: ${px(g.dx + (i % e.columnas) * (g.an + e.separacion))}`, `top: ${px(g.dy + Math.floor(i / e.columnas) * (g.al + e.separacion))}`,
+          `width: ${px(g.an)}`, `height: ${px(g.al)}`, ...cuadro(e.fondo)].join('; '))};" />`);
         return nodo('VisualElement', [], '', `\n    ${celdas.join('\n    ')}\n  `);
       }
       case 'pestanas': return nodo('VisualElement', [`flex-direction: ${e.alto > e.ancho ? 'column' : 'row'}`], '', seccionesDe(p, e).map((x) => `<ui:Button name="pestana_${x.id}" text="${xml(x.nombre)}" style="${xml(['flex-grow: 1', 'margin: 0', ...cuadro(e.fondo), ...letra].join('; '))};" />`).join(''));
-      case 'orbe': case 'minimapa': case 'modelo': case 'maletin': case 'atributos': return nodo('VisualElement', cuadro(e.fondo));
+      case 'orbe': case 'tablero': case 'objetivos': case 'minimapa': case 'modelo': case 'maletin': case 'atributos': return nodo('VisualElement', cuadro(e.fondo));
       case 'adorno': return nodo('VisualElement', [`background-image: url('project://database/Assets/Lumbre/Resources/Lumbre/adornos/${s.id}__${e.id}.png')`]);
       case 'lista': return nodo('ListView', [...cuadro(e.fondo), ...letra]);
       case 'detalle': return nodo('Label', [...cuadro(e.fondo), ...letra, 'white-space: normal', '-unity-text-align: upper-left']);
@@ -349,7 +378,7 @@ namespace Lumbre
 export function aUnity(p) {
   return [
     { ruta: 'Lumbre/Resources/Lumbre/objetos.json', contenido: json({ objetos: objetosPlanos(p) }) },
-    { ruta: 'Lumbre/Resources/Lumbre/fichas.json', contenido: json({ fichas: p.fichas }) },
+    { ruta: 'Lumbre/Resources/Lumbre/fichas.json', contenido: json({ fichas: fichasPlanas(p) }) },
     { ruta: 'Lumbre/BaseLumbre.cs', contenido: CS_BASE },
     ...p.pantallas.map((s) => ({ ruta: `Lumbre/Resources/Lumbre/pantallas/${s.id}.uxml`, contenido: uxmlUnity(s, p) })),
   ];
@@ -388,7 +417,7 @@ export function aUnreal(p) {
   }));
   return [
     { ruta: 'LumbreUnreal/objetos_datatable.json', contenido: json(filas) },
-    { ruta: 'LumbreUnreal/fichas.json', contenido: json({ fichas: p.fichas }) },
+    { ruta: 'LumbreUnreal/fichas.json', contenido: json({ fichas: fichasPlanas(p) }) },
     { ruta: 'LumbreUnreal/LumbreTipos.h', contenido: H_UNREAL },
     // UMG guarda sus widgets en binario, así que por ahora las pantallas van como datos.
     ...p.pantallas.map((s) => ({ ruta: `LumbreUnreal/pantallas/${s.id}.json`, contenido: json(s) })),

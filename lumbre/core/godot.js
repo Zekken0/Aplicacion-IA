@@ -184,6 +184,12 @@ func pasar_seccion(paso: int, dentro: bool = false) -> void:
 ## Pulsa el botón visible que tenga esta tecla.
 func pulsar_tecla(codigo: Key) -> bool:
 	for hijo in get_children():
+		if hijo.has_meta("teclas"):
+			var teclas: PackedStringArray = hijo.get_meta("teclas")
+			for i in 2:
+				if OS.find_keycode_from_string(teclas[i]) == codigo:
+					pasar_seccion(-1 if i == 0 else 1)
+					return true
 		if hijo is Button and hijo.get_meta("tecla", "") != "" and OS.find_keycode_from_string(hijo.get_meta("tecla")) == codigo:
 			_en_boton(hijo)
 			return true
@@ -206,6 +212,20 @@ func poner_objeto(rejilla: String, indice: int, id: String, cantidad: int = 1) -
 		var icono := _icono(objeto)
 		ranura.add_child(icono)
 		icono.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		if get_node(rejilla).has_meta("letra_fila"):
+			icono.anchor_left = 1.0
+			icono.offset_left = -ranura.size.y * 2.0
+	if get_node(rejilla).has_meta("letra_fila"):
+		var nombre := Label.new()
+		nombre.text = objeto.nombre + ("  ×%d" % cantidad if cantidad > 1 else "")
+		nombre.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nombre.add_theme_font_override("font", get_node(rejilla).get_meta("letra_fila"))
+		nombre.add_theme_font_size_override("font_size", get_node(rejilla).get_meta("tamano_fila"))
+		nombre.add_theme_color_override("font_color", get_node(rejilla).get_meta("luz"))
+		ranura.add_child(nombre)
+		nombre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+		return
 	if cantidad > 1:
 		var numero := Label.new()
 		numero.text = str(cantidad)
@@ -238,7 +258,7 @@ func actualizar() -> void:
 				var ranura := hijo.get_child(i)
 				ranura.set_meta("elegida", elegida)
 				ranura.set_meta("puesta", nombre == "mochila" and casilla.has("id") and juego.puestos.has(casilla.id))
-				ranura.self_modulate = Color(1.9, 1.9, 1.9) if elegida and not hijo.has_meta("esquinas") else Color.WHITE
+				ranura.self_modulate = Color(1.9, 1.9, 1.9) if elegida and not hijo.has_meta("esquinas") and not hijo.has_meta("enso") else Color.WHITE
 				ranura.queue_redraw()
 		elif hijo.has_meta("detalle"):
 			_escribir_detalle(hijo)
@@ -267,20 +287,25 @@ func _escalonar(rejilla: GridContainer) -> void:
 func _adornar_ranura(rejilla: GridContainer, ranura: Control) -> void:
 	var t := ranura.size
 	var luz: Color = rejilla.get_meta("luz", Color.WHITE)
+	var acento: Color = rejilla.get_meta("acento", luz)
+	var puesto: Color = rejilla.get_meta("puesto", acento)
+	if rejilla.has_meta("enso") and ranura.get_meta("elegida", false):
+		var lado := maxf(t.x, t.y) * 1.16
+		ranura.draw_texture_rect(rejilla.get_meta("enso"), Rect2(t / 2.0 - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false, acento)
 	if ranura.get_meta("puesta", false):
 		if rejilla.has_meta("puntos"):
 			for i in 7:
-				ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.06), Color(0.75, 0.85, 1.0, 0.07))
+				ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.06), Color(puesto, 0.09))
 			ranura.draw_arc(t / 2.0, t.x * 0.56, 0.0, TAU, 48, Color(luz, 0.75), 2.0, true)
 		else:
-			ranura.draw_rect(Rect2(Vector2(2, 2), t - Vector2(4, 4)), Color(0.16, 0.5, 0.95, 0.75))
+			ranura.draw_rect(Rect2(Vector2(2, 2), t - Vector2(4, 4)), puesto)
 	if rejilla.has_meta("puntos") and ranura.get_child_count() == 0:
 		ranura.draw_circle(t / 2.0, t.x * 0.13, Color(luz, 0.16))
 		ranura.draw_arc(t / 2.0, t.x * 0.13, 0.0, TAU, 24, Color(luz, 0.45), 2.0, true)
 		ranura.draw_circle(t / 2.0, t.x * 0.045, Color(luz, 0.5))
 	if rejilla.has_meta("esquinas") and ranura.get_meta("elegida", false):
 		for i in 6:
-			ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.075), Color(0.55, 0.7, 1.0, 0.05))
+			ranura.draw_circle(t / 2.0, t.x * (0.2 + i * 0.075), Color(acento, 0.05))
 		var l := t.x * 0.24
 		for e in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 			var p: Vector2 = e * t
@@ -403,6 +428,7 @@ export const GD_JUEGO = String.raw`extends CanvasLayer
 ##   $Lumbre.desbloquear("la_fragua_apagada") # historia, misiones, archivos...
 ##   $Lumbre.completar("la_fragua_apagada", 0)
 ##   $Lumbre.seguir($Jugador)                 # para el minimapa y los menús 3D
+##   $Lumbre.mostrar_hud("jefe", true)        # HUD que empiezan apagados
 ##   $Lumbre.anunciar("Bosque Susurrante", "Zona descubierta")
 ##   var partida = $Lumbre.guardar_partida()  # y cargar_partida(partida)
 
@@ -446,6 +472,9 @@ func _ready() -> void:
 	_reproductor.play()
 	_lista = get_children().filter(func(n): return n.has_method("conectar"))
 	for pantalla in _lista:
+		if pantalla.has_meta("apagada"):
+			pantalla.hide()
+	for pantalla in _lista:
 		pantalla.conectar(self)
 	maletin_tamano = _tamano_maletin(self)
 	_cupos = _contar_cupos()
@@ -486,10 +515,6 @@ func _unhandled_key_input(evento: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if _abierta:
-		if evento.keycode in [KEY_Q, KEY_E, KEY_Z, KEY_C]:
-			_abierta.pasar_seccion(-1 if evento.keycode in [KEY_Q, KEY_Z] else 1, evento.keycode in [KEY_Z, KEY_C])
-			get_viewport().set_input_as_handled()
-			return
 		if _abierta.pulsar_tecla(evento.keycode):
 			get_viewport().set_input_as_handled()
 			return
@@ -548,8 +573,8 @@ func abrir(id: String) -> void:
 			pantalla.scale = Vector2(0.96, 0.96)
 			pantalla.modulate.a = 0.0
 			var efecto := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-			efecto.tween_property(pantalla, "scale", Vector2.ONE, 0.16)
-			efecto.tween_property(pantalla, "modulate:a", 1.0, 0.16)
+			efecto.tween_property(pantalla, "scale", Vector2.ONE, pantalla.get_meta("animacion", 0.25))
+			efecto.tween_property(pantalla, "modulate:a", 1.0, pantalla.get_meta("animacion", 0.25))
 		if pantalla.get_meta("pausa", false) and not get_tree().paused:
 			get_tree().paused = true
 			_pausado_por_mi = true
@@ -608,6 +633,21 @@ func anunciar(titulo: String, subtitulo: String = "", objeto_id: String = "") ->
 	for pantalla in _pantallas():
 		pantalla.avivar(true)
 	sonar("aviso")
+
+## Enciende o apaga un HUD: la barra del jefe, la pantalla de muerte...
+func mostrar_hud(id: String, visible_ahora: bool = true) -> void:
+	var hud := pantalla(id)
+	if hud == null or hud.has_meta("ventana"):
+		push_warning("Lumbre: no existe el HUD " + id)
+		return
+	var efecto := create_tween()
+	if visible_ahora:
+		hud.modulate.a = 0.0
+		hud.show()
+		efecto.tween_property(hud, "modulate:a", 1.0, hud.get_meta("animacion", 0.25))
+	else:
+		efecto.tween_property(hud, "modulate:a", 0.0, hud.get_meta("animacion", 0.25))
+		efecto.tween_callback(hud.hide)
 
 func abierta() -> String:
 	return String(_abierta.name) if _abierta else ""
@@ -1305,11 +1345,11 @@ func aparecer(junto_a: Node3D = null) -> void:
 	_mundo.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	show()
 	actualizar()
-	_animar(1.0, 0.35)
+	_animar(1.0, ventana.get_meta("animacion", 0.25))
 
 func desaparecer() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_animar(0.0, 0.18)
+	_animar(0.0, ventana.get_meta("animacion", 0.25) * 0.6)
 	_efecto.tween_callback(_apagar)
 
 func _apagar() -> void:
@@ -1472,6 +1512,7 @@ export const GD_MEDIDOR = String.raw`extends Control
 @export var arco: float = 360.0
 @export var inicio: float = 0.0
 @export var hueco: float = 6.0
+@export var desde_centro: bool = false ## Barra que crece desde el medio y acaba en punta
 @export var imagen_borde: Color = Color.WHITE ## Orbe: su aro
 @export var color: Color = Color.WHITE
 @export var fondo: Color = Color.BLACK
@@ -1512,6 +1553,9 @@ func _draw() -> void:
 			if lleno > 0.0:
 				draw_arc(size / 2.0, radio, desde, desde + tramo * lleno, 64, color, grosor, true)
 		else:
+			if desde_centro:
+				_postura()
+				return
 			var ancho := (size.x - hueco * (segmentos - 1)) / segmentos
 			var caja := Rect2((ancho + hueco) * i, 0, ancho, size.y)
 			draw_style_box(caja_vacia, caja)
@@ -1550,6 +1594,17 @@ func _orbe() -> void:
 		if not Geometry2D.triangulate_polygon(puntos).is_empty():
 			draw_colored_polygon(puntos, color)
 	draw_arc(centro, radio + grosor / 2.0, 0.0, TAU, 72, imagen_borde, grosor, true)
+
+func _postura() -> void:
+	var c := size / 2.0
+	var alto := size.y / 2.0
+	var huso := func(medio: float, h: float) -> PackedVector2Array:
+		var punta := minf(medio, size.x * 0.06)
+		return PackedVector2Array([c + Vector2(-medio, 0), c + Vector2(-medio + punta, -h), c + Vector2(medio - punta, -h), c + Vector2(medio, 0), c + Vector2(medio - punta, h), c + Vector2(-medio + punta, h)])
+	draw_colored_polygon(huso.call(size.x / 2.0, alto), fondo)
+	if valor > 0.01:
+		draw_colored_polygon(huso.call(size.x / 2.0 * valor, alto * 0.72), color)
+	draw_rect(Rect2(c - Vector2(1.5, alto * 1.5), Vector2(3, alto * 3.0)), imagen_borde)
 `;
 
 export const GD_MALETIN = String.raw`extends Control
@@ -1567,6 +1622,7 @@ const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
 @export var fuente: Font
 @export var tamano: int = 22
 @export var color: Color = Color.WHITE
+@export var color_tecla: Color = Color.WHITE
 
 var juego: Node
 var pantalla: Control
@@ -1711,8 +1767,8 @@ func _ficha(c: Dictionary, r: Rect2, girado: bool, elegida: bool) -> void:
 		draw_colored_polygon(PackedVector2Array([e, e - Vector2(16, 0), e + Vector2(0, 16)]), Color(color, 0.8))
 	for numero in juego.atajos:
 		if juego.atajos[numero] == c.id:
-			draw_rect(Rect2(r.position + Vector2(5, 5), Vector2(20, 20)), Color(0.9, 0.93, 0.95))
-			draw_string(fuente, r.position + Vector2(5, 21), numero, HORIZONTAL_ALIGNMENT_CENTER, 20, 17, Color(0.08, 0.09, 0.1))
+			draw_rect(Rect2(r.position + Vector2(5, 5), Vector2(20, 20)), color_tecla)
+			draw_string(fuente, r.position + Vector2(5, 21), numero, HORIZONTAL_ALIGNMENT_CENTER, 20, 17, Color.BLACK if color_tecla.get_luminance() > 0.45 else Color.WHITE)
 	if int(o.pila) > 1:
 		draw_string(fuente, Vector2(r.position.x, r.end.y - 7), str(c.cantidad), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 8, tamano, color)
 `;
@@ -1933,4 +1989,267 @@ func _limites(nodo: Node, base: Transform3D) -> AABB:
 		if suyo.has_volume():
 			total = suyo if not total.has_volume() else total.merge(suyo)
 	return total
+`;
+
+export const GD_TABLERO = String.raw`extends Control
+## Tablero de casos: tarjetas clavadas y unidas con hilo. Se arrastra, se acerca con la rueda y se pulsa para leer.
+
+const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+const TARJETAS := {"carpeta": Vector2(250, 320), "nota": Vector2(220, 240), "foto": Vector2(200, 236)}
+const PASO := Vector2(330, 270)
+const EN_FILA := 4
+
+@export var categoria: String = ""
+@export var carpeta: Texture2D
+@export var nota: Texture2D
+@export var foto: Texture2D
+@export var fuente: Font
+@export var tamano: int = 24
+@export var color: Color = Color.WHITE ## Letra del texto que se lee abajo
+@export var fondo: Color = Color(0, 0, 0, 0.8)
+@export var hilo: Color = Color(0.75, 0.15, 0.12)
+
+var juego: Node
+var pantalla: Control
+var _tarjetas: Array = []
+var _imagenes: Dictionary = {}
+var _escala := 1.0
+var _desplaza := Vector2.ZERO
+var _elegida := ""
+var _arrastra := false
+var _movido := 0.0
+var _aparece: Dictionary = {}
+
+func enlazar(nuevo_juego: Node, nueva_pantalla: Control) -> void:
+	juego = nuevo_juego
+	pantalla = nueva_pantalla
+
+func actualizar() -> void:
+	var fichas := BaseLumbre.todas_las_fichas().filter(func(f): return f.categoria == categoria and juego.fichas.has(f.id))
+	var antes := _tarjetas.size()
+	_tarjetas = _tender(fichas)
+	for t in _tarjetas:
+		if not _aparece.has(t.id):
+			_aparece[t.id] = Time.get_ticks_msec() if antes > 0 else 0
+	if antes != _tarjetas.size():
+		_encajar()
+	queue_redraw()
+
+func _tender(fichas: Array) -> Array:
+	var ids := fichas.map(func(f): return f.id)
+	var puestas: Array = []
+	var vistas: Dictionary = {}
+	var fila := [0]
+	for f in fichas:
+		if f.enlace == "" or f.enlace == f.id or not ids.has(f.enlace):
+			_colgar(f, 0, fichas, puestas, vistas, fila)
+	for f in fichas:
+		_colgar(f, 0, fichas, puestas, vistas, fila)
+	return puestas
+
+func _colgar(f: Dictionary, nivel: int, fichas: Array, puestas: Array, vistas: Dictionary, fila: Array) -> float:
+	if vistas.has(f.id):
+		return NAN
+	vistas[f.id] = true
+	var alturas: Array = []
+	var sueltas: Array = []
+	for h in fichas:
+		if h.enlace != f.id or vistas.has(h.id):
+			continue
+		if not fichas.any(func(x): return x.enlace == h.id):
+			sueltas.append(h)
+			continue
+		var y := _colgar(h, nivel + 1, fichas, puestas, vistas, fila)
+		if not is_nan(y):
+			alturas.append(y)
+	# Las que no tienen nada debajo van en fila, enhebradas una tras otra.
+	for i in sueltas.size():
+		vistas[sueltas[i].id] = true
+		if i % EN_FILA == 0:
+			alturas.append(fila[0] * PASO.y)
+			fila[0] += 1
+		puestas.append({"id": sueltas[i].id, "desde": sueltas[i - 1].id if i % EN_FILA else f.id, "clase": "foto" if sueltas[i].icono != "" else "nota", "sitio": Vector2((nivel + 1 + i % EN_FILA) * PASO.x, alturas[-1])})
+	var altura: float
+	if alturas.is_empty():
+		altura = fila[0] * PASO.y
+		fila[0] += 1
+	else:
+		altura = (alturas.min() + alturas.max()) / 2.0
+	puestas.append({"id": f.id, "desde": f.enlace, "clase": "carpeta" if nivel == 0 else "foto" if f.icono != "" else "nota", "sitio": Vector2(nivel * PASO.x, altura)})
+	return altura
+
+func _encajar() -> void:
+	if _tarjetas.is_empty():
+		return
+	var caja := Rect2(_tarjetas[0].sitio, Vector2.ZERO)
+	for t in _tarjetas:
+		var m: Vector2 = TARJETAS[t.clase]
+		caja = caja.merge(Rect2(t.sitio - m / 2.0, m))
+	caja = caja.grow(40)
+	_escala = clampf(minf(size.x / caja.size.x, size.y / caja.size.y), 0.3, 1.15)
+	_desplaza = size / 2.0 - caja.get_center() * _escala
+
+func _process(_delta: float) -> void:
+	# Solo mientras alguna tarjeta nueva esté cayendo sobre el tablero.
+	if is_visible_in_tree() and _aparece.values().any(func(t): return Time.get_ticks_msec() - t < 700):
+		queue_redraw()
+
+func _alfiler(t: Dictionary) -> Vector2:
+	return t.sitio - Vector2(0, TARJETAS[t.clase].y * 0.44)
+
+func _draw() -> void:
+	draw_set_transform(_desplaza, 0.0, Vector2.ONE * _escala)
+	for t in _tarjetas:
+		_tarjeta(t)
+	draw_set_transform(_desplaza, 0.0, Vector2.ONE * _escala)
+	for t in _tarjetas:
+		for otra in _tarjetas:
+			if otra.id == t.desde and otra.id != t.id:
+				_hilo(_alfiler(otra), _alfiler(t))
+	draw_set_transform(_desplaza, 0.0, Vector2.ONE * _escala)
+	for t in _tarjetas:
+		var p := _alfiler(t)
+		draw_circle(p + Vector2(3, 4), 7.0, Color(0, 0, 0, 0.45))
+		draw_circle(p, 7.0, hilo)
+		draw_circle(p - Vector2(2, 2), 2.5, Color(1, 1, 1, 0.6))
+	draw_set_transform(Vector2.ZERO)
+	if _elegida != "":
+		_lectura()
+
+func _hilo(a: Vector2, b: Vector2) -> void:
+	var puntos := PackedVector2Array()
+	var sombra := PackedVector2Array()
+	for i in 17:
+		var k := i / 16.0
+		var p := a.lerp(b, k) + Vector2(0, sin(k * PI) * a.distance_to(b) * 0.05)
+		puntos.append(p)
+		sombra.append(p + Vector2(4, 6))
+	draw_polyline(sombra, Color(0, 0, 0, 0.35), 3.0, true)
+	draw_polyline(puntos, hilo, 3.0, true)
+
+func _tarjeta(t: Dictionary) -> void:
+	var f: Dictionary = BaseLumbre.ficha(t.id)
+	var m: Vector2 = TARJETAS[t.clase]
+	var nueva := clampf((Time.get_ticks_msec() - _aparece.get(t.id, 0)) / 450.0, 0.0, 1.0)
+	var salto := 1.0 + 0.5 * pow(1.0 - nueva, 3.0)
+	var giro := deg_to_rad((t.id.hash() % 9) - 4)
+	draw_set_transform(_desplaza + t.sitio * _escala, giro, Vector2.ONE * _escala * salto)
+	var caja := Rect2(-m / 2.0, m)
+	if t.id == _elegida:
+		draw_rect(caja.grow(7), Color(hilo, 0.9), false, 4.0)
+	draw_texture_rect({"carpeta": carpeta, "nota": nota, "foto": foto}[t.clase], caja, false, Color(1, 1, 1, nueva))
+	var tinta := Color(0.13, 0.11, 0.09, nueva)
+	if t.clase == "foto":
+		if not _imagenes.has(t.id):
+			_imagenes[t.id] = load("res://lumbre/" + f.icono)
+		draw_texture_rect(_imagenes[t.id], Rect2(-m.x * 0.27, -m.y * 0.39, m.x * 0.52, m.x * 0.52), false, Color(1, 1, 1, 0.85 * nueva) if f.foto else Color(0.82, 0.88, 0.84, 0.85 * nueva))
+		_escribir(f.titulo, Rect2(caja.position + Vector2(12, m.y * 0.76), Vector2(m.x - 30, m.y * 0.2)), 19, tinta, 2)
+	elif t.clase == "nota":
+		_escribir(f.titulo, Rect2(caja.position + Vector2(14, 12), Vector2(m.x - 34, 50)), 25, tinta, 2)
+		_escribir(f.texto, Rect2(caja.position + Vector2(14, m.y * 0.31), Vector2(m.x - 34, m.y * 0.62)), 17, tinta, 7)
+	else:
+		_escribir(f.titulo, Rect2(caja.position + Vector2(24, m.y * 0.4), Vector2(m.x - 60, m.y * 0.4)), 32, tinta, 4)
+
+func _escribir(texto: String, caja: Rect2, cuerpo: int, tinta: Color, lineas: int) -> void:
+	draw_multiline_string(fuente, caja.position + Vector2(0, fuente.get_ascent(cuerpo)), texto, HORIZONTAL_ALIGNMENT_CENTER if lineas <= 4 else HORIZONTAL_ALIGNMENT_LEFT, caja.size.x, cuerpo, lineas, tinta)
+
+func _lectura() -> void:
+	var f: Dictionary = BaseLumbre.ficha(_elegida)
+	var ancho := minf(size.x * 0.72, 1000.0)
+	var alto := fuente.get_multiline_string_size(f.texto, HORIZONTAL_ALIGNMENT_LEFT, ancho - 48, tamano).y + tamano * 2.9
+	var caja := Rect2(Vector2((size.x - ancho) / 2.0, size.y - alto - 10), Vector2(ancho, alto))
+	draw_rect(caja, fondo)
+	draw_rect(Rect2(caja.position, Vector2(4, alto)), hilo)
+	draw_string(fuente, caja.position + Vector2(24, tamano * 1.6), f.titulo, HORIZONTAL_ALIGNMENT_LEFT, ancho - 48, int(tamano * 1.25), color)
+	draw_multiline_string(fuente, caja.position + Vector2(24, tamano * 3.0), f.texto, HORIZONTAL_ALIGNMENT_LEFT, ancho - 48, tamano, -1, Color(color, 0.85))
+
+func en_pantalla(id: String) -> Vector2:
+	for t in _tarjetas:
+		if t.id == id:
+			return global_position + _desplaza + t.sitio * _escala
+	return Vector2(-1, -1)
+
+func _gui_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseMotion and _arrastra:
+		_desplaza += evento.relative
+		_movido += evento.relative.length()
+		queue_redraw()
+	elif evento is InputEventMouseButton:
+		if evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and evento.pressed:
+			var nueva := clampf(_escala * (1.12 if evento.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12), 0.3, 2.5)
+			_desplaza = evento.position - (evento.position - _desplaza) * nueva / _escala
+			_escala = nueva
+			queue_redraw()
+		elif evento.button_index == MOUSE_BUTTON_LEFT:
+			_arrastra = evento.pressed
+			if evento.pressed:
+				_movido = 0.0
+			elif _movido < 6.0:
+				_pulsar((evento.position - _desplaza) / _escala)
+	accept_event()
+
+func _pulsar(punto: Vector2) -> void:
+	var antes := _elegida
+	_elegida = ""
+	for t in _tarjetas:
+		var m: Vector2 = TARJETAS[t.clase]
+		if Rect2(t.sitio - m / 2.0, m).has_point(punto):
+			_elegida = t.id
+	if _elegida != "" and _elegida != antes:
+		pantalla.sonar("tocar")
+	queue_redraw()
+`;
+
+export const GD_OBJETIVOS = String.raw`extends Control
+## Lista corta de lo que queda por hacer en una categoría de fichas.
+
+const BaseLumbre = preload("res://lumbre/base_lumbre.gd")
+
+@export var categoria: String = ""
+@export var titulo: String = "Objetivos"
+@export var maximo: int = 3
+@export var caja: StyleBox
+@export var fuente: Font
+@export var tamano: int = 24
+@export var color: Color = Color.WHITE
+@export var acento: Color = Color.WHITE
+
+var juego: Node
+
+func enlazar(nuevo_juego: Node, _pantalla: Control) -> void:
+	juego = nuevo_juego
+
+func actualizar() -> void:
+	queue_redraw()
+
+func pendientes() -> Array:
+	var lista: Array = []
+	for f in BaseLumbre.todas_las_fichas():
+		if f.categoria == categoria and juego.fichas.has(f.id) and not f.objetivos.is_empty() and not juego.ficha_completa(f.id):
+			for i in f.objetivos.size():
+				if not juego.fichas[f.id].has(i):
+					lista.append([f.titulo, f.objetivos[i]])
+					break
+	return lista
+
+func _draw() -> void:
+	var lista := pendientes() if juego else []
+	if lista.is_empty():
+		return
+	var x := 18.0
+	var y := 14.0 + tamano
+	var lineas := mini(lista.size(), maximo)
+	var ancho := size.x - x * 2.0
+	draw_style_box(caja, Rect2(0, 0, size.x, y + tamano * 0.7 + lineas * tamano * 3.0))
+	draw_string(fuente, Vector2(x, y), "%s  %d" % [titulo, lista.size()], HORIZONTAL_ALIGNMENT_LEFT, ancho, tamano, acento)
+	y += tamano * 0.45
+	draw_line(Vector2(x, y), Vector2(size.x - x, y), Color(color, 0.3), 1.0)
+	for i in lineas:
+		y += tamano * 1.45
+		for nivel in 2:
+			var sangria := x + nivel * tamano * 0.9
+			draw_rect(Rect2(sangria, y - tamano * 0.68, tamano * 0.66, tamano * 0.66), Color(color, 0.8), false, 1.5)
+			draw_string(fuente, Vector2(sangria + tamano, y), lista[i][nivel], HORIZONTAL_ALIGNMENT_LEFT, size.x - sangria - tamano - x, int(tamano * (1.0 if nivel == 0 else 0.92)), color)
+			if nivel == 0:
+				y += tamano * 1.35
 `;

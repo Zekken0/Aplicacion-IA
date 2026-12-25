@@ -4,8 +4,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import wawoff2 from 'wawoff2';
 import { completarEstilos } from '../core/plantillas.js';
-import { FUENTES, Proyecto } from '../core/schema.js';
-import { CREDITOS, MOTORES, archivoFuente, adornosUsados, archivoSonido, conFoto, fuentesUsadas, iconosUsados, sonidosUsados, tieneModelo } from '../core/exportar.js';
+import { FUENTES, Proyecto, esPropio } from '../core/schema.js';
+import { CREDITOS, MOTORES, archivoFuente, adornosUsados, archivoSonido, conFoto, archivoIcono, fuentesUsadas, iconosUsados, recursosPropios, sonidosUsados, tieneModelo } from '../core/exportar.js';
 
 const require = createRequire(import.meta.url);
 export const ARCHIVO = 'lumbre.json';
@@ -15,6 +15,12 @@ export function rutaSonido(sonido, proyecto) {
   if (!sonido.startsWith('propio/')) return path.join(BIBLIOTECA, sonido);
   if (!proyecto) throw new Error('Guarda el proyecto para usar sonidos propios.');
   return path.join(proyecto, 'sonidos', sonido.slice(7));
+}
+
+export function rutaRecurso(x, proyecto) {
+  if (!esPropio(x)) throw new Error('Archivo no válido.');
+  if (!proyecto) throw new Error('Guarda el proyecto para usar archivos propios.');
+  return path.join(proyecto, 'recursos', x.slice(7));
 }
 
 async function escribir(destino, contenido) {
@@ -54,7 +60,7 @@ export async function exportarProyecto(carpeta, motor, proyecto, binarios, orige
   const recurso = (ruta, contenido) => archivos.push({ ruta: `${m.recursos}/${ruta}`, contenido });
   for (const i of iconosUsados(p)) {
     if (!binarios.iconos[i]) throw new Error(`Falta el icono ${i}`);
-    recurso(`iconos/${i}.png`, Buffer.from(binarios.iconos[i]));
+    recurso(archivoIcono(i), Buffer.from(binarios.iconos[i]));
   }
   for (const o of p.objetos.filter(tieneModelo)) {
     if (!binarios.modelos[o.id]) throw new Error(`Falta el modelo de ${o.nombre}`);
@@ -68,7 +74,8 @@ export async function exportarProyecto(carpeta, motor, proyecto, binarios, orige
     if (!binarios.adornos?.[nombre]) throw new Error(`Falta el adorno ${nombre}`);
     recurso(`adornos/${nombre}.png`, Buffer.from(binarios.adornos[nombre]));
   }
-  for (const f of fuentesUsadas(p)) recurso(`fuentes/${archivoFuente(f)}`, await fuenteTTF(f));
+  for (const { recurso: x, ruta } of recursosPropios(p)) recurso(ruta, await fs.readFile(rutaRecurso(x, origen)));
+  for (const f of fuentesUsadas(p).filter((x) => !esPropio(x))) recurso(`fuentes/${archivoFuente(f)}`, await fuenteTTF(f));
   for (const x of sonidosUsados(p)) recurso(`sonidos/${archivoSonido(x)}`, await fs.readFile(rutaSonido(x, origen)));
   recurso('CREDITOS.txt', CREDITOS);
   for (const a of archivos) await escribir(path.join(carpeta, a.ruta), a.contenido);

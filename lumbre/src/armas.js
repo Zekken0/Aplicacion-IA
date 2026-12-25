@@ -99,6 +99,34 @@ export function modernos(THREE, { silueta, cil, torno }) {
       a(cara(new THREE.CylinderGeometry(0.36, 0.36, 0.34, 6)), 'principal', [0, 0.08 * m.largo, 0], [0, 0, 0], e);
       a(cara(new THREE.CylinderGeometry(0.36, 0.08, 0.42, 6)), 'principal', [0, -0.3 * m.largo, 0], [0, 0, 0], e);
     },
+    katana(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
+      const filo = []; for (let i = 0; i <= 14; i++) { const t = i / 14; filo.push([-0.045 + 0.12 * t * t, 1.5 * t]); }
+      P(silueta([...filo, [0.12, 1.6], ...filo.toReversed().map(([x, y]) => [x + 0.075, y])], 0.014, 0.012), 'principal');
+      P(cil(0.13, 0.13, 0.025, 28), 'detalle', [0, -0.02, 0]); P(cil(0.048, 0.044, 0.52, 16), 'secundario', [0, -0.3, 0]);
+      for (let i = 0; i < 7; i++) for (const s of [1, -1]) P(new THREE.BoxGeometry(0.05, 0.05, 0.02), 'detalle', [0, -0.09 - i * 0.068, 0.042 * s], [0, 0, Q / 2]);
+      P(cil(0.052, 0.05, 0.04, 16), 'detalle', [0, -0.57, 0]);
+    },
+    shuriken(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], p = [];
+      for (let i = 0; i < 4; i++) { const g = i * Q; p.push([Math.cos(g) * 0.5, Math.sin(g) * 0.5], [Math.cos(g + 0.5) * 0.17, Math.sin(g + 0.5) * 0.17], [Math.cos(g + 1.07) * 0.17, Math.sin(g + 1.07) * 0.17]); }
+      a(silueta(p, 0.03, 0.02), 'principal', [0, 0, 0], [0, 0, 0], e); a(aro(0.075, 0.025), 'detalle', [0, 0, 0.02], [0, 0, 0], e); a(cil(0.06, 0.06, 0.08), 'secundario', [0, 0, 0], [Q, 0, 0], e);
+    },
+    linterna(a, m) {
+      const e = [m.largo, m.ancho, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
+      P(cil(0.1, 0.1, 0.85, 28), 'secundario', [-0.12, 0, 0], [0, 0, Q]); P(cil(0.2, 0.11, 0.24, 28), 'principal', [0.4, 0, 0], [0, 0, -Q]); P(cil(0.205, 0.205, 0.06, 28), 'principal', [0.54, 0, 0], [0, 0, Q]);
+      P(cil(0.17, 0.17, 0.02, 28), 'detalle', [0.572, 0, 0], [0, 0, Q]); P(cil(0.108, 0.108, 0.05, 28), 'principal', [-0.56, 0, 0], [0, 0, Q]); P(caja(0.1, 0.04, 0.06), 'detalle', [0.12, 0.105, 0]);
+      for (let i = 0; i < 10; i++) P(cil(0.106, 0.106, 0.014, 28), 'principal', [-0.46 + i * 0.045, 0, 0], [0, 0, Q]);
+    },
+    calabaza(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
+      P(torno([[0, -0.52], [0.2, -0.5], [0.34, -0.34], [0.34, -0.14], [0.2, 0.04], [0.13, 0.12], [0.2, 0.22], [0.2, 0.34], [0.1, 0.46], [0.05, 0.52], [0, 0.52]], 36), 'principal');
+      P(cil(0.05, 0.045, 0.1), 'secundario', [0, 0.56, 0]); for (let i = 0; i < 3; i++) P(aro(0.135, 0.018), 'detalle', [0, 0.09 + i * 0.03, 0], [Q, 0, 0]); P(new THREE.TorusGeometry(0.16, 0.016, 8, 24, Math.PI), 'detalle', [0.14, 0.12, 0.05], [0, 0, -2.2]);
+    },
+    pila(a, m) {
+      const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), [0, 0, 0], e);
+      for (const x of [-0.18, 0.18]) { P(cil(0.15, 0.15, 0.56, 28), 'secundario', [x, -0.08, 0]); P(cil(0.152, 0.152, 0.2, 28), 'detalle', [x, 0.28, 0]); P(cil(0.055, 0.055, 0.07), 'principal', [x, 0.41, 0]); P(cil(0.15, 0.15, 0.03, 28), 'principal', [x, -0.37, 0]); }
+    },
     llave(a, m) {
       const e = [m.ancho, m.largo, m.grosor], P = (g, t, p = [0, 0, 0], r = [0, 0, 0]) => a(g, t, p.map((v, i) => v * e[i]), r, e);
       P(cil(0.035, 0.035, 0.7), 'principal', [0, -0.1, 0]); P(aro(0.17, 0.035), 'principal', [0, 0.4, 0]); P(aro(0.075, 0.02), 'detalle', [0, 0.4, 0]);

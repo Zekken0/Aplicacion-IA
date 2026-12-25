@@ -57,7 +57,7 @@ void fragment() {
 	float a = 1.0 - luma(tr);
 	if (!surface) {
 		float depth = max(level - hit.y, 0.0);
-		c += leer_pantalla(textureLod(pantalla, q, 0.0).rgb) * (vec3(1.0) + water_caustics(hit, sol_dir, depth, tiempo) * 1.5) * under_transmit(depth * 0.35) * tr;
+		c += leer_pantalla(textureLod(pantalla, q, 0.0).rgb) * (vec3(1.0) + water_caustics(hit, sol_dir, depth, tiempo, 1.0) * 1.5) * under_transmit(depth * 0.35) * tr;
 		a = 1.0;
 	}
 	float edge = smoothstep(-0.006, 0.0, line);

@@ -7,7 +7,7 @@ Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **m
 | Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. También copos a gran altura, remolinos alrededor del sol, eclipses y pinceladas; torres de nubes gigantes, mar de nubes, luz por detrás, rayos de sol y contorno de tinta. Estilos realistas y estilizados. |
 | Clima (dentro de Cielo) | 67 climas de ClimaForge: lluvia, nieve, tormentas, tornados, niebla, polvo, hojas, auroras... Se combinan con cualquier cielo. |
 | Shaders | Materiales de realista a dibujo animado, con cada ajuste explicado al pasar el ratón. Admite tus modelos `.obj`. |
-| Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. |
+| Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. A lo lejos se simplifica sola para gastar menos. |
 | Exportar | Godot 4, Unity y Unreal. |
 
 

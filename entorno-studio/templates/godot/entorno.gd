@@ -3,7 +3,7 @@ extends Node3D
 ## Todo el entorno en una pieza: cielo, sol, clima y agua, según lo que hayas exportado.
 ## Arrastra entorno.tscn a tu escena. Para subir o bajar el agua, mueve este nodo.
 
-## Ancho y largo del agua, en metros.
+## Ancho y largo del agua, en metros. Puede ser enorme: a lo lejos se simplifica sola.
 @export var agua_tamano := Vector2(60, 60):
 	set(v):
 		agua_tamano = v

@@ -38,9 +38,30 @@ vec3 punto_visto(sampler2D prof, vec2 uv, mat4 inv_proj, mat4 inv_view) {
 	return (inv_view * vec4(p.xyz / p.w, 1.0)).xyz;
 }
 
+// La malla de agua.gd es una rejilla de anillos: fina en el centro y cada vez más abierta hacia fuera.
+// Aquí se coloca alrededor de la cámara y se recorta al tamaño del lago (CUSTOM0 = medio ancho, medio largo
+// y separación de los puntos). Una malla tuya no lleva CUSTOM0 y se dibuja tal cual.
 void vertex() {
-	v_rest = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_world = v_rest + water_displace(v_rest.xz, reloj(TIME));
+	float t = reloj(TIME);
+	float celda = 0.0;
+	vec3 local = VERTEX;
+	if (CUSTOM0.x > 0.0) {
+		vec3 ojo = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+		vec2 cerca = clamp(ojo.xz, -CUSTOM0.xy, CUSTOM0.xy);
+		// si el agua entera está lejos, toda la rejilla se agranda
+		float paso = CUSTOM0.z * exp2(max(floor(log2(length(ojo - vec3(cerca.x, 0.0, cerca.y)) / (CUSTOM0.z * 100.0))), 0.0));
+		// avanza a saltos: los puntos no se mueven con la cámara y las olas no tiemblan
+		vec2 centro = floor(cerca / (paso * 8.0) + 0.5) * paso * 8.0;
+		vec2 sitio = clamp(centro + VERTEX.xz * paso, -CUSTOM0.xy, CUSTOM0.xy);
+		local = vec3(sitio.x, 0.0, sitio.y);
+		celda = VERTEX.y * paso * (1.0 - 0.65 * low_poly);   // en low poly las caras grandes son parte del dibujo
+	}
+	v_rest = (MODEL_MATRIX * vec4(local, 1.0)).xyz;
+	v_world = v_rest + water_waves(v_rest.xz, t, celda);
+	float lejos = water_far(length(CAMERA_POSITION_WORLD - v_rest));
+	if (lejos < 1.0) {
+		v_world.y += water_drops(v_rest.xz, t) * (1.0 - lejos);
+	}
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(v_world, 1.0)).xyz;
 }
 
@@ -51,15 +72,17 @@ void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
 	vec3 v = normalize(eye - v_world);
 	float dist = length(eye - v_world);
-	vec3 wn = water_wave_normal(p, t);
+	vec4 wave = water_wave(p, t, dist);
+	vec3 wn = wave.xyz;
 	if (low_poly > 0.001) {
 		vec3 f = normalize(cross(dFdx(v_world), dFdy(v_world)));
 		wn = normalize(mix(wn, f.y < 0.0 ? -f : f, low_poly));
 	}
+	float lejos = water_far(dist);
 	wn = normalize(mix(wn, vec3(0.0, 1.0, 0.0), 0.85 * smoothstep(40.0, 260.0, dist)));
-	vec3 n = water_normal(p, wn, flow, t, smoothstep(8.0, 90.0, dist));
-	float crest = (v_world.y - v_rest.y) / max(wave_height * 0.5, 0.05);
-	vec2 bend = (VIEW_MATRIX * vec4(n.x, 0.0, n.z, 0.0)).xy * vec2(1.0, -1.0) * refraction * 0.11 / (1.0 + dist * 0.08);
+	vec3 n = water_normal(p, wn, flow, t, dist);
+	float crest = wave.w / max(wave_height * 0.5, 0.05);
+	vec2 bend = (VIEW_MATRIX * vec4(n.x, 0.0, n.z, 0.0)).xy * vec2(1.0, -1.0) * (1.0 - lejos) * refraction * 0.11 / (1.0 + dist * 0.08);
 	bool desde_abajo = v.y < 0.0 && dot(n, v) < 0.0;
 	if (desde_abajo) {
 		float tir = water_mirror_below(n, v);
@@ -72,17 +95,22 @@ void fragment() {
 		EMISSION = mix(arriba, deep * (0.8 + 0.5 * n.x), tir);
 	} else {
 		vec3 hit0 = punto_visto(fondo, SCREEN_UV, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
-		vec2 uv = clamp(SCREEN_UV + bend * smoothstep(0.0, 1.0, v_world.y - hit0.y), 0.001, 0.999);
-		vec3 hit = punto_visto(fondo, uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
-		if (hit.y > v_world.y || length(hit - eye) < dist) {
-			uv = SCREEN_UV;
-			hit = hit0;
+		vec2 uv = SCREEN_UV;
+		vec3 hit = hit0;
+		if (lejos < 1.0) {
+			vec2 otro = clamp(SCREEN_UV + bend * smoothstep(0.0, 1.0, v_world.y - hit0.y), 0.001, 0.999);
+			vec3 visto = punto_visto(fondo, otro, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+			// no refractar lo que está delante del agua
+			if (visto.y <= v_world.y && length(visto - eye) >= dist) {
+				uv = otro;
+				hit = visto;
+			}
 		}
 		float path = min(length(hit - v_world), 200.0);
 		float depth = max(v_world.y - hit.y, 0.0);
 		vec3 trans = water_transmit(path);
-		vec3 caus = water_caustics(hit, sol_dir, depth, t);
-		float foam = water_foam(p, flow, max(v_world.y - hit0.y, 0.0), crest, t, smoothstep(7.0, 28.0, dist));
+		vec3 caus = water_caustics(hit, sol_dir, depth, t, (1.0 - lejos) * luma(trans));
+		float foam = water_foam(p, flow, max(v_world.y - hit0.y, 0.0), crest, t, dist);
 		float fr = clamp(water_fresnel(dot(n, v)) * reflection, 0.0, 1.0);
 		NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 		ALBEDO = mix(water_body(depth) * (1.0 - luma(trans)) * 0.6, foam_color * 0.9, foam);

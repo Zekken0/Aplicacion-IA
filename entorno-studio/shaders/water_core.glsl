@@ -16,30 +16,66 @@ float water_drops(vec2 p, float time) {
 	}
 	return h;
 }
+// 0 = cerca, con todo el detalle; 1 = lejos, version barata. El paso es gradual para que no se note.
+float water_far(float dist) { return smoothstep(lod_distance, lod_distance * 2.0, dist); }
 // Olas de Gerstner: cada punto se mueve en circulo, por eso las crestas salen afiladas.
-vec3 water_displace(vec2 p, float time) {
+// cell = tamano de lo que se dibuja (malla o pixel): las olas que no caben en el no se calculan. 0 = todas
+vec3 water_waves(vec2 p, float time, float cell) {
 	vec3 o = vec3(0.0, 0.0, 0.0);
 	float size = 1.0;
 	for (int i = 0; i < 6; i++) {
+		float keep = cell < 0.001 ? 1.0 : smoothstep(cell * 3.0, cell * 6.0, wave_length * size);
+		if (keep <= 0.0) { break; }
 		float n = float(i);
 		float a = radians(wave_direction + wave_spread * 90.0 * sin(n * 2.4));
 		vec2 d = vec2(sin(a), -cos(a));
 		float k = 6.2831853 / (wave_length * size);
-		float amp = wave_height * 0.27 * size;
+		float amp = wave_height * 0.27 * size * keep;
 		float ph = dot(d, p) * k - sqrt(9.81 * k) * wave_speed * time + n * 1.7;
 		o.y += amp * sin(ph);
 		o += vec3(d.x, 0.0, d.y) * (amp * wave_choppiness * cos(ph));
 		size *= 0.64;
 	}
+	return o;
+}
+vec3 water_displace(vec2 p, float time) {
+	vec3 o = water_waves(p, time, 0.0);
 	o.y += water_drops(p, time);
 	return o;
 }
-vec3 water_wave_normal(vec2 p, float time) {
-	float e = 0.06;
-	vec3 a = water_displace(p, time);
-	vec3 b = water_displace(p + vec2(e, 0.0), time) - a + vec3(e, 0.0, 0.0);
-	vec3 c = water_displace(p + vec2(0.0, e), time) - a + vec3(0.0, 0.0, e);
-	return normalize(cross(c, b));
+// xyz = hacia donde mira la ola; w = su altura. Se calcula en cada pixel, asi no depende de lo fina que sea la malla
+vec4 water_wave(vec2 p, float time, float dist) {
+	float height = 0.0;
+	vec3 b = vec3(1.0, 0.0, 0.0);
+	vec3 c = vec3(0.0, 0.0, 1.0);
+	float cell = dist * 0.003;
+	float size = 1.0;
+	for (int i = 0; i < 6; i++) {
+		float keep = smoothstep(cell * 2.0, cell * 4.0, wave_length * size);
+		if (keep <= 0.0) { break; }
+		float n = float(i);
+		float a = radians(wave_direction + wave_spread * 90.0 * sin(n * 2.4));
+		vec2 d = vec2(sin(a), -cos(a));
+		float k = 6.2831853 / (wave_length * size);
+		float slope = wave_height * 0.27 * size * keep * k;
+		float ph = dot(d, p) * k - sqrt(9.81 * k) * wave_speed * time + n * 1.7;
+		height += slope / k * sin(ph);
+		float up = slope * cos(ph);
+		float side = slope * wave_choppiness * sin(ph);
+		b += vec3(-d.x * d.x * side, d.x * up, -d.x * d.y * side);
+		c += vec3(-d.x * d.y * side, d.y * up, -d.y * d.y * side);
+		size *= 0.64;
+	}
+	float far = water_far(dist);
+	if (far < 1.0) {
+		float e = 0.06;
+		float h = water_drops(p, time);
+		height += h * (1.0 - far);
+		b.y += (water_drops(p + vec2(e, 0.0), time) - h) / e * (1.0 - far);
+		c.y += (water_drops(p + vec2(0.0, e), time) - h) / e * (1.0 - far);
+	}
+	vec3 up = normalize(cross(c, b));
+	return vec4(up.x, up.y, up.z, height);
 }
 vec2 water_flow_dir() {
 	float a = radians(flow_direction);
@@ -58,12 +94,25 @@ float ripple_flow(vec2 p, vec2 flow, float time) {
 	vec2 pb = (p - flow * (b - 0.5) * 2.5) * ripple_scale + vec2(37.2, 11.7);
 	return mix(ripple_layer(pa, time), ripple_layer(pb, time), abs(a * 2.0 - 1.0));
 }
-// far (0..1) suaviza las ondas lejanas para que no parpadeen
-vec3 water_normal(vec2 p, vec3 wave_n, vec2 flow, float time, float far) {
+// Ondas para lo lejano: una sola copia del dibujo que se arrastra
+float ripple_simple(vec2 p, vec2 flow, float time) {
+	vec2 q = (p - flow * time) * ripple_scale;
+	return ripple_layer(q, time);
+}
+// Las ondas se suavizan con la distancia para que no parpadeen
+vec3 water_normal(vec2 p, vec3 wave_n, vec2 flow, float time, float dist) {
 	float e = 0.05 / ripple_scale;
-	float h = ripple_flow(p, flow, time);
-	vec2 g = vec2(ripple_flow(p + vec2(e, 0.0), flow, time) - h, ripple_flow(p + vec2(0.0, e), flow, time) - h) / e;
-	g *= ripple_strength * 0.075 / ripple_scale * (1.0 - far * 0.85);
+	float far = water_far(dist);
+	vec2 g = vec2(0.0, 0.0);
+	if (far < 1.0) {
+		float h = ripple_flow(p, flow, time);
+		g += vec2(ripple_flow(p + vec2(e, 0.0), flow, time) - h, ripple_flow(p + vec2(0.0, e), flow, time) - h) * (1.0 - far);
+	}
+	if (far > 0.0) {
+		float s = ripple_simple(p, flow, time);
+		g += vec2(ripple_simple(p + vec2(e, 0.0), flow, time) - s, ripple_simple(p + vec2(0.0, e), flow, time) - s) * far;
+	}
+	g *= ripple_strength * 0.075 / ripple_scale * (1.0 - smoothstep(8.0, 90.0, dist) * 0.85) / e;
 	return normalize(wave_n + vec3(-g.x, 0.0, -g.y));
 }
 // Distancia al borde entre celdas de Voronoi animadas: red de lineas de luz o de espuma
@@ -92,9 +141,10 @@ float caustic_net(vec2 p, float time) {
 	if (water_stylize > 0.5) { return smoothstep(0.45, 0.55, max(la, lb * 0.6)); }
 	return la * la * 0.75 + lb * lb * 0.45 + la * lb * 1.6;
 }
-// Luz concentrada por las olas sobre el punto p, que esta "depth" metros bajo el agua
-vec3 water_caustics(vec3 p, vec3 sun, float depth, float time) {
-	if (caustic_strength < 0.001 || depth <= 0.0) { return vec3(0.0, 0.0, 0.0); }
+// Luz concentrada por las olas sobre el punto p, que esta "depth" metros bajo el agua.
+// seen = cuanto se llega a ver (0..1); con 0 no se calcula
+vec3 water_caustics(vec3 p, vec3 sun, float depth, float time, float seen) {
+	if (caustic_strength < 0.001 || depth <= 0.0 || seen < 0.004) { return vec3(0.0, 0.0, 0.0); }
 	vec2 q = p.xz + sun.xz / max(sun.y + 0.6, 0.35) * depth;
 	q = water_pixel(q) * caustic_scale;
 	float t = time * caustic_speed;
@@ -104,7 +154,7 @@ vec3 water_caustics(vec3 p, vec3 sun, float depth, float time) {
 		c.x = caustic_net(q + vec2(s, s), t);
 		c.z = caustic_net(q - vec2(s, s), t);
 	}
-	return c * caustic_strength * smoothstep(0.0, 0.35, depth) * exp(-depth / (under_visibility * 0.8)) * smoothstep(0.0, 0.25, sun.y);
+	return c * sat1(seen * 20.0) * caustic_strength * smoothstep(0.0, 0.35, depth) * exp(-depth / (under_visibility * 0.8)) * smoothstep(0.0, 0.25, sun.y);
 }
 vec3 water_absorb() { return (vec3(1.04, 1.04, 1.04) - deep_color * 0.75) / max(clarity, 0.05); }
 vec3 water_transmit(float path) { return exp(-water_absorb() * path); }
@@ -208,43 +258,50 @@ float water_bubbles(vec2 p, float amount, float time) {
 	}
 	return s;
 }
-// far (0..1) quita las burbujas lejanas, que solo se verian como ruido
+// La espuma solo se calcula donde puede haberla: en mar abierto casi todo se salta.
 // depth = metros de agua bajo este punto; crest = altura relativa de la ola (-1..1)
-float water_foam(vec2 p, vec2 flow, float depth, float crest, float time, float far) {
-	vec2 q = p * foam_scale;
-	float fl = ripple_flow(q / max(ripple_scale, 0.01), flow * foam_scale / max(ripple_scale, 0.01), time) / 1.83;
-	float cells = 1.0 - smoothstep(0.02, 0.28, water_cells(q * 0.8 + vec2(fl, -fl) * 0.9 - flow * time * 0.4 * foam_scale, time * 0.6));
-	float tex = mix(fl * 0.75 + cells * 0.35, cells, water_stylize * 0.75);
-	// encaje fino: la espuma real esta llena de huecos
-	tex -= (noise2(q * 7.0 - flow * time * 5.0) * 0.55 + noise2(q * 17.0 - flow * time * 12.0) * 0.45) * 0.62 * (1.0 - water_stylize) * (1.0 - far);
-	float shore = 0.0;
-	if (shore_foam > 0.001) {
-		// el agua sube y baja por la orilla
-		float wash = 1.0 + shore_wash * 0.65 * sin(time * 1.1 + noise2(p * 0.22) * 9.0);
-		float x = sat1(depth / (shore_foam * wash));
-		// franjas que llegan a la orilla
-		float band = 0.5 + 0.5 * sin(x * 9.0 + time * 1.3 + fl * 3.0);
-		shore = (1.0 - x) * (0.55 + 0.45 * band) + (1.0 - smoothstep(0.0, 0.12, x)) * 0.5;
-	}
+float water_foam(vec2 p, vec2 flow, float depth, float crest, float time, float dist) {
+	float far = smoothstep(7.0, 28.0, dist);   // burbujas y encaje fino: de lejos solo serian ruido
+	float gone = water_far(dist);
 	float cap = smoothstep(1.0 - crest_foam * 0.9, 1.5 - crest_foam * 0.9, crest) * step(0.001, crest_foam) * mix(0.62, 0.85, water_stylize);
-	float hit = splash_foam(p, time);
-	float f = sat1(shore + cap + hit * 0.85);
-	float soft = mix(0.4, 0.04, max(water_stylize, 0.0));
-	float foam = smoothstep(1.0 - f, 1.0 - f + soft, tex * 0.85 + 0.12) * smoothstep(0.0, 0.1, f);
+	float hit = gone < 1.0 ? splash_foam(p, time) * (1.0 - gone) : 0.0;
+	float foam = 0.0;
+	if (cap > 0.0 || hit > 0.0 || (shore_foam > 0.001 && depth < shore_foam * 1.7)) {
+		vec2 q = p * foam_scale;
+		float fl = ripple_flow(q / max(ripple_scale, 0.01), flow * foam_scale / max(ripple_scale, 0.01), time) / 1.83;
+		float cells = 1.0 - smoothstep(0.02, 0.28, water_cells(q * 0.8 + vec2(fl, -fl) * 0.9 - flow * time * 0.4 * foam_scale, time * 0.6));
+		float tex = mix(fl * 0.75 + cells * 0.35, cells, water_stylize * 0.75);
+		// encaje fino: la espuma real esta llena de huecos
+		if (far < 1.0) { tex -= (noise2(q * 7.0 - flow * time * 5.0) * 0.55 + noise2(q * 17.0 - flow * time * 12.0) * 0.45) * 0.62 * (1.0 - water_stylize) * (1.0 - far); }
+		float shore = 0.0;
+		if (shore_foam > 0.001) {
+			// el agua sube y baja por la orilla
+			float wash = 1.0 + shore_wash * 0.65 * sin(time * 1.1 + noise2(p * 0.22) * 9.0);
+			float x = sat1(depth / (shore_foam * wash));
+			// franjas que llegan a la orilla
+			float band = 0.5 + 0.5 * sin(x * 9.0 + time * 1.3 + fl * 3.0);
+			shore = (1.0 - x) * (0.55 + 0.45 * band) + (1.0 - smoothstep(0.0, 0.12, x)) * 0.5;
+		}
+		float f = sat1(shore + cap + hit * 0.85);
+		float soft = mix(0.4, 0.04, max(water_stylize, 0.0));
+		foam = smoothstep(1.0 - f, 1.0 - f + soft, tex * 0.85 + 0.12) * smoothstep(0.0, 0.1, f);
+	}
 	if (foam_lines > 0.001) {
-		// red de lineas blancas, como el mar de los dibujos
-		vec2 w = p * foam_scale * 0.75 - flow * time * 0.75 * foam_scale;
-		w += vec2(noise2(w * 1.7 + vec2(time * 0.15, 0.0)), noise2(w * 1.7 + vec2(7.0, time * 0.13))) * 0.6;
-		float net = water_cells(w, time * 0.5);
-		float thick = 0.035 + 0.075 * noise2(p * 0.35 + vec2(3.0, time * 0.1));
-		foam = max(foam, (1.0 - smoothstep(thick * 0.55, thick, net)) * foam_lines * smoothstep(0.3, 0.55, noise2(p * 0.16 + vec2(time * 0.04, 8.0))));
+		// red de lineas blancas, como el mar de los dibujos. Sale a zonas: donde no toca, no se calcula
+		float zone = smoothstep(0.3, 0.55, noise2(p * 0.16 + vec2(time * 0.04, 8.0)));
+		if (zone > 0.0) {
+			vec2 w = p * foam_scale * 0.75 - flow * time * 0.75 * foam_scale;
+			w += vec2(noise2(w * 1.7 + vec2(time * 0.15, 0.0)), noise2(w * 1.7 + vec2(7.0, time * 0.13))) * 0.6;
+			float net = water_cells(w, time * 0.5);
+			float thick = 0.035 + 0.075 * noise2(p * 0.35 + vec2(3.0, time * 0.1));
+			foam = max(foam, (1.0 - smoothstep(thick * 0.55, thick, net)) * foam_lines * zone);
+		}
 	}
 	if (foam_bubbles > 0.001 && far < 0.99) {
 		float zone = shore_foam > 0.001 ? (1.0 - smoothstep(0.2, 1.0, depth / (shore_foam * 1.8))) * smoothstep(0.25, 0.6, noise2(p * 0.9 + vec2(time * 0.05, 0.0))) : 0.0;
 		zone = max(zone, sat1(hit * 1.6) + cap * 0.5);
 		vec2 b = (p - flow * time) * 6.5 * foam_scale;
-		float s = max(water_bubbles(b, zone * foam_bubbles, time), 0.8 * water_bubbles(b * 1.9 + vec2(7.3, 1.9), zone * foam_bubbles, time));
-		foam = max(foam, s * (1.0 - far));
+		if (zone > 0.0) { foam = max(foam, max(water_bubbles(b, zone * foam_bubbles, time), 0.8 * water_bubbles(b * 1.9 + vec2(7.3, 1.9), zone * foam_bubbles, time)) * (1.0 - far)); }
 	}
 	return foam;
 }

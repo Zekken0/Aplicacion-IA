@@ -377,6 +377,8 @@ ParamSet makeWaterParams() {
 	b.f("under_visibility", "Visibilidad (m)", 16, 1, 80, "Hasta dónde se ve buceando.");
 	b.f("ray_strength", "Rayos de luz", 1, 0, 4, "Haces de sol que bajan desde la superficie.");
 	b.f("under_distort", "Ondulación de la vista", 0.35f, 0, 2, "La imagen se mueve un poco, como al abrir los ojos bajo el agua.");
+	b.g("Rendimiento");
+	b.f("lod_distance", "Distancia con todo el detalle (m)", 40, 10, 300, "Más allá, el agua pasa poco a poco a una versión barata: sin luz en el fondo, sin gotas y con ondas simples. Bájala si va lento.");
 	b.g("Física");
 	b.f("buoyancy", "Flotación", 2, 0, 5, "1 = queda sumergido justo; 2 = medio cuerpo fuera; menos de 1 = se hunde.").shader = false;
 	b.f("water_drag", "Resistencia", 1.5f, 0, 8, "Cuánto frena el agua a lo que se mueve dentro. Alto = agua espesa.").shader = false;

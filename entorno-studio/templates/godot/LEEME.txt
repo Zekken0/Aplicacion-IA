@@ -47,14 +47,14 @@ POR DENTRO (solo si quieres usar una parte suelta o retocarla)
 {{agua}}
 LAGOS, RÍOS Y OTRAS FORMAS
   Hunde el agua en tu terreno: la orilla y la espuma se calculan solas donde toca con algo.
-  Para una forma propia, pon tu malla en "Malla" (con bastantes divisiones, para las olas) y
+  Para una forma propia, pon tu malla en "Malla" (con bastantes divisiones, para las olas; esa no se simplifica con la distancia) y
   sube "flow_speed" en el material si quieres corriente.
 
 FÍSICA
   Cualquier RigidBody3D flota y lo lleva la corriente. Desde código:
      agua.altura_en(punto)   agua.corriente()   agua.esta_dentro(punto)   agua.salpicar(punto)
   Si cambias las olas por código, llama a agua.leer_olas().
-  Si duplicas el agua con otro estilo, haz únicos sus tres materiales (Superficie, Gotas y BajoElAgua).
+  Si quieres dos aguas de estilos distintos, haz únicos sus tres materiales (Superficie, Gotas y BajoElAgua).
 
 {{fin}}
 {{cielo+agua}}
@@ -66,7 +66,11 @@ RENDIMIENTO
   Sombra de las nubes: oculta el nodo SombraNubes si no la necesitas.
 {{fin}}
 {{agua}}
-  Agua: sube "Detalle" (malla más gruesa) y pon caustic_dispersion a 0.
+  Agua: se simplifica sola con la distancia, así que un mar de kilómetros cuesta casi como un lago. Si va lento:
+     - baja "lod_distance" en agua_material.tres (metros con todo el detalle; 40 de serie, 20 va más ligero)
+     - pon caustic_dispersion a 0, o sube "Detalle" en agua.tscn (malla más gruesa)
+     - "Distancia Fisica" en agua.tscn: a partir de ahí lo que flota usa una física sencilla
+  Es mejor un agua grande que muchas pequeñas juntas. Varios lagos separados pueden compartir material.
 
 {{fin}}
 {{agua}}

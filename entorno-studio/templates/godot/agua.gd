@@ -3,6 +3,8 @@ class_name Agua
 extends Area3D
 ## Agua lista para usar: olas, flotación, corriente, ondas y gotas al caer algo, y vista desde dentro.
 ## Cambia "tamano" y "profundidad" para adaptarla a tu lago, piscina o mar.
+## Puede medir kilómetros: cerca de la cámara tiene todo el detalle y a lo lejos se simplifica sola.
+## Hasta dónde llega el detalle se cambia en el material: "lod_distance".
 
 @export var tamano := Vector2(60, 60):
 	set(v):
@@ -13,12 +15,13 @@ extends Area3D
 	set(v):
 		profundidad = maxf(v, 0.1)
 		_construir()
-## Separación entre puntos de la malla. Más pequeño = olas más finas y más coste.
+## Separación entre puntos de la malla junto a la cámara. Más pequeño = olas más finas y más coste.
 @export var detalle := 0.3:
 	set(v):
 		detalle = clampf(v, 0.05, 10.0)
 		_construir()
-## Malla propia (por ejemplo un río hecho por ti). Vacío = un plano del tamaño indicado.
+## Malla propia (por ejemplo un río hecho por ti). Vacío = una rejilla del tamaño indicado que se adapta
+## a la distancia. La tuya se dibuja siempre entera, aunque sus píxeles lejanos también se abaratan.
 @export var malla: Mesh:
 	set(v):
 		malla = v
@@ -32,17 +35,29 @@ extends Area3D
 @export var resistencia := 1.5
 ## Tamaño de las ondas cuando algo cae al agua.
 @export var salpicadura := 0.12
+## Lo que flota a más metros de la cámara usa una física sencilla: se mantiene a flote, pero no sigue cada ola.
+@export var distancia_fisica := 80.0
+
+const MITAD := 40   # puntos de la rejilla desde el centro hasta el borde de cada anillo
+
+# El reloj y los golpes son comunes a todas las aguas: así varios lagos pueden compartir material
+static var _tiempo := 0.0
+static var _fotograma := -1
+static var _gotas := PackedVector4Array()
+static var _rejillas := {}
 
 var _material: ShaderMaterial
 var _bajo: ShaderMaterial
-var _gotas := PackedVector4Array()
 var _gotas_material: ShaderMaterial
 var _olas: Array[PackedFloat32Array] = []
-var _tiempo := 0.0
+var _filo := 0.0
+var _ultimo_golpe := -100.0
 
 
 func _ready() -> void:
 	_gotas.resize(16)
+	$BajoElAgua.visible = false
+	$Gotas.visible = false
 	_material = $Superficie.material_override
 	_bajo = $BajoElAgua.material_override
 	_gotas_material = $Gotas.material_override
@@ -58,16 +73,89 @@ func _construir() -> void:
 	if malla:
 		$Superficie.mesh = malla
 	else:
-		var plano := PlaneMesh.new()
-		plano.size = tamano
-		plano.subdivide_width = clampi(int(tamano.x / detalle), 1, 500)
-		plano.subdivide_depth = clampi(int(tamano.y / detalle), 1, 500)
-		$Superficie.mesh = plano
+		$Superficie.mesh = _malla_rejilla()
+	var alto := 2.0 + (_valor(&"wave_height") if _material else 0.0)
+	$Superficie.custom_aabb = AABB() if malla else AABB(Vector3(-tamano.x * 0.5 - alto, -alto, -tamano.y * 0.5 - alto), Vector3(tamano.x + alto * 2.0, alto * 2.0, tamano.y + alto * 2.0))
 	$Gotas.mesh = _malla_gotas()
 	var caja := BoxShape3D.new()
 	caja.size = Vector3(tamano.x, profundidad + 2.0, tamano.y)
 	$Zona.shape = caja
 	$Zona.position.y = 1.0 - profundidad * 0.5
+
+
+# Rejilla de anillos centrada en la cámara. Cada anillo mide el doble que el anterior y tiene los puntos
+# el doble de separados, así un mar de kilómetros gasta casi lo mismo que un lago. La coloca agua.gdshader.
+func _malla_rejilla() -> ArrayMesh:
+	var anillos := 1
+	while MITAD * detalle * pow(2.0, anillos - 1) < maxf(tamano.x, tamano.y) + detalle * 8.0 * 4.0:
+		anillos += 1
+	if not _rejillas.has(anillos):
+		_rejillas[anillos] = _hacer_rejilla(anillos)
+	var puntos: PackedVector3Array = _rejillas[anillos][0]
+	var medidas := PackedFloat32Array([tamano.x * 0.5, tamano.y * 0.5, detalle, 0.0])
+	while medidas.size() < puntos.size() * 4:
+		medidas.append_array(medidas.duplicate())
+	medidas.resize(puntos.size() * 4)
+	var datos := []
+	datos.resize(Mesh.ARRAY_MAX)
+	datos[Mesh.ARRAY_VERTEX] = puntos
+	datos[Mesh.ARRAY_CUSTOM0] = medidas
+	datos[Mesh.ARRAY_INDEX] = _rejillas[anillos][1]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return m
+
+
+# x, z = sitio en la rejilla; y = separación entre puntos en ese anillo
+static func _hacer_rejilla(anillos: int) -> Array:
+	var puntos := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var borde := {}   # puntos del filo exterior del anillo anterior, para coser los dos sin rendijas
+	for a in anillos:
+		var paso := 1 << a
+		var hueco := MITAD / 2 if a > 0 else 0
+		var fila := {}
+		var filo := {}
+		for z in range(-MITAD, MITAD + 1):
+			for x in range(-MITAD, MITAD + 1):
+				if maxi(absi(x), absi(z)) < hueco:
+					continue
+				var clave := Vector2i(x, z) * paso
+				if a > 0 and maxi(absi(x), absi(z)) == hueco:
+					fila[clave] = borde[clave]
+					continue
+				fila[clave] = puntos.size()
+				var fuera := maxi(absi(x), absi(z)) == MITAD
+				if fuera:
+					filo[clave] = puntos.size()
+				puntos.append(Vector3(clave.x, paso * 2 if fuera else paso, clave.y))
+		for z in range(-MITAD, MITAD):
+			for x in range(-MITAD, MITAD):
+				if x >= -hueco and x < hueco and z >= -hueco and z < hueco:
+					continue
+				# contorno del cuadro, con el punto medio en los lados que tocan el anillo fino
+				var esquinas: Array[Vector2i] = [Vector2i(x, z) * paso, Vector2i(x + 1, z) * paso, Vector2i(x + 1, z + 1) * paso, Vector2i(x, z + 1) * paso]
+				var vuelta := PackedInt32Array()
+				var primero := 0
+				for k in 4:
+					vuelta.append(fila[esquinas[k]])
+					var medio := (esquinas[k] + esquinas[(k + 1) % 4]) / 2
+					if a > 0 and borde.has(medio) and borde.has(esquinas[k]) and borde.has(esquinas[(k + 1) % 4]):
+						primero = vuelta.size()
+						vuelta.append(borde[medio])
+				for k in range(1, vuelta.size() - 1):
+					idx.append_array([vuelta[primero], vuelta[(primero + k) % vuelta.size()], vuelta[(primero + k + 1) % vuelta.size()]])
+		borde = filo
+	return [puntos, idx]
+
+
+# Las mallas se rehacen solas al abrir la escena: no hace falta guardarlas en el archivo
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_EDITOR_PRE_SAVE:
+		$Superficie.mesh = malla
+		$Gotas.mesh = null
+	elif que == NOTIFICATION_EDITOR_POST_SAVE:
+		_construir()
 
 
 # 16 golpes x 48 gotas. Cada vértice lleva su esquina (x, y) y el número de gota (z); el shader las coloca.
@@ -92,6 +180,7 @@ func _malla_gotas() -> ArrayMesh:
 func leer_olas() -> void:
 	_olas.clear()
 	var alto: float = _valor(&"wave_height")
+	_filo = _valor(&"wave_choppiness")
 	var largo: float = _valor(&"wave_length")
 	var tam := 1.0
 	for i in 6:
@@ -108,10 +197,9 @@ func _valor(nombre: StringName) -> float:
 
 func _mover(p: Vector2) -> Vector3:
 	var o := Vector3.ZERO
-	var filo := _valor(&"wave_choppiness")
 	for w in _olas:
 		var ph := (w[0] * p.x + w[1] * p.y) * w[2] - w[3] * _tiempo + w[5]
-		var lado := w[4] * filo * cos(ph)
+		var lado := w[4] * _filo * cos(ph)
 		o += Vector3(w[0] * lado, w[4] * sin(ph), w[1] * lado)
 	for g in _gotas:
 		var edad := _tiempo - g.z
@@ -155,6 +243,8 @@ func salpicar(punto: Vector3, fuerza := salpicadura) -> void:
 			menos = queda
 			peor = i
 	_gotas[peor] = Vector4(punto.x, punto.z, _tiempo, fuerza)
+	if fuerza >= 0.05:
+		_ultimo_golpe = _tiempo
 
 
 func _process(_delta: float) -> void:
@@ -164,6 +254,7 @@ func _process(_delta: float) -> void:
 		_tiempo = Time.get_ticks_msec() * 0.001
 	if sol == null or not sol.is_inside_tree():
 		sol = _buscar_sol(get_tree().edited_scene_root if Engine.is_editor_hint() else get_tree().root)
+	$Gotas.visible = _tiempo - _ultimo_golpe < 3.0
 	for m: ShaderMaterial in [_material, _bajo, _gotas_material]:
 		m.set_shader_parameter(&"tiempo", _tiempo)
 		m.set_shader_parameter(&"drops", _gotas)
@@ -175,8 +266,9 @@ func _process(_delta: float) -> void:
 	var ver := false
 	if cam and not Engine.is_editor_hint():
 		var l := to_local(cam.global_position)
-		ver = absf(l.x) < tamano.x * 0.5 and absf(l.z) < tamano.y * 0.5 and l.y > -profundidad and cam.global_position.y < altura_en(cam.global_position) + 0.2
-		_bajo.set_shader_parameter(&"nivel", global_position.y)
+		ver = absf(l.x) < tamano.x * 0.5 and absf(l.z) < tamano.y * 0.5 and l.y > -profundidad and l.y < 12.0 and cam.global_position.y < altura_en(cam.global_position) + 0.2
+		if ver:
+			_bajo.set_shader_parameter(&"nivel", global_position.y)
 	$BajoElAgua.visible = ver
 
 
@@ -223,17 +315,30 @@ func _agitar(b: Node3D, agua: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or _material == null:
 		return
-	_tiempo += delta
+	if _fotograma != Engine.get_physics_frames():
+		_fotograma = Engine.get_physics_frames()
+		_tiempo += delta
+	if not has_overlapping_bodies():
+		return
+	var cam := get_viewport().get_camera_3d()
 	var g: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 	var agua := corriente()
 	for cuerpo in get_overlapping_bodies():
-		if cuerpo is RigidBody3D or cuerpo is CharacterBody3D:
+		var lejos := cam != null and cuerpo.global_position.distance_squared_to(cam.global_position) > distancia_fisica * distancia_fisica
+		if not lejos and (cuerpo is RigidBody3D or cuerpo is CharacterBody3D):
 			_agitar(cuerpo, agua)
 		var b := cuerpo as RigidBody3D
 		if b == null or b.freeze:
 			continue
 		b.sleeping = false
 		var m := _medidas(b)
+		if lejos:
+			# sin olas: un solo empuje hacia la superficie en calma
+			var dentro := clampf((global_position.y - (b.global_position.y - m.y)) / (2.0 * m.y), 0.0, 1.0)
+			var frena := agua - b.linear_velocity
+			b.apply_central_force((Vector3.UP * g * flotacion + frena * (resistencia + 0.6 * frena.length())) * dentro * b.mass)
+			b.apply_torque(-b.angular_velocity * b.mass * resistencia * dentro * 0.2)
+			continue
 		# Cuatro puntos de apoyo: así el objeto se inclina con la ola
 		for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			var brazo := b.global_basis * Vector3(m.x * s.x * 0.6, 0.0, m.z * s.y * 0.6)

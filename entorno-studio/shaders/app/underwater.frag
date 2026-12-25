@@ -14,7 +14,7 @@ void main() {
 	float dist = min(length(hit - u_eye), 300.0), depth = max(level - hit.y, 0.0);
 	float down = max(level - u_eye.y, 0.0);
 	vec3 amb = ambient_light(vec3(0.0, 1.0, 0.0)), sunl = u_light * max(u_sun.y, 0.0);
-	vec3 c = texture(u_scene, q).rgb * (vec3(1.0) + water_caustics(hit, u_sun, depth, u_time) * 1.5) * under_transmit(depth * 0.35);
+	vec3 c = texture(u_scene, q).rgb * (vec3(1.0) + water_caustics(hit, u_sun, depth, u_time, 1.0) * 1.5) * under_transmit(depth * 0.35);
 	vec3 fog = under_color * (sunl * 0.42 + amb * 0.6) * mix(0.35, 1.25, smoothstep(-0.8, 0.9, dir.y)) * exp(-down * 0.6 / under_visibility);
 	vec3 tr = under_transmit(dist);
 	c = c * tr + fog * (1.0 - tr);

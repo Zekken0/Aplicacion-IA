@@ -1,0 +1,49 @@
+{
+  "name": "forja-de-sonidos",
+  "productName": "Forja de Sonidos",
+  "version": "0.1.0",
+  "description": "Crea y organiza sonidos para juegos, por síntesis o con IA",
+  "author": "Zekken0",
+  "private": true,
+  "type": "module",
+  "main": "main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "io.github.zekken0.forjadesonidos",
+    "files": [
+      "main/**",
+      "ui/**",
+      "sintesis/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "language": "3082",
+      "installerLanguages": [
+        "es_ES"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

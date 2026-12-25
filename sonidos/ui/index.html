@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
+<title>Forja de Sonidos</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <h1><img src="arrastre.png" alt="" width="26" height="26">Forja de Sonidos</h1>
+  <nav id="vistas" aria-label="Secciones">
+    <button data-vista="biblioteca">Biblioteca</button>
+    <button data-vista="crear">Crear por síntesis</button>
+    <button data-vista="ia">Crear con IA</button>
+  </nav>
+  <h2>Categorías</h2>
+  <nav id="categorias" aria-label="Categorías"></nav>
+  <button id="abreAjustes" class="plano">Ajustes</button>
+</aside>
+<main>
+  <section id="biblioteca">
+    <header>
+      <input id="buscar" type="search" placeholder="Buscar en la biblioteca" aria-label="Buscar en la biblioteca">
+      <label class="check"><input type="checkbox" id="soloFav"> Favoritos</label>
+      <label class="check"><input type="checkbox" id="soloBucle"> Bucles</label>
+      <span class="hueco"></span>
+      <button id="importar">Importar audio</button>
+      <input id="archivos" type="file" accept="audio/*" multiple hidden>
+    </header>
+    <div id="barraSel">
+      <label class="check"><input type="checkbox" id="todos"> <span id="cuenta"></span></label>
+      <span class="hueco"></span>
+      <button id="borrar" class="peligro">Borrar</button>
+      <button id="exportar" class="principal">Exportar</button>
+    </div>
+    <ul id="lista"></ul>
+    <div id="vacio" hidden></div>
+  </section>
+
+  <section id="crear" hidden>
+    <div id="recetas"></div>
+    <div class="mesa">
+      <h2 id="titulo"></h2>
+      <div id="controles"></div>
+      <div class="fila">
+        <label>Variantes <input id="variantes" type="number" min="1" max="12" value="4"></label>
+        <button id="nuevas" class="principal">Nuevas variantes</button>
+        <button id="restaurar" class="plano">Restaurar ajustes</button>
+      </div>
+      <div class="resultados" id="resSintesis"></div>
+    </div>
+  </section>
+
+  <section id="ia" hidden>
+    <form id="formIA" class="mesa">
+      <h2>Describe el sonido</h2>
+      <p id="sinClave" class="aviso" hidden>Para usar la IA necesitas una clave de ElevenLabs. <button type="button" class="plano" id="ponClave">Añadir clave</button></p>
+      <textarea id="descripcion" rows="3" maxlength="1000" required aria-label="Descripción del sonido" placeholder="Pasos de botas pesadas sobre una pasarela de metal, con eco"></textarea>
+      <p class="nota">Puedes escribir en español; en inglés suele acertar más. Ideas para empezar:</p>
+      <div id="ideas"></div>
+      <div class="fila">
+        <label>Categoría <select id="iaCategoria"></select></label>
+        <label>Duración (s) <input id="iaDuracion" type="number" min="0.5" max="30" step="0.5" placeholder="Auto"></label>
+        <label>Variantes <input id="iaVariantes" type="number" min="1" max="4" value="2"></label>
+        <label>Fidelidad al texto <input id="iaFidelidad" type="range" min="0" max="100" value="30"></label>
+        <label class="check"><input id="iaBucle" type="checkbox"> Bucle continuo</label>
+      </div>
+      <div class="fila"><button id="iaGenera" class="principal">Generar con IA</button><span class="nota">Cada variante gasta créditos de tu cuenta.</span></div>
+      <div class="resultados" id="resIA"></div>
+    </form>
+  </section>
+</main>
+<footer>
+  <button id="play" class="redondo" aria-label="Reproducir" disabled></button>
+  <div class="ahora"><strong id="suena">Nada en reproducción</strong><span id="detalle"></span></div>
+  <canvas id="onda"></canvas>
+  <label class="vol">Volumen <input id="volumen" type="range" min="0" max="100" value="80"></label>
+</footer>
+<dialog id="ajustes">
+  <form method="dialog">
+    <h2>Clave de ElevenLabs</h2>
+    <p>Se guarda cifrada en este equipo y solo se envía a ElevenLabs.</p>
+    <p id="estadoClave" class="nota"></p>
+    <input id="clave" type="password" autocomplete="off" aria-label="Clave de ElevenLabs" placeholder="Pega aquí la clave">
+    <p><button type="button" class="plano" id="web">Conseguir una clave en elevenlabs.io</button></p>
+    <div class="fila fin">
+      <button type="button" id="quitaClave" class="peligro">Quitar clave</button><span class="hueco"></span>
+      <button value="no">Cancelar</button><button type="button" id="guardaClave" class="principal">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirma"><form method="dialog"><p id="pregunta"></p><div class="fila fin"><span class="hueco"></span><button value="no">Cancelar</button><button value="si" class="peligro" id="confirmaSi">Borrar</button></div></form></dialog>
+<div id="aviso" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

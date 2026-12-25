@@ -111,3 +111,11 @@ Modo **Castillo**: `web/js/castillo.js` define las piezas (torres, murallas, pue
 ### Acabado realista
 
 `web/img/realista/` tiene 14 texturas de [Poly Haven](https://polyhaven.com/license) (CC0): Medieval Blocks 03 y 05, Castle Wall Slates, Old Stone Wall, Mossy Stone Wall, Castle Brick 07, Clay Roof Tiles 03, Roof 07, Grey Roof Tiles 02, Grey Roof 01, Rock Face 03, Monastery Stone Floor, Cobblestone Floor 08 y Weathered Planks. Las prepara `tools/realista.py <carpeta con las descargas>`.
+
+## Aspecto y remates
+
+- `web/js/aspecto.js`: los cinco aspectos (`project.aspecto`). Cada uno cambia los acabados por su variante: `f_` foto, `e_` pintado, `c_` plano. Todo pasa por `vestido` y `surfaceOf`, así que vista, bob, Blender y paquetes salen iguales.
+- `web/js/lente.js`: sombras por escalones, contorno, oclusión ambiental y cielo de la vista. `web/js/panelaspecto.js` es el selector.
+- `web/js/remates.js`: cumbreras, tabicas, canalones, bajantes, dinteles, recercados, zócalo, cortinas y apliques. Se quitan con `house.remates` y `house.canalones`; las ruinas no los llevan.
+- En los paquetes para juegos, Toon y Cartoon llevan una malla `_contorno` (la forma del revés, algo mayor).
+- `web/img/foto/`: texturas y cielos de [Poly Haven](https://polyhaven.com/license) (CC0). `tools/aspectos.cjs` regenera la muestra del selector.

@@ -1,6 +1,6 @@
 // Texturas importadas: qué se acepta, dónde buscarlas y cómo se preparan para bob.
 import { IMAGES } from './images.js';
-import { TILE, surface } from './superficies.js';
+import { TILE, surface, prepara } from './superficies.js';
 
 const n = (v, d, a, b) => typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
 /** { img, size: ancho de una repetición en metros, rot, rough, relief, soft: refleja las repeticiones } */
@@ -88,7 +88,7 @@ const LINEAR = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255;
 /** Dibuja la textura repetida y girada en un cuadrado y la codifica como Radiance .hdr. */
 async function hdr(t, S = 768) {
   if (t.hojas) t = { src: new URL('../img/hojas.jpg', import.meta.url).href, ar: 1, size: 1, rot: 0 };
-  let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) im = drawn(t.gen); else { im = new Image(); im.src = t.src || IMAGES.get(t.img).src; await im.decode(); }
+  let im; const ar = t.ar || IMAGES.get(t.img).ar; if (t.gen) { await prepara(t.gen.kind); im = drawn(t.gen); } else { im = new Image(); im.src = t.src || IMAGES.get(t.img).src; await im.decode(); }
   const c = Object.assign(document.createElement('canvas'), { width: S, height: S }), g = c.getContext('2d', { willReadFrequently: true }), P = t.nombre ? patch(t) : t.src ? 1 : patch(t);
   const w = t.size / P * S, h0 = w / ar, step = t.soft ? 2 : 1, h = t.rot % 90 ? h0 : S / (step * Math.max(1, Math.round(S / h0 / step))), N = Math.ceil(S / w) + 1, M = Math.ceil(S / h) + 1;
   g.imageSmoothingQuality = 'high'; g.translate(S / 2, S / 2); g.rotate(-t.rot * Math.PI / 180); if (t.rot % 90 === 0) g.translate(-S / 2, -S / 2);

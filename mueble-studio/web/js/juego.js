@@ -12,6 +12,7 @@ import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
 import { buildHouse, buildPlot, base, rect, itemWear } from './house.js';
 import { box, placed } from './solids.js';
 import { glb } from './export.js';
+import { aspecto, plano } from './aspecto.js';
 import { zip } from './zip.js';
 
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
@@ -44,6 +45,13 @@ function merged(root, name) {
   }
   return out;
 }
+/** Contorno de dibujo animado: la misma forma un poco más gorda, del revés y en negro. Vale en cualquier motor. */
+function contorno(g, name) {
+  const T = aspecto() === 'Cartoon' ? .022 : .011, P = [], I = [], seen = new Map(), S = [], q = v => Math.round(v * 5e2);
+  for (const m of g.children) { if (m.material.transparent) continue; const p = m.geometry.attributes.position, n = m.geometry.attributes.normal, ix = m.geometry.index, id = i => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = `${q(x)},${q(y)},${q(z)}`; let j = seen.get(k); if (j === undefined) { j = S.length; seen.set(k, j); S.push([x, y, z, new Map()]); } const N = [n.getX(i), n.getY(i), n.getZ(i)]; S[j][3].set(N.map(v => v.toFixed(1)).join(), N); return j; }; for (let i = 0; i < ix.count; i += 3) { const a = id(ix.getX(i)), b = id(ix.getX(i + 1)), c = id(ix.getX(i + 2)); if (a !== b && b !== c && a !== c) I.push(a, c, b); } }
+  for (const [x, y, z, N] of S) { let a = 0, b = 0, c = 0; for (const n of N.values()) { a += n[0]; b += n[1]; c += n[2]; } const l = Math.hypot(a, b, c) || 1; P.push(x + a / l * T, y + b / l * T, z + c / l * T); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ color: '#17120f', name: 'Contorno' })); m.name = `${name}_contorno`; return m;
+}
 const tris = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; }); return n; };
 /** De lejos nadie ve las salas: las piezas del castillo van macizas y sin muebles dentro. */
 function deLejos(it) {
@@ -54,7 +62,7 @@ function itemGroup(it, k, p) {
   if (k < .45) it = deLejos(it); const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it)).map(m => mark(m, L[m.name]))); return g; }
 const put = (root, p, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
 
-const FAR = /^(suelo|forjado|muro|herrajes|barandillas)/;
+const FAR = /^(suelo|forjado|muro|herrajes|barandillas|cortinas|barras|bombillas)/;
 function houseLod(p, lod, o, k) {
   const root = new THREE.Group(), big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
   const parts = [...(o.jardin ? buildPlot(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
@@ -102,7 +110,9 @@ const CONSEJOS = {
   Godot: `Para que consuma poco en Godot:\n${SIEMPRE}\n- Lo repetido, con MultiMeshInstance3D. Añade OccluderInstance3D a los muros de las casas.\n- Importa las texturas como VRAM Compressed.`,
   Otro: `Para que consuma poco:\n${SIEMPRE}`,
 };
-const readme = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m, mb]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} ${m === 1 ? 'material' : 'materiales'}` : ''}${mb ? `, ${mb.toFixed(1).replace('.', ',')} MB de texturas sin comprimir` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n\r\n${CONSEJOS[motor].replace(/\n/g, '\r\n')}\r\n`;
+const readme = (name, motor, rows) => ficha(name, motor, rows) + (COMO[aspecto()] ? `\r\nAspecto: ${aspecto().toLowerCase()}\r\n${COMO[aspecto()]}\r\n` : ''), ficha = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m, mb]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} ${m === 1 ? 'material' : 'materiales'}` : ''}${mb ? `, ${mb.toFixed(1).replace('.', ',')} MB de texturas sin comprimir` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n\r\n${CONSEJOS[motor].replace(/\n/g, '\r\n')}\r\n`;
+const DIBUJO = 'Los colores ya son planos. Para las sombras por escalones usa el sombreador toon de tu motor: en Unity, Unity Toon Shader (com.unity.toonshader); en Godot, Diffuse Mode «Toon» en el material; en Unreal, un material de posproceso con escalones de luz. La malla _contorno es la línea negra: bórrala si tu sombreador ya dibuja contornos, y ponla sin proyectar sombra.';
+const COMO = { Realista: 'Los materiales llevan color, relieve y rugosidad. En el motor, activa la oclusión ambiental (SSAO) y pon un cielo HDRI para que se vea como en la app.', Estilizado: 'La luz de los cantos ya va pintada en las texturas: queda mejor con luz suave y poca oclusión ambiental.', Toon: DIBUJO, Cartoon: DIBUJO };
 /** Los niveles de un modelo, ya aligerados. */
 async function light(name, lod, W, levels) {
   const raw = Array.from({ length: levels }, (_, l) => lod(l, W.k[l])), pal = W.paleta.length ? new Palette(name) : null; await surfacesReady();
@@ -115,7 +125,7 @@ async function weights_(p, it, o) {
 }
 export const weights = (...a) => holding(() => weights_(...a));
 async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, top = 1024) {
-  const W = pesoDe(rows.peso), max = Math.min(W.max, top), G = await light(name, lod, W, levels);
+  const W = pesoDe(rows.peso), max = Math.min(W.max, top), G = await light(name, lod, W, levels); if (plano() && !rows.seen) for (const g of G.slice(0, 2)) g.add(contorno(g, name)); // en Blender no: se biselaría
   const model = { name, folder, lods: [], colision: null }; (rows.models ||= []).push(model);
   for (let l = 0; l < levels; l++) {
     const g = G[l], f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), g.children.length, textureMB(g, max)]); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
@@ -171,7 +181,7 @@ async function blenderJob_(p, it, o) {
 async function blenderScene_(p, it, o) {
   const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1, p), itemName(i)); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
   if (it) add(it, 0, 0, 0, true); else if (o.kit) for (const i of o.kit === 'castillo' ? p.castle.items : p.kit.items) add(i, 0, 0, 0); else {
-    const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza)/], ['Fachada', /^(fachada|zocalo|adorno)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
+    const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza|cumbrera|canalones)/], ['Fachada', /^(fachada|zocalo|adorno|recercados|dinteles)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
     part('Terreno y cerca', buildPlot(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
     for (const r of p.rooms) for (const i of r.items) add(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) add(i, 0, 0, 0);
   }

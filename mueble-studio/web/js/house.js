@@ -12,6 +12,7 @@ import { region, plates, grow, cross, inside } from './rects.js';
 import { normalizeRelief, terrain, terrainSolid, parches } from './relieve.js';
 import { normalizeHour } from './luz.js';
 import { FENCES, fence, gate } from './exterior.js';
+import { rematesTejado, rematesFachada, cortinas, aplique } from './remates.js';
 import { normalizeRuin, planRuina, podar, tablas, cascos, tejadoRoto, escombros, pilares } from './ruina.js';
 
 export const MAX_LEVELS = 4;
@@ -22,6 +23,8 @@ export const ROOFS = ['Dos aguas', 'Cuatro aguas', 'Mansarda', 'Un agua', 'Plano
 /** Adornos de la fachada. */
 export const DECOS = ['Ninguno', 'Entramado de madera', 'Esquinas de piedra', 'Troncos', 'Marcos y neón', 'Molduras', 'Molduras caladas'], ZONES = ['Toda la casa', 'Plantas altas'];
 /** Triángulo de pared bajo un tejado a dos aguas. */
+/** Grosores según el aspecto: en los estilos dibujados todo es más rechoncho. */
+const GRUESO = { Estilizado: 1.5, Cartoon: 1.9, Toon: 1.35 };
 export const HASTIALES = ['Liso', 'Con ventana', 'Acristalado'];
 export const SIDES = { s: 'Delante', n: 'Detrás', o: 'Izquierda', e: 'Derecha' };
 const M = (id, color) => ({ id, color: color || MATERIAL[id].color });
@@ -33,13 +36,13 @@ export function normalizeHouse(h, ids) {
   h ||= {}; const f = h.fence || {}, plot = { w: clamp(n(h.plot?.w, 20), 6, 60), d: clamp(n(h.plot?.d, 18), 6, 60) }, r = h.roof || {}, tipo = ['Ninguna', ...Object.keys(FENCES)].includes(f.tipo) ? f.tipo : 'Ninguna', F = FENCES[tipo] || ['pino', '#c79b63'];
   const m = h.m || {}, relief = normalizeRelief(h.relief);
   return {
-    ...(relief ? { relief } : {}), hora: normalizeHour(h.hora),
+    ...(relief ? { relief } : {}), hora: normalizeHour(h.hora), remates: h.remates !== false, canalones: h.canalones !== false,
     roof: { tipo: pick(r.tipo, ROOFS), pitch: clamp(n(r.pitch, 30), 5, 62), alero: clamp(n(r.alero, .4), 0, 1.2), giro: !!r.giro, bajo: pick(r.bajo, LOWS) },
     wear: { edad: clamp(Math.round(n(h.wear?.edad, 0)), 0, 3), musgo: clamp(Math.round(n(h.wear?.musgo, 0)), 0, 3), dentro: !!h.wear?.dentro },
     deco: { tipo: pick(h.deco?.tipo, DECOS), zona: pick(h.deco?.zona, ZONES), ...(HASTIALES.indexOf(h.deco?.hastial) > 0 ? { hastial: h.deco.hastial } : {}), ...(h.deco?.balcon ? { balcon: true } : {}) }, ...(normalizeRuin(h.ruina) ? { ruina: normalizeRuin(h.ruina) } : {}),
     plot, ground: pick(h.ground, Object.keys(GROUNDS)),
     fence: { tipo, h: clamp(n(f.h, 1.1), .4, 2.6), gates: (Array.isArray(f.gates) ? f.gates : [{ side: 's', pos: 0, tipo: 'Puerta' }]).slice(0, 6).map(g => { const side = Object.hasOwn(SIDES, g?.side) ? g.side : 's', L = side === 's' || side === 'n' ? plot.w : plot.d, big = g?.tipo === 'Portón', w = clamp(n(g?.w, big ? 3.4 : 1.2), .8, big ? 6 : 1.8), lim = L / 2 - w / 2 - .3; return { side, tipo: big ? 'Portón' : 'Puerta', w, pos: clamp(n(g?.pos, 0), -lim, lim) }; }) },
-    m: { fachada: material(m.fachada, M('estuco'), ids), ...(m.bajo ? { bajo: material(m.bajo, M('piedra'), ids) } : {}), marcos: material(m.marcos, M('laca', '#f4f3ef'), ids), adorno: material(m.adorno, M(...({ 'Esquinas de piedra': ['piedra', '#cfc6b4'], Troncos: ['nogal', '#8a5f40'], 'Marcos y neón': ['neon', '#35e0ff'], Molduras: ['laca', '#f4f3ef'], 'Molduras caladas': ['laca', '#39424d'] }[h.deco?.tipo] || ['nogal', '#4a3425'])), ids), zocalo: material(m.zocalo, M('piedra'), ids), tejado: material(m.tejado, M('teja'), ids), terreno: material(m.terreno, M(...GROUNDS[pick(h.ground, Object.keys(GROUNDS))]), ids), valla: material(m.valla, M(...F), ids), postes: material(m.postes, M(...(tipo.startsWith('Muro') ? ['hormigon'] : F)), ids) },
+    m: { fachada: material(m.fachada, M('estuco'), ids), ...(m.bajo ? { bajo: material(m.bajo, M('piedra'), ids) } : {}), marcos: material(m.marcos, M('laca', '#f4f3ef'), ids), adorno: material(m.adorno, M(...({ 'Esquinas de piedra': ['piedra', '#cfc6b4'], Troncos: ['nogal', '#8a5f40'], 'Marcos y neón': ['neon', '#35e0ff'], Molduras: ['laca', '#f4f3ef'], 'Molduras caladas': ['laca', '#39424d'] }[h.deco?.tipo] || ['nogal', '#4a3425'])), ids), canalon: material(m.canalon, M('negro', '#4a4d50'), ids), zocalo: material(m.zocalo, M('piedra'), ids), tejado: material(m.tejado, M('teja'), ids), terreno: material(m.terreno, M(...GROUNDS[pick(h.ground, Object.keys(GROUNDS))]), ids), valla: material(m.valla, M(...F), ids), postes: material(m.postes, M(...(tipo.startsWith('Muro') ? ['hormigon'] : F)), ids) },
   };
 }
 
@@ -113,7 +116,7 @@ export function roofParts(p) {
       high.forEach((h, i) => { if (h && i % 2 === (alongX ? 0 : 1)) cut[i] = 1; });
       const W = alongX ? y1 - y0 : x1 - x0, touch = high.map((h, i) => h || cut[i]);
       let k = Math.tan(R.pitch * Math.PI / 180); if (low) k = Math.min(k, 1.9 / (tipo === 'Un agua' ? W : W / 2)); if (tipo === 'Un agua') k = Math.min(k, .6);
-      const a = { l, z, tipo, q: [x0, y0, x1, y1], alongX, W, k, cut, ov: touch.map(t => t ? 0 : R.alero) }; kept.push({ q }); out.push(a);
+      const a = { l, z, tipo, g: ROOF * (GRUESO[p.aspecto] || 1), q: [x0, y0, x1, y1], alongX, W, k, cut, ov: touch.map(t => t ? 0 : R.alero) }; kept.push({ q }); out.push(a);
     }
   }
   return out;
@@ -126,12 +129,13 @@ export function roofHeight(p, x, y, parts = roofParts(p)) {
     if (a.strips) { if (a.strips.some(s => inside(s, x, y))) up(a.z + .05); continue; }
     const [x0, y0, x1, y1] = a.q; if (!inside([x0 - a.ov[0], y0 - a.ov[1], x1 + a.ov[2], y1 + a.ov[3]], x, y)) continue;
     const u = a.alongX ? y - (y0 + y1) / 2 : x - (x0 + x1) / 2, side = a.W / 2 - Math.abs(u), ends = a.alongX ? [a.cut[0] ? 99 : x - x0, a.cut[2] ? 99 : x1 - x] : [a.cut[1] ? 99 : y - y0, a.cut[3] ? 99 : y1 - y], m = Math.min(side, ...ends);
-    up(a.z + ROOF + (a.tipo === 'Dos aguas' ? side * a.k : a.tipo === 'Un agua' ? (u + a.W / 2) * a.k : a.tipo === 'Mansarda' ? (m < KNEE ? m * STEEP : KNEE * STEEP + (m - KNEE) * Math.min(a.k, .45)) : m * a.k));
+    up(a.z + a.g + (a.tipo === 'Dos aguas' ? side * a.k : a.tipo === 'Un agua' ? (u + a.W / 2) * a.k : a.tipo === 'Mansarda' ? (m < KNEE ? m * STEEP : KNEE * STEEP + (m - KNEE) * Math.min(a.k, .45)) : m * a.k));
   }
   if (h === null) for (const r of p.rooms) if (inside(grow(rect(r), T / 2 + SKIN), x, y)) up(base(p, r.level) + levelH(p, r.level));
   return h;
 }
 function roofSolids(a) {
+  const ROOF = a.g;
   const [x0, y0, x1, y1] = a.q, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, L = a.alongX ? x1 - x0 : y1 - y0, H = a.W / 2, k = a.k, deg = a.alongX ? 90 : 0, [oa, ob, e0, e1] = a.alongX ? [a.ov[1], a.ov[3], a.ov[2], a.ov[0]] : [a.ov[0], a.ov[2], a.ov[1], a.ov[3]];
   const [c0, c1] = a.alongX ? [a.cut[2], a.cut[0]] : [a.cut[1], a.cut[3]], put = L => placed(L, deg, cx, cy).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + a.z] }));
   const ext = P => poly(P, L + e0 + e1, -L / 2 - e0);
@@ -173,6 +177,7 @@ function adorn(tipo, L, convex, prev, H, holes, cut) {
 }
 /** Vigas vistas en los hastiales de un tejado a dos aguas. */
 function gable(a, tipo) {
+  const ROOF = a.g;
   if (tipo.startsWith('Molduras')) { // tablas que rematan el alero del hastial, lisas u onduladas
     const [x0, y0, x1, y1] = a.q, L = a.alongX ? x1 - x0 : y1 - y0, H = a.W / 2, k = a.k, [oa, ob, e0, e1] = a.alongX ? [a.ov[1], a.ov[3], a.ov[2], a.ov[0]] : [a.ov[0], a.ov[2], a.ov[1], a.ov[3]], cala = tipo === 'Molduras caladas', out = [], n = Math.max(3, Math.round(H * Math.hypot(1, k) / .28));
     (a.alongX ? [a.cut[2], a.cut[0]] : [a.cut[1], a.cut[3]]).forEach((c, i) => {
@@ -212,7 +217,7 @@ export function ruina(p) {
   if (!p.house.ruina) return null; const suelo = (r, i) => { const [ex, ey] = halfExtent(i); return [r.x + i.x - ex, r.y + i.y - ey, r.x + i.x + ex, r.y + i.y + ey]; };
   return planRuina(p.house.ruina, Array.from({ length: levels(p) }, (_, l) => ({ R: on(p, l).map(r => grow(rect(r), T / 2)), z: base(p, l), h: levelH(p, l), items: on(p, l).flatMap(r => r.items.map(i => suelo(r, i))) })));
 }
-const CHIMENEA = /^chimenea/;
+const CHIMENEA = /^chimenea/, TELAS = ['#efe9dc', '#e6e0d2', '#dfe3e0', '#ead9c4'];
 /** Quita lo que se quedaría en el aire al romper la casa: muebles enterrados o sin suelo y lo del tejado que ya no está. */
 export function despeja(p) {
   const P = ruina(p); if (!P) return; const fuera = P.obra ? Infinity : 0;
@@ -225,7 +230,7 @@ export function despeja(p) {
 export function buildHouse(p, level = null) {
   const out = [], N = levels(p), H = p.house, top = level === null ? N - 1 : Math.min(level, N - 1), wo = wearOut(p), wi = wearIn(p), add = (k, mat, solids, l = 0) => { if (solids.length) out.push({ k, mat: mat.m && wo ? { m: { ...mat.m, w: wo } } : (mat.floor || mat.wall) && wi ? { ...mat, w: wi } : mat, solids, level: l }); };
   const D = H.deco.tipo, deco = [], decoOn = l => D !== 'Ninguno' && (H.deco.zona === ZONES[0] || l > 0 || N === 1);
-  const glass = [], frame = [], metal = [], leaves = new Map(), rails = [], Q = ruina(p), clavos = [], vigas = [], cascote = [], tierra = [], hormigon = [], hierro = [];
+  const glass = [], frame = [], metal = [], leaves = new Map(), rails = [], Q = ruina(p), clavos = [], vigas = [], cascote = [], tierra = [], hormigon = [], hierro = [], RE = H.remates && !Q?.obra, grueso = GRUESO[p.aspecto] || 1, cumbre = [], tabica = [], canalon = [], recercado = [], piedra = [], alto = [], tela = [], barra = [], farol = [], bombilla = [];
   for (let l = 0; l <= top; l++) {
     const R = on(p, l), z = base(p, l), lh = levelH(p, l), h = lh - SLAB, cut = level !== null && l === top, wallH = cut ? 1.2 : h, apoyo = Q ? R.flatMap(r => r.items.map(i => { const [ex, ey] = halfExtent(i); return [r.x + i.x - ex, r.y + i.y - ey, r.x + i.x + ex, r.y + i.y + ey]; })) : [], V = l ? [...voids(p, l - 1).map(v => v.rect), ...(Q ? Q.hoyosDe(R.map(r => grow(rect(r), T / 2)), z - .3, apoyo, Q.grado > 1 && l === N - 1) : [])] : [], U = R.map(r => grow(rect(r), T / 2)); if (!R.length) continue;
     // suelos: acabado de cada habitación sobre el forjado común
@@ -249,9 +254,10 @@ export function buildHouse(p, level = null) {
     const F = [], Z = [];
     for (const P of region(U).loops()) P.forEach((a, i) => {
       const b = P[(i + 1) % P.length], c = P[(i + 2) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, convex = dx * (c[1] - b[1]) - dy * (c[0] - b[0]) > 0, o = P[(i + P.length - 1) % P.length], prev = (a[0] - o[0]) * dy - (a[1] - o[1]) * dx > 0, end = L + (convex ? SKIN : -SKIN), deg = Math.round(Math.atan2(dy, dx) * 180 / Math.PI), holes = [];
-      for (const q of all) { const [ox, oy] = [q.at[0] - a[0], q.at[1] - a[1]], u = ox * dx + oy * dy, off = ox * -dy + oy * dx; if (Math.abs(off - T / 2) < .01 && u > 0 && u < L && Math.round((DEG[q.o.wall] - deg) / 90) % 4 === 0) { const [za, zb] = openingZ(q.o, q.r.room); holes.push([u - q.o.w / 2, za, u + q.o.w / 2, zb]); q.out = true; } }
+      for (const q of all) { const [ox, oy] = [q.at[0] - a[0], q.at[1] - a[1]], u = ox * dx + oy * dy, off = ox * -dy + oy * dx; if (Math.abs(off - T / 2) < .01 && u > 0 && u < L && Math.round((DEG[q.o.wall] - deg) / 90) % 4 === 0) { const [za, zb] = openingZ(q.o, q.r.room); holes.push([u - q.o.w / 2, za, u + q.o.w / 2, zb, /arco|Redonda/.test(q.o.style) ? 'arco' : '']); q.out = true; } }
       const roto = Q ? Q.faltan(a[0], a[1], dx, dy, 0, end, z, cut ? wallH : lh) : [], limpio = holes.filter(q => !roto.some(f => f[0] < q[2] && f[2] > q[0] && f[1] < q[3]));
       F.push(...plates([[0, 0, end, cut ? wallH : lh]], [...holes, ...roto], SKIN, [a[0], a[1], z], [90, 0, deg]));
+      if (RE) { const s = rematesFachada({ L, convex, prev, H: cut ? wallH : lh, holes: limpio, cut, planta: l, ultima: l === N - 1, adorno: decoOn(l) ? D : 'Ninguno', mat: (!l && H.m.bajo || H.m.fachada).id, piel: SKIN, F: grueso }); for (const [k, out] of [['piedra', piedra], ['moldura', recercado], ['base', alto]]) out.push(...placed(podar(s[k], roto), deg, a[0], a[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] }))); }
       if (decoOn(l)) deco.push(...placed(D === 'Troncos' ? adorn(D, L, convex, prev, cut ? wallH : lh, [...holes, ...roto], cut) : podar(adorn(D, L, convex, prev, cut ? wallH : lh, limpio, cut), roto), deg, a[0], a[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] })));
       if (!l) Z.push(...plates([[0, 0, end + (convex ? .03 : -.03), PLINTH - .005]], [], SKIN + .03, [a[0], a[1], 0], [90, 0, deg]));
     });
@@ -260,17 +266,25 @@ export function buildHouse(p, level = null) {
       if (cut && openingZ(o, r.room)[0] > wallH - .1) continue; const D = ext ? T / 2 + SKIN : T, S = openingSolids(o, r.room, D, ext), clip = L => cut ? L.flatMap(s => { if (s.t === 'poly') { const P = corta(s.pts, wallH - s.at[2]); return P.length > 2 ? [{ ...s, pts: P }] : []; } if (!s.s) return []; const a = s.at[2] - s.s[2] / 2, b = Math.min(wallH, s.at[2] + s.s[2] / 2); return b - a < .015 ? [] : [{ ...s, s: [s.s[0], s.s[1], b - a], at: [s.at[0], s.at[1], (a + b) / 2] }]; }) : L, g = L => placed(clip(L), DEG[o.wall], at[0], at[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] }));
       const [za, zb] = openingZ(o, r.room), e = Q ? Q.hueco(o, at[0], at[1], z + zb, ext) : 'entero'; if (e === 'nada') continue;
       if (e !== 'entero') { if (e === 'marco' || o.kind !== 'puerta') { S.leaf.length = 0; S.metal.length = 0; } S.glass.length = 0; if (e === 'tapiado' && !cut) clavos.push(...g(tablas(o.w, za, zb, ext ? D : D / 2, Q.azar(Math.round(at[0] * 9), Math.round(at[1] * 9))))); else if (e === 'roto') S.glass.push(...cascos(o.w, za, zb, D)); }
+      if (o.postigos && ext && decoOn(l) && H.deco.tipo === 'Troncos') S.leaf = S.leaf.map(s => ({ ...s, at: [s.at[0], s.at[1] - .13, s.at[2]] }));
+      if (grueso > 1) S.frame = S.frame.map(s => { if (s.t !== 'box' || s.s[0] > .2 && s.s[2] > .2) return s; const q = [...s.s], j = q[0] < q[2] ? 0 : 2; q[j] *= 1 + (grueso - 1) * .6; q[1] += .03 * (grueso - 1); return { ...s, s: q }; });
+      if (RE && !cut && ext && e === 'entero') {
+        if (!Q && o.kind === 'ventana' && za > .25 && o.w > .6 && /Sal|Dorm|Coc|Com|Dist|Taller|Estan/.test(r.name) && !r.items.some(i => i.type === 'cortina')) { const c = cortinas(o.w, za, zb); tela.push(...g(c.tela)); barra.push(...g(c.barra)); }
+        if (o.kind === 'puerta' && !l && !Q) { const x = o.w / 2 + .3, libre = !r.room.openings.some(q => q !== o && q.wall === o.wall && Math.abs(q.pos - o.pos - (o.wall === 's' || o.wall === 'e' ? x : -x)) < q.w / 2 + .15), len = (o.wall === 's' || o.wall === 'n' ? r.room.w : r.room.d) / 2; if (libre && Math.abs(o.pos) + x < len - .05) { const s = aplique(x, 1.75, D + (decoOn(l) && H.deco.tipo === 'Troncos' ? .12 : 0)); farol.push(...g(s.cuerpo)); bombilla.push(...g(s.luz)); } }
+      }
       frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); for (const P of S.fill) { add(`muro_arco_${r.id}`, { wall: r.room }, g([poly(P, ext ? T / 2 - .001 : T, ext ? -T / 2 + .001 : -T)]), l); if (ext) add(`fachada_arco_${l}`, { m: !l && H.m.bajo || H.m.fachada }, g([poly(P, SKIN, -T / 2 - SKIN)]), l); } if (S.leaf.length) leaves.set(o.color, [...(leaves.get(o.color) || []), ...g(S.leaf)]);
     }
   }
   add('carpinteria', { m: H.m.marcos }, frame); add('herrajes', { m: M('acero') }, metal); add('barandillas', { m: M('negro') }, rails);
   [...leaves].forEach(([c, L], i) => add(`hojas_${i}`, { m: M('laca', c) }, L)); add('vidrios', { glass: true }, glass);
   const teja = [], muro = [], flat = [], deck = [], guard = [], oscuro = [];
-  for (const a of roofParts(p)) {
+  const cuerpos = roofParts(p), usados = [], apoyo = (l, z) => (x, y, usar) => { if (usar) return usados.push([x, y, l]); if (usados.some(u => u[2] === l && Math.hypot(u[0] - x, u[1] - y) < 2.2)) return null; if (on(p, l).some(r => inside(grow(rect(r), T / 2 + SKIN - .02), x, y))) return null; let h = 0; for (const b of cuerpos) if (b.l < l) { const v = roofHeight({ ...p, rooms: [] }, x, y, [b]); if (v !== null) h = Math.max(h, v); } return h; };
+  for (const a of cuerpos) {
     if (level !== null && a.l >= top) continue;
     if (Q?.obra && Q.grado > 1 && a.strips) continue;
-    if (Q && !a.strips) { const s = tejadoRoto(Q, a, ROOF); teja.push(...s.teja); vigas.push(...s.vigas); muro.push(...s.muro); if (!Q.cae && !Q.obra && a.tipo === 'Dos aguas' && D.startsWith('Molduras')) deco.push(...gable(a, D)); continue; }
+    if (Q && !a.strips) { const s = tejadoRoto(Q, a, a.g); teja.push(...s.teja); vigas.push(...s.vigas); muro.push(...s.muro); if (!Q.cae && !Q.obra && a.tipo === 'Dos aguas' && D.startsWith('Molduras')) deco.push(...gable(a, D)); continue; }
     if (H.deco.hastial && a.tipo === 'Dos aguas') { const s = hastial(a, H.deco.hastial); frame.push(...s.marco); glass.push(...s.vidrio); oscuro.push(...s.fondo); }
+    if (RE && !Q) { const s = rematesTejado(a, cuerpos.filter(b => b !== a && b.l === a.l), apoyo(a.l, a.z), { g: a.g, tejado: H.m.tejado.id, canalones: H.canalones, saliente: D === 'Troncos' ? .13 : D === 'Ninguno' ? .035 : .06 }); cumbre.push(...s.cumbrera); tabica.push(...s.tabica); canalon.push(...s.canalon); }
     if (!a.strips) { const s = roofSolids(a); if (a.tipo === 'Dos aguas' && D !== 'Ninguno' && D !== 'Esquinas de piedra' && D !== 'Troncos') deco.push(...gable(a, D)); teja.push(...s.teja); muro.push(...s.muro); continue; }
     const terr = a.tipo === 'Terraza'; (terr ? deck : flat).push(...(Q ? region(a.strips, Q.hoyosDe(a.strips, a.z, [], true)).strips() : a.strips).map(([x0, y0, x1, y1]) => box(x1 - x0 + .002, y1 - y0 + .002, .05, (x0 + x1) / 2, (y0 + y1) / 2, a.z)));
     for (const P of a.loops) P.forEach((q, i) => {
@@ -290,6 +304,7 @@ export function buildHouse(p, level = null) {
     if (Q.cae) for (const i of p.yard) if (CHIMENEA.test(i.type)) { const [w, d] = itemSize(i); cascote.push(...placed([box(w - .02, d - .02, i.z + .3 - PLINTH, 0, 0, PLINTH)], i.rot, i.x, i.y)); }
   }
   add('tablas', { m: M('pino', '#8d7b64') }, clavos, 0); add('vigas', { m: M(Q?.obra ? 'pino' : 'nogal', Q?.obra ? '#c9a26a' : '#5a4636') }, vigas, N); add('escombros', { m: H.m.bajo || H.m.fachada }, cascote, 0); add('monticulos', { m: M('hormigon', '#8a7d6c') }, tierra, 0); add('pilares', { m: M('hormigon', '#b5b0a6') }, hormigon, N); add('hierros', { m: M('cobre', '#7a4a33') }, hierro, N); add('fondo', { m: M('negro', '#262d32') }, oscuro, N);
+  add('recercados', { m: H.m.marcos }, [...recercado, ...tabica], 0); add('dinteles', { m: M('hormigon', '#cbc4b4') }, piedra, 0); add('zocaloalto', { m: H.m.zocalo }, alto, 0); add('cumbrera', { m: H.m.tejado }, cumbre, N); add('canalones', { m: H.m.canalon }, canalon, N); add('cortinas', { m: M('lino', TELAS[p.rooms.length % TELAS.length]) }, tela, 0); add('barras', { m: M('negro') }, [...barra, ...farol], 0); add('bombillas', { m: M('luz') }, bombilla, 0);
   add('adorno', { m: H.m.adorno }, deco, 0); add('tejado', { m: H.m.tejado }, teja, N); add('hastiales', { m: H.m.fachada }, muro, N); add('cubierta', { m: M('hormigon', '#b9b4aa') }, flat, N); add('terraza', { m: M('ladrillo', '#c98f6f') }, deck, N); add('petos', { m: M('negro') }, guard, N);
   return out;
 }

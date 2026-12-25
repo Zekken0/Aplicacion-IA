@@ -3,7 +3,11 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
-import { surfaceOf } from './materials.js';
+import { dibujo } from './materials.js';
+import { ponAspecto, aspecto, variante, tono, plano } from './aspecto.js';
+import { Lente, sombreado } from './lente.js';
+import { renovar } from './meshes.js';
+import { TILE as LADO } from './superficies.js';
 import { onSurface, TILE } from './acabados.js';
 import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
@@ -33,7 +37,7 @@ export class Studio {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = .92;
     this.scene = new THREE.Scene();
-    const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environmentIntensity = .55; pm.dispose();
+    const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; this.scene.environmentIntensity = .55; pm.dispose(); this.taller = this.scene.environment; this.lente = new Lente(r);
     this.camera = new THREE.PerspectiveCamera(38, 1, .05, 80);
     const c = this.controls = new OrbitControls(this.camera, canvas);
     c.enableDamping = true; c.dampingFactor = .12; c.maxDistance = 26; c.minDistance = .5; c.maxPolarAngle = 1.52; c.zoomToCursor = true;
@@ -45,6 +49,9 @@ export class Studio {
     this.room = new THREE.Group(); this.stuff = new THREE.Group(); this.helpers = new THREE.Group(); this.house = new THREE.Group(); this.plot = new THREE.Group(); this.scene.add(this.room, this.house, this.plot, this.stuff, this.helpers);
     this.pad = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#dfe5e2', roughness: .95 }));
     this.pad.receiveShadow = true; this.scene.add(this.pad);
+    // Prado que rodea la parcela en el aspecto realista; no se exporta.
+    const campo = new THREE.CircleGeometry(200, 64).rotateX(-Math.PI / 2), uv = campo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, campo.attributes.position.getX(i) / LADO.f_grass[0], campo.attributes.position.getZ(i) / -LADO.f_grass[1]);
+    this.campo = new THREE.Mesh(campo); this.campo.receiveShadow = true; this.campo.visible = false; this.scene.add(this.campo);
     this.handle = new THREE.Mesh(new THREE.TorusGeometry(.075, .022, 10, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0562f' }));
     this.handleHit = new THREE.Mesh(new THREE.SphereGeometry(.15, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); this.handle.add(this.handleHit);
     this.ray = new THREE.Raycaster(); onTexture(() => this.invalidate());
@@ -65,7 +72,7 @@ export class Studio {
     this.raf = 0;
     if (this.tween) this.stepTween();
     if (!this.paseo?.on) this.controls.update(); // con inercia: vuelve a pedir fotograma mientras se mueva
-    this.cullWalls(); this.renderer.render(this.scene, this.camera); this.placeLabels();
+    this.cullWalls(); this.lente.render(this.scene, this.camera); this.placeLabels();
   }
   resize() {
     const e = this.canvas.parentElement, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return;
@@ -75,8 +82,13 @@ export class Studio {
   }
 
   // -------------------------------------------------------------- contenido
+  /** Cambia el sombreado y rehace todo con los materiales del aspecto del proyecto. */
+  aspecto(a) {
+    ponAspecto(a); if (this.visto === aspecto()) return; this.visto = aspecto(); sombreado(); renovar(); this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); this.nightGlass.needsUpdate = true;
+    for (const g of this.items.values()) this.drop(g); this.items.clear(); for (const G of [this.house, this.plot, this.room]) for (const c of [...G.children]) this.drop(c); this.houseKey = this.plotKey = this.roomKey = null; this.sun.shadow.radius = plano() ? 1 : 5;
+  }
   setProject(p, reframe) {
-    this.project = p; if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : this.scope === 'castle' ? Math.max(0, plantas(p.castle.items) - 1) : levels(p) - 1); this.lost = null;
+    this.project = p; this.aspecto(p.aspecto); if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : this.scope === 'castle' ? Math.max(0, plantas(p.castle.items) - 1) : levels(p) - 1); this.lost = null;
     if (this.scope === 'yard') this.syncHouse(); else if (this.scope === 'room') this.syncRoom();
     const all = this.shown(), ids = new Set(all.map(i => i.id));
     for (const [id, g] of this.items) if (!ids.has(id)) { this.drop(g); this.items.delete(id); }
@@ -125,7 +137,7 @@ export class Studio {
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
     this.walls = {};
-    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.fill, paint, r.wallT ? null : 'plaster'); add(g, s.frame, wood, surfaceOf({ ...this.project.house.m.marcos, w: wi })?.kind); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: q.color, roughness: .5 })); this.room.add(g); }
+    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.fill, paint, r.wallT ? null : variante('plaster')); add(g, s.frame, wood, dibujo({ ...this.project.house.m.marcos, w: wi })); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: tono(q.color), roughness: .5 })); this.room.add(g); }
   }
   /** Muro de una sola pieza con sus huecos: sin juntas a la vista entre tiras. */
   wallMesh(w, holes, mat) {
@@ -142,7 +154,8 @@ export class Studio {
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m;
   }
   refresh() {
-    this.pad.material.color.set(this.mode === 'castle' ? this.project.castle.suelo : '#dfe5e2'); if (this.mode === 'castle') return this.refreshCastle(); if (this.mode === 'house') return this.refreshHouse(); if (this.mode === 'kit') return this.refreshKit();
+    this.pad.material.color.set(this.mode === 'castle' ? tono(this.project.castle.suelo) : '#dfe5e2'); if (this.mode === 'castle' && plano()) this.pad.material.color.multiplyScalar(.5); // como el césped de las piezas
+    if (this.mode === 'castle') return this.refreshCastle(); if (this.mode === 'house') return this.refreshHouse(); if (this.mode === 'kit') return this.refreshKit();
     const room = this.mode === 'room', it = this.selected(); if (this.scope === 'room') settle(this.project); if (this.scope === 'kit') settleKit(this.project.kit);
     this.room.visible = room; this.house.visible = this.plot.visible = false; this.pad.visible = !room;
     for (const [id, g] of this.items) g.visible = room || id === this.sel;
@@ -211,6 +224,12 @@ export class Studio {
   shine(at) {
     const h = this.mode === 'item' ? HORA : this.project.house.hora ?? HORA, L = light(h), len = Math.hypot(...at), room = this.mode === 'room', s = this.sun; this.noche = L.noche;
     if (h === HORA) s.position.set(...at); else s.position.set(L.dir[0] * len, L.dir[2] * len, -L.dir[1] * len); s.color.set(L.color); s.intensity = L.fuerza; this.hemi.intensity = Math.max(L.relleno, room ? .3 : 0); this.scene.environmentIntensity = Math.max(L.entorno, room ? .2 : 0);
+    const real = aspecto() === 'Realista', fuera = ['house', 'kit', 'castle'].includes(this.mode), cual = real && fuera && (h >= 8 && h <= 17.5 ? 'dia' : h > 17.5 && h <= 20.25 ? 'ocaso' : null), cielo = cual && this.lente.cielo(cual, () => this.refresh());
+    this.scene.background = cielo ? cielo.fondo : null; this.scene.environment = cielo ? cielo.luz : this.taller; if (cielo) { const giro = Math.atan2(s.position.z, s.position.x) - ((cual === 'dia' ? .5957 : .5645) - .5) * 2 * Math.PI; this.scene.backgroundRotation.y = this.scene.environmentRotation.y = -giro; this.scene.environmentIntensity = cual === 'dia' ? 1.05 : .8; this.hemi.intensity *= .35; s.intensity *= cual === 'dia' ? 1.55 : 1.2; }
+    const castillo = this.mode === 'castle'; this.campo.visible = real && (castillo || this.mode === 'house' && this.level === null); if (castillo) this.pad.visible = !real;
+    if (this.campo.visible && castillo) { const c = this.project.castle.suelo, v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); this.campo.position.y = -.03; this.campo.material = material({ id: v[1] > v[0] * 1.03 && v[1] > v[2] * 1.15 ? 'cesped' : 'estuco', color: c }); }
+    else if (this.campo.visible) { const q = this.project.house, b = q.relief ? Math.min(...q.relief) / 100 : 0; this.campo.position.y = Math.min(0, b) - .035; this.campo.material = material({ ...q.m.terreno, w: q.wear.edad || q.wear.musgo ? { e: q.wear.edad, m: q.wear.musgo } : null }); }
+    if (plano()) { this.hemi.intensity *= 1.5; s.intensity *= 1.05; }
     if (h !== this.skyHour) { this.skyHour = h; const c = this.canvas.parentElement.style; L.cielo.forEach((v, i) => c.setProperty(`--cielo${i}`, v)); c.setProperty('--estrellas', L.noche); }
   }
   relight() { this.refresh(); }
@@ -446,14 +465,16 @@ export class Studio {
     for (const [k, v] of sky ? skyStops(light(this.project.house.hora)) : [[0, '#7fa9aa'], [1, '#4f7f84']]) q.addColorStop(k, v);
     g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); return new Promise(r => c.toBlob(r, 'image/png'));
   }
-  async snapshot() {
-    const h = this.helpers.visible; this.helpers.visible = false; this.cullWalls(); this.renderer.render(this.scene, this.camera);
-    const b = new Promise(r => this.canvas.toBlob(r, 'image/png')); this.helpers.visible = h; this.invalidate(); return this.onStage(await b);
+  /** Foto de la vista; `ancho` en píxeles, si no es el del lienzo. */
+  async snapshot(ancho) {
+    if (ancho) { this.renderer.setPixelRatio(1); this.renderer.setSize(ancho, Math.round(ancho / this.camera.aspect), false); }
+    const h = this.helpers.visible; this.helpers.visible = false; this.cullWalls(); this.lente.render(this.scene, this.camera);
+    const b = new Promise(r => this.canvas.toBlob(r, 'image/png')); this.helpers.visible = h; if (ancho) this.resize(); this.invalidate(); return this.onStage(await b);
   }
   /** Miniaturas del catálogo con el mismo motor, una sola vez al arrancar. */
   thumbnails(items, size = 176) {
     const old = this.renderer.getPixelRatio(), dim = this.renderer.getSize(new THREE.Vector2()), cam = new THREE.PerspectiveCamera(26, 1, .1, 40), out = [];
-    const vis = [this.room, this.house, this.plot, this.stuff, this.helpers, this.pad].map(o => [o, o.visible]); vis.forEach(([o]) => o.visible = false);
+    const vis = [this.room, this.house, this.plot, this.stuff, this.helpers, this.pad, this.campo].map(o => [o, o.visible]); vis.forEach(([o]) => o.visible = false);
     this.renderer.setPixelRatio(1); this.renderer.setSize(size, size, false);
     for (const it of items) {
       const g = new THREE.Group(); g.add(...itemMeshes(buildItem(it), it)); this.scene.add(g);

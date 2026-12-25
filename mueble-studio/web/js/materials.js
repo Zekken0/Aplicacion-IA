@@ -4,6 +4,7 @@ const m = (id, name, group, color, rough, metal, tex, bob, extra = {}) =>
 
 const foto = (id, name, archivo, size, medio, rough, hiladas = false) => m(id, name, 'Realista', '#ffffff', rough, 0, null, '"concrete"', { foto: { archivo, size, medio, hiladas } });
 
+import { aspecto, variante, vestir, tono, plano } from './aspecto.js';
 export const MATERIALS = [
   m('roble', 'Roble', 'Madera', '#c9a06c', .55, 0, 'wood', '"wood", scale=4, roughness=0.45, clearcoat=0.15'),
   m('nogal', 'Nogal', 'Madera', '#7a5236', .5, 0, 'wood', '"walnut", scale=4, roughness=0.4, clearcoat=0.2'),
@@ -73,9 +74,13 @@ export const FLOOR = Object.fromEntries(FLOORS.map(x => [x.id, x]));
 
 /** Superficie de un material { id, color, t, w: { e, m } }; null si es liso o lleva una textura importada. */
 export function surfaceOf({ id, color, t, w }) {
-  const d = MATERIAL[id], kind = !t && (d.tex || (w && d.worn)); return kind ? { kind, color, e: w?.e || 0, m: w?.m || 0, rough: d.rough, metal: d.metal, cu: d.cu, name: d.name } : null;
+  const mate = plano();
+  const d = MATERIAL[id], kind = !t && (d.tex || (w && d.worn)); return kind ? { kind: variante(kind), color, e: w?.e || 0, m: w?.m || 0, rough: mate ? 1 : d.rough, metal: mate ? 0 : d.metal, cu: d.cu, name: d.name } : null;
 }
 /** Dibujo que lleva una parte, para calcular sus coordenadas: superficie calculada, foto o nada. */
-export const dibujo = sel => surfaceOf(sel)?.kind || (!sel.t && MATERIAL[sel.id].foto ? 'foto:' + sel.id : null);
-export const floorSurface = (r, w) => r.floorT ? null : { kind: FLOOR[r.floor].tex, color: r.floorColor, e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
-export const wallSurface = (r, w) => r.wallT ? null : { kind: 'plaster', color: r.wall, e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };
+export const vestido = sel => vestir(sel, MATERIAL[sel.id].foto?.medio);
+export const dibujo = raw => { const sel = vestido(raw); return surfaceOf(sel)?.kind || (!sel.t && MATERIAL[sel.id].foto ? 'foto:' + sel.id : null); };
+export const floorSurface = (r, w) => r.floorT ? null : { kind: variante(FLOOR[r.floor].tex), color: tono(r.floorColor), e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
+/** Las paredes de dentro van lisas en Realista: el estuco de la foto es de fachada. */
+export const paredKind = () => aspecto() === 'Realista' ? 'paint' : 'plaster';
+export const wallSurface = (r, w) => r.wallT ? null : { kind: variante(paredKind()), color: tono(r.wall), e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };

@@ -1,6 +1,8 @@
 import { CARDS, CATEGORIES, DEF, normalizeItem, itemSize, itemName, clamp } from './catalog.js';
 import { addImage, IMAGES } from './images.js';
 import { usedImages, bakeTextures, fromZip, SITES, KINDS } from './textures.js';
+import { aspectoPanel } from './panelaspecto.js';
+import { plano } from './aspecto.js';
 import { openImage, cutout, record } from './imagetools.js';
 import { MATERIALS, MATERIAL, FLOORS, FLOOR } from './materials.js';
 import { itemWear } from './house.js';
@@ -58,7 +60,7 @@ function setProject(raw, { reframe = false, keep = false } = {}) {
   project = normalizeProject(raw); nextId = Math.max(0, ...allItems(project).map(i => i.id)) + 1; studio.project = project;
   if (!keep || !studio.selected()) studio.sel = null; if (!keep || !project.rooms.some(r => r.id === studio.roomSel)) studio.roomSel = null; if (!keep) studio.level = null;
   if (studio.mode === 'item' && !studio.sel) setMode(home(), false);
-  $('nombre').value = project.name; studio.setProject(project, reframe); drawAll();
+  $('nombre').value = project.name; studio.setProject(project, reframe); faz.draw(); drawAll();
 }
 /** Proyecto con sus imágenes dentro, para guardarlo en disco. */
 const fullText = () => JSON.stringify({ ...project, images: usedImages(project) });
@@ -75,7 +77,7 @@ function step(from, to) {
   studio.hueco = null; if (tab === 'mueble' && !studio.selected()) tab = 'sala'; setProject(JSON.parse(last), { keep: true });
   autosave(fullText); history();
 }
-const replaceProject = (raw, mode = raw.rooms?.length > 1 ? 'house' : 'room') => { setProject(raw); setMode(mode); commit(); };
+const cambia = (...a) => replaceProject(...a), replaceProject = (raw, mode = raw.rooms?.length > 1 ? 'house' : 'room') => { setProject(raw); setMode(mode); commit(); };
 /** Modo al que se vuelve desde el taller. */
 const home = () => studio.scope === 'castle' ? 'castle' : studio.scope === 'kit' ? 'kit' : studio.scope === 'yard' ? 'house' : 'room';
 function pickRoom(id) { studio.selectRoom(id); const r = studio.picked(); if (r && studio.level !== null && r.level !== studio.level) studio.setLevel(r.level); tab = 'sala'; drawAll(); }
@@ -314,6 +316,7 @@ addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].f
 // ---------------------------------------------------------------- diálogos
 let onClose = null;
 dlg.addEventListener('close', () => { onClose?.(); onClose = null; });
+const faz = aspectoPanel({ $, el, studio, project: () => project, commit, note });
 const panels = housePanels({ relief: () => free.relief(), $, el, studio, numField, selField, boolField, colorSelect, matGroups, note, commit, drawList, drawAll, pickRoom, openRoom, add, project: () => project, newId: () => nextId++, show: t => { tab = t; drawTabs(); }, fresh: raw => replaceProject(raw, 'house'),
   freeIn: (it, r) => { clampToRoom(it, r.room); return !r.items.some(o => overlaps(it, o)); }, replace: (raw, sel = null) => { const l = studio.level; setProject(raw, { keep: true }); studio.level = l === null ? null : Math.min(l, Math.max(...project.rooms.map(r => r.level))); studio.roomSel = sel; studio.sel = null; studio.setProject(project); drawAll(); } });
 const pieces = kitPanels({ $, el, studio, numField, selField, colorSelect, matGroups, note, commit, drawAll, drawItem, select, project: () => project, newId: () => nextId++, cards: f => cards.forEach(c => c.node.setAttribute('aria-pressed', f(c))), library: () => shelf.open(), toYard: it => { setMode('house'); add(it); studio.frameView(true); } });
@@ -411,6 +414,7 @@ $('imagen').onclick = async () => {
   const img = el('img', { id: 'foto', alt: 'Imagen de la escena' }), msg = el('p', { role: 'status' }), row = el('div', { className: 'fila' }); let blob = await studio.snapshot(), url, ctl = null;
   const show = b => { blob = b; if (url) URL.revokeObjectURL(url); img.src = url = URL.createObjectURL(b); }; show(blob);
   row.append(el('button', { className: 'pri', onclick: () => deliver(`${slug(project.name)}.png`, async () => ({ blob }), msg) }, 'Guardar PNG'));
+  row.append(el('button', { onclick: async () => show(await studio.snapshot(2560)) }, 'Captura grande'));
   if (backend.bob) {
     const run = async (size, spp) => {
       ctl?.abort(); const me = ctl = new AbortController(), t0 = performance.now(), tick = setInterval(() => msg.textContent = `bob está calculando la luz… ${((performance.now() - t0) / 1000).toFixed(0)} s`, 250);
@@ -419,7 +423,7 @@ $('imagen').onclick = async () => {
       catch (e) { if (e.name !== 'AbortError') msg.textContent = `No se pudo renderizar: ${e.message}`; } finally { clearInterval(tick); }
     };
     row.append(el('button', { onclick: () => run(840, 32) }, 'Render rápido'), el('button', { onclick: () => run(1600, 200) }, 'Render de calidad'));
-    msg.textContent = backend.tarjeta ? `Los renders usan tu tarjeta gráfica: ${backend.tarjeta}. El primero tarda unos segundos más.` : 'Los renders usan el procesador del equipo.';
+    msg.textContent = backend.tarjeta ? `Los renders usan tu tarjeta gráfica: ${backend.tarjeta}. El primero tarda unos segundos más.` : 'Los renders usan el procesador del equipo.'; if (backend.bob && plano()) msg.textContent += ' Llevan los colores planos, pero no el contorno ni las sombras por escalones: para eso, la captura.';
   } else msg.textContent = backend.app ? 'Es la vista actual. El motor de renders no arranca en este equipo: puede que el antivirus lo haya bloqueado o que el procesador sea anterior a 2013.' : 'Es la vista actual. Los renders fotorrealistas con bob están en la aplicación de escritorio.';
   openDialog('Imagen', true, img, row, msg); onClose = () => { ctl?.abort(); URL.revokeObjectURL(url); };
 };
@@ -444,6 +448,7 @@ function inicio(grupo = '') {
 }
 $('ini-cerrar').onclick = () => ini.close();
 function empezar(p, semilla = 1 + Math.floor(Math.random() * 9999)) {
+  const replaceProject = (raw, modo) => cambia({ ...raw, aspecto: project.aspecto }, modo); // lo nuevo sigue con el aspecto elegido
   if (p.grupo === 'sala') return replaceProject(PRESETS[p.id], 'room'); if (p.fija) return replaceProject(CASAS[p.id], 'house');
   if (p.grupo === 'castillo') { if (studio.mode !== 'castle') setMode('castle'); return castle.nuevo(p.id); } if (p.grupo === 'pieza') { if (studio.mode !== 'kit') setMode('kit'); return pieces.nuevo(p.id); }
   panels.estilo(p.id); const E = EPOCAS[p.id]; replaceProject(generate({ estilo: p.id, tam: E.tam || 'Mediana', plantas: E.plantas || 2, semilla }), 'house');

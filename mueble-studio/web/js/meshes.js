@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
-import { MATERIAL, FLOOR, surfaceOf, dibujo, wallSurface, floorSurface } from './materials.js';
-import { finishMaterial, realMaterial, leafTexture, TILE } from './acabados.js';
+import { basico } from './superficies.js';
+import { aspecto, variante, tono, plano } from './aspecto.js';
+import { MATERIAL, FLOOR, surfaceOf, dibujo, vestido, wallSurface, paredKind, floorSurface } from './materials.js';
+import { finishMaterial, realMaterial, leafTexture, renueva, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
 import { DEF } from './catalog.js';
 
@@ -83,7 +85,7 @@ export function mergeSolids(solids, tex, tile = null) {
     const o = solids[i]; if (o.uv && tex !== 'atlas') uvm = null; const s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
-    let gu = 0, gv = 1, up = -1; if (HILADAS.has(tex) || real?.hiladas) { const e = mtx.elements, U = [2, 6, 10].map(j => Math.abs(e[j])); up = U.indexOf(Math.max(...U)); }
+    let gu = 0, gv = 1, up = -1; if (HILADAS.has(tex && basico(tex)) || real?.hiladas) { const e = mtx.elements, U = [2, 6, 10].map(j => Math.abs(e[j])); up = U.indexOf(Math.max(...U)); }
     for (let q = 0; q < pos.length; q += 3, w += 3) {
       if (!uv && q % 9 === 0) { // por triángulo: se proyecta sobre el eje al que mira, con la veta a lo largo
         const a = Math.abs(nor[q] + nor[q + 3] + nor[q + 6]), b = Math.abs(nor[q + 1] + nor[q + 4] + nor[q + 7]), c = Math.abs(nor[q + 2] + nor[q + 5] + nor[q + 8]), ax = a >= b && a >= c ? 0 : b >= c ? 1 : 2, r0 = ax === 0 ? 1 : 0, r1 = ax === 2 ? 1 : 2;
@@ -103,10 +105,11 @@ export function mergeSolids(solids, tex, tile = null) {
 // ------------------------------------------------------------ materiales
 const matCache = new Map();
 /** Los materiales se comparten entre muebles: menos cambios de estado y menos memoria. */
-export function material(sel) {
+export function material(raw) {
+  const sel = vestido(raw);
   const { id, color, t } = sel, d = MATERIAL[id]; if (t) return skin(t, color, d); const s = surfaceOf(sel); if (s) return finishMaterial(s); if (d.foto) return realMaterial(d, color);
-  const key = id + color; if (matCache.has(key)) return matCache.get(key);
-  const m = new THREE.MeshStandardMaterial({ color, roughness: d.rough, metalness: d.metal, name: d.name });
+  const key = id + color + aspecto(); if (matCache.has(key)) return matCache.get(key);
+  const m = new THREE.MeshStandardMaterial({ color, roughness: plano() ? 1 : d.rough, metalness: plano() ? 0 : d.metal, name: d.name });
   if (d.atlas) m.map = leafTexture();
   if (d.glass) Object.assign(m, { transparent: true, opacity: .22, depthWrite: false });
   if (d.glow) { m.emissive.set(color); m.emissiveIntensity = .55; }
@@ -145,13 +148,15 @@ export function skin(t, color, d = {}) {
 }
 export const wallMaterial = (room, w) => room.wallT ? skin(room.wallT, room.wall) : finishMaterial(wallSurface(room, w));
 export const floorMaterial = (room, w) => room.floorT ? skin(room.floorT, room.floorColor) : finishMaterial(floorSurface(room, w));
-export const floorTex = room => room.floorT ? null : FLOOR[room.floor].tex;
+export const floorTex = room => room.floorT ? null : variante(FLOOR[room.floor].tex);
+/** Vuelve a preparar los materiales guardados tras cambiar de aspecto. */
+export const renovar = () => { renueva(); for (const M of [matCache, photoCache, skins, plainCache]) for (const m of M.values()) m.needsUpdate = true; };
 
 const plainCache = new Map();
 /** Malla de una pieza de la casa (house.js). */
 export function houseMesh({ k, mat, solids }) {
   let m, tex = null;
-  if (mat.floor) { m = floorMaterial(mat.floor, mat.w); tex = floorTex(mat.floor); } else if (mat.wall) { m = wallMaterial(mat.wall, mat.w); tex = mat.wall.wallT ? null : 'plaster'; } else if (mat.m) { m = material(mat.m); tex = dibujo(mat.m); }
+  if (mat.floor) { m = floorMaterial(mat.floor, mat.w); tex = floorTex(mat.floor); } else if (mat.wall) { m = wallMaterial(mat.wall, mat.w); tex = mat.wall.wallT ? null : variante(paredKind()); } else if (mat.m) { m = material(mat.m); tex = dibujo(mat.m); }
   else { const key = mat.glass ? 'vidrio' : mat.flat + mat.rough; m = plainCache.get(key); if (!m) plainCache.set(key, m = mat.glass ? new THREE.MeshStandardMaterial({ color: '#9cc6d6', roughness: .05, transparent: true, opacity: .38, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: mat.flat, roughness: mat.rough })); }
   const mesh = new THREE.Mesh(mergeSolids(solids, tex), m); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh;
 }

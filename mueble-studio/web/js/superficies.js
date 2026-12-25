@@ -3,8 +3,14 @@
 
 /** Lado de una repetición, en metros. */
 export const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [2.8, 2.8], planks: [1.92, 1.92], tiles: [2.4, 2.4], brick: [1.92, 1.92], rubble: [3.6, 3.6], ashlar: [4.8, 4.8], siding: [4, 1.92], batten: [1.92, 4], corr: [1.52, 3], rooftile: [2.4, 2.4], slate: [3, 3.2], leaves: [1, 1], grass: [5, 5], thatch: [2, 2], panel: [3.2, 3.2], plaster: [3.6, 3.6], paint: [1.4, 1.4], metal: [1.4, 1.4] };
+/** Fotos con las que se calcula el aspecto realista: archivo y lado en metros. */
+export const FOTO = { brick: ['foto/brick', 1], plaster: ['foto/plaster', 2.2, 1.6, 2.5], siding: ['foto/siding', 2.4, 4, 4], batten: ['foto/batten', 2.4, 3.4, 3.4], wood: ['foto/wood', 1.4, 1.3, 2], planks: ['foto/planks', 1.7], stone: ['foto/stone', 2.5], rooftile: ['foto/rooftile', 2.5], thatch: ['foto/thatch', 1.1], grass: ['foto/grass', 2.4], corr: ['foto/corr', 2, 1.4, 1.6], fabric: ['foto/fabric', .3], rubble: ['realista/old_stone_wall', 2], ashlar: ['realista/medieval_blocks_03', 2], slate: ['realista/grey_roof_tiles_02', 1.5] };
+// Variantes por aspecto: f_ foto, e_ pintado a mano, c_ plano. En las dibujadas las piezas son más grandes.
+const GRANDE = { e_: 1.5, c_: 1.8 }, FIJO = new Set(['paint', 'metal', 'panel', 'tiles', 'plaster', 'grass']);
+for (const k of Object.keys(TILE)) { for (const p in GRANDE) TILE[p + k] = TILE[k].map(v => v * (FIJO.has(k) ? 1 : GRANDE[p])); if (FOTO[k]) TILE['f_' + k] = [FOTO[k][1], FOTO[k][1]]; }
+export const basico = k => k.replace(/^[fec]_/, '');
 const LARGE = new Set(['planks', 'brick', 'rubble', 'ashlar', 'siding', 'batten', 'corr', 'rooftile', 'slate', 'plaster', 'thatch', 'grass', 'panel', 'stone']);
-export const pixels = kind => LARGE.has(kind) ? 1024 : 512;
+export const pixels = kind => LARGE.has(basico(kind)) && kind[0] + kind[1] !== 'c_' ? 1024 : 512;
 export const ESTADOS = ['Nuevo', 'Usado', 'Viejo', 'Abandonado'], MUSGOS = ['Nada', 'Poco', 'Bastante', 'Mucho'];
 
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -118,8 +124,8 @@ const KIND = {
 const AGES = { wood: 'madera', planks: 'madera', siding: 'pintado', batten: 'pintado', corr: 'metal', paint: 'pintado', brick: 'piedra', rubble: 'piedra', ashlar: 'piedra', rooftile: 'piedra', slate: 'piedra', tiles: 'piedra', stone: 'piedra', marble: 'piedra', plaster: 'yeso', panel: 'panel', metal: 'metal', fabric: 'tela', leather: 'tela', leaves: 'planta', grass: 'planta', thatch: 'paja' };
 const cracks = (S, n, seed, w) => { const c = cells(S, n, n, .9, 0, seed, .9), m = fbm(S, 7, 7, 2, seed + 2), f = fbm(S, 40, 40, 2, seed + 4); return (o, k) => (1 - step(w * .3, w * (.7 + 1.2 * f[o]), c.D[o])) * step(.62 - .3 * k, .72 - .3 * k, m[o]); };
 
-function age(S, kind, q, e, mo, metal) {
-  const n = S * S, out = [], k = e / 3, how = AGES[kind], [tw, th] = TILE[kind], per = (m, min = 4) => [Math.max(min, Math.round(tw / m)), Math.max(min, Math.round(th / m))], N = fbm(S, ...per(.42), 6, 41), F = fbm(S, ...per(.045, 20), 3, 43), add = (rgb, f, extra) => { const a = new Float32Array(n); for (let o = 0; o < n; o++) a[o] = f(o); out.push(layer(rgb, a, extra)); return a; };
+function age(S, full, q, e, mo, metal) {
+  const kind = basico(full), n = S * S, out = [], k = e / 3, how = AGES[kind], [tw, th] = TILE[full], per = (m, min = 4) => [Math.max(min, Math.round(tw / m)), Math.max(min, Math.round(th / m))], N = fbm(S, ...per(.42), 6, 41), F = fbm(S, ...per(.045, 20), 3, 43), add = (rgb, f, extra) => { const a = new Float32Array(n); for (let o = 0; o < n; o++) a[o] = f(o); out.push(layer(rgb, a, extra)); return a; };
   if (e) {
     if (how === 'metal' || how === 'panel') {
       const cu = metal === 'cobre', cut = [1, .7, .53, .38][e] + (how === 'panel' ? .1 : 0), drip = fbm(S, per(.03)[0], 5, 3, 47);
@@ -149,12 +155,45 @@ function age(S, kind, q, e, mo, metal) {
   return out;
 }
 
+// ------------------------------------------------------------ aspectos
+const fotos = new Map();
+/** Datos de una foto: { S, rgb, nor } en RGBA, con la fila 0 arriba. */
+export const ponFoto = (kind, d) => { fotos.set(kind, d); shapes.clear(); };
+export const tieneFoto = kind => fotos.has(kind);
+/** Lee la foto que usa un acabado, si no está ya. Vale en la ventana y en un worker. */
+export async function prepara(kind) {
+  if (!kind.startsWith('f_') || fotos.has(kind)) return; const lee = async f => { const b = await createImageBitmap(await (await fetch(new URL(`../img/${f}.webp`, import.meta.url))).blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(b.width, b.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, b.width, b.height); };
+  try { const f = FOTO[kind.slice(2)][0], [a, n] = await Promise.all([lee(f), lee(f + '_n')]); ponFoto(kind, { S: a.width, rgb: a.data, nor: n.data, N: n.width }); } catch { /* sin la foto queda el acabado dibujado */ }
+}
+/** El color sale de la foto como variación sobre el elegido; la suciedad se junta en lo oscuro. */
+function retrato(S, q, { S: W, rgb, nor, N }, [, , fuerza = 1, relieve = 1]) {
+  const n = S * S, C = q.C = new Float32Array(n * 3), P = q.N = new Float32Array(n * 2), m = [0, 0, 0], k = W / S, h = N / S;
+  for (let y = 0, o = 0; y < S; y++) { const a = (W - 1 - Math.floor(y * k)) * W, b = (N - 1 - Math.floor(y * h)) * N; for (let x = 0; x < S; x++, o++) { const i = (a + Math.floor(x * k)) * 4, j = (b + Math.floor(x * h)) * 4; for (let c = 0; c < 3; c++) m[c] += C[o * 3 + c] = LIN[rgb[i + c]]; const z = Math.max(.25, nor[j + 2] / 127.5 - 1); P[o * 2] = (nor[j] / 127.5 - 1) / z * relieve; P[o * 2 + 1] = (nor[j + 1] / 127.5 - 1) / z * relieve; } }
+  for (let c = 0; c < 3; c++) m[c] = n / m[c]; for (let o = 0; o < n; o++) { let l = 0; for (let c = 0; c < 3; c++) l += C[o * 3 + c] = fuerza === 1 ? C[o * 3 + c] * m[c] : (C[o * 3 + c] * m[c]) ** fuerza; q.J[o] = clamp(1.15 - l / 2.4); q.L[o] = 1; } return [];
+}
+/** Media de los vecinos, repitiendo por los bordes. */
+function suave(A, S, r) {
+  const M = S - 1, B = new Float32Array(S * S), k = 1 / (2 * r + 1); for (let y = 0; y < S; y++) { const a = y * S; let t = 0; for (let x = -r; x <= r; x++) t += A[a + (x & M)]; for (let x = 0; x < S; x++) { B[a + x] = t * k; t += A[a + (x + r + 1 & M)] - A[a + (x - r & M)]; } }
+  for (let x = 0; x < S; x++) { let t = 0; for (let y = -r; y <= r; y++) t += B[(y & M) * S + x]; for (let y = 0; y < S; y++) { A[y * S + x] = t * k; t += B[(y + r + 1 & M) * S + x] - B[(y - r & M) * S + x]; } }
+}
+const reparto = A => { let m = 0, v = 0, n = 0; for (let i = 0; i < A.length; i += 7) { m += A[i]; n++; } m /= n; for (let i = 0; i < A.length; i += 7) v += (A[i] - m) ** 2; return [m, Math.sqrt(v / n) || 1e-6]; };
+/** Pintado a mano: sin grano fino, tonos en capas, canto de arriba iluminado y el de abajo en sombra. */
+function pintado(S, q) {
+  const r = S >> 8, M = S - 1, f = fbm(S, 6, 6, 3, 91); suave(q.L, S, r * 2); suave(q.L, S, r); suave(q.H, S, r); suave(q.H, S, r); suave(q.T, S, r * 2);
+  const [m, d] = reparto(q.L), D = new Float32Array(S * S), g = r * 2; for (let y = 0, o = 0; y < S; y++) { const u = (y + g & M) * S, b = (y - g & M) * S; for (let x = 0; x < S; x++, o++) D[o] = q.H[b + x] - q.H[u + x]; }
+  const e = reparto(D)[1], ka = Math.min(1, d / .055), kl = Math.min(1, e / (reparto(q.H)[1] * .12 + 1e-9)); for (let o = 0; o < S * S; o++) { const v = Math.max(-2.2, Math.min(2.2, (q.L[o] - m) / d)), w = Math.round(v * 1.6) / 1.6, l = e > 1e-6 ? Math.max(-1, Math.min(1, D[o] / (e * 2.4))) : 0; q.L[o] = clamp((.8 + .1 * (1 - ka) + .085 * ka * (v * .45 + w * .55)) * (1 + (l > 0 ? .2 : .26) * l * kl) + .07 * (f[o] - .5)); q.T[o] = q.T[o] * 1.5 + (f[o] - .5) * .8; q.H[o] *= 1.3; }
+}
+/** Plano: dos o tres tonos y la junta marcada. */
+function liso(S, q) {
+  const r = Math.max(1, S >> 8); suave(q.L, S, r); suave(q.L, S, r); const [m, d] = reparto(q.L), k = d < .02 ? .25 : 1; for (let o = 0; o < S * S; o++) { const v = (q.L[o] - m) / d; q.L[o] = .93 + k * (.07 * step(.75, .95, v) - .13 * (1 - step(-1.15, -.9, v)) - .16 * step(.62, .74, q.J[o])); q.T[o] = q.T[o] > .35 ? .5 : 0; } q.plano = true;
+}
+
 /** Lo que no depende del color; se guarda el último, porque los tintes suelen venir seguidos. */
 const shapes = new Map();
 function shape(s, S) {
   const key = [s.kind, s.e, s.m, s.cu, S].join(); let v = shapes.get(key); if (v) return v;
   const n = S * S, q = { L: new Float32Array(n), T: new Float32Array(n), H: new Float32Array(n), J: new Float32Array(n), R: new Float32Array(n) };
-  const over = KIND[s.kind](S, q) || [], worn = s.e || s.m; if (worn) over.push(...age(S, s.kind, q, s.e, s.m, s.cu)); 
+  const v2 = s.kind.slice(0, 2), foto = v2 === 'f_' && fotos.get(s.kind); let over = foto ? retrato(S, q, foto, FOTO[basico(s.kind)]) : KIND[basico(s.kind)](S, q) || []; if (v2 === 'e_' && !/paint|metal/.test(s.kind)) pintado(S, q); if (v2 === 'c_') { liso(S, q); over = over.map(y => ({ rgb: y.rgb, a: y.a })); } const worn = s.e || s.m, base = over.length; if (worn) over.push(...age(S, s.kind, q, s.e, s.m, s.cu)); if (v2 === 'c_') for (let i = base; i < over.length; i++) { const y = over[i]; suave(y.a, S, Math.max(1, S >> 8)); for (let o = 0; o < S * S; o++) y.a[o] = step(.42, .56, y.a[o]) * .85; y.v = undefined; } 
   shapes.clear(); shapes.set(key, v = { q, over }); return v;
 }
 /**
@@ -163,17 +202,17 @@ function shape(s, S) {
  * `only`: mapas que hacen falta; sin él, todos.
  */
 export function surface(s, S = pixels(s.kind), only = null) {
-  const n = S * S, { q, over } = shape(s, S), worn = s.e || s.m, tint = !over.length, need = k => !only || only.includes(k);
+  const n = S * S, { q, over } = shape(s, S), worn = s.e || s.m, tint = !over.length && !q.C, need = k => !only || only.includes(k);
   const color = need('color') ? new Uint8Array(n * 4) : null, base = tint ? [1, 1, 1] : hex(s.color).map(v => LIN[v]);
   if (color) for (let o = 0, i = 0; o < n; o++, i += 4) {
-    const l = clamp(q.L[o]) * 255, t = q.T[o]; let r = LIN[clamp(l * (1 + .05 * t) / 255) * 255 | 0] * base[0], g = LIN[l | 0] * base[1], b = LIN[clamp(l * (1 - .07 * t) / 255) * 255 | 0] * base[2];
+    const l = clamp(q.L[o]) * 255, t = q.T[o]; let r = 0, g = 0, b = 0; if (q.C) { r = Math.min(1, q.C[o * 3] * base[0]); g = Math.min(1, q.C[o * 3 + 1] * base[1]); b = Math.min(1, q.C[o * 3 + 2] * base[2]); } else { r = LIN[clamp(l * (1 + .05 * t) / 255) * 255 | 0] * base[0]; g = LIN[l | 0] * base[1]; b = LIN[clamp(l * (1 - .07 * t) / 255) * 255 | 0] * base[2]; }
     for (const y of over) { const a = y.a[o]; if (a > .002) { const v = y.v ? 1 + y.k * (y.v[o] - .5) : 1; r += (y.rgb[0] * v - r) * a; g += (y.rgb[1] * v - g) * a; b += (y.rgb[2] * v - b) * a; } }
     color[i] = SRGB[r * 4096 | 0]; color[i + 1] = SRGB[g * 4096 | 0]; color[i + 2] = SRGB[b * 4096 | 0]; color[i + 3] = 255;
   }
   let normal = null, orm = null; const [tw, th] = TILE[s.kind];
-  if ((!q.flat || worn) && need('normal')) {
+  if ((!q.flat || worn) && !q.plano && need('normal')) {
     normal = new Uint8Array(n * 4); const kx = S / tw / 2, ky = S / th / 2, H = q.H, M = S - 1;
-    for (let y = 0, i = 0; y < S; y++) { const a = y * S, u = (y + 1 & M) * S, d = (y - 1 & M) * S; for (let x = 0; x < S; x++, i += 4) { let dx = (H[a + (x - 1 & M)] - H[a + (x + 1 & M)]) * kx, dy = (H[d + x] - H[u + x]) * ky; const l = 1 / Math.sqrt(dx * dx + dy * dy + 1); normal[i] = 127.5 + 127.5 * dx * l; normal[i + 1] = 127.5 + 127.5 * dy * l; normal[i + 2] = 127.5 + 127.5 * l; normal[i + 3] = 255; } }
+    for (let y = 0, i = 0; y < S; y++) { const a = y * S, u = (y + 1 & M) * S, d = (y - 1 & M) * S; for (let x = 0; x < S; x++, i += 4) { let dx = (H[a + (x - 1 & M)] - H[a + (x + 1 & M)]) * kx, dy = (H[d + x] - H[u + x]) * ky; if (q.N) { dx += q.N[(a + x) * 2]; dy += q.N[(a + x) * 2 + 1]; } const l = 1 / Math.sqrt(dx * dx + dy * dy + 1); normal[i] = 127.5 + 127.5 * dx * l; normal[i + 1] = 127.5 + 127.5 * dy * l; normal[i + 2] = 127.5 + 127.5 * l; normal[i + 3] = 255; } }
   }
   if (worn && need('orm')) {
     orm = new Uint8Array(n * 4);

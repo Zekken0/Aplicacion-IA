@@ -1,12 +1,15 @@
 // Escena de Godot 4 con los niveles de un modelo y su cambio suave: durante unos metros las dos versiones se reparten los
 // puntos de la pantalla, sin huecos. El fundido propio de Godot solo existe en Forward+; este vale en todos los modos.
 
+import { GUION_CERCA, datosGodot, guionCerca } from './cerca.js';
 import { GUION_ABRIR, guionAbrir, piezasGodot } from './abribles.js';
 import { audios } from './sonidos.js';
 
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
-export const escena = (name, levels, hojas = []) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${Array.from({ length: levels }, (_, l) => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${Array.from({ length: levels }, (_, l) => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}`;
+export const escena = (name, levels, hojas = [], carga = null) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${carga ? `[ext_resource type="Script" path="${GUION_CERCA}" id="c"]\n${carga.fotos ? `[ext_resource type="Texture2D" path="${carga.fotos.archivo}" id="fotos"]\n` : ''}` : ''}${niveles(levels, carga).map(l => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${carga ? `caja = AABB(${carga.caja.join(', ')})\n` : ''}${niveles(levels, carga).map(l => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}${carga ? `\n[node name="Carga" type="Node" parent="."]\nscript = ExtResource("c")\n${datosGodot(carga)}` : ''}`;
+/** Los niveles que la escena trae puestos; con carga, solo el más lejano. */
+const niveles = (n, carga) => carga ? [n - 1] : Array.from({ length: n }, (_, l) => l);
 export const guion = `@tool
 extends Node3D
 ## Cambia de versión según la distancia, con un fundido suave. Creado con Furniture & Home Studio.
@@ -22,6 +25,9 @@ extends Node3D
 	set(v):
 		fundido = v
 		if is_node_ready(): _preparar()
+
+## Lo que ocupa el modelo. Vacío: se mide solo.
+@export var caja := AABB()
 
 const LEJOS := 100000.0
 const SOMBREADOR := """
@@ -67,29 +73,43 @@ void fragment() {
 """
 static var _sombreadores := {}
 var _medio := Vector3.ZERO
-static var _apagadas := {}
-static var _hechos := {} # las copias del mismo modelo comparten materiales
+static var _hechos := {} # las copias del mismo modelo comparten materiales; no los retiene cuando ya nadie los usa
 
 func _ready() -> void:
 	_preparar()
+
+## Lo que ocupa, dónde está su centro y a qué distancias cambia de versión.
+func medio() -> Vector3: return _medio
+func cambios() -> Array:
+	# Se mide hasta el centro del modelo: a su radio se le suma lo que hace falta para no notar el cambio.
+	var radio := Vector2(caja.size.x, caja.size.z).length() / 2.0
+	return [radio + clampf(radio * 1.2, 6.0, 60.0) * alcance, radio + clampf(radio * 5.0, 20.0, 150.0) * alcance]
+
+## Ha entrado o salido una versión.
+func rehacer() -> void:
+	var a := get_node_or_null("Abribles")
+	if a and not Engine.is_editor_hint(): a.desmontar()
+	_preparar()
+	if a and not Engine.is_editor_hint(): a.montar()
 
 func _preparar() -> void:
 	var niveles: Array[Node] = []
 	for n in get_children():
 		if n is Node3D and String(n.name).begins_with("LOD"): niveles.append(n)
 	if niveles.is_empty(): return
-	var caja := AABB()
-	for m in _mallas(niveles[0]):
-		var a: AABB = _dentro(m) * m.get_aabb()
-		caja = a if caja.size == Vector3.ZERO else caja.merge(a)
+	niveles.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name) < String(b.name))
+	if caja.size == Vector3.ZERO:
+		for m in _mallas(niveles[0]):
+			var a: AABB = _dentro(m) * m.get_aabb()
+			caja = a if caja.size == Vector3.ZERO else caja.merge(a)
 	var medio := caja.get_center()
 	_medio = medio
-	var radio := Vector2(caja.size.x, caja.size.z).length() / 2.0
-	# Se mide hasta el centro del modelo: a su radio se le suma lo que hace falta para no notar el cambio.
-	var cambios := [radio + clampf(radio * 1.2, 6.0, 60.0) * alcance, radio + clampf(radio * 5.0, 20.0, 150.0) * alcance]
+	var saltos := cambios()
+	var cual := niveles.map(func(n: Node) -> int: return int(String(n.name).trim_prefix("LOD")))
 	for i in niveles.size():
-		var desde: float = cambios[i - 1] if i > 0 else 0.0
-		var hasta: float = cambios[i] if i < niveles.size() - 1 else 0.0
+		# si falta la versión de en medio, sus vecinas ocupan su sitio
+		var desde: float = saltos[cual[i - 1]] if i > 0 else 0.0
+		var hasta: float = saltos[cual[i]] if i < niveles.size() - 1 else 0.0
 		var d := Vector4(-2.0, -1.0, LEJOS, LEJOS + 1.0)
 		if desde > 0.0: d.x = desde * (1.0 - fundido); d.y = desde
 		if hasta > 0.0: d.z = hasta * (1.0 - fundido); d.w = hasta
@@ -104,6 +124,7 @@ func _preparar() -> void:
 			m.lod_bias = 128.0 # sin las simplificaciones automáticas, que también cambian de golpe
 			for s in m.mesh.get_surface_count():
 				var base := m.mesh.surface_get_material(s) as BaseMaterial3D
+				if m.has_meta("luz_%d" % s): m.remove_meta("luz_%d" % s)
 				if base: m.set_surface_override_material(s, _suave(base, d, aqui.affine_inverse() * medio))
 
 ## Una puerta o un cajón se ha movido: el fundido se sigue midiendo hasta el centro del modelo.
@@ -130,13 +151,13 @@ func iluminar(n: Node3D, si: bool) -> void:
 			if si:
 				m.set_surface_override_material(s, viva)
 				continue
-			if not _apagadas.has(viva):
+			if not viva.has_meta("apagada"):
 				var a: ShaderMaterial = viva.duplicate()
 				var c: Color = viva.get_shader_parameter("color")
 				a.set_shader_parameter("fuerza_luz", 0.0)
 				a.set_shader_parameter("color", Color(c.r * 0.6, c.g * 0.6, c.b * 0.6, c.a))
-				_apagadas[viva] = a
-			m.set_surface_override_material(s, _apagadas[viva])
+				viva.set_meta("apagada", a)
+			m.set_surface_override_material(s, viva.get_meta("apagada"))
 
 func _mallas(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []
@@ -154,7 +175,8 @@ func _dentro(n: Node3D) -> Transform3D:
 
 static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMaterial:
 	var clave := [b.get_instance_id(), d, centro]
-	if _hechos.has(clave): return _hechos[clave]
+	var hecho: ShaderMaterial = _hechos[clave].get_ref() if _hechos.has(clave) else null
+	if hecho: return hecho
 	# Godot importa los cristales de un GLB como ALPHA_DEPTH_PRE_PASS
 	var cristal := b.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]
 	var recorte := b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -186,8 +208,8 @@ static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMate
 	m.set_shader_parameter("uv_salto", b.uv1_offset)
 	m.set_shader_parameter("centro", centro)
 	m.set_shader_parameter("distancias", d)
-	_hechos[clave] = m
+	_hechos[clave] = weakref(m)
 	return m
 `;
 /** Lo que se añade al paquete de Godot para un modelo: { archivo: texto }. */
-export const conFundido = (folder, name, levels, hojas = []) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });
+export const conFundido = (folder, name, levels, hojas = [], carga = null) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas, carga), ...(carga && { [folder + GUION_CERCA]: guionCerca }), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });

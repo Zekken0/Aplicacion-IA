@@ -638,6 +638,55 @@ def glb(path, obs):
     ops = bpy.ops.export_scene.gltf.get_rna_type().properties
     extra = {'export_vertex_color': 'ACTIVE'} if 'export_vertex_color' in ops and any(o.type == 'MESH' and 'Patina' in o.data.color_attributes for o in obs) else {}
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_apply=False, **extra)
+    if MOTOR == 'Godot':
+        share(path)
+
+
+SHARED = set()
+
+
+def share(path):
+    """Las texturas de un GLB salen a una carpeta común: todos los modelos usan la misma copia, comprimida para la tarjeta."""
+    with open(path, 'rb') as f:
+        raw = f.read()
+    n = struct.unpack_from('<I', raw, 12)[0]
+    j, bin_ = json.loads(raw[20:20 + n]), raw[28 + n:]
+    if not j.get('images'):
+        return
+    folder = os.path.dirname(path)
+    root = os.path.dirname(folder) if os.path.basename(folder) == 'interior' else folder
+    os.makedirs(os.path.join(root, 'texturas'), exist_ok=True)
+    bumps = {j['textures'][m['normalTexture']['index']]['source'] for m in j.get('materials', []) if 'normalTexture' in m}
+    cut = lambda v: bin_[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]
+    gone = set()
+    for i, im in enumerate(j['images']):
+        if 'bufferView' not in im:
+            continue
+        b, bump, jpg = cut(j['bufferViews'][im['bufferView']]), i in bumps, im.get('mimeType') == 'image/jpeg'
+        name = ('relieve_' if bump else 't_') + hashlib.md5(b).hexdigest()[:16] + ('.jpg' if jpg else '.png')
+        big, to = jpg or max(struct.unpack_from('>II', b, 16)) > 128, os.path.join(root, 'texturas', name)
+        with open(to, 'wb') as f:
+            f.write(b)
+        with open(to + '.import', 'w', encoding='ascii', newline='\n') as f:
+            f.write(JOB['importa'][('grande' if big else 'chica') + ('_relieve' if bump else '')])
+        SHARED.update((name, name + '.import'))
+        gone.add(im.pop('bufferView'))
+        im.pop('mimeType', None)
+        im['uri'] = ('../texturas/' if root != folder else 'texturas/') + name
+    new, views, body = {}, [], b''
+    for i, v in enumerate(j['bufferViews']):
+        if i not in gone:
+            new[i], b = len(views), cut(v)
+            views.append({**v, 'byteOffset': len(body)})
+            body += b + bytes(-len(b) % 4)
+    for a in j.get('accessors', []):
+        if 'bufferView' in a:
+            a['bufferView'] = new[a['bufferView']]
+    j['bufferViews'], j['buffers'] = views, [{'byteLength': len(body)}]
+    head = json.dumps(j, separators=(',', ':')).encode()
+    head += b' ' * (-len(head) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sIIII', b'glTF', 2, 28 + len(head) + len(body), len(head), 0x4E4F534A) + head + struct.pack('<II', len(body), 0x004E4942) + body)
 
 
 def group(name, obs, hidden=False):
@@ -826,8 +875,11 @@ else:
     if JOB['hornear']:  # las de partida ya están dentro de las horneadas; se quedan solo las que use algún cristal
         used = BAKED | {m['fhs']['image'] for m in FINISH.values() if m['fhs']['alpha'] < 1}
         for f in os.listdir(TEX):
-            if f not in {file_name(n) + '.png' for n in used if n}:
+            if f not in SHARED and f not in {file_name(n) + '.png' for n in used if n}:
                 os.remove(os.path.join(TEX, f))
+    if MOTOR == 'Godot' and not JOB['blend']:  # los GLB solo usan las comunes
+        for f in set(os.listdir(TEX)) - SHARED:
+            os.remove(os.path.join(TEX, f))
     if not os.listdir(TEX):
         os.rmdir(TEX)
     say('comprimiendo')

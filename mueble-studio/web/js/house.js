@@ -51,7 +51,7 @@ export const rect = r => [r.x - r.room.w / 2, r.y - r.room.d / 2, r.x + r.room.w
 export const levels = p => Math.max(...p.rooms.map(r => r.level)) + 1;
 export const levelH = (p, l) => (p.rooms.find(r => r.level === l)?.room.h ?? 2.6) + SLAB;
 export function base(p, l) { let z = PLINTH; for (let i = 0; i < l; i++) z += levelH(p, i); return z; }
-const on = (p, l) => p.rooms.filter(r => r.level === l);
+export const on = (p, l) => p.rooms.filter(r => r.level === l);
 /** Hueco que una escalera de la planta `l` abre en la de arriba, si arriba hay habitación, en coordenadas de la casa. */
 export function voids(p, l) {
   return on(p, l).flatMap(r => r.items.filter(i => DEF[i.type].stair).map(i => {

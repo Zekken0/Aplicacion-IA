@@ -57,31 +57,64 @@ var _huecos := {} # número -> { piezas, centro, radio, t, abierto, tween }
 var _turno := 0.0
 var _reparto := 0.0
 
+var guardado := {} # cómo estaba cada cosa la última vez que se cargó
+var _extras: Array[Node] = []
+
 func _ready() -> void:
 	add_to_group(GRUPO)
+	montar()
+
+## Busca las piezas en las versiones del modelo que estén cargadas.
+func montar() -> void:
 	var modelo: Node3D = get_parent()
 	for p: Dictionary in piezas:
 		var nudos: Array[Node3D] = []
 		for sufijo in ["", "_L1", "_L2"]:
-			var n := modelo.find_child(p.nombre + sufijo, true, false) as Node3D
-			if n: nudos.append(n)
+			for v in modelo.get_children():
+				if not String(v.name).begins_with("LOD"): continue
+				var n := v.find_child(p.nombre + sufijo, true, false) as Node3D
+				if n: nudos.append(n)
 		if nudos.is_empty(): continue
 		var caja := AABB()
 		for m in _mallas(nudos[0]):
 			var a: AABB = _hasta(m, nudos[0]) * m.get_aabb()
 			caja = a if caja.size == Vector3.ZERO else caja.merge(a)
 		var q := { "p": p, "nudos": nudos, "quieto": nudos.map(func(n: Node3D) -> Transform3D: return n.transform), "forma": null }
-		if p.puerta: q.forma = _choque(nudos[0], caja)
+		if p.puerta and nudos[0].name == p.nombre: q.forma = _choque(nudos[0], caja)
 		if not _huecos.has(p.grupo): _huecos[p.grupo] = { "piezas": [], "caja": AABB(), "t": 0.0, "abierto": p.abierta, "tween": null }
 		var h: Dictionary = _huecos[p.grupo]
 		var dentro: AABB = _hasta(nudos[0], modelo) * caja
 		h.caja = dentro if h.piezas.is_empty() else h.caja.merge(dentro)
 		h.piezas.append(q)
 		if p.has("luz"): _foco(h, p, nudos[0])
-	for h: Dictionary in _huecos.values(): _choques(h)
+	for k: int in _huecos:
+		var h: Dictionary = _huecos[k]
+		var si: bool = guardado.get(k, guardado.get("luces", h.abierto) if h.has("luz") else h.abierto)
+		if si != h.abierto:
+			h.abierto = si
+			if not h.has("luz"): h.t = 0.0 if si == h.piezas[0].p.abierta else 1.0
+		_choques(h)
 	# el modelo cambia los materiales al prepararse: las luces se colocan después
 	if modelo.is_node_ready(): _luces_listas()
 	else: modelo.ready.connect(_luces_listas, CONNECT_ONE_SHOT)
+
+## Suelta las piezas: el modelo va a cambiar de versiones.
+func desmontar() -> void:
+	guardado = estado()
+	for h: Dictionary in _huecos.values():
+		if h.get("tween"): h.tween.kill()
+		for q: Dictionary in h.piezas:
+			for i in q.nudos.size(): if is_instance_valid(q.nudos[i]): q.nudos[i].transform = q.quieto[i]
+			if is_instance_valid(q.forma): q.forma.get_parent().queue_free()
+	for n in _extras: if is_instance_valid(n): n.queue_free()
+	_extras.clear()
+	_huecos.clear()
+
+func estado() -> Dictionary:
+	var e := guardado.duplicate()
+	for k: int in _huecos: e[k] = _huecos[k].abierto
+	return e
+func hay_luz() -> bool: return _huecos.values().any(func(h: Dictionary) -> bool: return h.has("luz") and h.abierto and h.luz != "pantalla")
 
 func _foco(h: Dictionary, p: Dictionary, nudo: Node3D) -> void:
 	h["luz"] = p.luz
@@ -101,11 +134,14 @@ func _foco(h: Dictionary, p: Dictionary, nudo: Node3D) -> void:
 	f.set_meta("fuerza", p.fuerza)
 	f.set_meta("tipo", p.luz)
 	f.position = _hasta(nudo, get_parent()).origin
+	_extras.append(f)
 	get_parent().add_child.call_deferred(f)
 	h["foco"] = f
 
 func _luces_listas() -> void:
-	for h: Dictionary in _huecos.values(): if h.has("luz"): _brilla(h, false)
+	for h: Dictionary in _huecos.values():
+		if h.has("luz"): _brilla(h, false)
+		elif h.t > 0.0: _colocar(h.t, h)
 
 ## Pone una luz como diga su estado.
 func _brilla(h: Dictionary, avisa := true) -> void:
@@ -140,6 +176,7 @@ func _crepita(h: Dictionary, si: bool) -> void:
 	voz.position = h.caja.get_center()
 	voz.finished.connect(voz.play)
 	h["voz"] = voz
+	_extras.append(voz)
 	if h.has("foco"): h.foco.set_meta("voz", voz)
 	get_parent().add_child.call_deferred(voz)
 	voz.ready.connect(func() -> void: voz.play(randf() * audio.get_length()), CONNECT_ONE_SHOT)
@@ -147,7 +184,7 @@ func _crepita(h: Dictionary, si: bool) -> void:
 ## Solo alumbran de verdad las más cercanas a la cámara.
 func _repartir() -> void:
 	var camara := get_viewport().get_camera_3d()
-	var dentro := get_tree().get_nodes_in_group(FOCOS)
+	var dentro := get_tree().get_nodes_in_group(FOCOS).filter(func(f: Node) -> bool: return f.get_parent().is_visible_in_tree())
 	if not camara: return
 	var ojo := camara.global_position
 	dentro.sort_custom(func(a: Node, b: Node) -> bool: return a.global_position.distance_squared_to(ojo) < b.global_position.distance_squared_to(ojo))
@@ -170,7 +207,17 @@ func _temblar() -> void:
 ## Enciende o apaga todas las luces del modelo.
 func encender_todo(si: bool) -> void:
 	for k: int in _huecos: if _huecos[k].has("luz"): _mover(k, si)
+	var c := get_parent().get_node_or_null("Carga") # las habitaciones van aparte
+	if c: c.encender_todo(si)
 func es_luz(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].has("luz")
+
+## Las puertas que cierran un hueco de cuatro esquinas, y si una está cerrada y sin moverse.
+func puertas_en(p: PackedVector3Array) -> Array:
+	var b := AABB(p[0], Vector3.ZERO).expand(p[1]).expand(p[2]).expand(p[3]).grow(0.2)
+	return _huecos.keys().filter(func(k: int) -> bool: return not _huecos[k].has("luz") and _huecos[k].piezas.any(func(q: Dictionary) -> bool: return q.p.puerta) and b.has_point(_huecos[k].caja.get_center()))
+func quieta(k: int) -> bool:
+	var h: Dictionary = _huecos.get(k, {})
+	return not h.is_empty() and not h.abierto and is_equal_approx(h.t, 1.0 if h.piezas[0].p.abierta else 0.0)
 
 ## ¿Está abierto?
 func abierto(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].abierto
@@ -293,7 +340,7 @@ func _alcance() -> Dictionary:
 	var mejor := {}
 	var nota := INF
 	for a in get_tree().get_nodes_in_group(GRUPO):
-		if not a.con_tecla or not a.get_parent() is Node3D: continue
+		if not a.con_tecla or not a.get_parent() is Node3D or not a.get_parent().is_visible_in_tree(): continue
 		var quien: Node3D = a.jugador if a.jugador else _personaje(camara)
 		var desde := quien.global_position + Vector3.UP if quien != camara else camara.global_position
 		var modelo: Transform3D = a.get_parent().global_transform

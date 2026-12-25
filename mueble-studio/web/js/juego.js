@@ -6,9 +6,9 @@ import { buildItem, DEF, itemSize, itemName } from './catalog.js';
 import { distintas } from './kit.js';
 import { sinBase } from './castillos.js';
 import { contenido } from './salas.js';
-import { setColliders, juntar, normalizeSet } from './conjunto.js';
+import { setColliders, juntar, separar, normalizeSet } from './conjunto.js';
 import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
-import { buildHouse, buildFence, base, rect, itemWear } from './house.js';
+import { buildHouse, buildFence, base, levelH, rect, ruina, itemWear } from './house.js';
 import { box, placed } from './solids.js';
 import { glb } from './export.js';
 import { aspecto, plano } from './aspecto.js';
@@ -16,9 +16,12 @@ import { zip } from './zip.js';
 import { patina } from './patina.js';
 import { conFundido } from './suave.js';
 import { archivo, audios } from './sonidos.js';
+import { compartir, importa } from './compartidas.js';
+import { GUIA_CERCA, aGodot, cerrada, conFoto, marco, vanos } from './cerca.js';
+import { fotos, visible } from './vistas.js';
 import { GUIA_ABRIR } from './abribles.js';
 import { Hojas, animaciones } from './bisagras.js';
-import { JUEGO } from './luces.js';
+import { JUEGO, alumbran } from './luces.js';
 
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
@@ -120,7 +123,7 @@ const CONSEJOS = {
   Godot: `Para que consuma poco en Godot:\n${SIEMPRE}\n- Lo repetido, con MultiMeshInstance3D. Añade OccluderInstance3D a los muros de las casas.\n- Importa las texturas como VRAM Compressed.`,
   Otro: `Para que consuma poco:\n${SIEMPRE}`,
 };
-const readme = (name, motor, rows) => ficha(name, motor, rows) + (rows.abren ? `\r\n${GUIA_ABRIR[motor]}\r\n` : '') + (COMO[aspecto()] ? `\r\nAspecto: ${aspecto().toLowerCase()}\r\n${COMO[aspecto()]}\r\n` : ''), ficha = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m, mb]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} ${m === 1 ? 'material' : 'materiales'}` : ''}${mb ? `, ${mb.toFixed(1).replace('.', ',')} MB de texturas sin comprimir` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n\r\n${CONSEJOS[motor].replace(/\n/g, '\r\n')}\r\n`;
+const readme = (name, motor, rows) => ficha(name, motor, rows) + (rows.cerca ? `\r\n${GUIA_CERCA}\r\n` : '') + (rows.abren ? `\r\n${GUIA_ABRIR[motor]}\r\n` : '') + (COMO[aspecto()] ? `\r\nAspecto: ${aspecto().toLowerCase()}\r\n${COMO[aspecto()]}\r\n` : ''), ficha = (name, motor, rows) => `${name}\r\nCreado con Furniture & Home Studio\r\n\r\nEscala: 1 unidad = 1 metro. Eje Y hacia arriba. Pivote en el suelo, en el centro del modelo.\r\n\r\n${rows.map(([f, t, m, mb]) => `${f}: ${t.toLocaleString('es')} triángulos${m ? `, ${m} ${m === 1 ? 'material' : 'materiales'}` : ''}${mb ? `, ${mb.toFixed(1).replace('.', ',')} MB de texturas sin comprimir` : ''}`).join('\r\n')}\r\n\r\n${HOW[motor]}\r\n\r\n${CONSEJOS[motor].replace(/\n/g, '\r\n')}\r\n`;
 const DIBUJO = 'Los colores ya son planos. Para las sombras por escalones usa el sombreador toon de tu motor: en Unity, Unity Toon Shader (com.unity.toonshader); en Godot, Diffuse Mode «Toon» en el material; en Unreal, un material de posproceso con escalones de luz. La malla _contorno es la línea negra: bórrala si tu sombreador ya dibuja contornos, y ponla sin proyectar sombra.';
 const COMO = { Realista: 'Los materiales llevan color, relieve y rugosidad. En el motor, activa la oclusión ambiental (SSAO) y pon un cielo HDRI para que se vea como en la app.', Estilizado: 'La luz de los cantos ya va pintada en las texturas: queda mejor con luz suave y poca oclusión ambiental.', Toon: DIBUJO, Cartoon: DIBUJO };
 /** Los niveles de un modelo, ya aligerados. */
@@ -137,21 +140,53 @@ export const weights = (...a) => holding(() => weights_(...a));
 /** Cómo se separa lo que se abre de un objeto en cada nivel: de lejos, nada. */
 const suelta = (o, l) => o.abribles && l < 2 ? true : 'nada';
 const sinCierre = (L, o) => o.abribles ? L.filter(q => !q.s.cierre) : L;
-async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, top = 1024, grande = false, castillo = false) {
+async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, top = 1024, grande = false, castillo = false, carga = null) {
   const W = pesoDe(rows.peso), max = Math.min(W.max, top), hojas = new Hojas(); JUEGO.vivo = JUEGO.godot || motor === 'Godot'; let G; try { G = light(name, lod, W, levels, grande, castillo, hojas); } finally { JUEGO.vivo = false; } G = await G; if (plano() && !rows.seen) for (const g of G.slice(0, 2)) for (const h of [g, ...g.children.filter(c => c.isGroup)]) h.add(contorno(h, h === g ? name : h.name)); // en Blender no: se biselaría
-  const model = { name, folder, lods: [], colision: null, hojas: hojas.lista }; if (hojas.lista.length) rows.abren = true; (rows.models ||= []).push(model);
+  const model = { name, folder, lods: [], colision: null, hojas: hojas.lista }; if (carga) { const b = new THREE.Box3().setFromObject(G[0]); model.carga = Object.assign(carga, { caja: [...b.min.toArray(), ...b.getSize(new THREE.Vector3()).toArray()].map(v => +v.toFixed(3)), niveles: [0, 1].map(l => `${name}_LOD${l}.glb`) }); } if (hojas.lista.length) rows.abren = true; (rows.models ||= []).push(model);
   for (let l = 0; l < levels; l++) {
     const g = G[l], f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), mats(g), textureMB(g, max)]); const clips = motor === 'Godot' || l || rows.seen ? [] : animaciones(g, hojas.lista); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
-    files.push([f, await glb(g, rows.seen ? max : max >> l, rows.seen, W.jpeg, clips)]); model.lods.push(f);
+    let b = await glb(g, rows.seen ? max : motor === 'Godot' ? l < 2 ? max : max >> l : max >> l, rows.seen, W.jpeg, clips); // en Godot los dos niveles de cerca comparten texturas
+    if (motor === 'Godot') { const raiz = folder === 'interior/' ? '' : folder, hechas = rows.texturas ||= new Set(); b = await compartir(b, folder === 'interior/' ? '../texturas/' : 'texturas/', (n, c) => { const q = `${raiz}texturas/${n}`; if (!hechas.has(q)) { hechas.add(q); files.push([q, c]); } }); }
+    files.push([f, b]); model.lods.push(f);
   }
-  if (motor === 'Godot' && levels > 1) for (const [f, t] of Object.entries(conFundido(folder, name, levels, hojas.lista))) if (!files.some(q => q[0] === f)) files.push([f, new Blob([t])]);
+  if (motor === 'Godot' && levels > 1) for (const [f, t] of Object.entries(conFundido(folder, name, levels, hojas.lista, carga))) if (!files.some(q => q[0] === f)) files.push([f, new Blob([t])]);
   if (motor === 'Godot' && levels > 1) for (const n of audios(hojas.lista)) { const f = `${folder}sonidos/${n}.ogg`; if (!files.some(q => q[0] === f)) files.push([f, new Blob([await archivo(n)])]); }
   if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); model.colision = f; }
 }
+/** Muebles de una habitación (o de una pieza del castillo) como un modelo propio, con el origen en `sitio`. */
+async function salaFiles(L, sitio, p, o, name, files, rows, castillo = false) {
+  const big = l => it => Math.max(...itemSize(it)) > [0, .35][l], col = sinCierre(L.flatMap(i => itemColliders(i).flatMap(({ s }) => placed([s], i.rot, i.x, i.y).map(q => ({ k: 'objeto', s: { ...q, at: [q.at[0] - sitio[0], q.at[1] - sitio[1], q.at[2] + i.z - sitio[2]] } })))), o);
+  await pack(name, o.motor, (l, k) => { const g = new THREE.Group(); for (const i of L.filter(big(l))) put(g, p, i, k, -sitio[0], -sitio[1], -sitio[2], suelta(o, l)); return g; }, col, files, rows, 'interior/', 2, 1024, false, castillo);
+}
+/** Parte el interior de una casa en habitaciones que se cargan solas; devuelve los datos para la escena. */
+async function partes(p, o, name, shift, files, rows) {
+  const G = aGodot(shift), used = new Map(), todo = []; const c = { salas: [], vanos: vanos(p, p.rooms, shift), fotos: null, abierta: !cerrada(p) };
+  for (const r of p.rooms) {
+    const L = r.items.filter(i => !DEF[i.type].stair), z = base(p, r.level), [x0, y0, x1, y1] = rect(r), b = plainName(r.name), n = (used.get(b) || 0) + 1, id = n > 1 ? `${b}_${n}` : b, h = levelH(p, r.level); used.set(b, n);
+    c.salas.push({ escena: L.length ? `interior/${id}_juego.tscn` : '', sitio: G(r.x, r.y, z), caja: [...G(x0, y1, z - .05), x1 - x0, h, y1 - y0], luz: alumbran(L, DEF).some(q => q.t !== 'pantalla') });
+    if (L.length) todo.push(async () => salaFiles(L.map(i => ({ ...i, x: i.x + r.x, y: i.y + r.y, z: i.z + z })), [r.x, r.y, z], p, o, id, files, rows)); o.progress?.(`Preparando el interior… ${r.name}`);
+  }
+  const V = conFoto(c.vanos).slice(0, 64);
+  if (V.length && p.rooms.length <= 64) {
+    const root = new THREE.Group(); for (const q of buildHouse(p)) if (visible(q.k)) root.add(...houseMesh(q)); for (const r of p.rooms) for (const i of r.items) put(root, p, i, .5, r.x, r.y, base(p, r.level)); root.position.set(-shift[0], 0, shift[1]);
+    const marcos = V.map(v => marco(v, shift)), f = await fotos(root, marcos); c.fotos = { archivo: `${name}_ventanas.jpg`, marcos, cols: f.cols, filas: f.filas }; files.push([c.fotos.archivo, f.blob]);
+  }
+  return { c, todo };
+}
+/** Lo mismo con un castillo: cada torre o palacio con salas lleva sus muebles aparte. */
+async function partesCastillo(p, L0, shift, o, files, rows) {
+  const c = { salas: [], vanos: [], fotos: null }, fuera = new Set(), todo = [], G = aGodot(shift);
+  for (const q of L0) { const L = contenido(L0, q).filter(i => !fuera.has(i)); if (!L.length) continue; L.forEach(i => fuera.add(i)); const id = `Sala_${c.salas.length + 1}`, w = Math.max(q.p.w, q.p.d || 0) * 1.05; c.salas.push({ escena: `interior/${id}_juego.tscn`, sitio: G(q.x, q.y, q.z), caja: [...G(q.x - w / 2, q.y + w / 2, q.z), w, q.p.h, w], luz: false }); todo.push(() => salaFiles(L, [q.x, q.y, q.z], p, o, id, files, rows, true)); }
+  return { c, todo, fuera };
+}
+/** Con Godot, la casa se carga por partes. */
+const porPartes = o => (o.motor === 'Godot' || o.para === 'Godot') && o.cerca !== false;
 async function houseFiles(p, o) {
   const name = plainName(p.name), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
+  const P = porPartes(o) ? await partes(o.muebles ? p : { ...p, rooms: p.rooms.map(r => ({ ...r, items: r.items.filter(i => DEF[i.type].stair) })) }, o, name, shift, files, rows) : null; if (P) o = { ...o, muebles: false };
   const col = sinCierre(houseColliders(p, o), o).map(({ s, k }) => ({ k, s: { ...s, at: [s.at[0] - shift[0], s.at[1] - shift[1], s.at[2]] } }));
-  await pack(name, o.motor, (l, k) => { const g = houseLod(p, l, o, k); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows, '', 3, 1024, true);
+  await pack(name, o.motor, (l, k) => { const g = houseLod(p, l, o, k); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows, '', 3, 1024, true, false, P?.c);
+  for (const f of P?.todo || []) await f(); if (P) rows.cerca = true;
   if (o.sueltos) { const seen = new Map(), used = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.img, i.parts, i.pts, i.ops, i.on, itemWear(p, i)]); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = key(i); if (seen.has(k)) continue; const b = plainName(itemName(i)), c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); seen.set(k, name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p, suelta(o, l)), sinCierre(itemColliders(i), o), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); }
     const r = v => Math.round(v * 1e4) / 1e4 || 0, place = (i, x, y, z) => ({ objeto: seen.get(key(i)), x: r(i.x + x - shift[0]), y: r(i.z + z), z: r(shift[1] - i.y - y), giro: i.rot }); // para montar la casa repitiendo modelos
     files.push(['colocacion.json', new Blob([JSON.stringify({ ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', objetos: [...p.rooms.flatMap(q => q.items.map(i => place(i, q.x, q.y, base(p, q.level)))), ...p.yard.map(i => place(i, 0, 0, 0))] }, null, 1)])]); }
@@ -165,7 +200,8 @@ export function kitSet(p, kit = true, base = false) { const c = kit === 'castill
 /** El edificio de piezas entero, cada pieza distinta por separado y la lista de dónde va cada una. */
 async function kitFiles(p, o) {
   const c = o.kit === 'castillo', L0 = c ? almenas(p, o.base) : p.kit.items, all = kitSet(p, o.kit, o.base), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), used = new Map(), file = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.w, i.on]), L = distintas(L0);
-  await pack((c ? plainName(p.castle.estilo) : plainName(p.name) + '_edificio'), o.motor, (l, k) => itemGroup(all, k, p, suelta(o, l)), sinCierre(itemColliders(all), o), files, rows, '', 3, 1024, true, c); rows.models[0].casa = true;
+  const P = porPartes(o) ? c ? await partesCastillo(p, L0, all.centro, o, files, rows) : { c: { salas: [], vanos: [], fotos: null }, todo: [], fuera: new Set() } : null, vacio = P?.fuera.size ? Object.assign(normalizeSet({ ...all, parts: L0.filter(i => !P.fuera.has(i)).flatMap(i => i.parts ? separar(i) : [i]).map(i => ({ ...i, x: i.x - all.centro[0], y: i.y - all.centro[1] })) }, all.id), { castle: true }) : all;
+  await pack((c ? plainName(p.castle.estilo) : plainName(p.name) + '_edificio'), o.motor, (l, k) => itemGroup(vacio, k, p, suelta(o, l)), sinCierre(itemColliders(vacio), o), files, rows, '', 3, 1024, true, c, P?.c); rows.models[0].casa = true; for (const f of P?.todo || []) await f(); if (P) rows.cerca = true;
   for (const [n, i] of L.entries()) { const b = plainName(DEF[i.type].name.replace('Tejado: ', 'Tejado ')), C = o.kit === 'castillo', c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); file.set(key(i), name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p, suelta(o, l)), sinCierre(itemColliders(i), o), files, rows, 'piezas/', 2, o.max || 512, false, !!C); o.progress?.(`Preparando piezas… ${n + 1} de ${L.length}`); }
   const r = v => Math.round(v * 1e4) / 1e4 || 0, plan = { ...(c ? {} : { modulo: p.kit.u, alturaDePlanta: p.kit.h }), ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', centro: all.centro.map(r), piezas: L0.map(i => ({ pieza: file.get(key(i)), x: r(i.x), y: r(i.z), z: r(-i.y), giro: i.rot, planta: i.n })) };
   files.push(['montaje.json', new Blob([JSON.stringify(plan, null, 1)])]); return { files, rows };
@@ -191,9 +227,10 @@ const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura 
 /** Paquete de entrada para Blender: de la casa, o de un objeto suelto si se pasa `it`. */
 async function blenderJob_(p, it, o) {
   o = { ...o, abribles: o.abribles && o.motor !== 'Unreal Engine' }; // en Unreal los niveles de un FBX no admiten piezas sueltas
-  const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso, o.abribles) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? itemName(it) : o.kit === 'castillo' ? p.castle.estilo : p.name;
-  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, textos: o.motor === 'Godot' ? Object.assign({}, ...rows.models.map(m => conFundido(m.folder, m.name, m.lods.length, m.hojas))) : {}, sonidos: o.motor === 'Godot' ? [...new Set(rows.models.flatMap(m => audios(m.hojas).map(n => `${m.folder}sonidos/${n}.ogg`)))] : [], guia: `${FBX[o.motor]}\n\n${rows.abren ? GUIA_ABRIR[o.motor].replace(' Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.', '').replace(' Los GLB traen una animación «Abrir» por hueco.', '') + '\n\n' : ''}${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso, o.abribles) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', para: o.motor, max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', para: o.motor, max: 1024, seen: new Set() }), title = it ? itemName(it) : o.kit === 'castillo' ? p.castle.estilo : p.name;
+  const job = { motor: o.motor, importa: { grande: importa(true, false), chica: importa(false, false), grande_relieve: importa(true, true), chica_relieve: importa(false, true) }, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, textos: o.motor === 'Godot' ? Object.assign({}, ...rows.models.map(m => conFundido(m.folder, m.name, m.lods.length, m.hojas, m.carga))) : {}, sonidos: o.motor === 'Godot' ? [...new Set(rows.models.flatMap(m => audios(m.hojas).map(n => `${m.folder}sonidos/${n}.ogg`)))] : [], guia: `${FBX[o.motor]}\n\n${rows.cerca ? GUIA_CERCA + '\n\n' : ''}${rows.abren ? GUIA_ABRIR[o.motor].replace(' Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.', '').replace(' Los GLB traen una animación «Abrir» por hueco.', '') + '\n\n' : ''}${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
   for (const f of job.sonidos) files.push([f, new Blob([await archivo(f.match(/([^/]+)\.ogg$/)[1])])]);
+  for (const m of rows.models) if (m.carga?.fotos) job.sonidos.push(m.carga.fotos.archivo);
   files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
 }
 /** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */

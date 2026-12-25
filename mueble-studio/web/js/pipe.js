@@ -1,6 +1,7 @@
 // Traduce muebles y habitaciones al lenguaje de bob (.pipe).
 import { juntar } from './conjunto.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
+import { porLuz, alumbran, encendido, esLampara } from './luces.js';
 import { basico } from './superficies.js';
 import { aspecto, tono } from './aspecto.js';
 import { MATERIAL, FLOOR, surfaceOf, vestido, floorSurface, wallSurface } from './materials.js';
@@ -86,17 +87,23 @@ function leaves(solids, name) {
   const file = `t${name.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 36)}.obj`; files.set(HOJAS_HDR, { hojas: true }); files.set(file, { obj: [...V, ...T, ...F].join('\n') + '\n' }); return `load("${file}")`;
 }
 
+/** Acabado de lo que brilla cuando no está como lo pinta su material: lámparas apagadas y pantallas encendidas. */
+function brillo(sel, lz) {
+  const glow = MATERIAL[sel.id].glow; if (!!glow === lz.on || sel.id === 'vidrio') return null; if (glow) return `mat("yeso", color="${sel.id === 'neon' ? darker(darker(darker(sel.color))) : darker(sel.color)}", roughness=0.8)`;
+  const c = lz.t === 'calor' ? '#ff6a2a' : lz.v === 'pc' ? '#4f8fc7' : '#8fbfe0'; return `mat("pantalla", color="${c}", roughness=0.9, emission=${lz.t === 'calor' ? 3 : 1.6}, emissive="${c}")`;
+}
 function itemParts(it, prefix, { w = null, place = false, unit = 1, union = false } = {}) {
-  const g = buildItem(it), out = [];
-  for (const k in g) {
+  const g = {}, out = [], todo = buildItem(it), luces = {}; for (const k in todo) porLuz(todo[k]).forEach(([L, lz], i) => { if (lz?.oc && !lz.on) return; const q = i ? `${k}~${i}` : k; g[q] = L; luces[q] = lz; });
+  for (const clave in g) {
+    const k = clave.split('~')[0], suf = clave === k ? '' : '_' + clave.split('~')[1], lz = luces[clave];
     const tail = place ? ` | rot(0,0,${f(it.rot)}) | move(${f(it.x)},${f(it.y)},${f(it.z)})` : '';
-    if (k.startsWith('imagen') && !union) { g[k].forEach((o, i) => out.push(...mosaic(o, IMAGES.get(k.slice(7) || it.img), `${prefix}_imagen${k.slice(7)}${it.parts ? `_${i}` : ''}`, tail))); continue; }
-    const natural = MATERIAL[it.m[k]?.id]?.atlas && !it.m[k].t && g[k][0].uv, foto = natural && files && !union && files.size < 50, sel = natural ? { id: 'hoja', color: tint(g[k][0].tono, it.m[k].color) } : it.m[k];
+    if (k.startsWith('imagen') && !union) { g[clave].forEach((o, i) => out.push(...mosaic(o, IMAGES.get(k.slice(7) || it.img), `${prefix}_imagen${k.slice(7)}${suf}${it.parts ? `_${i}` : ''}`, tail).map(q => lz?.on ? q.replace(/color="(#\w+)", roughness=0\.6/g, 'color="$1", roughness=0.6, emissive="$1", emission=1.4') : q))); continue; }
+    const natural = MATERIAL[it.m[k]?.id]?.atlas && !it.m[k].t && g[clave][0].uv, foto = natural && files && !union && files.size < 50, sel = natural ? { id: 'hoja', color: tint(g[clave][0].tono, it.m[k].color) } : it.m[k];
     // Unión booleana para archivos (un sólido limpio); mallas unidas sin más para el render.
-    let body = foto ? leaves(g[k], `${prefix}${k}`) : union && g[k].length > 1 && !g[k][0].uv && g[k].length < 40 ? `(${solid(g[k][0])})` + g[k].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[k]);
+    let body = foto ? leaves(g[clave], `${prefix}${k}`) : union && g[clave].length > 1 && !g[clave][0].uv && g[clave].length < 40 ? `(${solid(g[clave][0])})` + g[clave].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[clave]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')} = ${body}\n  | ${k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[k].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr'].includes(basico(surfaceOf(sel)?.kind || '')) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[k], place ? it.rot : 0)))}`);
+    out.push(`${prefix}_${k.replace(':', '')}${suf} = ${body}\n  | ${lz && !k.startsWith('imagen') && brillo(it.m[k], lz) || (k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[clave].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr'].includes(basico(surfaceOf(sel)?.kind || '')) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[clave], place ? it.rot : 0))))}`);
   }
   return out.join('\n');
 }
@@ -134,7 +141,8 @@ export function roomParts(project, { hide = [], ceiling = false } = {}) {
 }
 export const roomPipe = project => HEAD + roomParts(project) + '\n';
 
-const lamps = items => items.filter(i => DEF[i.type].light).map(i => vec([i.x, i.y, i.z + DEF[i.type].light(i.p)]));
+/** Lo que alumbra, encendido: [{ at, c color, f fuerza }]. */
+const lamps = items => alumbran(items, DEF).map(q => ({ at: vec([q.x, q.y, q.z]), c: q.t === 'lampara' ? '#ffd9a8' : q.c, f: q.f }));
 
 /** Las piezas juntas, con el centro de todo el conjunto y los cortes por planta, que no se guardan con la pieza. */
 function edificio(items, centro) {
@@ -143,14 +151,16 @@ function edificio(items, centro) {
 }
 /** Dentro de un castillo: las lámparas más cercanas y, andando, una luz suave junto a quien mira. */
 function castleLights(items, cam) {
-  const [cx, cy] = cam.centro, [x, y, z] = cam.at, L = items.filter(i => DEF[i.type].light).map(i => [i.x - cx, i.y - cy, i.z + DEF[i.type].light(i.p)]), d = p => Math.hypot(p[0] - x, p[1] - y, 2 * (p[2] - z));
-  const out = L.sort((a, b) => d(a) - d(b)).slice(0, 5).map(p => `light("point", at=${vec(p)}, power=${cam.andando ? 60 : 25}, radius=0.08, color="#ffd09a")`);
+  const [cx, cy] = cam.centro, [x, y, z] = cam.at, L = alumbran(items, DEF).map(q => Object.assign([q.x - cx, q.y - cy, q.z], { c: q.t === 'lampara' ? '#ffd09a' : q.c, f: q.f })), d = p => Math.hypot(p[0] - x, p[1] - y, 2 * (p[2] - z));
+  const out = L.sort((a, b) => d(a) - d(b)).slice(0, 5).map(p => `light("point", at=${vec(p)}, power=${f((cam.andando ? 60 : 25) * p.f)}, radius=0.08, color="${p.c}")`);
   if (cam.andando) out.push(`light("point", at=${vec([x, y, z + .5])}, power=70, radius=0.35, color="#fff0dc")`); return out.join('\n');
 }
+/** Una habitación sin lámparas se da por iluminada; con todas apagadas, no. */
+export const conLuces = r => { const L = r.items.filter(esLampara); return !L.some(i => !encendido(i)) || L.some(encendido); };
 /** De noche se encienden las lámparas de fuera y una luz en cada habitación. */
 function nightLights(p, level) {
-  const { noche } = light(p.house.hora); if (noche < .25) return ''; const point = (at, w) => `light("point", at=${at}, power=${f(w * noche)}, radius=0.08, color="#ffd09a")`;
-  return [...lamps(p.yard).slice(0, 12).map(at => point(at, 45)), ...p.rooms.filter(r => level === null || r.level <= level).slice(0, 16).map(r => point(vec([r.x, r.y, base(p, r.level) + Math.min(2, r.room.h - .4)]), 30))].join('\n');
+  const { noche } = light(p.house.hora); if (noche < .25) return ''; const point = (at, w, c = '#ffd09a') => `light("point", at=${at}, power=${f(w * noche)}, radius=0.08, color="${c}")`;
+  return [...lamps(p.yard).slice(0, 12).map(q => point(q.at, 45 * q.f, q.c)), ...p.rooms.filter(r => (level === null || r.level <= level) && conLuces(r)).slice(0, 16).map(r => point(vec([r.x, r.y, base(p, r.level) + Math.min(2, r.room.h - .4)]), 30))].join('\n');
 }
 /** Escena lista para renderizar con la cámara de la vista. cam = { at, look, fov, inside, hide } */
 /** `textures`: Map que recibe los archivos de textura que el script necesita. */
@@ -183,7 +193,7 @@ ${S}, ground=false, transparent=true)
   const area = r.w * r.d, sky = light(project.house.hora), dia = 1 - .82 * sky.noche, other = (project.house.hora ?? HORA) !== HORA;
   return HEAD + roomParts(project, { hide: cam.hide, ceiling: cam.inside }) + `
 light("area", at=(0,0,${f(r.h - .03)}), look=(0,0,0), power=${f((cam.inside ? 9 : 6) * area * dia)}, size=(${f(r.w * .6)},${f(r.d * .6)}), color="#fff3e4")
-${L.map(p => `light("point", at=${p}, power=${f(14 + 26 * sky.noche)}, radius=0.08, color="#ffd9a8")`).join('\n')}
+${L.map(q => `light("point", at=${q.at}, power=${f((14 + 26 * sky.noche) * q.f)}, radius=0.08, color="${q.c}")`).join('\n')}
 ${other ? bobWorld(project.house.hora) : `world(top="#a9c8e8", horizon="#f4f7f9", bottom="#dcd8cf", strength=${cam.inside ? 1.5 : .8}, sun=(-0.55,0.6,0.62), sun_strength=4, sun_color="#fff0d8", sun_size=1.5)`}
 ${S}, ground=false${cam.inside ? '' : ', transparent=true'})
 `;

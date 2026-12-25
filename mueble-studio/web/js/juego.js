@@ -18,6 +18,7 @@ import { conFundido } from './suave.js';
 import { archivo, audios } from './sonidos.js';
 import { GUIA_ABRIR } from './abribles.js';
 import { Hojas, animaciones } from './bisagras.js';
+import { JUEGO } from './luces.js';
 
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
@@ -65,7 +66,7 @@ function deLejos(it) {
   const fuera = new Set(it.parts.flatMap(q => contenido(it.parts, q))), n = normalizeSet({ ...it, parts: it.parts.filter(q => !fuera.has(q)).map(deLejos) }, it.id); n.castle = it.castle; return n;
 }
 function itemGroup(it, k, p, separa = false) {
-  if (k < .45) it = deLejos(it); const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it), separa).map(m => m.userData.mv ? m : mark(m, separa ? quieto(L[m.name], separa) : L[m.name]))); return g; }
+  if (k < .45) it = deLejos(it); const parts = buildItem(it), g = new THREE.Group(); const L = Object.fromEntries(Object.entries(parts).map(([s, L]) => [s, coarse(k < .45 ? L.filter(q => !q.fino) : L, k)]).filter(([, L]) => L.length)); g.add(...itemMeshes(L, it, itemWear(p, it), separa).map(m => m.userData.mv || m.userData.lz ? m : m.userData.lista ? mark(m, m.userData.lista) : mark(m, separa ? quieto(L[m.name], separa) : L[m.name]))); return g; }
 /** Lo que no se mueve de una lista de sólidos. */
 const quieto = (L, separa) => separa === 'nada' ? L.filter(s => !s.dentro) : L.filter(s => separa === 'paso' ? !s.dentro && !s.mv?.paso : !s.mv);
 const put = (root, p, it, k, x = 0, y = 0, z = 0, separa = false) => { const g = itemGroup(it, k, p, separa); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * RAD; root.add(g); };
@@ -75,7 +76,7 @@ function houseLod(p, lod, o, k) {
   const root = new THREE.Group(), big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
   const sep = o.abribles ? lod === 0 ? true : lod === 1 ? 'paso' : 'nada' : 'nada';
   const parts = [...(o.jardin ? buildFence(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
-  for (const q of parts) { const solids = coarse(q.solids, k); root.add(...houseMesh({ ...q, solids, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }, sep).map(m => m.userData.mv ? m : mark(m, quieto(solids, sep)))); } // de lejos, cristal opaco
+  for (const q of parts) { const solids = coarse(q.solids, k); root.add(...houseMesh({ ...q, solids, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }, sep).map(m => m.userData.mv || m.userData.lz ? m : m.userData.lista ? mark(m, m.userData.lista) : mark(m, quieto(solids, sep)))); } // de lejos, cristal opaco
   for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, p, i, k, r.x, r.y, base(p, r.level), sep);
   for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, p, i, k, 0, 0, 0, sep);
   return root;
@@ -137,7 +138,7 @@ export const weights = (...a) => holding(() => weights_(...a));
 const suelta = (o, l) => o.abribles && l < 2 ? true : 'nada';
 const sinCierre = (L, o) => o.abribles ? L.filter(q => !q.s.cierre) : L;
 async function pack(name, motor, lod, colliders, files, rows, folder = '', levels = 3, top = 1024, grande = false, castillo = false) {
-  const W = pesoDe(rows.peso), max = Math.min(W.max, top), hojas = new Hojas(), G = await light(name, lod, W, levels, grande, castillo, hojas); if (plano() && !rows.seen) for (const g of G.slice(0, 2)) for (const h of [g, ...g.children.filter(c => c.isGroup)]) h.add(contorno(h, h === g ? name : h.name)); // en Blender no: se biselaría
+  const W = pesoDe(rows.peso), max = Math.min(W.max, top), hojas = new Hojas(); JUEGO.vivo = JUEGO.godot || motor === 'Godot'; let G; try { G = light(name, lod, W, levels, grande, castillo, hojas); } finally { JUEGO.vivo = false; } G = await G; if (plano() && !rows.seen) for (const g of G.slice(0, 2)) for (const h of [g, ...g.children.filter(c => c.isGroup)]) h.add(contorno(h, h === g ? name : h.name)); // en Blender no: se biselaría
   const model = { name, folder, lods: [], colision: null, hojas: hojas.lista }; if (hojas.lista.length) rows.abren = true; (rows.models ||= []).push(model);
   for (let l = 0; l < levels; l++) {
     const g = G[l], f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), mats(g), textureMB(g, max)]); const clips = motor === 'Godot' || l || rows.seen ? [] : animaciones(g, hojas.lista); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
@@ -151,7 +152,7 @@ async function houseFiles(p, o) {
   const name = plainName(p.name), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), shift = o.jardin ? [0, 0] : (() => { const X = p.rooms.map(rect); return [(Math.min(...X.map(r => r[0])) + Math.max(...X.map(r => r[2]))) / 2, (Math.min(...X.map(r => r[1])) + Math.max(...X.map(r => r[3]))) / 2]; })();
   const col = sinCierre(houseColliders(p, o), o).map(({ s, k }) => ({ k, s: { ...s, at: [s.at[0] - shift[0], s.at[1] - shift[1], s.at[2]] } }));
   await pack(name, o.motor, (l, k) => { const g = houseLod(p, l, o, k); g.position.set(-shift[0], 0, shift[1]); return g; }, col, files, rows, '', 3, 1024, true);
-  if (o.sueltos) { const seen = new Map(), used = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.img, i.parts, i.pts, i.ops, itemWear(p, i)]); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = key(i); if (seen.has(k)) continue; const b = plainName(itemName(i)), c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); seen.set(k, name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p, suelta(o, l)), sinCierre(itemColliders(i), o), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); }
+  if (o.sueltos) { const seen = new Map(), used = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.img, i.parts, i.pts, i.ops, i.on, itemWear(p, i)]); for (const i of [...p.rooms.flatMap(r => r.items), ...p.yard]) { const k = key(i); if (seen.has(k)) continue; const b = plainName(itemName(i)), c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); seen.set(k, name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p, suelta(o, l)), sinCierre(itemColliders(i), o), files, rows, 'objetos/', 2, o.max || 512); o.progress?.(`Preparando objetos sueltos… ${seen.size}`); }
     const r = v => Math.round(v * 1e4) / 1e4 || 0, place = (i, x, y, z) => ({ objeto: seen.get(key(i)), x: r(i.x + x - shift[0]), y: r(i.z + z), z: r(shift[1] - i.y - y), giro: i.rot }); // para montar la casa repitiendo modelos
     files.push(['colocacion.json', new Blob([JSON.stringify({ ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', objetos: [...p.rooms.flatMap(q => q.items.map(i => place(i, q.x, q.y, base(p, q.level)))), ...p.yard.map(i => place(i, 0, 0, 0))] }, null, 1)])]); }
   rows.models[0].casa = true; return { files, rows };
@@ -163,7 +164,7 @@ const almenas = (p, base) => base ? p.castle.items : sinBase(p.castle.items);
 export function kitSet(p, kit = true, base = false) { const c = kit === 'castillo', it = juntar(c ? almenas(p, base) : p.kit.items, c ? p.castle.estilo : `${p.name} (piezas)`); it[c ? 'castle' : 'kit'] = true; return it; }
 /** El edificio de piezas entero, cada pieza distinta por separado y la lista de dónde va cada una. */
 async function kitFiles(p, o) {
-  const c = o.kit === 'castillo', L0 = c ? almenas(p, o.base) : p.kit.items, all = kitSet(p, o.kit, o.base), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), used = new Map(), file = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.w]), L = distintas(L0);
+  const c = o.kit === 'castillo', L0 = c ? almenas(p, o.base) : p.kit.items, all = kitSet(p, o.kit, o.base), files = [], rows = Object.assign([], { seen: o.seen, peso: o.peso }), used = new Map(), file = new Map(), key = i => JSON.stringify([i.type, i.p, i.m, i.w, i.on]), L = distintas(L0);
   await pack((c ? plainName(p.castle.estilo) : plainName(p.name) + '_edificio'), o.motor, (l, k) => itemGroup(all, k, p, suelta(o, l)), sinCierre(itemColliders(all), o), files, rows, '', 3, 1024, true, c); rows.models[0].casa = true;
   for (const [n, i] of L.entries()) { const b = plainName(DEF[i.type].name.replace('Tejado: ', 'Tejado ')), C = o.kit === 'castillo', c = (used.get(b) || 0) + 1, name = c > 1 ? `${b}_${c}` : b; used.set(b, c); file.set(key(i), name); await pack(name, o.motor, (l, k) => itemGroup(i, k, p, suelta(o, l)), sinCierre(itemColliders(i), o), files, rows, 'piezas/', 2, o.max || 512, false, !!C); o.progress?.(`Preparando piezas… ${n + 1} de ${L.length}`); }
   const r = v => Math.round(v * 1e4) / 1e4 || 0, plan = { ...(c ? {} : { modulo: p.kit.u, alturaDePlanta: p.kit.h }), ejes: 'Y hacia arriba, metros; giro en grados alrededor de Y, antihorario visto desde arriba', centro: all.centro.map(r), piezas: L0.map(i => ({ pieza: file.get(key(i)), x: r(i.x), y: r(i.z), z: r(-i.y), giro: i.rot, planta: i.n })) };

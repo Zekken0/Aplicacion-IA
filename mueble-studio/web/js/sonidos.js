@@ -1,6 +1,6 @@
 // Cómo suena cada cosa que se abre. Los audios están en web/audio (los mezcla tools/sonidos.py).
 
-export const SUENAN = ['puerta', 'porton', 'verja', 'rastrillo', 'corredera', 'cajon', 'armario', 'nevera', 'electro', 'tapa', 'ventana'];
+export const SUENAN = ['puerta', 'porton', 'verja', 'rastrillo', 'corredera', 'cajon', 'armario', 'nevera', 'electro', 'tapa', 'ventana', 'luz', 'fuego'];
 const PROPIO = { nevera: 'nevera', cocina: 'electro', lavavajillas: 'electro', microondas: 'electro', lavadora: 'electro', secadora: 'electro', puertavalla: 'verja', porton: 'verja', barbacoa: 'verja', buzon: 'verja', buzonpie: 'verja', contenedor: 'verja', contenedorcarga: 'verja', cubobasura: 'electro', capsula: 'corredera', ducha: 'corredera' };
 const CASTILLO = /^(cpuerta|ctorre|chomenaje|cpalacio|cmuralla|ccurva)$/;
 /** Sonido de una pieza móvil. `type`: el objeto al que pertenece; vacío en las puertas y ventanas de la casa. */
@@ -18,7 +18,7 @@ const audio = new Map();
 /** El archivo de un sonido, para los paquetes de juego. */
 export const archivo = n => { if (!audio.has(n)) audio.set(n, fetch(`audio/${n}.ogg`).then(r => { if (!r.ok) throw new Error(`Falta el sonido ${n}`); return r.arrayBuffer(); }).catch(e => { audio.delete(n); throw e; })); return audio.get(n); };
 /** Nombres de los audios que usa una lista de piezas. */
-export const audios = L => [...new Set(L.map(q => q.sonido))].flatMap(s => [`${s}_abrir`, `${s}_cerrar`]);
+export const audios = L => [...new Set(L.map(q => q.sonido))].flatMap(s => [`${s}_abrir`, `${s}_cerrar`, ...(s === 'fuego' ? ['fuego_sigue'] : [])]);
 
 /** Los toca en la app: como mucho cinco a la vez, y los iguales no se amontonan. */
 export class Altavoz {

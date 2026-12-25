@@ -22,6 +22,8 @@ import { fit as encaja, choques, settleKit, hilada, sitio, PLANTAS } from './kit
 import { MODULO } from './modular.js';
 import { caja } from './conjunto.js';
 import { mover } from './castillos.js';
+import { alumbran, encendido, focos, pon, seEnciende } from './luces.js';
+import { conLuces } from './pipe.js';
 import { salas } from './castillo.js';
 import { contenido, plantas } from './salas.js';
 import { Paseo } from './paseo.js';
@@ -135,10 +137,11 @@ export class Studio {
       if (!g.visible || !g.userData.abre) continue; if (!g.userData.huecos) { const it = this.shown().find(i => i.id === id), M = new Map(); for (const m of itemMeshes(buildItem(it), it, null, true)) { const mv = m.userData.mv; if (mv) { m.geometry.computeBoundingBox(); const k = grupoMv(mv), q = mv.c || m.geometry.boundingBox.getCenter(new V3()).add(mv.p); if (!M.has(k)) M.set(k, q.clone()); } m.geometry.dispose(); } g.userData.huecos = M; }
       for (const [k, q] of g.userData.huecos) { c.copy(q); g.localToWorld(c).sub(ojo); const d = c.length(), a = c.angleTo(mira); if (d < 2.6 && a < 1) { const n = d + a * 2; if (!best || n < best[0]) best = [n, id, k]; } }
     }
-    if (best) this.alterna(best[1], best[2]); return !!best;
+    for (const it of this.shown()) if (seEnciende(it) && this.items.get(it.id)?.visible) for (const q of focos(it, DEF)) { c.set(q.x, q.z, -q.y).sub(ojo); const d = c.length(), a = c.angleTo(mira); if (d < 4 && a < .6) { const n = d + a * 2; if (!best || n < best[0]) best = [n, it]; } } // las lámparas del techo quedan más lejos que una puerta
+    if (best?.length === 2) { this.enciende([best[1]], !encendido(best[1])); this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); this.on.commit?.(); } else if (best) this.alterna(best[1], best[2]); return !!best;
   }
   syncHouse() {
-    const p = this.project, h = p.house, suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, this.level, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
+    const p = this.project, h = p.house, suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
     if (key !== this.houseKey) { this.houseKey = key; this.casaAbre = this.mallas(this.house, buildHouse(p, this.level), suelto); }
     if (plot !== this.plotKey) { this.plotKey = plot; this.mallas(this.plot, buildPlot(p), suelto, m => { if (m.name === 'terreno') m.castShadow = !!h.relief; }); }
     this.posaHojas('*');
@@ -164,7 +167,7 @@ export class Studio {
     this.invalidate(); if (L.size) this.turnoPatina = setTimeout(() => this.pulePatina(), 8);
   }
   syncItem(it) {
-    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), suelto = this.abiertos.has(it.id), key = JSON.stringify([suelto, it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
+    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), suelto = this.abiertos.has(it.id), key = JSON.stringify([suelto, it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w, it.on]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       const partes = buildItem(it); g = new THREE.Group(); g.userData = { key, id: it.id, abre: seAbre(Object.values(partes).flat()) }; g.add(...itemMeshes(partes, it, w, suelto)); if (suelto) queueMicrotask(() => this.posaHojas(it.id)); if ((this.scope === 'castle' || it.castle) && !plano()) this.envejece(g);
@@ -214,8 +217,7 @@ export class Studio {
     Object.assign(sc, { left: -k * 1.15, right: k * 1.15, top: k * 1.15, bottom: -k * 1.15, near: .1, far: k * 5 }); sc.updateProjectionMatrix();
     this.bad = room ? collisions(this.project.items) : new Set(); this.lost = null;
     if (room) for (const [a, b, c, d] of viewRoom(this.project).voids) for (const i of this.project.items) { const [ex, ey] = halfExtent(i); if (DEF[i.type].mount === 'suelo' && !DEF[i.type].soft && i.x + ex > a + .02 && i.x - ex < c - .02 && i.y + ey > b + .02 && i.y - ey < d - .02) this.bad.add(i.id); }
-    const lit = room ? this.project.items.filter(i => DEF[i.type].light) : it && DEF[it.type].light ? [{ ...it, x: 0, y: 0, z: 0 }] : [];
-    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.9 + 3 * this.noche : 0; l.distance = 5; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
+    this.alumbra(room ? alumbran(this.project.items, DEF) : it ? alumbran([{ ...it, x: 0, y: 0, z: 0, rot: 0 }], DEF) : [], 1.9 + 3 * this.noche, 5);
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   refreshCastle() {
@@ -234,10 +236,22 @@ export class Studio {
       else if (DEF[i.type].castillo && !salas(i).length && i.p.h && !['cpenon', 'cpatio', 'cfoso', 'cescalinata', 'cpuente', 'cescombros'].includes(i.type)) { if (i.type === 'cgarita' || i.type === 'cbandera') g.visible = false; else { const k = (cut * 4.2 + 1.05) / itemSize(i)[2]; if (k < 1) { g.scale.y = k; for (const m of g.children) if (!/^(muro|suelo|roca)/.test(m.name)) m.visible = false; } } }
     }
   }
+  /** Reparte los puntos de luz entre las lámparas de la escena. */
+  alumbra(L, fuerza, alcance) { this.lamps.forEach((l, i) => { const q = L[i]; l.intensity = q ? fuerza * q.f : 0; l.distance = alcance; if (q) { l.color.set(q.c); l.position.set(q.x, q.z, -q.y); } }); }
+  // ------------------------------------------------------------ interruptores
+  /** Lo que se puede encender en la vista actual. En la casa, también lo de dentro. */
+  luces() { const p = this.project; return this.mode === 'item' ? [this.selected()].filter(i => i && seEnciende(i)) : (this.scope === 'yard' ? [...p.yard, ...p.rooms.flatMap(r => r.items)] : this.shown()).filter(seEnciende); }
+  /** ¿Hay farol en la fachada de la casa que se ve? */
+  farol() { return this.scope === 'yard' && !!this.house.children.find(m => m.name === 'bombillas'); }
+  enciende(L, on, suena = true) {
+    const T = new Set(L.map(i => i.id)), objetos = new Set(L); if (!L.length) return; const cambia = M => { M.forEach((i, k) => { if (objetos.has(i)) { const q = pon(i, on); if (i.parts) i.parts = q.parts; else if (q.on === undefined) delete i.on; else i.on = q.on; } }); };
+    const p = this.project; for (const M of [this.list(), p.yard, ...p.rooms.map(r => r.items)]) if (M) cambia(M);
+    if (suena) { const t = focos(L[0], DEF)[0]?.t; this.altavoz.toca(t === 'fuego' ? 'fuego' : 'luz', on); } for (const i of this.shown()) if (T.has(i.id)) this.syncItem(i); this.refresh();
+  }
   /** De noche o por dentro, las lámparas más cercanas al que mira. */
   lightCastle() {
-    const L = this.project.castle.items, p = this.camera.position, on = this.paseo?.on || this.level !== null, lit = on ? L.filter(i => DEF[i.type].light && (this.paseo?.on || this.items.get(i.id)?.visible)).map(q => [Math.hypot(q.x - p.x, -q.y - p.z, (q.z + 1 - p.y) * 2), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]) : [], key = lit.map(q => q.id).join();
-    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 5 : 0; l.distance = 9; if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); }); return key;
+    const L = this.project.castle.items, p = this.camera.position, on = this.paseo?.on || this.level !== null, lit = on ? alumbran(L.filter(i => this.paseo?.on || this.items.get(i.id)?.visible), DEF).map(q => [Math.hypot(q.x - p.x, -q.y - p.z, (q.z - p.y) * 2), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]) : [];
+    this.alumbra(lit, 5, 9);
   }
   /** Entra a pie en un punto del castillo. */
   walk(x, y, z, rumbo) {
@@ -262,9 +276,9 @@ export class Studio {
     const k = Math.max(p.house.plot.w, p.house.plot.d) * .62; this.shine([-k * .75, k * 1.7, k * 1.05]); const sc = this.sun.shadow.camera;
     Object.assign(sc, { left: -k * 1.2, right: k * 1.2, top: k * 1.2, bottom: -k * 1.2, near: .5, far: k * 4.5 }); sc.updateProjectionMatrix();
     this.bad = collisions(p.yard); for (const i of p.yard) if (hitsHouse(p, i)) this.bad.add(i.id); this.lost = clashes(p);
-    const lit = p.yard.filter(i => DEF[i.type].light), dark = this.noche > .25; if (dark && this.level === null) lit.splice(3, 99, ...p.rooms.filter(r => !r.level).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d).map(r => ({ x: r.x, y: r.y, z: 1.9 })));
-    for (const c of this.house.children) if (c.name === 'vidrios') { c.userData.day ||= c.material; c.material = dark ? this.nightGlass : c.userData.day; } this.nightGlass.emissiveIntensity = .9 * this.noche;
-    this.lamps.forEach((l, i) => { const q = lit[i]; l.intensity = q ? 1.6 + 7 * this.noche : 0; l.distance = 5 + 5 * this.noche; if (q && !q.type) l.position.set(q.x, q.z, -q.y); else if (q) l.position.set(q.x, q.z + DEF[q.type].light(q.p), -q.y); });
+    const lit = alumbran(p.yard, DEF), dark = this.noche > .25; if (dark && this.level === null) lit.splice(3, 99, ...p.rooms.filter(r => !r.level && conLuces(r)).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d).map(r => ({ x: r.x, y: r.y, z: 1.9, f: 1, c: '#ffd6a0' })));
+    for (const c of this.house.children) if (c.name === 'vidrios') { c.userData.day ||= c.material; c.material = dark && p.rooms.some(conLuces) ? this.nightGlass : c.userData.day; } this.nightGlass.emissiveIntensity = .9 * this.noche;
+    this.alumbra(lit, 1.6 + 7 * this.noche, 5 + 5 * this.noche);
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   /** Coloca el sol, o la luna, según la hora. En el taller siempre es de día. */

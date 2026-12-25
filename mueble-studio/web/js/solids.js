@@ -57,16 +57,17 @@ export function placed(solids, deg, x = 0, y = 0) {
   const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
   const giros = new Map(), v = ([a, b, z], p = 1) => [p * x + a * c - b * s, p * y + a * s + b * c, z];
   const mv = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p), ...(m.c && { c: v(m.c) }), ...(m.e && { e: v(m.e, 0) }), ...(m.d && { d: v(m.d, 0) }) }); return giros.get(m); };
+  const lz = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p) }); return giros.get(m); };
   return solids.map(o => {
     const [ax, ay, az] = o.at, rot = o.rot || [0, 0, 0];
-    return { ...o, ...(o.mv && { mv: mv(o.mv) }), at: [x + ax * c - ay * s, y + ax * s + ay * c, az], rot: [rot[0], rot[1], rot[2] + deg] };
+    return { ...o, ...(o.mv && { mv: mv(o.mv) }), ...(o.lz && { lz: lz(o.lz) }), at: [x + ax * c - ay * s, y + ax * s + ay * c, az], rot: [rot[0], rot[1], rot[2] + deg] };
   });
 }
 
 /** Desplaza sólidos, con sus bisagras y guías. */
 export function mueve(solids, x, y, z) {
-  if (!x && !y && !z) return solids; const v = q => [q[0] + x, q[1] + y, q[2] + z], giros = new Map(), mv = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p), ...(m.c && { c: v(m.c) }) }); return giros.get(m); };
-  return solids.map(s => ({ ...s, at: v(s.at), ...(s.mv && { mv: mv(s.mv) }) }));
+  if (!x && !y && !z) return solids; const v = q => [q[0] + x, q[1] + y, q[2] + z], giros = new Map(), mv = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p), ...(m.c && { c: v(m.c) }) }); return giros.get(m); }, lz = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p) }); return giros.get(m); };
+  return solids.map(s => ({ ...s, at: v(s.at), ...(s.mv && { mv: mv(s.mv) }), ...(s.lz && { lz: lz(s.lz) }) }));
 }
 export const alza = (solids, z) => mueve(solids, 0, 0, z);
 

@@ -3,12 +3,13 @@
 export const GUION_ABRIR = 'abribles.gd';
 const v3 = v => v ? `Vector3(${v.join(', ')})` : 'Vector3(0, 0, 0)';
 /** Las piezas, escritas como las guarda una escena de Godot. */
-export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"\n}`).join(', ')}]`;
+export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
 
 export const guionAbrir = `extends Node
-## Puertas, cajones y tapas que se abren. Creado con Furniture & Home Studio.
+## Puertas, cajones y tapas que se abren, y luces que se encienden. Creado con Furniture & Home Studio.
 ## Acércate, mira lo que quieras abrir y pulsa la tecla. También se puede usar desde tu código:
 ##   $Abribles.alternar_todo()   $Abribles.abrir(0)   $Abribles.cerrar(0)   $Abribles.alternar(0)
+##   $Abribles.encender_todo(true)   $Abribles.encender_todo(false)
 
 signal cambiado(hueco: int, abierto: bool)
 
@@ -30,9 +31,21 @@ signal cambiado(hueco: int, abierto: bool)
 @export_range(-40.0, 12.0, 0.5) var volumen := 0.0
 ## Los audios, por si quieres poner los tuyos.
 @export var sonidos: Dictionary = {}
+## Lámparas, fuegos y pantallas alumbran a su alrededor. Sin esto solo brillan, y gasta menos.
+@export var alumbra := true
+## Fuerza de la luz.
+@export_range(0.0, 8.0, 0.1) var fuerza_luz := 1.6
+## Las luces hacen sombra. Más bonito, pero gasta bastante más.
+@export var sombras := false
+## Cuántas luces alumbran a la vez, entre todos los modelos: las más cercanas a la cámara. Las demás siguen brillando.
+@export_range(1, 64) var luces_a_la_vez := 8
+## Hasta qué distancia alumbran, en metros.
+@export_range(5.0, 200.0, 1.0) var alcance_luces := 35.0
 @export var piezas: Array = []
 
 const GRUPO := "fhs_abribles"
+const CON_LUZ := "fhs_con_luz" # modelos con luces
+const FOCOS := "fhs_focos" # las encendidas, de todos los modelos
 const VOCES := 6 # sonidos a la vez, entre todos los modelos
 const GOLPE := 0.7 # cuándo termina el movimiento en los audios de cerrar
 static var _voces := 0
@@ -42,10 +55,11 @@ static var _cuerpo: Node3D
 static var _buscado := -10000
 var _huecos := {} # número -> { piezas, centro, radio, t, abierto, tween }
 var _turno := 0.0
+var _reparto := 0.0
 
 func _ready() -> void:
 	add_to_group(GRUPO)
-	var modelo := get_parent()
+	var modelo: Node3D = get_parent()
 	for p: Dictionary in piezas:
 		var nudos: Array[Node3D] = []
 		for sufijo in ["", "_L1", "_L2"]:
@@ -63,7 +77,100 @@ func _ready() -> void:
 		var dentro: AABB = _hasta(nudos[0], modelo) * caja
 		h.caja = dentro if h.piezas.is_empty() else h.caja.merge(dentro)
 		h.piezas.append(q)
+		if p.has("luz"): _foco(h, p, nudos[0])
 	for h: Dictionary in _huecos.values(): _choques(h)
+	# el modelo cambia los materiales al prepararse: las luces se colocan después
+	if modelo.is_node_ready(): _luces_listas()
+	else: modelo.ready.connect(_luces_listas, CONNECT_ONE_SHOT)
+
+func _foco(h: Dictionary, p: Dictionary, nudo: Node3D) -> void:
+	h["luz"] = p.luz
+	add_to_group(CON_LUZ)
+	h.caja = h.caja.grow(0.08)
+	if p.fuerza <= 0.0: return
+	var f := OmniLight3D.new()
+	f.light_color = p.color
+	f.omni_range = p.alcance
+	f.omni_attenuation = 1.2
+	f.shadow_enabled = sombras
+	f.distance_fade_enabled = true
+	f.distance_fade_begin = alcance_luces * 0.7
+	f.distance_fade_length = alcance_luces * 0.3
+	f.distance_fade_shadow = alcance_luces * 0.5
+	f.visible = false
+	f.set_meta("fuerza", p.fuerza)
+	f.set_meta("tipo", p.luz)
+	f.position = _hasta(nudo, get_parent()).origin
+	get_parent().add_child.call_deferred(f)
+	h["foco"] = f
+
+func _luces_listas() -> void:
+	for h: Dictionary in _huecos.values(): if h.has("luz"): _brilla(h, false)
+
+## Pone una luz como diga su estado.
+func _brilla(h: Dictionary, avisa := true) -> void:
+	var si: bool = h.abierto
+	for q: Dictionary in h.piezas:
+		for n: Node3D in q.nudos:
+			if h.luz == "fuego": n.visible = si
+			elif get_parent().has_method("iluminar"): get_parent().iluminar(n, si)
+	if h.has("foco"):
+		var f: OmniLight3D = h.foco
+		if si and alumbra: f.add_to_group(FOCOS)
+		else:
+			if f.is_in_group(FOCOS): f.remove_from_group(FOCOS)
+			f.visible = false
+		f.light_energy = f.get_meta("fuerza") * fuerza_luz
+	if h.luz == "fuego": _crepita(h, si)
+	if avisa: _repartir()
+
+## El fuego crepita mientras está encendido.
+func _crepita(h: Dictionary, si: bool) -> void:
+	var audio := sonidos.get("fuego_sigue") as AudioStream
+	if h.has("voz") and is_instance_valid(h.voz):
+		h.voz.queue_free()
+		h.erase("voz")
+	if not si or not con_sonido or not audio or h.piezas[0].p.fuerza < 0.5: return
+	var voz := AudioStreamPlayer3D.new()
+	voz.stream = audio
+	voz.volume_db = volumen - 10.0
+	voz.unit_size = 2.0
+	voz.max_distance = 10.0
+	voz.max_polyphony = 1
+	voz.position = h.caja.get_center()
+	voz.finished.connect(voz.play)
+	h["voz"] = voz
+	if h.has("foco"): h.foco.set_meta("voz", voz)
+	get_parent().add_child.call_deferred(voz)
+	voz.ready.connect(func() -> void: voz.play(randf() * audio.get_length()), CONNECT_ONE_SHOT)
+
+## Solo alumbran de verdad las más cercanas a la cámara.
+func _repartir() -> void:
+	var camara := get_viewport().get_camera_3d()
+	var dentro := get_tree().get_nodes_in_group(FOCOS)
+	if not camara: return
+	var ojo := camara.global_position
+	dentro.sort_custom(func(a: Node, b: Node) -> bool: return a.global_position.distance_squared_to(ojo) < b.global_position.distance_squared_to(ojo))
+	for i in dentro.size():
+		var lejos: float = dentro[i].global_position.distance_to(ojo)
+		dentro[i].visible = i < luces_a_la_vez and lejos < alcance_luces
+		var voz: Variant = dentro[i].get_meta("voz") if dentro[i].has_meta("voz") else null
+		if is_instance_valid(voz): voz.stream_paused = lejos > 12.0
+
+## El fuego tiembla y la tele cambia de brillo. Solo se tocan las luces que se ven.
+func _temblar() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for f in get_tree().get_nodes_in_group(FOCOS):
+		if not f.visible: continue
+		var tipo: String = f.get_meta("tipo")
+		var i := float(f.get_instance_id() % 97)
+		if tipo == "fuego": f.light_energy = f.get_meta("fuerza") * fuerza_luz * (0.86 + 0.09 * sin(t * 11.0 + i) + 0.06 * sin(t * 23.7 + i * 2.0))
+		elif tipo == "pantalla": f.light_energy = f.get_meta("fuerza") * fuerza_luz * (0.85 + 0.25 * absf(sin(floorf(t * 1.6 + i) * 12.9898)))
+
+## Enciende o apaga todas las luces del modelo.
+func encender_todo(si: bool) -> void:
+	for k: int in _huecos: if _huecos[k].has("luz"): _mover(k, si)
+func es_luz(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].has("luz")
 
 ## ¿Está abierto?
 func abierto(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].abierto
@@ -71,15 +178,20 @@ func huecos() -> Array: return _huecos.keys()
 func abrir(hueco: int) -> void: _mover(hueco, true)
 func cerrar(hueco: int) -> void: _mover(hueco, false)
 func alternar(hueco: int) -> void: _mover(hueco, not abierto(hueco))
-## Abre todo o, si algo está abierto, lo cierra.
+## Abre todo o, si algo está abierto, lo cierra. Las luces no cambian.
 func alternar_todo() -> void:
-	var si := not _huecos.values().any(func(h: Dictionary) -> bool: return h.abierto)
-	for k: int in _huecos: _mover(k, si)
+	var si := not _huecos.values().any(func(h: Dictionary) -> bool: return h.abierto and not h.has("luz"))
+	for k: int in _huecos: if not es_luz(k): _mover(k, si)
 
 func _mover(hueco: int, si: bool) -> void:
 	if not _huecos.has(hueco) or _huecos[hueco].abierto == si: return
 	var h: Dictionary = _huecos[hueco]
 	h.abierto = si
+	if h.has("luz"):
+		_brilla(h)
+		_sonar(h, si, 0.0)
+		cambiado.emit(hueco, si)
+		return
 	if h.tween: h.tween.kill()
 	# t va de 0, como está dibujado, a 1; lo que se dibuja ya abierto se cierra al llegar a 1
 	var meta := 0.0 if si == h.piezas[0].p.abierta else 1.0
@@ -105,7 +217,7 @@ func _sonar(h: Dictionary, abre: bool, dura: float) -> void:
 	_voces += 1
 	voz.finished.connect(voz.queue_free)
 	voz.tree_exited.connect(func() -> void: _voces -= 1)
-	if abre: voz.play()
+	if abre or h.has("luz"): voz.play()
 	elif dura <= GOLPE: voz.play(GOLPE - dura)
 	else: get_tree().create_timer(dura - GOLPE).timeout.connect(func() -> void: if is_instance_valid(voz): voz.play())
 
@@ -140,10 +252,16 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	get_viewport().set_input_as_handled() # así no responden también los demás
 
 func _process(dt: float) -> void: # solo trabaja uno, aunque haya cien modelos
+	if get_tree().get_first_node_in_group(CON_LUZ) == self:
+		_temblar()
+		_reparto -= dt
+		if _reparto <= 0.0:
+			_reparto = 0.4
+			_repartir()
+	if get_tree().get_first_node_in_group(GRUPO) != self: return
 	_turno -= dt
 	if _turno > 0.0: return
 	_turno = 0.12
-	if get_tree().get_first_node_in_group(GRUPO) != self: return
 	var q := _alcance()
 	var ver: bool = not q.is_empty() and q.nodo.aviso
 	if not is_instance_valid(_capa):
@@ -162,7 +280,7 @@ func _process(dt: float) -> void: # solo trabaja uno, aunque haya cien modelos
 		_capa.add_child(_cartel)
 		get_tree().root.add_child(_capa)
 	_capa.visible = ver
-	if ver: _cartel.text = "%s · %s" % [OS.get_keycode_string(q.nodo.tecla), "Cerrar" if q.nodo.abierto(q.hueco) else "Abrir"]
+	if ver: _cartel.text = "%s · %s" % [OS.get_keycode_string(q.nodo.tecla), ("Apagar" if q.nodo.abierto(q.hueco) else "Encender") if q.nodo.has_method("es_luz") and q.nodo.es_luz(q.hueco) else "Cerrar" if q.nodo.abierto(q.hueco) else "Abrir"]
 
 func _exit_tree() -> void:
 	if is_instance_valid(_capa) and get_tree().get_nodes_in_group(GRUPO).size() <= 1: _capa.queue_free()
@@ -224,8 +342,8 @@ func _hasta(n: Node3D, tope: Node) -> Transform3D:
 `;
 /** Lo que se explica en el LEEME. */
 export const GUIA_ABRIR = {
-  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, mira y pulsa E. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().',
-  Unity: 'Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
-  'Unreal Engine': 'Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
-  Otro: 'Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',
+  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, mira y pulsa E. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
+  Unity: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material desde un script. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
+  'Unreal Engine': 'Lo que se enciende va en mallas llamadas Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material. Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
+  Otro: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',
 };

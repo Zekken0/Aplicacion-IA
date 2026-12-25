@@ -52,7 +52,7 @@ class Glb:
         color = p.get('baseColorFactor', [1, 1, 1, 1])
         done = finish(m.get('name') or 'Material', tuple(color[:3]), color[3] if m.get('alphaMode') == 'BLEND' else 1,
                       p.get('roughnessFactor', 1), p.get('metallicFactor', 1), tuple(c * k for c in m.get('emissiveFactor', (0, 0, 0))),
-                      picture(p.get('baseColorTexture')), picture(m.get('normalTexture')), picture(p.get('metallicRoughnessTexture')))
+                      picture(p.get('baseColorTexture')), picture(m.get('normalTexture')), picture(p.get('metallicRoughnessTexture')), picture(m.get('emissiveTexture')))
         if ref:
             SENT[ref] = done
         return done
@@ -180,9 +180,9 @@ def shared(image, name, normal):
     return MAPS[key]
 
 
-def finish(name, color, alpha, rough, metal, glow, image, normal, orm):
+def finish(name, color, alpha, rough, metal, glow, image, normal, orm, lit=None):
     """Material sencillo que entienden todos los programas. El tinte va ya dentro de la textura."""
-    key = (color, alpha, round(rough, 4), round(metal, 4), glow, hashlib.sha1((image or b'') + (normal or b'') + (orm or b'')).digest())
+    key = (color, alpha, round(rough, 4), round(metal, 4), glow, hashlib.sha1((image or b'') + (normal or b'') + (orm or b'') + (lit or b'')).digest())
     if key in FINISH:
         return FINISH[key]
     name = unique(name)
@@ -193,12 +193,12 @@ def finish(name, color, alpha, rough, metal, glow, image, normal, orm):
         if alpha == 1:
             px[..., 3] = 1
         im = save_image(name, px)
-    m = material(name, im, color, alpha, rough, metal, glow, shared(normal, name, True), shared(orm, name, False))
+    m = material(name, im, color, alpha, rough, metal, glow, shared(normal, name, True), shared(orm, name, False), save_image(name + '_luz', load(lit)) if lit else None)
     FINISH[key] = m
     return m
 
 
-def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 0, 0), normal=None, orm=None):
+def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 0, 0), normal=None, orm=None, lit=None):
     m = bpy.data.materials.new(name)
     if bpy.app.version < (5, 0, 0):
         m.use_nodes = True
@@ -209,6 +209,11 @@ def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 
     if any(glow):
         k = max(1, *glow)
         p.inputs['Emission Color'].default_value, p.inputs['Emission Strength'].default_value = (*(c / k for c in glow), 1), k
+    if lit:  # pantallas: la imagen es la que brilla
+        t = m.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image, t.location = lit, (-320, -360)
+        m.node_tree.links.new(t.outputs['Color'], p.inputs['Emission Color'])
+        p.inputs['Emission Strength'].default_value = max(glow)
     if image:
         t = m.node_tree.nodes.new('ShaderNodeTexImage')
         t.image, t.location = image, (-320, 280)
@@ -220,7 +225,7 @@ def material(name, image, color=(1, 1, 1), alpha=1, rough=.5, metal=0, glow=(0, 
     m.diffuse_color = (*color, alpha)
     if alpha < 1:
         m.surface_render_method = 'BLENDED'
-    m['fhs'] = {'color': color, 'alpha': alpha, 'rough': rough, 'metal': metal, 'glow': glow, 'image': image.name if image else '', 'normal': normal.name if normal else '', 'orm': orm.name if orm else ''}
+    m['fhs'] = {'color': color, 'alpha': alpha, 'rough': rough, 'metal': metal, 'glow': glow, 'image': image.name if image else '', 'normal': normal.name if normal else '', 'orm': orm.name if orm else '', 'luz': lit.name if lit else ''}
     return m
 
 
@@ -465,9 +470,10 @@ def shader(m, target, what, patina=False):
     n.clear()
     out, em = n.new('ShaderNodeOutputMaterial'), n.new('ShaderNodeEmission')
     l.new(em.outputs[0], out.inputs['Surface'])
-    if what == 'color' and d['image']:
+    foto = d['image'] if what == 'color' else d['luz'] if what == 'luz' else ''
+    if foto:
         uv, tex = n.new('ShaderNodeUVMap'), n.new('ShaderNodeTexImage')
-        uv.uv_map, tex.image = 'UVMap', bpy.data.images[d['image']]
+        uv.uv_map, tex.image = 'UVMap', bpy.data.images[foto]
         l.new(uv.outputs[0], tex.inputs[0])
         l.new(tex.outputs[0], em.inputs[0])
     elif what == 'orm':

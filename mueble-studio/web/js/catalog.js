@@ -4,6 +4,7 @@ import { CONJUNTO, normalizeSet, buildSet } from './conjunto.js';
 import { MATERIAL } from './materials.js';
 import { CASA } from './casa.js';
 import { conSonido } from './sonidos.js';
+import { conLuz, normalizaLuz } from './luces.js';
 import './camas.js';
 import './exterior.js';
 import './epocas.js';
@@ -402,7 +403,7 @@ export function normalizeItem(raw, id, ids) {
   const out = { id, type: def.id, x: finite(raw.x, 0), y: finite(raw.y, 0), rot: ((Math.round(finite(raw.rot, 0)) % 360) + 360) % 360, z: def.mount === 'pared' ? finite(raw.z, def.z || 0) : finite(raw.z, 0), p, m };
   if (Number.isInteger(raw.w) && raw.w >= 0 && raw.w <= 3) out.w = raw.w; // desgaste propio; si falta, el de la casa
   if (def.modulo) { out.n = clamp(Math.round(finite(raw.n, 0)), 0, 20); out.s = clamp(Math.round(finite(raw.s, 0)), 0, 40); } // planta e hilada de una pieza modular
-  def.extra?.(out, raw);
+  def.extra?.(out, raw); normalizaLuz(out, raw);
   const img = ids && Object.hasOwn(ids, raw.img) ? ids[raw.img] : raw.img; if (def.img && IMAGES.has(img)) out.img = img;
   return out;
 }
@@ -412,7 +413,7 @@ export function buildItem(item) {
   if (item.parts) return buildSet(item);
   const g = DEF[item.type].make ? DEF[item.type].make(item) : DEF[item.type].build(item.p, item.img ? IMAGES.get(item.img) : null), out = {};
   for (const k in g) if (g[k].length) out[k] = conSonido(g[k], item.type);
-  return out;
+  return conLuz(out, item, DEF[item.type]);
 }
 export const itemSize = item => item.parts ? item.box : DEF[item.type].measure ? DEF[item.type].measure(item) : DEF[item.type].size(item.p);
 /** Nombre que se enseña: el que le puso la persona o el del catálogo. */

@@ -2,7 +2,7 @@
 Uso: python3 -I tools/sonidos.py <carpeta>, con los paquetes descomprimidos en:
   a: /content/100-cc0-sfx · b: /content/80-cc0-rpg-sfx · c: /content/100-cc0-metal-and-wood-sfx
   d: /content/100-cc0-sfx-2 · e: /content/chain-winch-sounds · k: /content/50-rpg-sound-effects (Kenney)
-  f: /content/iron-door
+  f: /content/iron-door · g: /content/light-switch-turn-on-and-off-sfx-0, /content/fireplace-sound-loop (fire.wav) y /content/fire-crackling
 El movimiento dura 0,7 s: en los de cerrar, el golpe cae en GOLPE para que coincida con el final."""
 import os, subprocess, sys
 import numpy as np
@@ -58,8 +58,21 @@ S = {
     'tapa_cerrar': [('k/creak3.ogg', .05, .2, dict(tono=.8)), ('c/wood_slam_03.ogg', None, 1, dict(tono=.85))],
     'ventana_abrir': [('b/lock_01.ogg', 0, .7, {}), ('k/creak3.ogg', .1, .4, dict(tono=1.3))],
     'ventana_cerrar': [('k/creak3.ogg', .1, .15, dict(tono=1.3)), ('d/sfx100v2_wood_02.ogg', None, 1, dict(tono=1.1)), ('b/lock_02.ogg', GOLPE + .02, .3, {})],
+    'luz_abrir': [('g/ls/light_switch_turn_on.mp3', 0, 1, {})],
+    'luz_cerrar': [('g/ls/light_switch_turn_off.mp3', 0, 1, {})],
+    'fuego_abrir': [('b/spell_fire_01.ogg', 0, .8, dict(grave=3500, dura=1.4)), ('g/f1.ogg', .25, .7, dict(dura=1.6))],
+    'fuego_cerrar': [('b/spell_fire_03.ogg', 0, 1, dict(grave=2500, dura=.9))],
 }
+solo = sys.argv[2:]  # nombres, para rehacer solo algunos
 for n, capas in S.items():
+    if solo and n not in solo: continue
     y = mezcla(capas); f = os.path.join(out, n + '.ogg')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '3', f], input=(y * 32767).astype(np.int16).tobytes(), check=True)
     print(n, round(len(y) / R, 2), 's', os.path.getsize(f))
+
+# Crepitar continuo de los fuegos: los dos extremos se funden para que no se note la vuelta.
+if not solo or 'fuego_sigue' in solo:
+    x, m = lee('g/f2.wav', desde=4, dura=9), int(.8 * R); k = np.linspace(0, 1, m); y = x[:-m].copy(); y[:m] = y[:m] * k ** .5 + x[-m:] * (1 - k) ** .5
+    f = os.path.join(out, 'fuego_sigue.ogg')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '2', f], input=(y / abs(y).max() * .7 * 32767).astype(np.int16).tobytes(), check=True)
+    print('fuego_sigue', round(len(y) / R, 2), 's', os.path.getsize(f))

@@ -36,7 +36,7 @@ export function normalizeHouse(h, ids) {
   h ||= {}; const f = h.fence || {}, plot = { w: clamp(n(h.plot?.w, 20), 6, 60), d: clamp(n(h.plot?.d, 18), 6, 60) }, r = h.roof || {}, tipo = ['Ninguna', ...Object.keys(FENCES)].includes(f.tipo) ? f.tipo : 'Ninguna', F = FENCES[tipo] || ['pino', '#c79b63'];
   const m = h.m || {}, relief = normalizeRelief(h.relief);
   return {
-    ...(relief ? { relief } : {}), hora: normalizeHour(h.hora), remates: h.remates !== false, canalones: h.canalones !== false,
+    ...(relief ? { relief } : {}), hora: normalizeHour(h.hora), remates: h.remates !== false, canalones: h.canalones !== false, ...(h.farol === false ? { farol: false } : {}),
     roof: { tipo: pick(r.tipo, ROOFS), pitch: clamp(n(r.pitch, 30), 5, 62), alero: clamp(n(r.alero, .4), 0, 1.2), giro: !!r.giro, bajo: pick(r.bajo, LOWS) },
     wear: { edad: clamp(Math.round(n(h.wear?.edad, 0)), 0, 3), musgo: clamp(Math.round(n(h.wear?.musgo, 0)), 0, 3), dentro: !!h.wear?.dentro },
     deco: { tipo: pick(h.deco?.tipo, DECOS), zona: pick(h.deco?.zona, ZONES), ...(HASTIALES.indexOf(h.deco?.hastial) > 0 ? { hastial: h.deco.hastial } : {}), ...(h.deco?.balcon ? { balcon: true } : {}) }, ...(normalizeRuin(h.ruina) ? { ruina: normalizeRuin(h.ruina) } : {}),
@@ -270,7 +270,7 @@ export function buildHouse(p, level = null) {
       if (grueso > 1) S.frame = S.frame.map(s => { if (s.t !== 'box' || s.s[0] > .2 && s.s[2] > .2) return s; const q = [...s.s], j = q[0] < q[2] ? 0 : 2; q[j] *= 1 + (grueso - 1) * .6; q[1] += .03 * (grueso - 1); return { ...s, s: q }; });
       if (RE && !cut && ext && e === 'entero') {
         if (!Q && o.kind === 'ventana' && za > .25 && o.w > .6 && /Sal|Dorm|Coc|Com|Dist|Taller|Estan/.test(r.name) && !r.items.some(i => i.type === 'cortina')) { const c = cortinas(o.w, za, zb); tela.push(...g(c.tela)); barra.push(...g(c.barra)); }
-        if (o.kind === 'puerta' && !l && !Q) { const x = o.w / 2 + .3, libre = !r.room.openings.some(q => q !== o && q.wall === o.wall && Math.abs(q.pos - o.pos - (o.wall === 's' || o.wall === 'e' ? x : -x)) < q.w / 2 + .15), len = (o.wall === 's' || o.wall === 'n' ? r.room.w : r.room.d) / 2; if (libre && Math.abs(o.pos) + x < len - .05) { const s = aplique(x, 1.75, D + (decoOn(l) && H.deco.tipo === 'Troncos' ? .12 : 0)); farol.push(...g(s.cuerpo)); bombilla.push(...g(s.luz)); } }
+        if (o.kind === 'puerta' && !l && !Q) { const x = o.w / 2 + .3, libre = !r.room.openings.some(q => q !== o && q.wall === o.wall && Math.abs(q.pos - o.pos - (o.wall === 's' || o.wall === 'e' ? x : -x)) < q.w / 2 + .15), len = (o.wall === 's' || o.wall === 'n' ? r.room.w : r.room.d) / 2; if (libre && Math.abs(o.pos) + x < len - .05) { const s = aplique(x, 1.75, D + (decoOn(l) && H.deco.tipo === 'Troncos' ? .12 : 0)); farol.push(...g(s.cuerpo)); bombilla.push(...g(s.luz.map(q => ({ ...q, lz: { t: 'lampara', p: [q.at[0], q.at[1], q.at[2] + .1], on: H.farol !== false, c: '#ffd6a0', f: .7, a: 5 } })))); } }
       }
       frame.push(...g(S.frame)); glass.push(...g(S.glass)); metal.push(...g(S.metal)); for (const P of S.fill) { add(`muro_arco_${r.id}`, { wall: r.room }, g([poly(P, ext ? T / 2 - .001 : T, ext ? -T / 2 + .001 : -T)]), l); if (ext) add(`fachada_arco_${l}`, { m: !l && H.m.bajo || H.m.fachada }, g([poly(P, SKIN, -T / 2 - SKIN)]), l); } if (S.leaf.length) leaves.set(o.color, [...(leaves.get(o.color) || []), ...g(S.leaf)]);
     }

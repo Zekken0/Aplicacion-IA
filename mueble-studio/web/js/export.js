@@ -40,7 +40,7 @@ export async function glb(root, max = 1024, seen = null, jpeg = false, animation
   await surfacesReady(); const { GLTFExporter } = await load.glb(), done = new Map(), maps = new Map(), turn = (t, size = max / 2) => { if (!t) return null; if (!maps.has(t)) maps.set(t, upright(t, size)); return maps.get(t); };
   root.traverse(o => { // las UV pasan a contar desde arriba, con la transformación de la textura ya aplicada
     if (!o.isMesh || !o.geometry.attributes.uv) return; const m = o.material, t = m.map, uv = o.geometry.attributes.uv.clone(); if (t && !t.matrixAutoUpdate) uv.applyMatrix3(t.matrix); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-    const g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, k === 'uv' ? uv : o.geometry.attributes[k]); g.setIndex(o.geometry.index); o.geometry = g; if (!t) return;
+    const g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, k === 'uv' ? uv : o.geometry.attributes[k]); g.setIndex(o.geometry.index); o.geometry = g; if (!t) { if (m.emissiveMap) { if (!done.has(m)) { const c = m.clone(); c.userData = {}; c.emissiveMap = turn(m.emissiveMap, max); done.set(m, c); } o.material = done.get(m); } return; }
     if (!done.has(m)) {
       const c = m.clone(); done.set(m, c); c.userData = {}; if (seen) { c.userData.ref = m.uuid; if (seen.has(m.uuid)) { c.map = c.normalMap = c.roughnessMap = c.metalnessMap = c.bumpMap = c.emissiveMap = null; o.material = c; return; } seen.add(m.uuid); }
       const k = amplio(t) * max; c.map = turn(t, k); c.normalMap = turn(m.normalMap, k / 2); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap, k / 2); if (c.emissiveMap) c.emissiveMap = c.map;

@@ -92,4 +92,4 @@ export function levantar(K, { nx, ny, plantas, tejado }, newId) {
   return out;
 }
 /** Piezas distintas del kit, para exportarlas por separado. */
-export function distintas(items) { const seen = new Map(); for (const it of items) { const k = JSON.stringify([it.type, it.p, it.m, it.w]); if (!seen.has(k)) seen.set(k, it); } return [...seen.values()]; }
+export function distintas(items) { const seen = new Map(); for (const it of items) { const k = JSON.stringify([it.type, it.p, it.m, it.w, it.on]); if (!seen.has(k)) seen.set(k, it); } return [...seen.values()]; }

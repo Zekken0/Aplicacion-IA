@@ -82,7 +82,7 @@ D('portatil', 'Portátil', 'Electrónica', 'encima', [.34, .3, .23], [['cuerpo',
 });
 D('impresora', 'Impresora', 'Electrónica', 'encima', [.44, .36, .2], [['cuerpo', 'Cuerpo', 'plastico', '#e6e7e6'], ['bandeja', 'Bandeja', 'plastico', '#34383b']], p => ({ cuerpo: [B(p.w, p.d * .8, p.h - .012, 0, p.d * .1, 0, .012), B(p.w * .8, p.d * .5, .02, 0, p.d * .12, p.h - .02, .005)], bandeja: [B(p.w * .62, p.d * .4, .012, 0, -p.d * .3, p.h * .2, .003), B(p.w * .7, .02, p.h * .3, 0, -p.d * .3 + .004, p.h * .28)] }));
 D('router', 'Router wifi', 'Electrónica', 'encima', [.24, .15, .18], [['cuerpo', 'Cuerpo', 'plastico', NEGRO], ['luces', 'Luces', 'plastico', '#63e07f']], p => ({ cuerpo: [B(p.w, p.d, .035, 0, 0, 0, .008), ...[-1, 0, 1].map(s => rodZ(p.h - .02, .005, s * p.w * .4, p.d * .4, p.h / 2 + .01))], luces: seq(4).map(i => B(.006, .004, .004, (i - 1.5) * .02, -p.d / 2, .016)) }));
-D('consola', 'Videoconsola', 'Electrónica', 'encima', [.4, .28, .1], [['cuerpo', 'Cuerpo', 'plastico', BLANCO], ['detalle', 'Detalle', 'plastico', '#23272b']], p => {
+D('videoconsola', 'Videoconsola', 'Electrónica', 'encima', [.4, .28, .1], [['cuerpo', 'Cuerpo', 'plastico', BLANCO], ['detalle', 'Detalle', 'plastico', '#23272b']], p => {
   const { w, d, h } = p, x = w / 2 - .062, y = -d * .3;
   return { cuerpo: [B(w * .6, d, h * .4, -w * .2, 0, 0, .008), B(w * .6, d, h * .36, -w * .2, 0, h * .64, .008), ...[-1, 1].map(s => loft([[x + s * .04, y, 0, .022, .045, .8], [x + s * .04, y, .03, .02, .04, .8]], 24)), B(.08, .05, .026, x, y + .015, .004, .006)], detalle: [B(w * .57, d - .02, h * .3, -w * .2, 0, h * .37), cyl(.009, .011, .014, x - .025, y, .028, 16), cyl(.009, .011, .014, x + .025, y, .028, 16)] };
 });

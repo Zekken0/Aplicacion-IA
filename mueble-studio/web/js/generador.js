@@ -1,4 +1,5 @@
 // Generador de casas: la misma semilla y las mismas opciones dan siempre la misma casa.
+import { esLampara } from './luces.js';
 import { shape, terrain } from './relieve.js';
 import { DEF, normalizeItem, itemSize } from './catalog.js';
 import { clampToRoom, halfExtent, overlaps, settle, wallLength, findSpot, normalizeRoom, STYLES } from './room.js';
@@ -234,6 +235,11 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   if (E.chimney) { const it = put({ type: E.chimney[0], ...(E.chimney[1] ? { m: E.chimney[1] } : {}), ...(E.chimney[0] === 'chimeneatejado' ? { p: { h: 2.2 } } : {}) }); if (it && yardSpot(p, it, clash)) p.yard.push(it); }
   const { w: pw, d: pd } = p.house.plot; for (const t of E.yard) { if (t === 'tarima' && hondo) continue; const it = put({ type: t, rot: ['barril'].includes(t) ? Math.floor(R() * 360) : pick([0, 90, 180, 270]) }); if (!it) continue; let ok = false; const [ex, ey] = halfExtent(it); for (let k = 0; k < 60 && !ok; k++) { it.x = (R() - .5) * (pw - 2 * ex - 1.2); it.y = (R() - .5) * (pd - 2 * ey - 1.2); ok = pw > 2 * ex + 1.2 && Math.abs(it.x) + 0 > ex + .8 | it.y > 0 && !hitsAny(p, it, ex, ey) && !clash(it); } if (ok) p.yard.push(it); }
   if (E.ruina) { despeja(p); for (const r of p.rooms) for (const i of r.items) if (E.ruina[0] !== 'Sin terminar') i.w = E.wear.edad; }
+  // una luz en cada habitación que no tenga
+  if (muebles && !E.ruina) for (const r of p.rooms) if (!r.items.some(i => esLampara(i))) {
+    const s = Math.min(r.room.w, r.room.d), t = estilo === 'Medieval' ? 'candelabro' : s < 2.4 || E.h < 2.4 || r.name === 'Baño' || estilo === 'Futurista' ? 'plafon' : 'colgante';
+    r.items.push(normalizeItem({ type: t, p: t === 'candelabro' ? { w: .75, d: .75, h: .5 } : t === 'colgante' ? { w: .4, d: .4, h: .4 } : {} }, id++)); settle(r);
+  }
   settleAll(p); return JSON.parse(JSON.stringify(p));
 }
 const hitsAny = (p, it, ex, ey) => hitsHouse(p, it) || p.rooms.some(r => !r.level && Math.abs(it.x - r.x) < ex + r.room.w / 2 + .5 && Math.abs(it.y - r.y) < ey + r.room.d / 2 + .5);

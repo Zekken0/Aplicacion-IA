@@ -67,6 +67,7 @@ void fragment() {
 """
 static var _sombreadores := {}
 var _medio := Vector3.ZERO
+static var _apagadas := {}
 static var _hechos := {} # las copias del mismo modelo comparten materiales
 
 func _ready() -> void:
@@ -117,6 +118,25 @@ func recolocar(n: Node3D) -> void:
 				m.set_surface_override_material(s, mat)
 				m.set_meta("propio_%d" % s, mat)
 			mat.set_shader_parameter("centro", centro)
+
+## Enciende o apaga lo que brilla en una pieza, con su propia copia del material.
+func iluminar(n: Node3D, si: bool) -> void:
+	for m in _mallas(n):
+		for s in m.mesh.get_surface_count():
+			var clave := "luz_%d" % s
+			if not m.has_meta(clave): m.set_meta(clave, m.get_surface_override_material(s))
+			var viva := m.get_meta(clave) as ShaderMaterial
+			if not viva: continue
+			if si:
+				m.set_surface_override_material(s, viva)
+				continue
+			if not _apagadas.has(viva):
+				var a: ShaderMaterial = viva.duplicate()
+				var c: Color = viva.get_shader_parameter("color")
+				a.set_shader_parameter("fuerza_luz", 0.0)
+				a.set_shader_parameter("color", Color(c.r * 0.6, c.g * 0.6, c.b * 0.6, c.a))
+				_apagadas[viva] = a
+			m.set_surface_override_material(s, _apagadas[viva])
 
 func _mallas(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []

@@ -3,6 +3,7 @@ import { sonido } from './sonidos.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
+import { porLuz, JUEGO } from './luces.js';
 import { basico } from './superficies.js';
 import { aspecto, variante, tono, plano } from './aspecto.js';
 import { MATERIAL, FLOOR, surfaceOf, dibujo, vestido, wallSurface, paredKind, floorSurface } from './materials.js';
@@ -105,8 +106,26 @@ export function mergeSolids(solids, tex, tile = null) {
 
 // ------------------------------------------------------------ materiales
 const matCache = new Map();
+const luzCache = new Map(), PROGRAMA = {};
+/** Lo que se ve en una pantalla encendida: un paisaje en la tele y un escritorio en el ordenador. */
+function programa(v) {
+  if (PROGRAMA[v]) return PROGRAMA[v]; const c = Object.assign(document.createElement('canvas'), { width: 256, height: 144 }), g = c.getContext('2d'), cielo = (L, y) => { const q = g.createLinearGradient(0, 0, 0, y); L.forEach((k, i) => q.addColorStop(i / (L.length - 1), k)); g.fillStyle = q; g.fillRect(0, 0, 256, 144); };
+  const sierra = (color, y, alto, paso) => { g.fillStyle = color; g.beginPath(); g.moveTo(0, 144); for (let x = 0; x <= 256; x += 8) g.lineTo(x, y - alto * (Math.sin(x / paso) + .5 * Math.sin(x / paso * 2.3 + 1))); g.lineTo(256, 144); g.fill(); };
+  if (v === 'tele') { cielo(['#3f7fc4', '#a9d3ee', '#ffe3b0'], 100); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(186, 58, 11, 0, 7); g.fill(); sierra('#6f8fb0', 82, 13, 31); sierra('#4c7a68', 100, 9, 23); sierra('#2f5a3c', 122, 6, 40); }
+  else { cielo(['#24508f', '#4f8fc7'], 144); g.fillStyle = '#eef3f7'; g.fillRect(34, 22, 122, 82); g.fillStyle = '#c9d6e2'; g.fillRect(34, 22, 122, 9); g.fillStyle = '#7d93a8'; for (let i = 0; i < 6; i++) g.fillRect(42, 40 + i * 9, [92, 74, 100, 60, 88, 46][i], 3); g.fillStyle = '#f2c14e'; g.fillRect(172, 40, 52, 36); g.fillStyle = '#16293f'; g.fillRect(0, 133, 256, 11); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return PROGRAMA[v] = t;
+}
+/** El mismo material, encendido (o: 1) o apagado (o: 0). `v`: dibujo de la pantalla. */
+function conInterruptor({ o, v, ...sel }) {
+  const base = sel.foto ? photo(sel.foto) : material(sel), glow = !sel.foto && MATERIAL[sel.id].glow; if (glow ? o : !o || sel.id === 'vidrio') return base; const k = `${base.uuid}${o}${v || ''}`; if (luzCache.has(k)) return luzCache.get(k);
+  const m = base.clone(); m.userData = base.userData; if (!o) { m.emissive.set(0); m.emissiveMap = null; m.color.multiplyScalar(sel.id === 'neon' ? .3 : .7); }
+  else if (sel.foto) { m.color.set('#222222'); m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = .85; } else if (v && !m.map) { m.color.set('#10151b'); m.emissive.set('#ffffff'); m.emissiveMap = programa(v); m.emissiveIntensity = .85; }
+  else { if (m.map) { m.emissiveMap = m.map; m.emissive.set('#ffffff'); } else m.emissive.copy(m.color).lerp(new THREE.Color(sel.lz === 'calor' ? '#ff5a1a' : '#a9d0e8'), .6); m.emissiveIntensity = .8; }
+  m.name = `${base.name} ${o ? 'encendida' : 'apagada'}`; if (luzCache.size > 200) luzCache.clear(); luzCache.set(k, m); return m;
+}
 /** Los materiales se comparten entre muebles: menos cambios de estado y menos memoria. */
 export function material(raw) {
+  if (raw.o !== undefined) return conInterruptor(raw);
   const sel = vestido(raw);
   const { id, color, t } = sel, d = MATERIAL[id]; if (t) return skin(t, color, d); const s = surfaceOf(sel); if (s) return finishMaterial(s); if (d.foto) return realMaterial(d, color);
   const key = id + color + aspecto(); if (matCache.has(key)) return matCache.get(key);
@@ -151,7 +170,7 @@ export const wallMaterial = (room, w) => room.wallT ? skin(room.wallT, room.wall
 export const floorMaterial = (room, w) => room.floorT ? skin(room.floorT, room.floorColor) : finishMaterial(floorSurface(room, w));
 export const floorTex = room => room.floorT ? null : variante(FLOOR[room.floor].tex);
 /** Vuelve a preparar los materiales guardados tras cambiar de aspecto. */
-export const renovar = () => { renueva(); for (const M of [matCache, photoCache, skins, plainCache]) for (const m of M.values()) m.needsUpdate = true; };
+export const renovar = () => { renueva(); for (const M of [matCache, luzCache, photoCache, skins, plainCache]) for (const m of M.values()) m.needsUpdate = true; };
 
 const plainCache = new Map();
 /** Malla de una pieza de la casa (house.js). */
@@ -159,7 +178,7 @@ export function houseMesh({ k, mat, solids }, separa = false) {
   let m, tex = null;
   if (mat.floor) { m = floorMaterial(mat.floor, mat.w); tex = floorTex(mat.floor); } else if (mat.wall) { m = wallMaterial(mat.wall, mat.w); tex = mat.wall.wallT ? null : variante(paredKind()); } else if (mat.m) { m = material(mat.m); tex = dibujo(mat.m); }
   else { const key = mat.glass ? 'vidrio' : mat.flat + mat.rough; m = plainCache.get(key); if (!m) plainCache.set(key, m = mat.glass ? new THREE.MeshStandardMaterial({ color: '#9cc6d6', roughness: .05, transparent: true, opacity: .38, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: mat.flat, roughness: mat.rough })); }
-  return partes(solids, separa).map(([L, mv]) => { const mesh = suelta(new THREE.Mesh(mergeSolids(L, tex), m), mv); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh; });
+  return porLuz(solids).flatMap(([todos, lz]) => lz ? encendidas(todos, lz, separa, k, on => material({ ...mat.m, o: on }), tex) : partes(todos, separa).map(([L, mv]) => { const mesh = suelta(new THREE.Mesh(mergeSolids(L, tex), m), mv); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh; }));
 }
 const r4 = L => L ? L.map(v => Math.round(v * 1e4) / 1e4 || 0) : 0;
 /** Lo que se mueve igual lleva la misma clave, aunque sea de otro material. */
@@ -181,12 +200,17 @@ export const seAbre = solids => { const L = solids.filter(s => s.mv); return !L.
 /** Coloca una pieza móvil: t = 0 como está dibujada, t = 1 en la otra posición. */
 export function abrir(mesh, t) { const m = mesh.userData.mv; if (m.e) mesh.quaternion.setFromAxisAngle(m.e, m.a * t * Math.PI / 180); mesh.position.copy(m.p); if (m.d) mesh.position.addScaledVector(m.d, t); }
 
+/** Mallas de lo que brilla. Al exportar por partes, una por punto de luz y con el origen en él. */
+function encendidas(solids, lz, separa, k, mat, tex, tile) {
+  const aparte = separa && separa !== 'nada', on = lz.on || aparte && JUEGO.vivo; if (lz.oc && !on) return []; const by = new Map(); for (const s of solids) { const q = aparte ? r4(s.lz.p).join() : ''; by.has(q) ? by.get(q).push(s) : by.set(q, [s]); }
+  return [...by.values()].map(L => { const m = new THREE.Mesh(mergeSolids(L, tex, tile), mat(on ? 1 : 0)); m.name = k; m.castShadow = m.receiveShadow = false; if (aparte) { const z = L[0].lz, p = eje(z.p); m.geometry.translate(-p.x, -p.y, -p.z); m.position.copy(p); m.userData.lz = { ...z, k: r4(z.p).join() }; } else m.userData.lista = L; return m; });
+}
 /** w: desgaste { e, m } que le toca al objeto. */
 export function itemMeshes(groups, item, w = null, separa = false) {
   const tile = item.tile || DEF[item.type].fitTile?.(item.p);
-  return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, todos]) => partes(todos, separa).map(([solids, mv]) => {
+  return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, lista]) => porLuz(lista).flatMap(([todos, lz]) => lz ? encendidas(todos, lz, separa, k, o => material(k.startsWith('imagen') ? { foto: k.slice(7) || item.img, o } : { ...item.m[k], o, lz: lz.t, ...(!item.m[k].t && lz.v && { v: lz.v }) }), null, tile) : partes(todos, separa).map(([solids, mv]) => {
     if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return suelta(mesh, mv); }
     const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.atlas && !sel.t ? 'atlas' : dibujo(sel), tile), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return suelta(mesh, mv);
-  }));
+  })));
 }

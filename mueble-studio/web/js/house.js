@@ -321,6 +321,8 @@ export function terreno(p, G = ground(p)) {
   const { w, d } = p.house.plot, base = G ? terrainSolid(p.house.plot, G) : box(w, d, .1, 0, 0, -.1), L = hoyos(p, DEF); if (!L.length) return [base]; const low = G ? Math.min(...G.H) - 1 : -1, top = G ? Math.max(...G.H) + 1 : 1, bob = { base, quita: L.map(q => prism(q.P, top - low, [0, 0, low])) }, V = G ? parches(p.house.plot, G, L) : [{ ...prism([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], .1, [0, 0, -.1]), holes: L.map(q => q.P) }];
   return V.map((s, i) => ({ ...s, bob: i ? false : bob }));
 }
+/** Lo que sale al exportar: la cerca, a su altura, sin el suelo. En el juego ya hay un terreno. */
+export const buildFence = (p, walls) => buildPlot(p, walls).filter(q => q.k !== 'terreno');
 export function buildPlot(p, walls = null) {
   const H = p.house, { w, d } = H.plot, G = ground(p), out = [{ k: 'terreno', level: 0, mat: { m: H.m.terreno }, solids: terreno(p, G) }], body = [], post = [], f = H.fence;
   if (f.tipo !== 'Ninguna') for (const [s, L, cx, cy, deg] of [['s', w, 0, -d / 2 + .12, 0], ['e', d, w / 2 - .12, 0, 90], ['n', w, 0, d / 2 - .12, 180], ['o', d, -w / 2 + .12, 0, 270]]) {

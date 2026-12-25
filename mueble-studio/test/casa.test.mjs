@@ -64,3 +64,8 @@ test('generador: casas de todos los estilos sin choques, repetibles y cerradas',
 });
 test('cambiar de estilo conserva plano y muebles', () => { for (const k in CASAS) for (const e in EPOCAS) { const a = normalizeProject(CASAS[k]), b = normalizeProject(restyle(CASAS[k], e)); assert.deepEqual(b.rooms.map(r => [r.x, r.y, r.room.w, r.items.map(i => i.type)]), a.rooms.map(r => [r.x, r.y, r.room.w, r.items.map(i => i.type)])); closed(housePipe(b), `${k} ${e}`); } });
 test('zip', async () => { const b = Buffer.from(await (await zip([['a/ñ.txt', new Blob(['hola'])], ['b', new Blob(['x'.repeat(5000)])]])).arrayBuffer()), out = execFileSync('python3', ['-I', '-c', 'import sys,io,zipfile;z=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()));assert z.testzip() is None;print(z.namelist(),z.read("a/ñ.txt"),len(z.read("b")))'], { input: b, env: { ...process.env, PYTHONIOENCODING: 'utf8', PYTHONUTF8: '1' } }).toString(); assert.match(out, /ñ.*hola.*5000/); });
+
+test('al exportar no sale el suelo del terreno, pero sí la cerca a su altura', async () => {
+  const { buildFence } = await import('../web/js/house.js');
+  for (const k in CASAS) { const p = normalizeProject(copy(CASAS[k])); const con = buildPlot(p), sin = buildFence(p); assert.ok(con.some(q => q.k === 'terreno')); assert.deepEqual(copy(sin), copy(con.filter(q => q.k !== 'terreno'))); const s = housePipe(p, false); assert.ok(!/^terreno = /m.test(s) && /^terreno = /m.test(housePipe(p))); for (const i of p.yard) assert.ok(s.includes(`j${i.id}_${i.type}`), i.type); closed(s, k); }
+});

@@ -52,8 +52,3 @@ export function choqueVaso(type, p) {
 export function hoyos(p, def, n = 48) {
   const out = []; for (const it of p.yard) if (def[it.type].hundido) { const { P, c } = hoyo(it.type, it.p, n), a = it.rot * Math.PI / 180, f = ([x, y]) => [it.x + x * Math.cos(a) - y * Math.sin(a), it.y + x * Math.sin(a) + y * Math.cos(a)], Q = P.map(f), X = Q.map(q => q[0]), Y = Q.map(q => q[1]), caja = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; if (!out.some(o => o.caja[0] < caja[2] && caja[0] < o.caja[2] && o.caja[1] < caja[3] && caja[1] < o.caja[3])) out.push({ P: Q, c: f(c), caja }); } return out;
 }
-/** Suelo que falta entre un agujero y su caja, en piezas convexas de altura h. */
-export function relleno({ P, c, caja: [x0, y0, x1, y1] }, h, z) {
-  const fuera = ([x, y]) => { const u = x - c[0], v = y - c[1], t = Math.min(u > 1e-9 ? (x1 - c[0]) / u : u < -1e-9 ? (x0 - c[0]) / u : 1e9, v > 1e-9 ? (y1 - c[1]) / v : v < -1e-9 ? (y0 - c[1]) / v : 1e9); return [c[0] + u * t, c[1] + v * t]; }, E = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], ang = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
-  return P.map((a, i) => { const b = P[(i + 1) % P.length], A = fuera(a), D = fuera(b), g = ang(a), w = (ang(b) - g + 2 * TAU) % TAU, C = E.filter(e => { const t = (ang(e) - g + 2 * TAU) % TAU; return t > 1e-6 && t < w - 1e-6; }).sort((p, q) => (ang(p) - g + 2 * TAU) % TAU - (ang(q) - g + 2 * TAU) % TAU); const L = [a, A, ...C, D, b]; return L.filter((q, j) => { const r = L[(j + 1) % L.length]; return Math.hypot(q[0] - r[0], q[1] - r[1]) > .004; }); }).filter(L => L.length > 2).map(L => prism(L, h, [0, 0, z]));
-}

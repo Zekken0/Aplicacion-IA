@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildItem, DEF, itemName } from './catalog.js';
 import { itemMeshes, houseMesh } from './meshes.js';
 import { surfacesReady, holding } from './acabados.js';
-import { buildHouse, buildPlot, base, itemWear } from './house.js';
+import { buildHouse, buildFence, base, itemWear } from './house.js';
 import { itemPipe, roomPipe, housePipe } from './pipe.js';
 import { backend, bob } from './backend.js';
 
@@ -67,10 +67,10 @@ async function exportRoom_(studio, project, format) {
   for (const it of project.items) { const g = group(it, project); g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; root.add(g); }
   return { blob: await glb(root) };
 }
-/** La casa entera, con terreno, muebles y exterior. STL y OBJ en milímetros. */
+/** La casa entera, con muebles y exterior pero sin el suelo del terreno. STL y OBJ en milímetros. */
 async function exportHouse_(p, format) {
-  if (format === 'pipe') return { blob: new Blob([housePipe(p)], { type: 'text/plain' }) };
-  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildPlot(p), ...buildHouse(p)].map(houseMesh));
+  if (format === 'pipe') return { blob: new Blob([housePipe(p, false)], { type: 'text/plain' }) };
+  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildFence(p), ...buildHouse(p)].map(houseMesh));
   const put = (it, x, y, z) => { const g = group(it, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * Math.PI / 180; root.add(g); };
   for (const r of p.rooms) for (const i of r.items) put(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) put(i, 0, 0, 0);
   return format === 'glb' ? { blob: await glb(root) } : plain(root, format);

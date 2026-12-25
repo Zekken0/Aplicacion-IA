@@ -5,7 +5,7 @@ import { basico } from './superficies.js';
 import { aspecto, tono } from './aspecto.js';
 import { MATERIAL, FLOOR, surfaceOf, vestido, floorSurface, wallSurface } from './materials.js';
 import { wallSolids, wallOf, THICK } from './room.js';
-import { buildHouse, buildPlot, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
+import { buildHouse, buildPlot, buildFence, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
 import { bobWorld, light, HORA } from './luz.js';
 import { IMAGES } from './images.js';
 import { bobTexture, bobSurface, meanColor, fotoTexture } from './textures.js';
@@ -109,15 +109,15 @@ const plainFloor = r => { const fl = FLOOR[r.floor]; return r.floorT ? finish({ 
 /** Mismo tono en toda la pieza: bob varía un poco cada trozo, y en una pared hecha de tiras se verían parches. */
 const even = m => m.replace(/\)$/, ', vary=0)');
 const plainWall = r => r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`;
-/** Casa entera con su terreno, muebles y exterior. */
-export function houseParts(p, level = null) {
-  const out = [...buildPlot(p), ...buildHouse(p, level)].map(({ k, mat, solids }) => `${k} = ${joined(solids)}\n  | ${even(mat.floor ? floorMat(mat.floor, mat.w) : mat.wall ? wallMat(mat.wall, mat.w) : mat.m ? finish(mat.m, 0) : mat.glass ? finish({ id: 'vidrio', color: MATERIAL.vidrio.color }) : `mat("yeso", color="${mat.flat}", roughness=${mat.rough})`)}`);
+/** Casa entera con muebles y exterior. `suelo`: también el terreno. */
+export function houseParts(p, level = null, suelo = true) {
+  const out = [...(suelo ? buildPlot : buildFence)(p), ...buildHouse(p, level)].map(({ k, mat, solids }) => `${k} = ${joined(solids)}\n  | ${even(mat.floor ? floorMat(mat.floor, mat.w) : mat.wall ? wallMat(mat.wall, mat.w) : mat.m ? finish(mat.m, 0) : mat.glass ? finish({ id: 'vidrio', color: MATERIAL.vidrio.color }) : `mat("yeso", color="${mat.flat}", roughness=${mat.rough})`)}`);
   p.rooms.forEach(r => { if (level === null || r.level <= level) r.items.forEach(it => out.push(itemParts({ ...it, x: it.x + r.x, y: it.y + r.y, z: it.z + base(p, r.level) }, `h${r.id}_${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); });
   p.yard.forEach(it => out.push(itemParts(it, `j${it.id}_${it.type}`, { place: true, w: itemWear(p, it) }))); return out.join('\n');
 }
 /** Guion de unos grupos de sólidos sueltos, para comprobarlos. */
 export const gruposPipe = G => HEAD + Object.entries(G).filter(g => g[1].length).map(([k, L]) => `${k} = ${joined(L)} | mat("yeso")`).join('\n') + '\n';
-export const housePipe = p => HEAD + houseParts(p) + '\n';
+export const housePipe = (p, suelo = true) => HEAD + houseParts(p, null, suelo) + '\n';
 
 /** Habitación completa. `hide`: paredes que tapan la cámara. */
 export function roomParts(project, { hide = [], ceiling = false } = {}) {

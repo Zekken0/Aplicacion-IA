@@ -1,6 +1,4 @@
 // Paquete para motores de juego: mallas unidas por material, tres niveles de detalle, colisiones sencillas y pivote en el suelo.
-import { hoyos, relleno } from './piscina.js';
-import { region } from './rects.js';
 import { holding, surfacesReady } from './acabados.js';
 import { pesoDe, PESOS, mark, strip, Palette, textureMB } from './ligero.js';
 import * as THREE from 'three';
@@ -9,7 +7,7 @@ import { distintas } from './kit.js';
 import { contenido } from './salas.js';
 import { setColliders, juntar, normalizeSet } from './conjunto.js';
 import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
-import { buildHouse, buildPlot, base, rect, itemWear } from './house.js';
+import { buildHouse, buildFence, base, rect, itemWear } from './house.js';
 import { box, placed } from './solids.js';
 import { glb } from './export.js';
 import { aspecto, plano } from './aspecto.js';
@@ -65,7 +63,7 @@ const put = (root, p, it, k, x = 0, y = 0, z = 0) => { const g = itemGroup(it, k
 const FAR = /^(suelo|forjado|muro|herrajes|barandillas|cortinas|barras|bombillas)/;
 function houseLod(p, lod, o, k) {
   const root = new THREE.Group(), big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
-  const parts = [...(o.jardin ? buildPlot(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
+  const parts = [...(o.jardin ? buildFence(p) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
   for (const q of parts) { const solids = coarse(q.solids, k); root.add(mark(houseMesh({ ...q, solids, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }), solids)); } // de lejos, cristal opaco
   for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, p, i, k, r.x, r.y, base(p, r.level));
   for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, p, i, k);
@@ -86,14 +84,14 @@ export function itemColliders(it) {
 export function houseColliders(p, o) {
   const out = [], add = (L, k) => out.push(...L.map(s => ({ s, k }))), move = (it, x, y, z) => { for (const { s } of itemColliders(it)) add(placed([s], it.rot, it.x + x, it.y + y).map(q => ({ ...q, at: [q.at[0], q.at[1], q.at[2] + it.z + z] })), 'objeto'); };
   for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo|pilares|monticulos)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
-  if (o.jardin) { const F = []; buildPlot(p, F); add(F, 'cerca'); const Q = hoyos(p, DEF, 16), { w, d } = p.house.plot; add(p.house.relief ? buildPlot(p)[0].solids : Q.length ? [...region([[-w / 2, -d / 2, w / 2, d / 2]], Q.map(q => q.caja)).strips().map(([a, b, x, y]) => box(x - a, y - b, .1, (a + x) / 2, (b + y) / 2, -.1)), ...Q.flatMap(q => relleno(q, .1, -.1))] : [box(w, d, .1, 0, 0, -.1)], p.house.relief ? 'relieve' : 'terreno'); }
+  if (o.jardin) { const F = []; buildFence(p, F); add(F, 'cerca'); }
   for (const r of p.rooms) for (const i of r.items) if (o.muebles || DEF[i.type].stair) move(i, r.x, r.y, base(p, r.level)); if (o.jardin) for (const i of p.yard) if (DEF[i.type].mount !== 'tejado') move(i, 0, 0, 0);
   return out;
 }
 const invisible = new THREE.MeshStandardMaterial({ color: '#ff3bd4', name: 'Colision' });
 function colliderGroup(L, name, motor) {
   const g = new THREE.Group(); g.name = `${name}_colision`;
-  L.forEach(({ s, k }, i) => { const m = new THREE.Mesh(mergeSolids([s]), invisible), n = String(i + 1).padStart(3, '0'); m.name = motor === 'Godot' ? `${name}_${n}${k === 'tejado' || k === 'relieve' ? '-colonly' : '-convcolonly'}` : k === 'relieve' ? `${name}_terreno_${n}` : `UCX_${name}_LOD0_${n}`; g.add(m); }); return g;
+  L.forEach(({ s, k }, i) => { const m = new THREE.Mesh(mergeSolids([s]), invisible), n = String(i + 1).padStart(3, '0'); m.name = motor === 'Godot' ? `${name}_${n}${k === 'tejado' ? '-colonly' : '-convcolonly'}` : `UCX_${name}_LOD0_${n}`; g.add(m); }); return g;
 }
 
 // ------------------------------------------------------------ paquetes
@@ -182,7 +180,7 @@ async function blenderScene_(p, it, o) {
   const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1, p), itemName(i)); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
   if (it) add(it, 0, 0, 0, true); else if (o.kit) for (const i of o.kit === 'castillo' ? p.castle.items : p.kit.items) add(i, 0, 0, 0); else {
     const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza|cumbrera|canalones)/], ['Fachada', /^(fachada|zocalo|adorno|recercados|dinteles)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
-    part('Terreno y cerca', buildPlot(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
+    part('Cerca', buildFence(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
     for (const r of p.rooms) for (const i of r.items) add(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) add(i, 0, 0, 0);
   }
   return zip([['escena.glb', await glb(root)], ['trabajo.json', new Blob([JSON.stringify({ motor: 'Otro', escena: 'escena.glb', biselar: o.biselar })])]]);

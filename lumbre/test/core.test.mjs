@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { Proyecto, buscarIcono, idLibre, objetoDesdeIA, pantallaDesdeIA } from '../core/schema.js';
+import { proyectoEjemplo } from '../core/ejemplo.js';
+import { aUnreal, escenaGodot, iconosUsados, tieneModelo, uxmlUnity } from '../core/exportar.js';
+import { abrirProyecto, exportarProyecto, guardarProyecto } from '../electron/disco.mjs';
+
+const temporal = (t) => fs.mkdtemp(path.join(os.tmpdir(), 'lumbre-')).then((d) => { t.after(() => fs.rm(d, { recursive: true })); return d; });
+
+test('el proyecto de ejemplo es válido y se guarda y abre igual', async (t) => {
+  const d = await temporal(t), p = proyectoEjemplo();
+  await guardarProyecto(d, p);
+  assert.deepEqual(await abrirProyecto(d), p);
+});
+test('rechaza ids repetidos o que salgan de la carpeta', () => {
+  const p = proyectoEjemplo();
+  p.objetos[0].id = '../fuera';
+  assert.equal(Proyecto.safeParse(p).success, false);
+  p.objetos[0].id = p.objetos[1].id;
+  assert.equal(Proyecto.safeParse(p).success, false);
+});
+test('los identificadores quitan acentos y no se repiten', () => {
+  assert.equal(idLibre('Poción Ñandú!', new Set()), 'pocion_nandu');
+  assert.equal(idLibre('Vida', new Set(['vida'])), 'vida_2');
+});
+test('busca iconos exactos y parecidos', () => {
+  const n = ['health-potion', 'broadsword', 'potion-ball'];
+  assert.equal(buscarIcono('Health Potion', n), 'health-potion');
+  assert.equal(buscarIcono('red health potion', n), 'health-potion');
+});
+const elementoIA = { nombre: 'Vida', tipo: 'barra', ancla: 'abajo', x: 100, y: 50, ancho: 200, alto: 20, texto: '', icono: '', dato: 'jugador.vida', fuente: 'Cinzel', tamano: 0, color: 'rojo', fondo: '#000', borde: '#ffffff', grosorBorde: 1, radio: 2, valor: 3, columnas: 0, filas: 0, separacion: 0 };
+test('escala las coordenadas de la IA y corrige valores fuera de rango', () => {
+  const s = pantallaDesdeIA({ nombre: 'HUD', elementos: [elementoIA, elementoIA] }, { ancho: 960, alto: 540 }, { ancho: 1920, alto: 1080 }, (x) => x, 'hud');
+  const [a, b] = s.elementos;
+  assert.deepEqual([a.x, a.y, a.ancho, a.alto, a.valor, a.columnas, a.color, a.fondo], [200, 100, 400, 40, 1, 1, '#ffffff', '#000000']);
+  assert.notEqual(a.id, b.id);
+});
+test('convierte un objeto de la IA', () => {
+  const o = objetoDesdeIA({ nombre: 'Hacha', descripcion: '', tipo: 'arma', ranura: 'dos_manos', rareza: 'raro', icono: 'axe', nivel: 3.4, precio: -1, peso: 1, pila: 0, atributos: [{ clave: 'Daño', valor: 5 }],
+    modelo: { base: 'hacha', largo: 9, ancho: 1, grosor: 1, colorPrincipal: '#ffffff80', colorSecundario: 'x', colorDetalle: '#123456', metal: 1, rugosidad: 0, brillo: 0 } }, new Set(), () => 'battle-axe');
+  assert.deepEqual([o.nivel, o.precio, o.pila, o.modelo.largo, o.modelo.colorPrincipal, o.atributos[0].clave], [3, 0, 1, 3, '#ffffff', 'dano']);
+});
+test('escapa el texto del usuario al exportar', () => {
+  const s = proyectoEjemplo().pantallas[0];
+  s.elementos.find((e) => e.tipo === 'texto').texto = 'a "b" \\ <c>';
+  assert.match(escenaGodot(s), /text = "a \\"b\\" \\\\ <c>"/);
+  assert.match(uxmlUnity(s), /text="a &quot;b&quot; \\ &lt;c&gt;"/);
+});
+test('Unreal recibe una fila por objeto', () => {
+  const p = proyectoEjemplo();
+  assert.equal(JSON.parse(aUnreal(p)[0].contenido)[0].Name, p.objetos[0].id);
+});
+test('exporta a los tres motores sin rutas rotas', async (t) => {
+  const p = proyectoEjemplo();
+  const binarios = { iconos: Object.fromEntries(iconosUsados(p).map((i) => [i, new Uint8Array([1])])), modelos: Object.fromEntries(p.objetos.filter(tieneModelo).map((o) => [o.id, new Uint8Array([1])])) };
+  for (const motor of ['godot', 'unity', 'unreal']) {
+    const d = await temporal(t), rutas = await exportarProyecto(d, motor, p, binarios);
+    assert.ok(rutas.some((r) => r.endsWith('CREDITOS.txt')));
+    for (const r of rutas.filter((x) => /\.(tscn|uxml)$/.test(x))) {
+      const texto = await fs.readFile(path.join(d, r), 'utf8');
+      for (const [, x] of texto.matchAll(/res:\/\/([^"]+)|database\/Assets\/([^')&]+)/g)) if (x) assert.ok(rutas.includes(x), x);
+    }
+    const ttf = await fs.readFile(path.join(d, rutas.find((r) => r.endsWith('.ttf'))));
+    assert.equal(ttf.readUInt32BE(0), 0x00010000);
+  }
+});

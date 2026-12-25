@@ -1,0 +1,203 @@
+// Modelo de datos de Lumbre. Todo lo que se guarda, exporta o llega de la IA pasa por aquí.
+import { z } from 'zod';
+
+z.config({ jitless: true }); // La ventana prohíbe eval por seguridad.
+
+export const TIPOS = ['arma', 'armadura', 'consumible', 'material', 'accesorio', 'mision'];
+export const RANURAS = ['ninguna', 'mano_derecha', 'mano_izquierda', 'dos_manos', 'cabeza', 'torso', 'manos', 'piernas', 'pies', 'accesorio'];
+export const RAREZAS = {
+  comun: '#b8bcc4', poco_comun: '#62c370', raro: '#4c9be8', epico: '#b06be0', legendario: '#f0a030',
+};
+export const BASES = ['ninguno', 'espada', 'hacha', 'martillo', 'baston', 'lanza', 'escudo', 'yelmo', 'coraza', 'pocion', 'lingote'];
+export const FUENTES = {
+  Cinzel: { paquete: 'cinzel', peso: 700, estilo: 'Fantasía clásica' },
+  MedievalSharp: { paquete: 'medievalsharp', peso: 400, estilo: 'Medieval' },
+  'Pirata One': { paquete: 'pirata-one', peso: 400, estilo: 'Gótica' },
+  Orbitron: { paquete: 'orbitron', peso: 700, estilo: 'Ciencia ficción' },
+  Rajdhani: { paquete: 'rajdhani', peso: 700, estilo: 'Números compactos' },
+  'Exo 2': { paquete: 'exo-2', peso: 700, estilo: 'Moderna' },
+  'Press Start 2P': { paquete: 'press-start-2p', peso: 400, estilo: 'Pixel retro' },
+};
+export const TIPOS_ELEMENTO = ['panel', 'barra', 'texto', 'boton', 'icono', 'ranuras'];
+export const ANCLAS = {
+  arriba_izquierda: [0, 0], arriba: [0.5, 0], arriba_derecha: [1, 0],
+  izquierda: [0, 0.5], centro: [0.5, 0.5], derecha: [1, 0.5],
+  abajo_izquierda: [0, 1], abajo: [0.5, 1], abajo_derecha: [1, 1],
+};
+
+const enumDe = (o) => z.enum(Array.isArray(o) ? o : Object.keys(o));
+const color = z.string().regex(/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+// Los id acaban en nombres de archivo: nada de barras ni puntos.
+const id = z.string().regex(/^[a-z0-9_]{1,64}$/);
+
+export const Modelo = z.object({
+  base: enumDe(BASES),
+  archivo: z.string().regex(/^[a-z0-9_]{1,64}\.glb$/).nullable(),
+  largo: z.number().min(0.3).max(3),
+  ancho: z.number().min(0.3).max(3),
+  grosor: z.number().min(0.3).max(3),
+  colorPrincipal: color, colorSecundario: color, colorDetalle: color,
+  metal: z.number().min(0).max(1),
+  rugosidad: z.number().min(0).max(1),
+  brillo: z.number().min(0).max(3),
+});
+
+export const Objeto = z.object({
+  id, nombre: z.string().max(120), descripcion: z.string().max(1000),
+  tipo: enumDe(TIPOS), ranura: enumDe(RANURAS), rareza: enumDe(RAREZAS),
+  icono: z.string(), nivel: z.number().int().min(0), precio: z.number().int().min(0),
+  peso: z.number().min(0), pila: z.number().int().min(1).max(9999),
+  atributos: z.array(z.object({ clave: z.string().max(60), valor: z.number() })),
+  modelo: Modelo,
+});
+
+export const Elemento = z.object({
+  id, tipo: enumDe(TIPOS_ELEMENTO), ancla: enumDe(ANCLAS),
+  x: z.number(), y: z.number(), ancho: z.number().min(1), alto: z.number().min(1),
+  texto: z.string().max(500), icono: z.string(), dato: z.string().max(80),
+  fuente: enumDe(FUENTES), tamano: z.number().min(4).max(300),
+  color, fondo: color, borde: color,
+  grosorBorde: z.number().min(0).max(60), radio: z.number().min(0).max(999),
+  valor: z.number().min(0).max(1),
+  columnas: z.number().int().min(1).max(30), filas: z.number().int().min(1).max(30),
+  separacion: z.number().min(0).max(100),
+});
+
+export const Pantalla = z.object({
+  id, nombre: z.string().max(120), ancho: z.number().int().min(64).max(7680), alto: z.number().int().min(64).max(4320),
+  elementos: z.array(Elemento).max(400),
+});
+
+export const Proyecto = z.object({
+  version: z.literal(1), nombre: z.string().min(1).max(120),
+  objetos: z.array(Objeto), pantallas: z.array(Pantalla),
+}).superRefine((p, ctx) => {
+  const unicos = (lista, ruta) => {
+    const vistos = new Set();
+    for (const { id: v } of lista) {
+      if (vistos.has(v)) ctx.addIssue({ code: 'custom', message: `id repetido: ${v}`, path: ruta });
+      vistos.add(v);
+    }
+  };
+  unicos(p.objetos, ['objetos']);
+  unicos(p.pantallas, ['pantallas']);
+  p.pantallas.forEach((s, i) => unicos(s.elementos, ['pantallas', i, 'elementos']));
+});
+
+export function slug(texto, respaldo = 'elemento') {
+  const s = String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50).replace(/_+$/, '');
+  return s || respaldo;
+}
+export function idLibre(texto, usados, respaldo) {
+  const base = slug(texto, respaldo);
+  let v = base;
+  for (let n = 2; usados.has(v); n++) v = `${base}_${n}`;
+  return v;
+}
+
+export const modeloNuevo = (base = 'ninguno') => ({
+  base, archivo: null, largo: 1, ancho: 1, grosor: 1,
+  colorPrincipal: '#c4ccd6', colorSecundario: '#6b4630', colorDetalle: '#d9a441',
+  metal: 0.85, rugosidad: 0.35, brillo: 0,
+});
+export const objetoNuevo = (usados = new Set(), cambios = {}) => {
+  const nombre = cambios.nombre ?? 'Objeto nuevo';
+  return {
+    nombre, descripcion: '', tipo: 'arma', ranura: 'mano_derecha', rareza: 'comun', icono: 'broadsword',
+    nivel: 1, precio: 10, peso: 1, pila: 1, atributos: [{ clave: 'ataque', valor: 10 }], modelo: modeloNuevo('espada'),
+    ...cambios, id: idLibre(nombre, usados, 'objeto'),
+  };
+};
+export const elementoNuevo = (tipo, usados = new Set(), cambios = {}) => ({
+  tipo, ancla: 'arriba_izquierda', x: 100, y: 100,
+  ...{
+    panel: { ancho: 420, alto: 260 }, barra: { ancho: 360, alto: 30 }, texto: { ancho: 300, alto: 48 },
+    boton: { ancho: 240, alto: 64 }, icono: { ancho: 72, alto: 72 }, ranuras: { ancho: 392, alto: 312 },
+  }[tipo],
+  texto: tipo === 'texto' ? 'Texto' : tipo === 'boton' ? 'Botón' : '', icono: tipo === 'icono' ? 'hearts' : '', dato: '',
+  fuente: 'Cinzel', tamano: 28, color: tipo === 'barra' ? '#c8423b' : '#f3ead9', fondo: '#17191fe6', borde: '#8c6d3f',
+  grosorBorde: ['texto', 'icono'].includes(tipo) ? 0 : 2, radio: 6, valor: 0.75, columnas: 5, filas: 4, separacion: 8,
+  ...cambios, id: idLibre(cambios.id ?? tipo, usados),
+});
+
+/** Ajusta números y colores aproximados (los que da la IA) a los límites del esquema. */
+const acotar = (v, min, max) => Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
+export const colorSeguro = (c, respaldo) => {
+  const s = String(c).trim();
+  if (/^#[0-9a-f]{3}$/i.test(s)) return '#' + [...s.slice(1)].map((x) => x + x).join('');
+  return color.safeParse(s).success ? s.toLowerCase() : respaldo;
+};
+
+/** Pasa la respuesta de la IA (coordenadas en píxeles de la imagen enviada) a una pantalla válida. */
+export function pantallaDesdeIA(ia, imagen, lienzo, icono, idPantalla) {
+  const escala = Math.min(lienzo.ancho / imagen.ancho, lienzo.alto / imagen.alto);
+  const dx = (lienzo.ancho - imagen.ancho * escala) / 2, dy = (lienzo.alto - imagen.alto * escala) / 2;
+  const usados = new Set();
+  const elementos = ia.elementos.slice(0, 400).map((e) => {
+    const el = elementoNuevo(e.tipo, usados, {
+      id: e.nombre, ancla: e.ancla,
+      x: Math.round(e.x * escala + dx), y: Math.round(e.y * escala + dy),
+      ancho: Math.max(1, Math.round(e.ancho * escala)), alto: Math.max(1, Math.round(e.alto * escala)),
+      texto: e.texto.slice(0, 500), dato: e.dato.slice(0, 80), fuente: e.fuente,
+      icono: e.icono ? icono(e.icono) : '',
+      tamano: Math.round(acotar(e.tamano * escala, 4, 300)),
+      color: colorSeguro(e.color, '#ffffff'), fondo: colorSeguro(e.fondo, '#00000000'), borde: colorSeguro(e.borde, '#00000000'),
+      grosorBorde: Math.round(acotar(e.grosorBorde * escala, 0, 60)), radio: Math.round(acotar(e.radio * escala, 0, 999)),
+      valor: acotar(e.valor, 0, 1),
+      columnas: Math.round(acotar(e.columnas, 1, 30)), filas: Math.round(acotar(e.filas, 1, 30)),
+      separacion: Math.round(acotar(e.separacion * escala, 0, 100)),
+    });
+    usados.add(el.id);
+    return el;
+  });
+  return Pantalla.parse({ id: idPantalla, nombre: ia.nombre.slice(0, 120) || 'Pantalla de IA', ancho: lienzo.ancho, alto: lienzo.alto, elementos });
+}
+
+export function objetoDesdeIA(ia, usados, icono) {
+  const m = ia.modelo;
+  const nombre = ia.nombre.slice(0, 120) || 'Objeto de IA';
+  return Objeto.parse({
+    id: idLibre(nombre, usados, 'objeto'), nombre, descripcion: ia.descripcion.slice(0, 1000),
+    tipo: ia.tipo, ranura: ia.ranura, rareza: ia.rareza, icono: icono(ia.icono),
+    nivel: Math.round(acotar(ia.nivel, 0, 1e6)), precio: Math.round(acotar(ia.precio, 0, 1e9)),
+    peso: acotar(ia.peso, 0, 1e6), pila: Math.round(acotar(ia.pila, 1, 9999)),
+    atributos: ia.atributos.map((a) => ({ clave: slug(a.clave, 'atributo'), valor: Number.isFinite(a.valor) ? a.valor : 0 })),
+    modelo: {
+      base: m.base, archivo: null,
+      largo: acotar(m.largo, 0.3, 3), ancho: acotar(m.ancho, 0.3, 3), grosor: acotar(m.grosor, 0.3, 3),
+      colorPrincipal: colorSeguro(m.colorPrincipal, '#c4ccd6').slice(0, 7),
+      colorSecundario: colorSeguro(m.colorSecundario, '#6b4630').slice(0, 7),
+      colorDetalle: colorSeguro(m.colorDetalle, '#d9a441').slice(0, 7),
+      metal: acotar(m.metal, 0, 1), rugosidad: acotar(m.rugosidad, 0, 1), brillo: acotar(m.brillo, 0, 3),
+    },
+  });
+}
+
+/** Tamaño de celda de una rejilla de inventario (cuadrada, centrada en su caja). */
+export function rejilla(e) {
+  const lado = Math.max(1, Math.floor(Math.min(
+    (e.ancho - e.separacion * (e.columnas - 1)) / e.columnas,
+    (e.alto - e.separacion * (e.filas - 1)) / e.filas,
+  )));
+  return {
+    lado,
+    dx: Math.floor((e.ancho - lado * e.columnas - e.separacion * (e.columnas - 1)) / 2),
+    dy: Math.floor((e.alto - lado * e.filas - e.separacion * (e.filas - 1)) / 2),
+  };
+}
+
+/** Busca un icono por nombre exacto o por palabras parecidas. */
+export function buscarIcono(texto, nombres, respaldo = 'perspective-dice-six-faces-random') {
+  const conjunto = nombres instanceof Set ? nombres : new Set(nombres);
+  const palabras = slug(texto).split('_');
+  const exacto = palabras.join('-');
+  if (conjunto.has(exacto)) return exacto;
+  let mejor = respaldo, puntos = 0;
+  for (const n of conjunto) {
+    const partes = n.split('-');
+    const p = palabras.filter((w) => partes.includes(w)).length * 10 - partes.length;
+    if (p > puntos) { puntos = p; mejor = n; }
+  }
+  return mejor;
+}

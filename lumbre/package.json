@@ -1,0 +1,54 @@
+{
+  "name": "lumbre",
+  "productName": "Lumbre",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Editor de escritorio para objetos, modelos base e interfaces de videojuegos",
+  "main": "electron/main.mjs",
+  "scripts": {
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "test": "node --test test/*.test.mjs",
+    "dist": "vite build && electron-builder"
+  },
+  "build": {
+    "appId": "app.lumbre.estudio",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "core/**"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "mac": {
+      "target": "dmg"
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource/cinzel": "^6.0.0",
+    "@fontsource/exo-2": "^6.0.0",
+    "@fontsource/medievalsharp": "^6.0.0",
+    "@fontsource/orbitron": "^6.0.0",
+    "@fontsource/pirata-one": "^6.0.0",
+    "@fontsource/press-start-2p": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
+    "@iconify-json/game-icons": "^1.2.4",
+    "wawoff2": "^2.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "three": "^0.188.0",
+    "vite": "^8.4.6"
+  }
+}

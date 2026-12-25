@@ -1,0 +1,57 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import wawoff2 from 'wawoff2';
+import { FUENTES, Proyecto } from '../core/schema.js';
+import { CREDITOS, MOTORES, archivoFuente, fuentesUsadas, iconosUsados, tieneModelo } from '../core/exportar.js';
+
+const require = createRequire(import.meta.url);
+export const ARCHIVO = 'lumbre.json';
+
+async function escribir(destino, contenido) {
+  await fs.mkdir(path.dirname(destino), { recursive: true });
+  await fs.writeFile(destino, contenido);
+}
+
+export async function abrirProyecto(carpeta) {
+  let datos;
+  try { datos = JSON.parse(await fs.readFile(path.join(carpeta, ARCHIVO), 'utf8')); }
+  catch (e) { throw new Error(e.code === 'ENOENT' ? `Esa carpeta no tiene un ${ARCHIVO}.` : `No se pudo leer ${ARCHIVO}: ${e.message}`); }
+  const r = Proyecto.safeParse(datos);
+  if (!r.success) throw new Error(`El proyecto tiene datos no válidos: ${r.error.issues[0].path.join('.')} (${r.error.issues[0].message})`);
+  return r.data;
+}
+
+/** Escribe en un temporal y renombra, para no dejar el proyecto a medias si algo falla. */
+export async function guardarProyecto(carpeta, proyecto) {
+  const datos = Proyecto.parse(proyecto);
+  const destino = path.join(carpeta, ARCHIVO);
+  await escribir(`${destino}.tmp`, JSON.stringify(datos, null, 2) + '\n');
+  await fs.rename(`${destino}.tmp`, destino);
+}
+
+async function fuenteTTF(nombre) {
+  const { paquete, peso } = FUENTES[nombre];
+  const raiz = path.dirname(require.resolve(`@fontsource/${paquete}/package.json`));
+  return Buffer.from(await wawoff2.decompress(await fs.readFile(path.join(raiz, 'files', `${paquete}-latin-${peso}-normal.woff2`))));
+}
+
+/** binarios: { iconos: { nombre: bytes }, modelos: { idObjeto: bytes } }, creados en la ventana. */
+export async function exportarProyecto(carpeta, motor, proyecto, binarios) {
+  const p = Proyecto.parse(proyecto), m = MOTORES[motor];
+  if (!m) throw new Error(`Motor desconocido: ${motor}`);
+  const archivos = m.generar(p);
+  const recurso = (ruta, contenido) => archivos.push({ ruta: `${m.recursos}/${ruta}`, contenido });
+  for (const i of iconosUsados(p)) {
+    if (!binarios.iconos[i]) throw new Error(`Falta el icono ${i}`);
+    recurso(`iconos/${i}.png`, Buffer.from(binarios.iconos[i]));
+  }
+  for (const o of p.objetos.filter(tieneModelo)) {
+    if (!binarios.modelos[o.id]) throw new Error(`Falta el modelo de ${o.nombre}`);
+    recurso(`modelos/${o.id}.glb`, Buffer.from(binarios.modelos[o.id]));
+  }
+  for (const f of fuentesUsadas(p)) recurso(`fuentes/${archivoFuente(f)}`, await fuenteTTF(f));
+  recurso('CREDITOS.txt', CREDITOS);
+  for (const a of archivos) await escribir(path.join(carpeta, a.ruta), a.contenido);
+  return archivos.map((a) => a.ruta);
+}

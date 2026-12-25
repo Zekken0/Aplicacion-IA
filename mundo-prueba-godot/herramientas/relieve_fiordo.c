@@ -1,13 +1,16 @@
 // Relieve del fiordo: esculpe las montañas, las desgasta con lluvia y busca por dónde caen las cascadas.
 //   gcc -O3 -fopenmp relieve_fiordo.c -o relieve_fiordo -lm && ./relieve_fiordo <carpeta de salida>
+// Para las montañas sueltas de montanas/ se añade la forma: 1 cascadas, 2 nevada o 4 lago (con -DN=1024), o 3 fiordo (con -DN=1536).
 // Escribe alturas.raw (float32), normal.ppm y mascara.ppm (R cascadas, G arroyos, B crestas y huecos).
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef N
 #define N 2048
-#define LADO 3200.0f
-#define PASO (LADO / N)
+#endif
+#define PASO 1.5625f // metros por casilla
+#define LADO (N * PASO)
 static float h[N * N], b[N * N], flujo[N * N], cas[N * N], tmp[N * N];
 static int baja[N * N], orden[N * N];
 static float cl(float x, float a, float c) { return x < a ? a : x > c ? c : x; }
@@ -28,7 +31,41 @@ static const float EJE[][3] = {{-1900, 760, 150}, {-1250, 420, 160}, {-820, 330,
 static float curva(const float *a, const float *p, const float *q, const float *c, float t, int k) { return .5f * (2 * p[k] + (q[k] - a[k]) * t + (2 * a[k] - 5 * p[k] + 4 * q[k] - c[k]) * t * t + (3 * p[k] - a[k] - 3 * q[k] + c[k]) * t * t * t); }
 static float eje[400][3]; static int neje;
 
+static int forma = 0; // 0 = el valle
+// Montañas sueltas: 1 y 2 son una muralla con la cara hacia +y; 3, un fiordo que serpentea entre macizos.
+static float suelta(float x, float y) {
+	float s = forma * 100, wx = x + 60 * fbm(x * .004f + s, y * .004f, 3, 11), wy = y + 60 * fbm(x * .004f + 40 + s, y * .004f, 3, 12), M = LADO / 2;
+	float borde = fminf(M - fabsf(x), M - fabsf(y)) - 40 + 60 * fbm(x * .005f, y * .005f, 2, 21), grande = fbm(x * .0019f + s, y * .0019f, 2, 31), d, alto, ancho, suave = 0;
+	if (forma == 4) { // lago entre colinas verdes, abierto por delante (+y)
+		float q = hypotf(wx / 1.35f, wy - 210) - 185, bx = 70, by = -330, t = cl(((wx) * bx + (wy - 210) * (by - 210)) / (bx * bx + (by - 210) * (by - 210)), 0, 1);
+		float llano = fminf(q, hypotf(wx - t * bx, wy - 210 - t * (by - 210)) - mezcla(150, 45, t)) - 24; // el valle sigue por detrás del lago
+		if (q < 0) return fmaxf(q * .16f, -9);
+		float delante = ss(250, 520, y) * ss(520, 330, fabsf(x)), detras = ss(-120, -330, y) * ss(330, 120, fabsf(x - 60));
+		float H = (185 + 130 * grande) * (1 + .25f * detras), A = mezcla(250 + 120 * fbm(x * .004f, y * .004f, 2, 41), 120, detras), u = cl(llano / A, 0, 1);
+		float h = 1.6f * ss(0, 14, q) + 1.6f * ss(20, 70, q) + H * powf(sinf(u * 1.5708f), 1.5f) * (1 - delante) + 7 * fbm(x * .012f, y * .012f, 4, 81) * ss(10, 90, llano);
+		return mezcla(-14, h, ss(4, 210, borde));
+	}
+	if (forma < 3) {
+		float largo = fmaxf(fabsf(wx) - (M - 330), 0), fondo = wy + 40; // cresta a lo largo de x
+		d = 330 - hypotf(fondo > 0 ? fondo : fondo * 1.15f, largo * 1.1f) + 45 * fbm(x * .006f + s, y * .006f, 3, 51);
+		alto = forma == 1 ? 255 + 110 * grande : 330 + 60 * grande; ancho = forma == 1 ? 285 : 250;
+	} else {
+		float eje = 210 * sinf(wy * .0042f + .5f) + 90 * sinf(wy * .0021f - 1), medio = 150 + 35 * sinf(wy * .006f);
+		d = (fabsf(wx - eje) - medio) * .93f; alto = 330 + 170 * grande; ancho = 300 + 90 * fbm(x * .004f, y * .004f, 2, 41);
+		suave = ss(0, 60, eje - wx) * ss(120, 420, y); // orilla con prados y granjas, al frente a la izquierda
+	}
+	if (d < 0) return fmaxf(d * .5f, -14);
+	float t = cl(d / ancho, 0, 1), h = 5 * ss(0, 30, d) + alto * (t < .1f ? .4f * t : .04f + .96f * powf(sinf((t - .1f) / .9f * 1.5708f), forma == 1 ? 1.05f : 1.2f));
+	float corte = ss(0, .16f, fabsf(ruido(x * .0026f + 3.3f + s, y * .0016f + 1.7f, 61)));
+	h *= mezcla(1, mezcla(forma == 2 ? .9f : forma == 1 ? .8f : .6f, 1, corte), ss(60, 260, d));
+	h += ss(.5f, 1, t) * (cresta(x * .0021f + s, y * .0021f, 3, 71) * (forma == 1 ? 60 : 90) - 20);
+	if (forma == 3) h += ss(280, 700, d) * (60 + 110 * grande);
+	h = mezcla(h, 4 * ss(0, 20, d) + .2f * d + 10 * fbm(x * .01f, y * .01f, 3, 81) * ss(20, 120, d) + ss(260, 620, d) * 150, suave);
+	return mezcla(-14, h, ss(4, forma == 3 ? 190 : 60, borde));
+}
+
 static float base(float x, float y) {
+	if (forma) return suelta(x, y);
 	float wx = x + 46 * fbm(x * .0042f, y * .0042f, 3, 11), wy = y + 46 * fbm(x * .0042f + 40, y * .0042f, 3, 12);
 	float cerca = ss(420, 200, hypotf(x, y)); wx = mezcla(wx, x + 9 * fbm(x * .02f, y * .02f, 2, 5), cerca); wy = mezcla(wy, y + 9 * fbm(x * .02f, y * .02f, 2, 6), cerca);
 	float d = 1e9, lado = 1;
@@ -94,17 +131,17 @@ static void mete(int c) { int i = nm++; while (i) { int p = (i - 1) / 2; if (b[m
 static int saca(void) { int r = mont[0], c = mont[--nm], i = 0; for (;;) { int k = 2 * i + 1; if (k >= nm) break; if (k + 1 < nm && b[mont[k + 1]] < b[mont[k]]) k++; if (b[mont[k]] >= b[c]) break; mont[i] = mont[k]; i = k; } mont[i] = c; return r; }
 
 int main(int n, char **a) {
-	char ruta[600]; const char *dir = n > 1 ? a[1] : ".";
+	char ruta[600]; const char *dir = n > 1 ? a[1] : "."; forma = n > 2 ? atoi(a[2]) : 0;
 	for (int i = 0; i < NE - 1; i++) for (int k = 0; k < 24; k++) for (int c = 0; c < 3; c++) eje[i * 24 + k][c] = curva(EJE[i ? i - 1 : 0], EJE[i], EJE[i + 1], EJE[i + 2 < NE ? i + 2 : i + 1], k / 24.0f, c);
 	neje = (NE - 1) * 24;
 #pragma omp parallel for schedule(dynamic, 16)
 	for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) h[y * N + x] = base((x + .5f) * PASO - LADO / 2, (y + .5f) * PASO - LADO / 2);
 	// estratos: repisas de roca en las paredes
 #pragma omp parallel for
-	for (int i = 0; i < N * N; i++) if (h[i] > 20) { float x = (i % N) * PASO, y = (i / N) * PASO, e = h[i] + 9 * fbm(x * .009f, y * .009f, 3, 101); h[i] += 1.3f * sinf(e * .21f) * ss(20, 80, h[i]) + 2.2f * fbm(x * .035f, y * .035f, 3, 111); }
-	lluvia(1000000);
+	for (int i = 0; i < N * N; i++) if (h[i] > 20) { float x = (i % N) * PASO, y = (i / N) * PASO, e = h[i] + 9 * fbm(x * .009f, y * .009f, 3, 101); h[i] += (forma == 4 ? .3f : 1.3f) * sinf(e * .21f) * ss(20, 80, h[i]) + 2.2f * fbm(x * .035f, y * .035f, 3, 111); }
+	lluvia((int)((forma == 4 ? 350000.0 : 1000000.0) * N * N / (2048.0 * 2048.0)));
 	difumina(h, b, 2); // cumbres gastadas por el hielo: más suaves cuanto más arriba
-	for (int i = 0; i < N * N; i++) if (h[i] > 2) h[i] = mezcla(h[i], b[i], .35f + .6f * ss(200, 330, h[i]));
+	for (int i = 0; i < N * N; i++) if (h[i] > 2) h[i] = mezcla(h[i], b[i], .35f + .6f * (forma ? .75f : 1) * ss(200, 330, h[i]));
 	memcpy(b, h, sizeof h); // direcciones de agua
 	for (int i = 0; i < N * N; i++) { int x = i % N, y = i / N; baja[i] = -1; if (h[i] < .3f || !x || !y || x == N - 1 || y == N - 1) { visto[i] = 1; mete(i); } }
 	int no = 0; while (nm) { int c = saca(); orden[no++] = c; int x = c % N, y = c / N; for (int k = 0; k < 9; k++) { int X = x + k % 3 - 1, Y = y + k / 3 - 1, e = Y * N + X; if (X < 0 || Y < 0 || X >= N || Y >= N || visto[e]) continue; visto[e] = 1; baja[e] = c; b[e] = fmaxf(b[e], b[c] + 1e-4f); mete(e); } }
@@ -112,11 +149,11 @@ int main(int n, char **a) {
 	for (int i = no - 1; i >= 0; i--) if (baja[orden[i]] >= 0) flujo[baja[orden[i]]] += flujo[orden[i]];
 	// cascadas: los arroyos con más agua que llegan al fiordo, bien separados
 	int fin[400], nf = 0;
-	for (int v = 0; v < 26; v++) {
-		int mejor = -1; float mv = 1500;
+	for (int v = 0; v < (forma == 4 ? 0 : 26); v++) {
+		int mejor = -1; float mv = forma ? 900 : 1500;
 		for (int i = 0; i < N * N; i++) if (h[i] > 1.5f && baja[i] >= 0 && h[baja[i]] <= 1.5f && flujo[i] > mv) {
-			float x = (i % N + .5f) * PASO - LADO / 2, y = (i / N + .5f) * PASO - LADO / 2; if (hypotf(x, y) < 330 || hypotf(x, y) > 1250) continue;
-			int ok = 1; for (int k = 0; k < nf; k++) if (hypotf(fin[k] % N - i % N, fin[k] / N - i / N) * PASO < 105) ok = 0;
+			float x = (i % N + .5f) * PASO - LADO / 2, y = (i / N + .5f) * PASO - LADO / 2; if (forma ? forma < 3 && y < 0 : hypotf(x, y) < 330 || hypotf(x, y) > 1250) continue;
+			int ok = 1; for (int k = 0; k < nf; k++) if (hypotf(fin[k] % N - i % N, fin[k] / N - i / N) * PASO < (forma ? 70 : 105)) ok = 0;
 			if (ok) { mv = flujo[i]; mejor = i; }
 		}
 		if (mejor < 0) break;

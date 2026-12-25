@@ -46,6 +46,10 @@ Para colocar más cosas en el valle, arrastra las escenas de `naturaleza/arboles
 Para otro cielo, exporta desde Entorno Studio y sustituye `ambientes/<nombre>_cielo.tres` por el nuevo
 `cielo_environment.tres`; la dirección y el color del sol están en `ambientes/<nombre>_cielo.tscn`.
 
+## Montañas sueltas para otros mundos
+
+En `montanas/` hay cuatro paisajes ya montados para arrastrar a cualquier escena. Mira `montanas/LEEME.md`.
+
 ## Si va lento
 
 - La tecla G quita la hierba, que es lo que más pesa.

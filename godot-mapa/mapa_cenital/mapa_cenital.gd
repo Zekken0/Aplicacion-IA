@@ -5,11 +5,14 @@ extends Control
 ## Añade este nodo a tu escena y dale tamaño y posición en pantalla. Al arrancar
 ## mide el mapa completo, lo encuadra con una cámara ortográfica y lo muestra.
 ## En la imagen, arriba es -Z y la derecha es +X.
+##
+## Cada captura son dos archivos con el mismo nombre: un PNG con el mapa y un
+## JSON con sus límites y objetos. La aplicación de escritorio abre ese JSON.
 
-## Se emite al guardar un PNG, con su ruta completa en el disco.
+## Se emite al guardar una captura, con la ruta completa del PNG.
 signal captura_guardada(ruta: String)
 
-## Nodo que contiene el mapa. Vacío = toda la escena actual.
+## Nodo que contiene el mapa. Vacío = toda la escena donde está este nodo.
 @export var nodo_mapa: Node3D
 ## Límites a mano (posición y tamaño). Con tamaño cero se calculan solos.
 @export var limites_manuales := AABB()
@@ -23,11 +26,22 @@ signal captura_guardada(ruta: String)
 @export_range(64, 8192) var resolucion_captura := 2048
 ## Capas de render que aparecen en el mapa.
 @export_flags_3d_render var capas := 0xFFFFF
+## Dibuja el mapa con las luces y sombras de la escena. Desactivado, muestra solo
+## los colores de los objetos.
+@export var luces_y_sombras := false
 ## Color de las zonas sin nada.
 @export var color_fondo := Color(0.08, 0.09, 0.11)
+## Guarda una captura automáticamente al cargar la escena.
+@export var capturar_al_cargar := false
+## Segundos que espera antes de la captura automática.
+@export_range(0.0, 30.0, 0.1) var espera_captura := 1.0
+## Los nodos de este grupo salen marcados como importantes en los datos.
+## Los CharacterBody3D se marcan siempre.
+@export var grupo_importante := &"mapa"
 ## Tecla que guarda la captura.
 @export var tecla_captura := KEY_F9
-## Carpeta de las capturas.
+## Carpeta de las capturas. Un juego exportado no puede escribir en res://,
+## así que en ese caso se usa user://capturas.
 @export var carpeta_capturas := "user://capturas"
 
 ## Zona del mundo que abarca el mapa, con el margen incluido.
@@ -44,6 +58,8 @@ func _ready() -> void:
 
 	_viewport = SubViewport.new()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if not luces_y_sombras:
+		_viewport.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 	add_child(_viewport)
 
 	# Entorno propio: así la niebla o el cielo de la escena no tapan el mapa.
@@ -75,6 +91,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	recalcular_limites()
 
+	if capturar_al_cargar:
+		await get_tree().create_timer(espera_captura).timeout
+		recalcular_limites()
+		guardar_captura(_raiz().name.validate_filename())
+
 
 func _process(delta: float) -> void:
 	if not limites.has_surface() or _capturando or not is_visible_in_tree():
@@ -96,9 +117,8 @@ func recalcular_limites() -> void:
 	if limites_manuales.has_surface():
 		limites = limites_manuales.abs()
 	else:
-		var raiz: Node = nodo_mapa if nodo_mapa else get_tree().current_scene
 		var cajas: Array[AABB] = []
-		_reunir_cajas(raiz, cajas)
+		_reunir_cajas(nodo_mapa if nodo_mapa else _raiz(), cajas)
 		if cajas.is_empty():
 			limites = AABB()
 			push_warning("MapaCenital: no hay geometría 3D visible que medir.")
@@ -117,8 +137,9 @@ func recalcular_limites() -> void:
 	_espera = 0.0
 
 
-## Guarda el mapa completo como PNG y devuelve la ruta ("" si falla).
-func guardar_captura() -> String:
+## Guarda el mapa completo (PNG y JSON) y devuelve la ruta del PNG ("" si falla).
+## Sin nombre usa la fecha; con nombre, reemplaza la captura anterior.
+func guardar_captura(nombre := "") -> String:
 	if _capturando or not limites.has_surface():
 		return ""
 	_capturando = true
@@ -126,21 +147,114 @@ func guardar_captura() -> String:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	var imagen := _viewport.get_texture().get_image()
+	var datos := _datos_captura(imagen.get_size())
 	_viewport.size = _tamano_imagen(resolucion)
 	_espera = 0.0
 	_capturando = false
 
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(carpeta_capturas))
-	var fecha := Time.get_datetime_string_from_system().replace(":", "-")
-	var ruta := carpeta_capturas.path_join("mapa_%s_%03d.png" % [fecha, Time.get_ticks_msec() % 1000])
-	var error := imagen.save_png(ruta)
+	if nombre.is_empty():
+		var fecha := Time.get_datetime_string_from_system().replace(":", "-")
+		nombre = "mapa_%s_%03d" % [fecha, Time.get_ticks_msec() % 1000]
+	datos.imagen.archivo = nombre + ".png"
+	var base := _preparar_carpeta().path_join(nombre)
+	var error := imagen.save_png(base + ".png")
+	if error == OK:
+		error = _guardar_json(base + ".json", datos)
 	if error != OK:
-		push_error("MapaCenital: no se pudo guardar %s (%s)" % [ruta, error_string(error)])
+		push_error("MapaCenital: no se pudo guardar %s (%s)" % [base, error_string(error)])
 		return ""
-	ruta = ProjectSettings.globalize_path(ruta)
-	print("Mapa guardado en: ", ruta)
-	captura_guardada.emit(ruta)
-	return ruta
+	print("Mapa guardado en: ", base, ".png")
+	captura_guardada.emit(base + ".png")
+	return base + ".png"
+
+
+## Escena en la que se ha colocado este nodo.
+func _raiz() -> Node:
+	return owner if owner else get_tree().current_scene
+
+
+func _preparar_carpeta() -> String:
+	var carpeta := carpeta_capturas
+	var en_proyecto := carpeta.begins_with("res://")
+	if en_proyecto and not OS.has_feature("editor"):
+		carpeta = "user://capturas"
+		en_proyecto = false
+	carpeta = ProjectSettings.globalize_path(carpeta)
+	DirAccess.make_dir_recursive_absolute(carpeta)
+	if en_proyecto:
+		# Evita que el editor importe las capturas como recursos del juego.
+		FileAccess.open(carpeta.path_join(".gdignore"), FileAccess.WRITE)
+	return carpeta
+
+
+## Escribe en un temporal y renombra, para que nadie lea un JSON a medias.
+func _guardar_json(ruta: String, datos: Dictionary) -> Error:
+	var archivo := FileAccess.open(ruta + ".tmp", FileAccess.WRITE)
+	if archivo == null:
+		return FileAccess.get_open_error()
+	archivo.store_string(JSON.stringify(datos, "\t", false))
+	archivo.close()
+	return DirAccess.rename_absolute(ruta + ".tmp", ruta)
+
+
+func _datos_captura(tamano: Vector2i) -> Dictionary:
+	var objetos: Array[Dictionary] = []
+	_reunir_objetos(_raiz(), tamano, objetos)
+	return {
+		"formato": "mapa_cenital",
+		"version": 1,
+		"escena": String(_raiz().name),
+		"fecha": Time.get_datetime_string_from_system(),
+		"imagen": {"archivo": "", "ancho": tamano.x, "alto": tamano.y},
+		"limites": {"min": _lista(limites.position), "max": _lista(limites.end)},
+		"objetos": objetos,
+	}
+
+
+## "posicion" y "caja" van en metros; "pixel" y "rect" [x, y, ancho, alto], en
+## píxeles de la imagen.
+func _reunir_objetos(nodo: Node, tamano: Vector2i, objetos: Array[Dictionary]) -> void:
+	if nodo is Node3D:
+		if not nodo.visible:
+			return
+		var importante: bool = nodo is CharacterBody3D or nodo.is_in_group(grupo_importante)
+		var cajas: Array[AABB] = []
+		if importante:
+			_reunir_cajas(nodo, cajas)
+		else:
+			_cajas_propias(nodo, cajas)
+		if importante or not cajas.is_empty():
+			var pixel := _a_pixel(nodo.global_position, tamano)
+			var objeto := {
+				"nombre": String(nodo.name),
+				"ruta": String(_raiz().get_path_to(nodo)),
+				"tipo": nodo.get_class(),
+				"importante": importante,
+				"posicion": _lista(nodo.global_position),
+				"giro_y": snappedf(nodo.global_rotation_degrees.y, 0.01),
+				"pixel": [snappedf(pixel.x, 0.1), snappedf(pixel.y, 0.1)],
+			}
+			if not cajas.is_empty():
+				var caja := cajas[0]
+				for otra in cajas:
+					caja = caja.merge(otra)
+				var a := _a_pixel(caja.position, tamano)
+				var b := _a_pixel(caja.end, tamano)
+				objeto.caja = {"min": _lista(caja.position), "max": _lista(caja.end)}
+				objeto.rect = [snappedf(a.x, 0.1), snappedf(a.y, 0.1),
+						snappedf(b.x - a.x, 0.1), snappedf(b.y - a.y, 0.1)]
+			objetos.append(objeto)
+	for hijo in nodo.get_children():
+		_reunir_objetos(hijo, tamano, objetos)
+
+
+func _a_pixel(punto: Vector3, tamano: Vector2i) -> Vector2:
+	var relativo := (punto - limites.position) / limites.size
+	return Vector2(relativo.x, relativo.z) * Vector2(tamano)
+
+
+func _lista(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]
 
 
 func _tamano_imagen(lado_largo: int) -> Vector2i:
@@ -150,8 +264,15 @@ func _tamano_imagen(lado_largo: int) -> Vector2i:
 
 
 func _reunir_cajas(nodo: Node, cajas: Array[AABB]) -> void:
-	if nodo is Node3D and not nodo.visible:
-		return
+	if nodo is Node3D:
+		if not nodo.visible:
+			return
+		_cajas_propias(nodo, cajas)
+	for hijo in nodo.get_children():
+		_reunir_cajas(hijo, cajas)
+
+
+func _cajas_propias(nodo: Node3D, cajas: Array[AABB]) -> void:
 	if nodo is GridMap:
 		# get_meshes() alterna transformación y malla.
 		var mallas: Array = nodo.get_meshes()
@@ -162,5 +283,3 @@ func _reunir_cajas(nodo: Node, cajas: Array[AABB]) -> void:
 		var caja: AABB = nodo.get_aabb()
 		if caja.has_surface():
 			cajas.append(nodo.global_transform * caja)
-	for hijo in nodo.get_children():
-		_reunir_cajas(hijo, cajas)

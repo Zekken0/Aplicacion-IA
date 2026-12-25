@@ -3,6 +3,8 @@ import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit, gira, corr
 import { CONJUNTO, normalizeSet, buildSet } from './conjunto.js';
 import { MATERIAL } from './materials.js';
 import { CASA } from './casa.js';
+import { conSonido } from './sonidos.js';
+import './camas.js';
 import './exterior.js';
 import './epocas.js';
 import './modular.js';
@@ -124,10 +126,14 @@ function mesa(p) {
 }
 
 // ---------------------------------------------------------------- cama
+const fondoCabecero = p => ({ 'Sin cabecero': 0, 'Con estantes': .26 }[p.cabecero] ?? .07), fondoPiecero = p => p.piecero === 'Sin piecero' ? 0 : .05;
+const altoCama = p => Math.max(p.cabecero === 'Sin cabecero' ? p.base + .3 : p.h, /cojines|todo/.test(p.ropa) ? p.base + .558 : 0, p.piecero === 'Barrotes' ? Math.min(p.h, p.base + .42) : 0);
+/** Barrotes con sus dos postes y bolas arriba. */
+const barrotes = (w, h, z, y) => { const n = Math.max(3, Math.round(w / .13)), x = w / 2 - .022, t = h - .05; return [...[-1, 1].flatMap(s => [cyl(.02, .02, t, s * x, y, 0, 18), loft([[s * x, y, t - .004, .012, .012, 1], [s * x, y, t + .024, .029, .029, 1], [s * x, y, h, .008, .008, 1]], 18)]), ...[z, t - .06].map(q => rodX(2 * x, .013, 0, y, q)), ...seq(n - 1).map(i => rodZ(t - .06 - z, .008, -x + 2 * x * (i + 1) / n, y, (z + t - .06) / 2))]; };
 function cama(p) {
-  const { colchon: cw, largo: cl, h, base: bz } = p, E = [], C = [], M = [], V = [];
-  const w = cw + .08, hb = p.cabecero === 'Sin cabecero' ? 0 : .07, L = cl + .06 + hb;
-  const head = L / 2 - hb, y0 = -L / 2, mid = (y0 + head) / 2, side = Math.min(.2, bz - .06), z0 = bz - side;
+  const { colchon: cw, largo: cl, h, base: bz } = p, E = [], C = [], M = [], V = [], X = [];
+  const w = cw + .08, hb = fondoCabecero(p), pb = fondoPiecero(p), L = cl + .06 + hb + pb;
+  const head = L / 2 - hb, y0 = -L / 2 + pb, mid = (y0 + head) / 2, side = Math.min(.2, bz - .06), z0 = bz - side;
   // Bastidor
   for (const s of [-1, 1]) E.push(box(.035, head - y0, side, s * (w / 2 - .0175), mid, z0, .006));
   E.push(box(w, .035, side, 0, y0 + .0175, z0, .006), box(w, .035, side, 0, head - .0175, z0, .006));
@@ -139,7 +145,7 @@ function cama(p) {
       const y = y0 + .06 + q * (i + .5), D = Math.min(.55, w / 2 - .1);
       E.push(...corre([box(.02, q - .02, z0 - .035, s * (w / 2 - .03), y, .03, .004), ...dentro(placed(cajon(q - .08, D, (z0 - .035) * .7, 0, 0, .036), s > 0 ? 90 : -90, s * (w / 2 - .035), y))], [s * w / 2, y, .03], [s * D * .8, 0, 0]));
     }
-  } else for (const [x, y] of corners(w / 2 - .06, (head - y0) / 2 - .06)) E.push(leg([x, mid + y, bz - .05], [x, mid + y, 0], .03, .022));
+  } else if (p.pie === 'Plataforma') E.push(box(w - .24, head - y0 - .24, z0 + .01, 0, mid, 0)); else for (const [x, y] of corners(w / 2 - .06, (head - y0) / 2 - .06)) E.push(leg([x, mid + y, bz - .05], [x, mid + y, 0], .03, .022));
   // Cabecero
   if (p.cabecero === 'Panel') C.push(box(w, .045, h - .06, 0, head + .025, .06, .008));
   if (p.cabecero === 'Listones') {
@@ -150,8 +156,22 @@ function cama(p) {
   if (p.cabecero === 'Tapizado') {
     C.push(box(w, .03, h - .073, 0, head + .05, .06, .006));
     const n = Math.max(3, Math.round(w / .24)), q = w / n, H = h - bz + .02;
-    for (const i of seq(n)) C.push(cushion(q + .004, H, .06, -w / 2 + q * (i + .5), head + .025, bz - .02 + H / 2 - .03, .1, [90, 0, 0]));
+    for (const i of seq(n)) C.push(cushion(q - .003, H, .06, -w / 2 + q * (i + .5), head + .025, bz - .02 + H / 2 - .03, .1, [90, 0, 0]));
   }
+  if (p.cabecero === 'Capitoné') {
+    C.push(box(w - .024, .03, h - .08, 0, head + .05, .07, .004), ...[-1, 1].map(s => box(.04, .05, h - .06, s * (w / 2 - .02), head + .0312, .06, .002)), box(w - .06, .047, .04, 0, head + .0305, h - .0415, .002));
+    const n = Math.max(3, Math.round(w / .3)), q = (w - .083) / n, z = bz - .02, H = (h - .043 - z) / 3;
+    for (const j of seq(3)) for (const i of seq(n)) C.push(cushion(q - .003, H - .003, .052, -w / 2 + .0415 + q * (i + .5), head + .025, z + H * (j + .5) - .025, .12, [90, 0, 0]));
+    for (const j of [1, 2]) for (const i of seq(n - 1)) X.push(loft([[0, 0, -.012, .004, .004, 1], [0, 0, 0, .014, .014, 1], [0, 0, .012, .014, .014, 1]], 12, [-w / 2 + .0415 + q * (i + 1), head + .02, z + H * j], [90, 0, 0]));
+  }
+  if (p.cabecero === 'Barrotes') C.push(...barrotes(w, h, bz + .02, head + .035));
+  if (p.cabecero === 'Arco') { const a = w / 2, k = Math.min(.34, (h - bz) * .55), z = h - k; C.push({ t: 'poly', pts: [[-a, .06], [a, .06], ...seq(21).map(i => { const u = Math.PI * i / 20; return [a * Math.cos(u), z + k * Math.sin(u)]; })], depth: .05, at: [0, head + .06, 0], rot: [90, 0, 0] }); }
+  if (p.cabecero === 'Con estantes') {
+    const f = hb - .01, y = head + .01 + f / 2, zb = Math.min(h - .24, bz + .24); C.push(...[-1, 1].map(s => box(.025, f, h, s * (w / 2 - .0125), y, 0, .003)), box(w - .04, .015, h - .03, 0, head + hb - .012, .015), box(w - .04, .025, zb, 0, head + .024, .01, .003), box(w - .04, f - .004, .025, 0, y, zb, .003), box(w - .04, f - .004, .025, 0, y, h - .027, .003));
+    const n = Math.max(1, Math.round(w / .75)); for (const i of seq(n - 1)) C.push(box(.022, f - .02, h - zb - .04, -w / 2 + w * (i + 1) / n, y + .005, zb + .02));
+  }
+  if (p.piecero === 'Bajo') C.push(box(w, .04, bz + .16, 0, y0 - .021, .05, .008));
+  if (p.piecero === 'Barrotes') C.push(...barrotes(w, Math.min(h, bz + .42), bz + .02, y0 - .025));
   // Colchón y ropa de cama
   const mh = .2, mz = bz - .04, my = head - .02 - cl / 2;
   M.push(cushion(cw, cl, mh, 0, my, mz, .02));
@@ -159,7 +179,9 @@ function cama(p) {
   V.push(cushion(cw + .05, dl, .15, 0, dy, mz + mh - .1, .1), cushion(cw + .058, .22, .17, 0, dy + dl / 2 - .1, mz + mh - .1, .08));
   const n = cw > 1.2 ? 2 : 1, pw = Math.min(.68, cw / n - .06);
   for (const i of seq(n)) M.push(cushion(pw, .42, .13, (i - (n - 1) / 2) * (cw / n), my + cl / 2 - .25, mz + mh - .005, .35, [8, 0, 0]));
-  return { estructura: E, cabecero: C, colchon: M, edredon: V };
+  if (p.ropa === 'Con manta' || p.ropa === 'Con todo') X.push(cushion(cw + .07, .5, .17, 0, my - cl / 2 + .42, mz + mh - .1, .1));
+  if (p.ropa === 'Con cojines' || p.ropa === 'Con todo') for (const i of seq(n)) X.push(cushion(.42, .42, .13, (i - (n - 1) / 2) * Math.min(.5, cw / n), my + cl / 2 - .53, mz + mh + .14, .3, [62, 0, 0]));
+  return { estructura: E, cabecero: C, colchon: M, edredon: V, manta: X };
 }
 
 // ---------------------------------------------------------------- armario
@@ -289,11 +311,11 @@ const BASE = [
     params: [num('w', 'Largo', 1.6, .4, 3), num('d', 'Fondo', .9, .4, 1.6), num('h', 'Alto', .75, .3, 1.1), num('grosor', 'Grosor del tablero', .035, .015, .08, .005),
       sel('forma', 'Tablero', ['Rectangular', 'Ovalada', 'Redonda']), sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Caballete', 'Pedestal', 'Marco metálico']), bool('cajon', 'Con cajón', false)],
     slots: [slot('tablero', 'Tablero', 'roble'), slot('patas', 'Patas', 'roble')] },
-  { id: 'cama', name: 'Cama', build: cama, size: p => [p.colchon + .08, p.largo + .06 + (p.cabecero === 'Sin cabecero' ? 0 : .07), p.cabecero === 'Sin cabecero' ? p.base + .3 : p.h],
+  { id: 'cama', name: 'Cama', build: cama, size: p => [p.colchon + .08, p.largo + .06 + fondoCabecero(p) + fondoPiecero(p), altoCama(p)],
     params: [num('colchon', 'Ancho del colchón', 1.5, .8, 2), num('largo', 'Largo del colchón', 2, 1.8, 2.2), num('h', 'Alto del cabecero', 1.1, .6, 1.6), num('base', 'Alto de la base', .32, .2, .5),
-      sel('cabecero', 'Cabecero', ['Tapizado', 'Panel', 'Listones', 'Sin cabecero']), bool('cajones', 'Cajones bajo la cama', false)],
+      sel('cabecero', 'Cabecero', ['Tapizado', 'Capitoné', 'Panel', 'Listones', 'Arco', 'Barrotes', 'Con estantes', 'Sin cabecero']), sel('piecero', 'Pies de la cama', ['Sin piecero', 'Bajo', 'Barrotes']), sel('pie', 'Apoyo', ['Patas', 'Plataforma']), sel('ropa', 'Ropa de cama', ['Sencilla', 'Con manta', 'Con cojines', 'Con todo']), bool('cajones', 'Cajones bajo la cama', false)],
     fix: p => { p.h = Math.max(p.h, p.base + .3); },
-    slots: [slot('estructura', 'Estructura', 'roble'), slot('cabecero', 'Cabecero', 'lino'), slot('colchon', 'Sábanas', 'lino', '#f3f0ea'), slot('edredon', 'Edredón', 'lino', '#8fa9a6')] },
+    slots: [slot('estructura', 'Estructura', 'roble'), slot('cabecero', 'Cabecero', 'lino'), slot('colchon', 'Sábanas', 'lino', '#f3f0ea'), slot('edredon', 'Edredón', 'lino', '#8fa9a6'), slot('manta', 'Manta, cojines y botones', 'lana', '#b9735a')] },
   { id: 'armario', name: 'Armario', build: armario, size: p => [p.w, p.d, p.h],
     params: [num('w', 'Ancho', 1.5, .4, 3.2), num('d', 'Fondo', .58, .3, .75), num('h', 'Alto', 2.1, .7, 2.7), int('puertas', 'Puertas', 3, 1, 6), int('cajones', 'Filas de cajones', 1, 0, 3),
       sel('puerta', 'Frente', ['Lisa', 'Enmarcada', 'Acanalada', 'Vidrio', 'Sin puertas']), sel('tirador', 'Tirador', ['Barra', 'Pomo', 'Sin tirador']), num('abrir', 'Apertura de puertas', 0, 0, 90, 1, '°')],
@@ -339,6 +361,11 @@ const MORE = [
   variant('mesa', 'mesilla', 'Mesilla de noche', 'Dormitorio', { w: .45, d: .4, h: .5, grosor: .025, patas: 'Rectas', cajon: true }, { tablero: ['nogal'], patas: ['nogal'] }),
   variant('silla', 'butaca', 'Butaca', 'Salón', { w: .72, d: .74, h: .8, asiento: .4, respaldo: 'Tapizado', brazos: true }, { estructura: ['nogal'], asiento: ['terciopelo', '#c0563b'] }),
   variant('sofa', 'sillon', 'Sillón', 'Salón', { w: .98, plazas: 1 }, { tapizado: ['lana', '#b8a68c'], cojines: ['lana', '#b8a68c'] }),
+  variant('cama', 'camahierro', 'Cama de hierro', 'Dormitorio', { colchon: 1.35, h: 1.15, base: .36, cabecero: 'Barrotes', piecero: 'Barrotes', ropa: 'Con manta' }, { estructura: ['negro'], cabecero: ['negro'], edredon: ['lino', '#e4ddcf'], manta: ['lana', '#6f8a8c'] }),
+  variant('cama', 'camaplataforma', 'Cama de plataforma', 'Dormitorio', { colchon: 1.6, h: .8, base: .27, cabecero: 'Panel', pie: 'Plataforma', ropa: 'Con manta' }, { estructura: ['nogal'], cabecero: ['nogal'], edredon: ['lino', '#d9d3c7'], manta: ['lana', '#4d5a52'] }),
+  variant('cama', 'camacapitone', 'Cama capitoné', 'Dormitorio', { colchon: 1.8, h: 1.35, cabecero: 'Capitoné', pie: 'Plataforma', ropa: 'Con todo' }, { estructura: ['terciopelo', '#35565a'], cabecero: ['terciopelo', '#35565a'], edredon: ['lino', '#e9e4da'], manta: ['terciopelo', '#b98d4f'] }),
+  variant('cama', 'camaestantes', 'Cama con estantes y cajones', 'Dormitorio', { colchon: 1.4, h: 1.15, base: .4, cabecero: 'Con estantes', cajones: true }, { estructura: ['laca'], cabecero: ['laca'], edredon: ['lino', '#7f93a8'] }),
+  variant('cama', 'camaarco', 'Cama con cabecero de arco', 'Dormitorio', { colchon: 1.5, h: 1.25, cabecero: 'Arco', piecero: 'Bajo', ropa: 'Con cojines' }, { cabecero: ['roble'], edredon: ['lino', '#c9a58f'], manta: ['lana', '#e5d9c5'] }),
   variant('armario', 'vitrina', 'Vitrina', 'Comedor', { w: .95, d: .42, h: 1.95, puertas: 2, puerta: 'Vidrio', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['nogal'] }),
   variant('armario', 'aparador', 'Aparador', 'Comedor', { w: 1.7, d: .44, h: .85, puertas: 4, cajones: 0, puerta: 'Enmarcada', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['lacacolor'] }),
   variant('armario', 'despensa', 'Despensa', 'Cocina', { w: .8, d: .58, h: 2.2, puertas: 2, cajones: 0 }, { cuerpo: ['laca'], frentes: ['lacacolor', '#5d7f78'] }),
@@ -384,7 +411,7 @@ export function normalizeItem(raw, id, ids) {
 export function buildItem(item) {
   if (item.parts) return buildSet(item);
   const g = DEF[item.type].make ? DEF[item.type].make(item) : DEF[item.type].build(item.p, item.img ? IMAGES.get(item.img) : null), out = {};
-  for (const k in g) if (g[k].length) out[k] = g[k];
+  for (const k in g) if (g[k].length) out[k] = conSonido(g[k], item.type);
   return out;
 }
 export const itemSize = item => item.parts ? item.box : DEF[item.type].measure ? DEF[item.type].measure(item) : DEF[item.type].size(item.p);

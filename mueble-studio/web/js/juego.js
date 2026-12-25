@@ -15,6 +15,7 @@ import { aspecto, plano } from './aspecto.js';
 import { zip } from './zip.js';
 import { patina } from './patina.js';
 import { conFundido } from './suave.js';
+import { archivo, audios } from './sonidos.js';
 import { GUIA_ABRIR } from './abribles.js';
 import { Hojas, animaciones } from './bisagras.js';
 
@@ -143,6 +144,7 @@ async function pack(name, motor, lod, colliders, files, rows, folder = '', level
     files.push([f, await glb(g, rows.seen ? max : max >> l, rows.seen, W.jpeg, clips)]); model.lods.push(f);
   }
   if (motor === 'Godot' && levels > 1) for (const [f, t] of Object.entries(conFundido(folder, name, levels, hojas.lista))) if (!files.some(q => q[0] === f)) files.push([f, new Blob([t])]);
+  if (motor === 'Godot' && levels > 1) for (const n of audios(hojas.lista)) { const f = `${folder}sonidos/${n}.ogg`; if (!files.some(q => q[0] === f)) files.push([f, new Blob([await archivo(n)])]); }
   if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); model.colision = f; }
 }
 async function houseFiles(p, o) {
@@ -189,7 +191,8 @@ const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura 
 async function blenderJob_(p, it, o) {
   o = { ...o, abribles: o.abribles && o.motor !== 'Unreal Engine' }; // en Unreal los niveles de un FBX no admiten piezas sueltas
   const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso, o.abribles) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? itemName(it) : o.kit === 'castillo' ? p.castle.estilo : p.name;
-  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, textos: o.motor === 'Godot' ? Object.assign({}, ...rows.models.map(m => conFundido(m.folder, m.name, m.lods.length, m.hojas))) : {}, guia: `${FBX[o.motor]}\n\n${rows.abren ? GUIA_ABRIR[o.motor].replace(' Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.', '').replace(' Los GLB traen una animación «Abrir» por hueco.', '') + '\n\n' : ''}${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, textos: o.motor === 'Godot' ? Object.assign({}, ...rows.models.map(m => conFundido(m.folder, m.name, m.lods.length, m.hojas))) : {}, sonidos: o.motor === 'Godot' ? [...new Set(rows.models.flatMap(m => audios(m.hojas).map(n => `${m.folder}sonidos/${n}.ogg`)))] : [], guia: `${FBX[o.motor]}\n\n${rows.abren ? GUIA_ABRIR[o.motor].replace(' Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.', '').replace(' Los GLB traen una animación «Abrir» por hueco.', '') + '\n\n' : ''}${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  for (const f of job.sonidos) files.push([f, new Blob([await archivo(f.match(/([^/]+)\.ogg$/)[1])])]);
   files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
 }
 /** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */

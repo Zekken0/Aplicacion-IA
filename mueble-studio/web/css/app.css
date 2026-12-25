@@ -87,7 +87,7 @@ dialog form{display:flex;justify-content:space-between;align-items:center;margin
 #castillo h2,#construir h2,#piezas h2{margin-top:16px}#lista .planta{color:var(--mut);font-size:13px;font-weight:600;padding:8px 9px 2px}
 .tit input{font:inherit;font-size:20px;font-weight:700;width:100%;border:1px solid transparent;border-radius:7px;background:none;padding:2px 6px;margin-left:-7px}.tit input:hover,.tit input:focus{border-color:var(--line)}.tit input+span{white-space:nowrap;flex-shrink:0;padding-left:8px}
 .plantas{position:absolute;top:12px;left:12px;display:grid;gap:3px;background:var(--bg);padding:4px;border-radius:10px}.plantas button{background:none;min-height:34px;text-align:left}.plantas button:hover{background:var(--soft)}.plantas button[aria-pressed=true]{background:var(--deep);color:#fff}
-#abre-todo{position:absolute;bottom:14px;left:12px;background:var(--bg);min-height:38px}
+#abre-todo,#sonido{position:absolute;bottom:14px;left:12px;background:var(--bg);min-height:38px}#sonido{left:122px}#sonido[aria-pressed=false]{opacity:.6;text-decoration:line-through}
 #volver{position:absolute;top:12px;left:12px;background:var(--bg);min-height:38px}
 [data-modo=house] #escena,[data-modo=kit] #escena,[data-modo=castle] #escena{background:linear-gradient(var(--cielo0,#8fbfdd),var(--cielo1,#dcebec) 62%,var(--cielo2,#b7c9b4))}
 @media(max-width:1080px) and (min-width:821px){main{grid-template-columns:68px 262px minmax(0,1fr) 272px}#tarjetas{grid-template-columns:repeat(2,minmax(0,1fr))}.nombre{width:120px}}
@@ -99,7 +99,7 @@ dialog form{display:flex;justify-content:space-between;align-items:center;margin
   #tarjetas{grid-template-columns:repeat(3,minmax(0,1fr))}
   nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
   nav button{background:none;border-radius:0;min-height:48px}nav button[aria-pressed=true]{color:var(--acc);font-weight:650}
-  .plantas{top:54px;left:8px}#volver{top:auto;bottom:8px;left:8px}#abre-todo{bottom:54px;left:8px}
+  .plantas{top:54px;left:8px}#volver{top:auto;bottom:8px;left:8px}#abre-todo,#sonido{bottom:54px;left:8px}#sonido{left:118px}
   .barra{bottom:8px;max-width:calc(100% - 12px)}.barra button{padding:0 8px;font-size:14px}
   input,select{font-size:16px!important}button{min-height:40px}
 }

@@ -34,7 +34,7 @@ export function gate(tipo, w, h) {
   const leaves = two ? [-1, 1].map(s => [s * L / 4, L / 2 - .02]) : [[0, L - .02]];
   for (const [i, [x, l]] of leaves.entries()) { const n = body.length;
     for (const s of [-1, 1]) body.push(B(.05, .045, H, x + s * (l / 2 - .025), 0, .05)); for (const z of [.05, H * .5, H]) body.push(B(l, .045, .05, x, 0, z));
-    const k = Math.max(2, Math.round(l / .12)); for (const i of seq(k)) body.push(B(.03, .025, H - .02, x - l / 2 + l * (i + .5) / k, 0, .06)); body.push(...gira(body.splice(n), x + (i ? l : -l) / 2, 0, .05, i ? -95 : 95, { paso: true, c: [0, 0, Math.min(1, H * .7)] }));
+    const k = Math.max(2, Math.round(l / .12)); for (const i of seq(k)) body.push(B(.03, .025, H - .02, x - l / 2 + l * (i + .5) / k, 0, .06)); body.push(...gira(body.splice(n), x + (i ? l : -l) / 2, 0, .05, i ? -95 : 95, { paso: true, s: 'verja', c: [0, 0, Math.min(1, H * .7)] }));
   }
   return { cuerpo: body, postes: post };
 }

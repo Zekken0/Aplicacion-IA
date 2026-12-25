@@ -437,10 +437,10 @@ $('vistas').onclick = e => { const v = e.target.dataset.v; if (!v) return; studi
 /** Botones de abrir y cerrar, según lo que haya a la vista. */
 function drawAbrir() {
   const it = studio.selected(), q = it && studio.items.get(it.id)?.userData.abre, L = studio.abribles(), m = L.some(i => studio.movido(i)); $('b-abrir').hidden = !q; if (q) $('b-abrir').textContent = studio.movido(it.id) === (q === 2) ? 'Abrir' : 'Cerrar';
-  $('abre-todo').hidden = !L.length || !!it || studio.mode === 'item' || studio.paseo?.on; $('abre-todo').textContent = m ? 'Cerrar todo' : 'Abrir todo';
+  $('abre-todo').hidden = !L.length || !!it || studio.mode === 'item' || studio.paseo?.on; $('abre-todo').textContent = m ? 'Cerrar todo' : 'Abrir todo'; $('sonido').hidden = $('abre-todo').hidden; $('sonido').setAttribute('aria-pressed', studio.altavoz.on);
 }
 const abreUno = () => { const it = studio.selected(); if (it && studio.items.get(it.id)?.userData.abre) { studio.alterna(it.id); drawAbrir(); } }, abreTodo = () => { const L = studio.abribles(), m = L.some(i => studio.movido(i)) ? 0 : 1; for (const id of L) if (!m || id === '*' || studio.items.get(id).userData.abre === 1) studio.alterna(id, null, m); drawAbrir(); };
-$('abre-todo').onclick = abreTodo;
+$('abre-todo').onclick = abreTodo; $('sonido').onclick = () => { if (studio.altavoz.cambia()) studio.altavoz.toca('armario', false); drawAbrir(); };
 const acts = { abrir: abreUno, izq: () => rotate(15), der: () => rotate(-15), dup: () => { const i = studio.selected(); if (i) add(structuredClone(i)); }, editar: () => setMode('item'), del: remove };
 $('barra').onclick = e => acts[e.target.closest('button')?.dataset.a]?.();
 document.querySelectorAll('nav button,#ajustes>.seg button').forEach(b => b.onclick = () => { tab = b.dataset.t; drawTabs(); });

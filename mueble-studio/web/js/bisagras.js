@@ -11,7 +11,7 @@ export class Hojas {
     const mv = o.userData.mv; if (!mv) return null; const k = o.matrixWorld.elements.map(v => v.toFixed(3)).join() + mv.k; if (L.has(k)) return L.get(k);
     let i = this.n.get(k); if (i === undefined) {
       i = this.n.size; this.n.set(k, i); const c = mv.c && mv.c.clone().applyMatrix4(o.parent.matrixWorld), g = c ? V(c).join() : k; if (!this.grupos.has(g)) this.grupos.set(g, this.grupos.size);
-      this.lista.push({ nombre: `Abre_${String(i + 1).padStart(3, '0')}`, eje: V(mv.e), grados: mv.a, salto: V(mv.d), centro: c && V(c), grupo: this.grupos.get(g), puerta: mv.paso, abierta: mv.ab });
+      this.lista.push({ nombre: `Abre_${String(i + 1).padStart(3, '0')}`, eje: V(mv.e), grados: mv.a, salto: V(mv.d), centro: c && V(c), grupo: this.grupos.get(g), puerta: mv.paso, abierta: mv.ab, sonido: mv.s });
     }
     const g = new THREE.Group(), q = this.lista[i]; g.name = q.nombre + (lod ? `_L${lod}` : ''); o.matrixWorld.decompose(g.position, g.quaternion, g.scale); g.userData = { ...q }; L.set(k, g); return g;
   }

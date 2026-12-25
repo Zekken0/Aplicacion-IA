@@ -784,6 +784,11 @@ def models():
     for path, body in JOB.get('textos', {}).items():
         with open(os.path.join(OUT, path), 'w', encoding='utf-8', newline='\n') as f:
             f.write(body)
+    for path in JOB.get('sonidos', []):
+        to = os.path.join(OUT, path)
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        with open(to, 'wb') as f:
+            f.write(SRC.read(path))
     with open(os.path.join(OUT, 'LEEME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('\n'.join(text + ['', JOB['guia'], '']))
     return rows

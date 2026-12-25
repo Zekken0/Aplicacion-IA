@@ -1,4 +1,5 @@
 // Convierte los sólidos neutros en mallas de three.js: una sola malla por material y mueble.
+import { sonido } from './sonidos.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from '../vendor/jsm/geometries/RoundedBoxGeometry.js';
 import { ringPoints } from './solids.js';
@@ -171,7 +172,7 @@ export function partes(solids, separa) {
 const eje = v => new THREE.Vector3(v[0], v[2], -v[1]);
 /** Pone el origen de la malla en su bisagra. */
 export function suelta(mesh, mv) {
-  if (!mv) return mesh; const p = eje(mv.p); mesh.geometry.translate(-p.x, -p.y, -p.z); mesh.position.copy(p); mesh.userData.mv = { k: claveMv(mv), p, e: mv.e && eje(mv.e), a: mv.a || 0, d: mv.d && eje(mv.d), c: mv.c && eje(mv.c), paso: !!mv.paso, ab: !!mv.ab }; return mesh;
+  if (!mv) return mesh; const p = eje(mv.p); mesh.geometry.translate(-p.x, -p.y, -p.z); mesh.position.copy(p); mesh.userData.mv = { k: claveMv(mv), p, e: mv.e && eje(mv.e), a: mv.a || 0, d: mv.d && eje(mv.d), c: mv.c && eje(mv.c), paso: !!mv.paso, ab: !!mv.ab, s: mv.s || sonido(mv) }; return mesh;
 }
 /** Las hojas de un mismo hueco se abren juntas. */
 export const grupoMv = m => m.c ? JSON.stringify(m.c.toArray().map(v => +v.toFixed(3))) : m.k;

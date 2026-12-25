@@ -2,10 +2,11 @@
 // puntos de la pantalla, sin huecos. El fundido propio de Godot solo existe en Forward+; este vale en todos los modos.
 
 import { GUION_ABRIR, guionAbrir, piezasGodot } from './abribles.js';
+import { audios } from './sonidos.js';
 
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
-export const escena = (name, levels, hojas = []) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n` : ''}${Array.from({ length: levels }, (_, l) => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${Array.from({ length: levels }, (_, l) => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\n` : ''}`;
+export const escena = (name, levels, hojas = []) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${Array.from({ length: levels }, (_, l) => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${Array.from({ length: levels }, (_, l) => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}`;
 export const guion = `@tool
 extends Node3D
 ## Cambia de versión según la distancia, con un fundido suave. Creado con Furniture & Home Studio.

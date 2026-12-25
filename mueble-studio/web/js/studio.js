@@ -30,9 +30,11 @@ const V3 = THREE.Vector3;
 const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
 
 import { Huecos } from './colocahuecos.js';
+import { Altavoz } from './sonidos.js';
 export class Studio {
   hueco = null; poner = null; huecos = new Huecos(this);
   constructor(canvas, labels, on) {
+    this.altavoz = new Altavoz();
     this.abiertos = new Map(); this.enMarcha = false;
     Object.assign(this, { canvas, labels, on, mode: 'room', view: '3d', items: new Map(), sel: null, project: null, snap: true, scope: 'room', level: null, roomSel: null });
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -116,8 +118,8 @@ export class Studio {
   rehace(ids) { for (const id of ids) if (id === '*') { if (this.scope === 'yard') this.syncHouse(); else if (this.scope === 'room') this.syncRoom(); } else { const it = this.shown().find(i => i.id === id); if (it) this.syncItem(it); } this.refresh(); if (this.paseo?.on) { this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); } }
   /** Abre o cierra. `parte`: solo ese hueco; `meta`: 0 como está dibujado, 1 al otro lado. */
   alterna(id, parte = null, meta = null) {
-    const nuevo = !this.abiertos.has(id), e = this.estado(id); if (parte) { const p = e.partes.get(parte) || { ...e.todo }; p.meta = meta ?? 1 - p.meta; e.partes.set(parte, p); } else { meta ??= this.movido(id) ? 0 : 1; e.todo.meta = meta; for (const p of e.partes.values()) p.meta = meta; }
-    if (nuevo) this.rehace([id]); this.enMarcha = true; this.reloj = 0; this.invalidate(true);
+    const nuevo = !this.abiertos.has(id), e = this.estado(id), antes = new Map(), meta0 = k => (e.partes.get(k) || e.todo).meta; if (!nuevo) for (const o of this.hojas(id)) { const k = grupoMv(o.userData.mv); antes.set(k, meta0(k)); } if (parte) { const p = e.partes.get(parte) || { ...e.todo }; p.meta = meta ?? 1 - p.meta; e.partes.set(parte, p); } else { meta ??= this.movido(id) ? 0 : 1; e.todo.meta = meta; for (const p of e.partes.values()) p.meta = meta; }
+    if (nuevo) this.rehace([id]); const vistos = new Set(); for (const o of this.hojas(id)) { const mv = o.userData.mv, k = grupoMv(mv), q = meta0(k); if (vistos.has(k) || q === (antes.get(k) ?? 0)) continue; vistos.add(k); this.altavoz.toca(mv.s, !!q !== mv.ab); } this.enMarcha = true; this.reloj = 0; this.invalidate(true);
   }
   mueveHojas() {
     const now = performance.now(), dt = this.reloj ? Math.min(.05, (now - this.reloj) / 1000) : .016; this.reloj = now; let sigue = false; const quietos = [];

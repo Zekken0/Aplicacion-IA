@@ -3,7 +3,7 @@
 export const GUION_ABRIR = 'abribles.gd';
 const v3 = v => v ? `Vector3(${v.join(', ')})` : 'Vector3(0, 0, 0)';
 /** Las piezas, escritas como las guarda una escena de Godot. */
-export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta}\n}`).join(', ')}]`;
+export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"\n}`).join(', ')}]`;
 
 export const guionAbrir = `extends Node
 ## Puertas, cajones y tapas que se abren. Creado con Furniture & Home Studio.
@@ -24,9 +24,18 @@ signal cambiado(hueco: int, abierto: bool)
 @export var con_tecla := true
 ## El personaje, si hay varios. Vacío: el primer CharacterBody3D cercano a la cámara o, si no hay, la propia cámara.
 @export var jugador: Node3D
+## Suena al abrir y cerrar.
+@export var con_sonido := true
+## Volumen, en decibelios.
+@export_range(-40.0, 12.0, 0.5) var volumen := 0.0
+## Los audios, por si quieres poner los tuyos.
+@export var sonidos: Dictionary = {}
 @export var piezas: Array = []
 
 const GRUPO := "fhs_abribles"
+const VOCES := 6 # sonidos a la vez, entre todos los modelos
+const GOLPE := 0.7 # cuándo termina el movimiento en los audios de cerrar
+static var _voces := 0
 static var _cartel: Label
 static var _capa: CanvasLayer
 static var _cuerpo: Node3D
@@ -78,7 +87,27 @@ func _mover(hueco: int, si: bool) -> void:
 	h.tween.tween_method(_colocar.bind(h), h.t, meta, maxf(0.05, tiempo * absf(meta - h.t)))
 	for q: Dictionary in h.piezas: if q.forma: q.forma.disabled = true # mientras se mueve no empuja a nadie
 	h.tween.tween_callback(_choques.bind(h))
+	_sonar(h, si, maxf(0.05, tiempo * absf(meta - h.t)))
 	cambiado.emit(hueco, si)
+
+## Al cerrar, el golpe del audio coincide con el final del movimiento, tarde lo que tarde.
+func _sonar(h: Dictionary, abre: bool, dura: float) -> void:
+	var audio := sonidos.get("%s_%s" % [h.piezas[0].p.get("sonido", ""), "abrir" if abre else "cerrar"]) as AudioStream
+	if not con_sonido or not audio or _voces >= VOCES: return
+	var voz := AudioStreamPlayer3D.new()
+	voz.stream = audio
+	voz.volume_db = volumen
+	voz.unit_size = 4.0
+	voz.max_distance = 25.0
+	voz.pitch_scale = randf_range(0.95, 1.05)
+	voz.position = h.caja.get_center()
+	get_parent().add_child(voz)
+	_voces += 1
+	voz.finished.connect(voz.queue_free)
+	voz.tree_exited.connect(func() -> void: _voces -= 1)
+	if abre: voz.play()
+	elif dura <= GOLPE: voz.play(GOLPE - dura)
+	else: get_tree().create_timer(dura - GOLPE).timeout.connect(func() -> void: if is_instance_valid(voz): voz.play())
 
 func _colocar(t: float, h: Dictionary) -> void:
 	h.t = t
@@ -195,7 +224,7 @@ func _hasta(n: Node3D, tope: Node) -> Transform3D:
 `;
 /** Lo que se explica en el LEEME. */
 export const GUIA_ABRIR = {
-  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, mira y pulsa E. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, la distancia, la velocidad y el aviso, y avisa con la señal «cambiado» (para sonidos). Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().',
+  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, mira y pulsa E. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().',
   Unity: 'Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
   'Unreal Engine': 'Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
   Otro: 'Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',

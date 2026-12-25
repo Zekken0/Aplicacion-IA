@@ -1,0 +1,15 @@
+config_version=5
+
+[application]
+
+config/name="Mapa cenital"
+run/main_scene="res://demo/demo.tscn"
+config/features=PackedStringArray("4.4", "GL Compatibility")
+
+[display]
+
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"

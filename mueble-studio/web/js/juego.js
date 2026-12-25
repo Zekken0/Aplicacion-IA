@@ -14,6 +14,7 @@ import { glb } from './export.js';
 import { aspecto, plano } from './aspecto.js';
 import { zip } from './zip.js';
 import { patina } from './patina.js';
+import { conFundido } from './suave.js';
 
 export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
@@ -98,9 +99,9 @@ function colliderGroup(L, name, motor) {
 
 // ------------------------------------------------------------ paquetes
 const HOW = {
-  Unity: 'Unity: instala el paquete glTFast (com.unity.cloud.gltfast) para importar GLB. Crea un objeto con LOD Group y arrastra _LOD0, _LOD1 y _LOD2 a sus niveles. A las mallas de _colision ponles Mesh Collider y desactiva su Mesh Renderer.',
-  'Unreal Engine': 'Unreal Engine 5: arrastra los GLB al Content Browser; al importar, activa la opción de unir mallas si quieres un solo Static Mesh. Añade _LOD1 y _LOD2 en la sección LOD del editor de Static Mesh. Usa _colision como malla de colisión y ocúltala en el juego.',
-  Godot: 'Godot 4: copia los GLB al proyecto. Las colisiones ya van dentro de _LOD0 (nombres acabados en -colonly y -convcolonly) y Godot crea los cuerpos estáticos al importar. Para _LOD1 y _LOD2 usa Visibility Range.',
+  Unity: 'Unity: instala el paquete glTFast (com.unity.cloud.gltfast) para importar GLB. Crea un objeto con LOD Group y arrastra _LOD0, _LOD1 y _LOD2 a sus niveles. Para que el cambio sea suave, en LOD Group pon Fade Mode en «Cross Fade» y marca «Animate Cross-fading»; con URP activa además «LOD Cross Fade» en el URP Asset. A las mallas de _colision ponles Mesh Collider y desactiva su Mesh Renderer.',
+  'Unreal Engine': 'Unreal Engine 5: arrastra los GLB al Content Browser; al importar, activa la opción de unir mallas si quieres un solo Static Mesh. Añade _LOD1 y _LOD2 en la sección LOD del editor de Static Mesh. Para que el cambio sea suave, activa «Dithered LOD Transition» en los materiales. Usa _colision como malla de colisión y ocúltala en el juego.',
+  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las colisiones ya van dentro de _LOD0 (nombres acabados en -colonly y -convcolonly) y Godot crea los cuerpos estáticos al importar.',
   Otro: 'Cualquier motor que lea glTF 2.0 (.glb).',
 };
 const SIEMPRE = '- Lo que más cuesta es el número de materiales: cada uno es una orden de dibujo. Con el peso «Mínimo» hay uno por modelo.\n- Repite el mismo modelo en vez de importar copias: todas comparten malla y texturas.\n- El nivel _LOD2 sirve a partir de unos 25 m en objetos y 60 m en casas. Más lejos, deja de dibujar los objetos pequeños.\n- Usa las colisiones de _colision, nunca la malla visible.';
@@ -131,6 +132,7 @@ async function pack(name, motor, lod, colliders, files, rows, folder = '', level
     const g = G[l], f = `${folder}${name}_LOD${l}.glb`; rows.push([f, tris(g), g.children.length, textureMB(g, max)]); if (motor === 'Godot' && !l && colliders.length) g.add(colliderGroup(colliders, name, motor));
     files.push([f, await glb(g, rows.seen ? max : max >> l, rows.seen, W.jpeg)]); model.lods.push(f);
   }
+  if (motor === 'Godot' && levels > 1) for (const [f, t] of Object.entries(conFundido(folder, name, levels))) if (!files.some(q => q[0] === f)) files.push([f, new Blob([t])]);
   if (motor !== 'Godot' && colliders.length) { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); model.colision = f; }
 }
 async function houseFiles(p, o) {
@@ -167,16 +169,16 @@ async function exportGameItem_(it, motor, p, peso) {
 
 // ------------------------------------------------------------ encargos para Blender
 const FBX = {
-  Unity: 'Unity: descomprime y arrastra la carpeta entera a Assets. Cada FBX trae sus niveles _LOD0, _LOD1 y _LOD2 y Unity crea solo el LOD Group. En _colision.fbx activa Generate Colliders y quita el Mesh Renderer.',
-  'Unreal Engine': 'Unreal Engine 5: importa el FBX con «Import Mesh LODs» activado y «Auto Generate Collision» desactivado. Los niveles y las colisiones (nombres UCX_) van dentro del mismo archivo.',
-  Godot: 'Godot 4: copia la carpeta al proyecto. Las colisiones van dentro de _LOD0 (nombres acabados en -convcolonly) y Godot crea los cuerpos estáticos al importar. Para _LOD1 y _LOD2 usa Visibility Range.',
+  Unity: 'Unity: descomprime y arrastra la carpeta entera a Assets. Cada FBX trae sus niveles _LOD0, _LOD1 y _LOD2 y Unity crea solo el LOD Group. Para que el cambio sea suave, en LOD Group pon Fade Mode en «Cross Fade» y marca «Animate Cross-fading»; con URP activa además «LOD Cross Fade» en el URP Asset. En _colision.fbx activa Generate Colliders y quita el Mesh Renderer.',
+  'Unreal Engine': 'Unreal Engine 5: importa el FBX con «Import Mesh LODs» activado y «Auto Generate Collision» desactivado. Los niveles y las colisiones (nombres UCX_) van dentro del mismo archivo. Para que el cambio sea suave, activa «Dithered LOD Transition» en los materiales.',
+  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las colisiones van dentro de _LOD0 (nombres acabados en -convcolonly) y Godot crea los cuerpos estáticos al importar.',
   Otro: 'Cualquier programa que lea FBX. Los niveles van en el mismo archivo, con nombres _LOD0, _LOD1 y _LOD2; las colisiones, en _colision.fbx.',
 }, UVS = { false: 'Texturas repetidas en el canal UV 0. El nivel 0 lleva además un canal UV 1 sin solapes, para mapas de luz.', true: 'Cada nivel usa una sola textura: _color para el color base' };
 const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura (alfa); en _mascara desactiva sRGB', Godot: ' y _ORM (oclusión, rugosidad y metal), ya conectadas en el material' };
 /** Paquete de entrada para Blender: de la casa, o de un objeto suelto si se pasa `it`. */
 async function blenderJob_(p, it, o) {
   const { files, rows } = it ? await itemFiles(it, 'Otro', p, new Set(), o.peso) : o.kit ? await kitFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }) : await houseFiles(p, { ...o, motor: 'Otro', max: 1024, seen: new Set() }), title = it ? itemName(it) : o.kit === 'castillo' ? p.castle.estilo : p.name;
-  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, guia: `${FBX[o.motor]}\n\n${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
+  const job = { motor: o.motor, nombre: plainName(title), titulo: title, biselar: o.biselar, hornear: o.hornear, blend: o.blend, modelos: rows.models, textos: o.motor === 'Godot' ? Object.assign({}, ...rows.models.map(m => conFundido(m.folder, m.name, m.lods.length))) : {}, guia: `${FBX[o.motor]}\n\n${CONSEJOS[o.motor]}\n\n${UVS[o.hornear]}${o.hornear ? (MASK[o.motor] || ' y _ORM para oclusión (rojo), rugosidad (verde) y metal (azul); en _ORM desactiva sRGB') + '. _luz, si está, es la emisión. Los cristales tienen su propio material.' : ''}`, escala: o.kit === 'castillo' && !it ? `1 unidad = 1 metro. ${GUIA_CASTILLO}` : o.kit && !it ? `1 unidad = 1 metro. Módulo de ${p.kit.u} m. ${GUIA_KIT}` : '1 unidad = 1 metro. Pivote en el suelo, en el centro del modelo.' };
   files.push(['trabajo.json', new Blob([JSON.stringify(job)])]); return zip(files);
 }
 /** Escena para seguir trabajando en Blender: la casa por materiales y cada mueble como objeto propio. */

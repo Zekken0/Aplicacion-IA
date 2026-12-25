@@ -710,6 +710,9 @@ def models():
     text = [JOB['titulo'], 'Creado con Furniture & Home Studio y Blender ' + bpy.app.version_string, '', JOB['escala'], '']
     for r in rows:
         text.append(f"{r['archivo']}: " + ', '.join(f'nivel {k} con {t} triángulos y {m} materiales' for k, (t, m) in enumerate(r['lods'])) + f"; {r['colisiones']} colisiones")
+    for path, body in JOB.get('textos', {}).items():
+        with open(os.path.join(OUT, path), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(body)
     with open(os.path.join(OUT, 'LEEME.txt'), 'w', encoding='utf-8', newline='\r\n') as f:
         f.write('\n'.join(text + ['', JOB['guia'], '']))
     return rows

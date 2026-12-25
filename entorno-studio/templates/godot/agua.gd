@@ -87,7 +87,7 @@ func _construir() -> void:
 # el doble de separados, así un mar de kilómetros gasta casi lo mismo que un lago. La coloca agua.gdshader.
 func _malla_rejilla() -> ArrayMesh:
 	var anillos := 1
-	while MITAD * detalle * pow(2.0, anillos - 1) < maxf(tamano.x, tamano.y) + detalle * 8.0 * 4.0:
+	while MITAD * detalle * pow(2.0, anillos - 1) < maxf(tamano.x, tamano.y) + detalle * 16.0:
 		anillos += 1
 	if not _rejillas.has(anillos):
 		_rejillas[anillos] = _hacer_rejilla(anillos)
@@ -125,10 +125,9 @@ static func _hacer_rejilla(anillos: int) -> Array:
 					fila[clave] = borde[clave]
 					continue
 				fila[clave] = puntos.size()
-				var fuera := maxi(absi(x), absi(z)) == MITAD
-				if fuera:
+				if maxi(absi(x), absi(z)) == MITAD:
 					filo[clave] = puntos.size()
-				puntos.append(Vector3(clave.x, paso * 2 if fuera else paso, clave.y))
+				puntos.append(Vector3(clave.x, paso, clave.y))
 		for z in range(-MITAD, MITAD):
 			for x in range(-MITAD, MITAD):
 				if x >= -hueco and x < hueco and z >= -hueco and z < hueco:

@@ -48,13 +48,22 @@ void vertex() {
 	if (CUSTOM0.x > 0.0) {
 		vec3 ojo = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 		vec2 cerca = clamp(ojo.xz, -CUSTOM0.xy, CUSTOM0.xy);
-		// si el agua entera está lejos, toda la rejilla se agranda
-		float paso = CUSTOM0.z * exp2(max(floor(log2(length(ojo - vec3(cerca.x, 0.0, cerca.y)) / (CUSTOM0.z * 100.0))), 0.0));
-		// avanza a saltos: los puntos no se mueven con la cámara y las olas no tiemblan
-		vec2 centro = floor(cerca / (paso * 8.0) + 0.5) * paso * 8.0;
+		vec3 falta = abs(ojo - vec3(cerca.x, 0.0, cerca.y));
+		// si el agua entera está lejos, toda la rejilla se agranda (al doble, justo cuando ya no se nota)
+		float paso = CUSTOM0.z * exp2(max(floor(log2(max(max(falta.x, falta.z), max(falta.y, 0.001)) / (CUSTOM0.z * 40.0))) + 1.0, 0.0));
+		// avanza a saltos: los puntos se quedan quietos en el mundo y las olas no tiemblan
+		vec2 centro = floor(cerca / (paso * 16.0) + 0.5) * paso * 16.0;
 		vec2 sitio = clamp(centro + VERTEX.xz * paso, -CUSTOM0.xy, CUSTOM0.xy);
+		// Transición suave: antes de que un anillo pase al siguiente, sus puntos sobrantes se deslizan
+		// hasta juntarse con los vecinos. Cuando llega el cambio, las dos mallas ya son iguales.
+		vec3 d = abs(ojo - vec3(sitio.x, 0.0, sitio.y));
+		float junta = smoothstep(24.0, 32.0, max(max(d.x, d.z), d.y) / (VERTEX.y * paso));
+		vec2 sobra = VERTEX.xz - 2.0 * VERTEX.y * floor(VERTEX.xz / (2.0 * VERTEX.y));
+		sitio = clamp(centro + (VERTEX.xz - sobra * junta) * paso, -CUSTOM0.xy, CUSTOM0.xy);
 		local = vec3(sitio.x, 0.0, sitio.y);
-		celda = VERTEX.y * paso * (1.0 - 0.65 * low_poly);   // en low poly las caras grandes son parte del dibujo
+		// las olas que no caben en la malla se apagan según la distancia, nunca de golpe.
+		// En low poly las caras grandes son parte del dibujo
+		celda = (CUSTOM0.z + length(ojo - local) / 20.0) * 0.7 * (1.0 - 0.9 * low_poly);
 	}
 	v_rest = (MODEL_MATRIX * vec4(local, 1.0)).xyz;
 	v_world = v_rest + water_waves(v_rest.xz, t, celda);

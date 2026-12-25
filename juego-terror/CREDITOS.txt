@@ -2,7 +2,7 @@ VALDESOMBRA: CRÉDITOS
 Incluye estos créditos si publicas el juego.
 
 ANIMALES Y SUS VOCES (Aureus Fauna)
-Lee aureus_fauna/CREDITOS.txt. La rata (CC-BY) exige nombrar a su autor.
+Lee aureus_fauna/CREDITOS.txt. La rata y una de las voces (CC-BY) exigen nombrar a su autor.
 
 ICONOS, LETRAS Y SONIDOS DE LA INTERFAZ (Lumbre)
 Lee lumbre/CREDITOS.txt.

@@ -4,6 +4,7 @@
 #include "embedded.h"
 #include "exporter.h"
 #include "project.h"
+#include "sound.h"
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 #include "imgui.h"
@@ -40,6 +41,7 @@ struct App {
 	ParamSet sky = makeSkyParams(), surf = makeSurfaceParams(), water = makeWaterParams();
 	Weather weather;
 	WaterSurface surface; std::vector<Floater> floaters; Renderer renderer;
+	Sound sound; bool soundOn = true, soundReady = false;
 	Tool tool = SkyTool; GLuint logo = 0; std::map<std::string, Gallery> galleries; int stylesTab = 0; bool swapShape = true;
 	Camera camSky, camObj, camWater;
 	float time = 0; bool paused = false;
@@ -55,6 +57,7 @@ struct App {
 		floaters.assign(4, {}); const float at[4][3] = {{1.2f, -1.5f, 0.42f}, {-1.8f, -3.2f, 0.5f}, {4.2f, -6.5f, 0.35f}, {0.3f, -5.2f, 0.5f}};
 		for (int i = 0; i < 4; i++) { auto& f = floaters[i]; f.home = {at[i][0], 0, at[i][1]}; f.half = at[i][2]; f.spin = 0.12f * (i % 2 ? -1 : 1); f.yaw = i * 1.3f; f.pos = f.home; f.pos.y = surface.height(water, f.pos.x, f.pos.z, time); }
 	}
+	void dropFloaters() { for (auto& f : floaters) { f.pos = f.home; f.pos.y = 3.5f + 0.6f * (float)(&f - floaters.data()); f.vel = {}; f.wasAbove = true; } }
 	enum Shot { FromAbove, Shore, WaterLine, Under, LookUp };
 	void waterView(int k) {
 		Camera& c = camWater; c = {}; c.fov = 58;
@@ -89,6 +92,12 @@ struct App {
 		if (paused || dt <= 0) return;
 		for (int i = 0; i < 4; i++) { time += dt / 4; stepFloaters(floaters, surface, water, time, dt / 4); }
 		weather.update(dt);
+	}
+	// Se oye lo que se esta viendo: el clima en Cielo y Agua, y el agua en su seccion
+	void listen(float dt, bool audible) {
+		const Camera& c = tool == WaterTool ? camWater : camSky; Vec3 f = c.forward(); SoundScene s; s.surface = &surface; s.ear = c.eye(); s.right = normalize(cross(f, {0, 1, 0})); s.time = time;
+		if (audible && !paused) { if (tool == WaterTool) s.water = &water; if (tool == WaterTool || tool == SkyTool) s.weather = &weather; }
+		sound.update(s, dt);
 	}
 	View view(int w, int h) {
 		View v; v.w = w; v.h = h; v.time = time; v.weather = &weather;
@@ -198,7 +207,7 @@ void App::waterUi() {
 	const char* names[] = {"Arriba", "La orilla", "Media cámara dentro", "Bajo el agua", "Hacia la superficie"};
 	for (int i = 0; i < 5; i++) { if (i == 1 || i == 2 || i == 4) ImGui::SameLine(); if (ImGui::Button(names[i])) waterView(i); }
 	ImGui::SeparatorText("Probar la física");
-	if (ImGui::Button("Soltar objetos")) for (auto& f : floaters) { f.pos = f.home; f.pos.y = 3.5f + 0.6f * (float)(&f - floaters.data()); f.vel = {}; f.wasAbove = true; }
+	if (ImGui::Button("Soltar objetos")) dropFloaters();
 	tip("Los deja caer desde el aire: levantan gotas y ondas, se hunden y salen a flote según Flotación y Resistencia.");
 	ImGui::SameLine(); ImGui::TextDisabled("o haz clic en el agua");
 	setUi(water);
@@ -353,8 +362,9 @@ void App::ui(int w, int h) {
 		if (on) ImGui::PopStyleColor();
 	}
 	ImGui::SameLine(0, 30); if (ImGui::Button(paused ? "Reanudar" : "Pausar", {90, 30})) paused = !paused;
+	ImGui::SameLine(); ImGui::BeginDisabled(!soundReady); if (ImGui::Button(soundOn && soundReady ? "Sonido: sí" : "Sonido: no", {110, 30})) soundOn = !soundOn; ImGui::EndDisabled(); tip("El agua suena en su sección, y el clima en Cielo y en Agua. Solo cambia lo que oyes aquí, no lo que exportas.");
 	if (haveDialogs()) {
-		ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 600, w - 210.f)); if (ImGui::Button("Abrir…", {90, 30})) { auto p = openFileDialog("Abrir proyecto", "Proyecto de Entorno Studio", "*.entorno"); if (!p.empty()) open(p); }
+		ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 770, w - 210.f)); if (ImGui::Button("Abrir…", {90, 30})) { auto p = openFileDialog("Abrir proyecto", "Proyecto de Entorno Studio", "*.entorno"); if (!p.empty()) open(p); }
 		ImGui::SameLine(); if (ImGui::Button("Guardar…", {100, 30})) { auto p = saveFileDialog("Guardar proyecto", "Proyecto de Entorno Studio", "*.entorno", "entorno"); if (!p.empty()) saveTo(p); }
 	}
 	ImGui::End();
@@ -426,16 +436,17 @@ static void writeThumbs(App& a, const std::string& dir, const std::string& set) 
 
 static int run(int argc, char** argv) {
 	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--clima "Nombre"] [--mezcla 0-1] [--rayo segundos] [--forma 0-4] [--vista 0-4] [--salpicar segundos]
+	//                             --sonido salida.wav segundos   graba lo que se oye en Agua (a los 2 s suelta los objetos)
 	//                             --exportar carpeta [--solo cielo,material,agua]       y opcionalmente un proyecto .entorno
-	std::string shot, out, exportTo, project, only, climate, thumbs, thumbSet; bool adjust = false; std::string gameTo; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
+	std::string wav; float wavSeconds = 0; std::string shot, out, exportTo, project, only, climate, thumbs, thumbSet; bool adjust = false; std::string gameTo; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i]; auto next = [&] { if (++i >= argc) throw std::runtime_error("Falta un valor después de " + a); return std::string(argv[i]); };
-		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--ajustes") adjust = true; else if (a == "--miniaturas") { thumbs = next(); thumbSet = next(); } else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next(); else if (a == "--juego") gameTo = next();
+		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--ajustes") adjust = true; else if (a == "--sonido") { wav = next(); wavSeconds = std::stof(next()); } else if (a == "--miniaturas") { thumbs = next(); thumbSet = next(); } else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next(); else if (a == "--juego") gameTo = next();
 		else if (a == "--vista") look = std::stoi(next()); else if (a == "--forma") shape = std::stoi(next());
 		else if (a == "--tiempo") when = std::stof(next()); else if (a == "--salpicar") hit = std::stof(next()); else if (a == "--zoom") zoom = std::stof(next()); else if (a == "--giro") yaw = std::stof(next()); else if (a == "--inclinacion") pitch = std::stof(next());
 		else project = a;
 	}
-	bool batch = !gameTo.empty() || !thumbs.empty() || !shot.empty() || !exportTo.empty();
+	bool batch = !wav.empty() || !gameTo.empty() || !thumbs.empty() || !shot.empty() || !exportTo.empty();
 	glfwSetErrorCallback([](int, const char* m) { fprintf(stderr, "GLFW: %s\n", m); });
 	if (!glfwInit()) throw std::runtime_error("No se pudo iniciar la ventana");
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
@@ -487,6 +498,12 @@ static int run(int argc, char** argv) {
 				std::vector<unsigned char> px(W * H * 3), fl(px.size()); glPixelStorei(GL_PACK_ALIGNMENT, 1); glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glReadPixels(0, 0, W, H, GL_RGB, GL_UNSIGNED_BYTE, px.data()); for (int y = 0; y < H; y++) std::memcpy(&fl[y * W * 3], &px[(H - 1 - y) * W * 3], W * 3); savePng(out, W, H, fl);
 			} else { View v = app.view(1100, 640); app.renderer.render(v, app.weather.sky(app.sky), app.surf, app.water); savePng(out, v.w, v.h, app.renderer.readOutput()); }
 		}
+		if (!wav.empty()) {
+			app.tool = WaterTool; const int step = Sound::kRate / 50, n = (int)(wavSeconds * 50); std::vector<float> all(n * step * 2);
+			for (int i = 0; i < n; i++) { if (i == 100) app.dropFloaters(); app.update(0.02f); app.listen(0.02f, true); app.sound.mix(&all[i * step * 2], step); }
+			std::ofstream o(std::filesystem::u8path(wav), std::ios::binary); auto u32 = [&](unsigned v) { o.write((const char*)&v, 4); }; auto u16 = [&](unsigned short v) { o.write((const char*)&v, 2); }; const unsigned bytes = (unsigned)all.size() * 4;
+			o << "RIFF"; u32(36 + bytes); o << "WAVEfmt "; u32(16); u16(3); u16(2); u32(Sound::kRate); u32(Sound::kRate * 8); u16(8); u16(32); o << "data"; u32(bytes); o.write((const char*)all.data(), bytes);
+		}
 		if (!thumbs.empty()) writeThumbs(app, thumbs, thumbSet);
 		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); app.exp.weather = has("clima"); }
 		if (!gameTo.empty() && shot.empty()) {
@@ -495,12 +512,13 @@ static int run(int argc, char** argv) {
 		}
 		if (!exportTo.empty()) { snprintf(app.exportDir, sizeof app.exportDir, "%s", exportTo.c_str()); app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1; }
 	} else {
-		double last = glfwGetTime();
+		app.soundReady = app.sound.open(); double last = glfwGetTime();
 		while (!glfwWindowShouldClose(win)) {
 			glfwPollEvents();
-			int w, h; glfwGetWindowSize(win, &w, &h); if (w < 1 || h < 1 || glfwGetWindowAttrib(win, GLFW_ICONIFIED)) { glfwWaitEventsTimeout(0.1); last = glfwGetTime(); continue; }
+			int w, h; glfwGetWindowSize(win, &w, &h); if (w < 1 || h < 1 || glfwGetWindowAttrib(win, GLFW_ICONIFIED)) { app.listen(0.1f, false); glfwWaitEventsTimeout(0.1); last = glfwGetTime(); continue; }
 			if (app.pending && app.pendingFrames == 0) { auto f = std::move(app.pending); app.pending = nullptr; f(); last = glfwGetTime(); }
-			double now = glfwGetTime(); app.update((float)std::min(now - last, 0.1)); last = now;
+			double now = glfwGetTime(); const float dt = (float)std::min(now - last, 0.1); app.update(dt); last = now;
+			if (app.soundReady) app.listen(dt, app.soundOn && glfwGetWindowAttrib(win, GLFW_FOCUSED));
 			ImGui_ImplOpenGL3_NewFrame(); ImGui_ImplGlfw_NewFrame(); ImGui::NewFrame(); app.ui(w, h); ImGui::Render();
 			if (app.pendingFrames > 0) app.pendingFrames--;
 			int fw, fh; glfwGetFramebufferSize(win, &fw, &fh); glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, fw, fh); glClear(GL_COLOR_BUFFER_BIT); ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData()); glfwSwapBuffers(win);

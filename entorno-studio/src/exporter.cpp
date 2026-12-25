@@ -166,16 +166,18 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 		}
 
 		if (o.water) {
-		script("agua.gd");
+		script("agua.gd"); script("sonido_agua.gd");
+		for (const char* n : {"olas", "chapoteo", "orilla", "corriente", "burbujas", "magia", "bajo_agua", "rompe_1", "rompe_2", "rompe_3", "chapuzon_1", "chapuzon_2", "chapuzon_3", "gota_1", "gota_2", "gota_3", "rana_1", "rana_2", "rana_3"}) { std::string s = std::string(n) + ".ogg"; auto& f = embeddedFile("templates/godot/sonidos/" + s); save(e / "sonidos" / s, f.data, f.size); }
+		std::string sound; for (auto& p : water.items) if (p.key.rfind("sonido_", 0) == 0) sound += p.key.substr(7) + " = " + num(p.v[0]) + "\n";
 		Tokens wt{{"UNIFORMS", godotUniforms(water)}, {"CODE", code("water")}, {"SUN_DIR", list({sun.dir.x, sun.dir.y, sun.dir.z})}, {"SUN_LIGHT", list({sun.light.x, sun.light.y, sun.light.z})}, {"AMBIENT", list({amb.x, amb.y, amb.z})}};
 		for (std::string n : {"agua", "bajo_el_agua", "salpicadura"}) {
 			save(e / (n + ".gdshader"), fill("godot/" + n + ".gdshader", wt));
 			save(e / (n + "_material.tres"), "[gd_resource type=\"ShaderMaterial\" format=3]\n\n[ext_resource type=\"Shader\" path=\"res://entorno/" + n + ".gdshader\" id=\"1\"]\n\n[resource]\nrender_priority = " + (n == "agua" ? "0" : n == "salpicadura" ? "1" : "100") + "\nshader = ExtResource(\"1\")\n" + godotValues(water));
 		}
 		const float detail = water.f("low_poly") > 0.001f ? 1.2f : 0.2f;
-		save(e / "agua.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://entorno/agua.gd\" id=\"1\"]\n[ext_resource type=\"Material\" path=\"res://entorno/agua_material.tres\" id=\"2\"]\n[ext_resource type=\"Material\" path=\"res://entorno/bajo_el_agua_material.tres\" id=\"3\"]\n[ext_resource type=\"Material\" path=\"res://entorno/salpicadura_material.tres\" id=\"4\"]\n\n[sub_resource type=\"QuadMesh\" id=\"pantalla\"]\nsize = Vector2(2, 2)\n\n"
+		save(e / "agua.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://entorno/agua.gd\" id=\"1\"]\n[ext_resource type=\"Material\" path=\"res://entorno/agua_material.tres\" id=\"2\"]\n[ext_resource type=\"Material\" path=\"res://entorno/bajo_el_agua_material.tres\" id=\"3\"]\n[ext_resource type=\"Material\" path=\"res://entorno/salpicadura_material.tres\" id=\"4\"]\n[ext_resource type=\"Script\" path=\"res://entorno/sonido_agua.gd\" id=\"5\"]\n\n[sub_resource type=\"QuadMesh\" id=\"pantalla\"]\nsize = Vector2(2, 2)\n\n"
 			"[node name=\"Agua\" type=\"Area3D\"]\nscript = ExtResource(\"1\")\ndetalle = " + num(detail) + "\nflotacion = " + num(water.f("buoyancy")) + "\nresistencia = " + num(water.f("water_drag")) + "\nsalpicadura = " + num(water.f("splash")) +
-			"\n\n[node name=\"Superficie\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"2\")\ncast_shadow = 0\nextra_cull_margin = " + num(water.f("wave_height") + 1) + "\n\n[node name=\"Zona\" type=\"CollisionShape3D\" parent=\".\"]\n\n[node name=\"Gotas\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"4\")\ncast_shadow = 0\nextra_cull_margin = 5.0\n\n[node name=\"BajoElAgua\" type=\"MeshInstance3D\" parent=\".\"]\nvisible = false\nmaterial_override = ExtResource(\"3\")\ncast_shadow = 0\nextra_cull_margin = 16384.0\nmesh = SubResource(\"pantalla\")\n");
+			"\n\n[node name=\"Superficie\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"2\")\ncast_shadow = 0\nextra_cull_margin = " + num(water.f("wave_height") + 1) + "\n\n[node name=\"Zona\" type=\"CollisionShape3D\" parent=\".\"]\n\n[node name=\"Gotas\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = ExtResource(\"4\")\ncast_shadow = 0\nextra_cull_margin = 5.0\n\n[node name=\"BajoElAgua\" type=\"MeshInstance3D\" parent=\".\"]\nvisible = false\nmaterial_override = ExtResource(\"3\")\ncast_shadow = 0\nextra_cull_margin = 16384.0\nmesh = SubResource(\"pantalla\")\n\n[node name=\"Sonido\" type=\"Node3D\" parent=\".\"]\nscript = ExtResource(\"5\")\n" + sound);
 		}
 
 		if (climate) {
@@ -261,7 +263,7 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 	if (o.unreal) {
 		fs::path u = root / "unreal"; if (o.sky) save(u / "cielo_panorama.hdr", hdr);
 		auto rgb = [&](const Param& p) { return "(" + list({srgbToLinear(p.v[0]), srgbToLinear(p.v[1]), srgbToLinear(p.v[2])}) + ")"; };
-		auto values = [&](bool on, const ParamSet& s, const char* file) { if (!on) return; std::string all; for (auto& p : s.items) all += p.group + " / " + p.label + ": " + (p.type == Param::Color ? rgb(p) + " lineal" : p.type == Param::Choice ? p.choices[(int)p.v[0]] : num(p.v[0])) + "\n"; save(u / file, all); };
+		auto values = [&](bool on, const ParamSet& s, const char* file) { if (!on) return; std::string all; for (auto& p : s.items) if (p.key.rfind("sonido_", 0) != 0) all += p.group + " / " + p.label + ": " + (p.type == Param::Color ? rgb(p) + " lineal" : p.type == Param::Choice ? p.choices[(int)p.v[0]] : num(p.v[0])) + "\n"; save(u / file, all); };
 		values(o.sky, sky, "valores_cielo.txt"); values(o.surface, surf, "valores_material.txt"); values(o.water, water, "valores_agua.txt");
 		save(u / "LEEME.txt", sections(fill("unreal/LEEME.txt", {{"PITCH", num(-std::asin(sun.dir.y) * 180 / kPi)}, {"YAW", num(std::atan2(-sun.dir.z, -sun.dir.x) * 180 / kPi)}, {"LIN", "(" + list({lin.x, lin.y, lin.z}) + ")"}, {"ENERGY", num(energy)},
 			{"SHALLOW", rgb(water.at("shallow_color"))}, {"DEEP", rgb(water.at("deep_color"))}, {"UNDER", rgb(water.at("under_color"))}, {"VIS", num(water.f("under_visibility"))}, {"CLARITY", num(water.f("clarity"))}, {"WAVE_H", num(water.f("wave_height"))}, {"WAVE_L", num(water.f("wave_length"))}, {"WAVE_D", num(water.f("wave_direction"))}}), fs::exists(u / "valores_cielo.txt"), fs::exists(u / "valores_material.txt"), fs::exists(u / "valores_agua.txt")));

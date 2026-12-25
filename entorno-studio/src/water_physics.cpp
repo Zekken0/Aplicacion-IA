@@ -3,7 +3,7 @@
 void WaterSurface::splash(float x, float z, float time, float power) {
 	auto left = [&](const Drop& d) { float a = time - d.start; return a < 0 || a > 6 ? 0.f : d.power * std::exp(-a * 0.9f); };
 	Drop* w = &drops[0]; for (auto& d : drops) if (left(d) < left(*w)) w = &d;
-	*w = {x, z, time, power};
+	*w = {x, z, time, power}; if (hits.size() < 32) hits.push_back(*w);
 }
 Vec3 WaterSurface::displace(const ParamSet& w, float x, float z, float time) const {
 	Vec3 o; float size = 1; const float rad = kPi / 180, dir = w.f("wave_direction"), spread = w.f("wave_spread"), H = w.f("wave_height"), L = w.f("wave_length"), sp = w.f("wave_speed"), ch = w.f("wave_choppiness");

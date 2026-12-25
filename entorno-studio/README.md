@@ -7,7 +7,7 @@ Aplicación de escritorio para Windows (C++ y OpenGL) para crear **cielos**, **m
 | Cielo | Atmósfera, sol, luna, estrellas y nubes con volumen que se mueven, cambian de forma y dan sombra al suelo. También copos a gran altura, remolinos alrededor del sol, eclipses y pinceladas; torres de nubes gigantes, mar de nubes, luz por detrás, rayos de sol y contorno de tinta. Estilos realistas y estilizados. |
 | Clima (dentro de Cielo) | 67 climas de ClimaForge: lluvia, nieve, tormentas, tornados, niebla, polvo, hojas, auroras... Se combinan con cualquier cielo. |
 | Shaders | Materiales de realista a dibujo animado, con cada ajuste explicado al pasar el ratón. Admite tus modelos `.obj`. |
-| Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. A lo lejos se simplifica sola para gastar menos. |
+| Agua | Olas, transparencia, refracción, espuma, burbujas en la orilla, salpicaduras con gotas, luz en el fondo, vista bajo el agua y flotación. A lo lejos se simplifica sola para gastar menos. Cada estilo tiene su sonido. |
 | Exportar | Godot 4, Unity y Unreal. |
 
 
@@ -33,7 +33,7 @@ Solo se escribe en la carpeta `entorno` del juego. Si eliges una carpeta sin jue
 |---|---|---|---|
 | Cielo | Animado | Animado | Imagen HDR |
 | Material | Sí | Sí | Lista de valores |
-| Agua | Completa, con física | Superficie: sin refracción, gotas, física ni vista submarina | Lista de valores |
+| Agua | Completa, con física y sonido | Superficie: sin refracción, gotas, física ni vista submarina | Lista de valores |
 | Sombra de las nubes | Sí | No | No |
 | Clima | Completo: partículas, rayos, nieve, charcos, viento y sonido | Solo los colores del cielo | Solo la imagen del cielo |
 
@@ -53,6 +53,6 @@ Desde Linux para Windows: añade `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw.cmake` (nec
 
 ## Código de terceros
 
-En `third_party`: GLFW (zlib), Dear ImGui (MIT) y stb (dominio público / MIT). Tipografía DejaVu Sans, con su licencia en `assets`.
+En `third_party`: GLFW (zlib), Dear ImGui (MIT) y stb y miniaudio (dominio público / MIT). Los sonidos del agua se generan con `python3 tools/sonidos.py`: no son grabaciones. Tipografía DejaVu Sans, con su licencia en `assets`.
 
 Las pinceladas de sombra y `aventura_textura.gdshader` se basan en [BoTW Toon Shader](https://godotshaders.com/?p=2834) de NekotoArts (CC0).

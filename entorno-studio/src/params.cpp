@@ -1,4 +1,5 @@
 #include "params.h"
+#include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -382,6 +383,19 @@ ParamSet makeWaterParams() {
 	b.g("Física");
 	b.f("buoyancy", "Flotación", 2, 0, 5, "1 = queda sumergido justo; 2 = medio cuerpo fuera; menos de 1 = se hunde.").shader = false;
 	b.f("water_drag", "Resistencia", 1.5f, 0, 8, "Cuánto frena el agua a lo que se mueve dentro. Alto = agua espesa.").shader = false;
+	b.g("Sonido");
+	auto snd = [&](const char* k, const char* l, float v, const char* h) { b.f(k, l, v, 0, 1, h).shader = false; };
+	snd("sonido_volumen", "Volumen general", 0.8f, "0 = agua muda. En Unity y Unreal no se exporta el sonido.");
+	snd("sonido_olas", "Oleaje", 0.15f, "Masas de agua de mar abierto. Suena más con olas altas.");
+	snd("sonido_chapoteo", "Chapoteo tranquilo", 0.6f, "Golpecitos de agua en calma: lagos, piscinas y muelles.");
+	snd("sonido_orilla", "Orilla y rompiente", 0.35f, "Olas que llegan a la playa. Suena donde el agua toca tierra, cuando llega cada ola.");
+	snd("sonido_corriente", "Corriente", 0, "Agua que corre: ríos y arroyos.");
+	snd("sonido_burbujas", "Burbujas espesas", 0, "Para pantanos, ácido o lava.");
+	snd("sonido_magia", "Campanitas", 0, "Notas suaves para agua mágica.");
+	snd("sonido_ranas", "Ranas", 0.25f, "Un coro para toda el agua. Gasta mucho menos que un sonido por cada rana.");
+	snd("sonido_golpes", "Cuando algo cae", 0.7f, "Chapuzones y toques. Más fuerte cuanto mayor es el golpe.");
+	snd("sonido_bajo_agua", "Bajo el agua", 0.7f, "Rumor grave con la cámara dentro. Lo de fuera llega apagado.");
+	b.f("sonido_tono", "Tono", 1, 0.4f, 1.6f, "Menos de 1 = más grave y espeso, como la lava. Más de 1 = más ligero.").shader = false;
 
 	b.s.presets = {
 		{"Lago", {}},
@@ -404,6 +418,18 @@ ParamSet makeWaterParams() {
 		{"Pixel art", {{"pixel_size", {0.14f}}, {"water_stylize", {1}}, {"depth_steps", {4}}, {"shallow_color", {0.36f, 0.78f, 0.86f}}, {"deep_color", {0.14f, 0.3f, 0.62f}}, {"wave_height", {0.08f}}, {"ripple_strength", {0.5f}}, {"shore_foam", {0.6f}}, {"foam_scale", {0.8f}}, {"caustic_strength", {0.9f}}}},
 		{"Mágica", {{"glow_strength", {2.2f}}, {"water_stylize", {0.5f}}, {"shallow_color", {0.35f, 0.3f, 0.8f}}, {"deep_color", {0.12f, 0.04f, 0.34f}}, {"clarity", {4}}, {"caustic_strength", {2.2f}}, {"caustic_dispersion", {1.4f}}, {"wave_height", {0.12f}}, {"under_color", {0.28f, 0.14f, 0.7f}}, {"foam_color", {0.75f, 0.9f, 1}}}},
 	};
+	// Cada agua suena distinta. Los que no estan aqui (Lago) usan los valores iniciales.
+	struct Voice { const char* style; float olas, chapoteo, orilla, corriente, burbujas, magia, ranas, tono; };
+	for (const Voice& v : std::vector<Voice>{
+		{"Mar abierto", 1, 0, 0.7f, 0, 0, 0, 0, 0.88f}, {"Playa tropical", 0.35f, 0.1f, 0.9f, 0, 0, 0, 0, 1}, {"Piscina", 0, 0.5f, 0, 0, 0, 0, 0, 1.15f},
+		{"Río", 0, 0.15f, 0, 0.9f, 0, 0, 0.12f, 1}, {"Pantano", 0, 0.2f, 0, 0, 0.45f, 0, 0.75f, 0.9f}, {"Aventura (dibujo)", 0.3f, 0.35f, 0.6f, 0, 0, 0, 0, 1.05f},
+		{"Mar de leyenda", 0.7f, 0, 0.75f, 0, 0, 0, 0, 1}, {"Cuento pintado", 0.1f, 0.5f, 0.3f, 0, 0, 0.12f, 0.35f, 1.05f}, {"Cómic", 0.5f, 0.2f, 0.6f, 0, 0, 0, 0, 1.1f},
+		{"Chicle", 0, 0.5f, 0.15f, 0, 0.3f, 0, 0, 1.35f}, {"Bioluminiscente", 0.25f, 0.2f, 0.4f, 0, 0, 0.4f, 0, 0.95f}, {"Ácido", 0, 0.1f, 0, 0, 0.85f, 0, 0, 1.15f},
+		{"Lava de dibujo", 0, 0, 0, 0, 1, 0, 0, 0.55f}, {"Blanco y tinta", 0.4f, 0.2f, 0.5f, 0, 0, 0, 0, 0.9f}, {"Anime", 0.35f, 0.25f, 0.65f, 0, 0, 0, 0, 1},
+		{"Low poly", 0.4f, 0.3f, 0.4f, 0, 0, 0, 0, 1.05f}, {"Pixel art", 0, 0.5f, 0.3f, 0, 0, 0, 0, 1.25f}, {"Mágica", 0, 0.3f, 0.1f, 0, 0, 0.75f, 0, 1.05f}}) {
+		auto it = std::find_if(b.s.presets.begin(), b.s.presets.end(), [&](const Preset& p) { return p.name == v.style; }); if (it == b.s.presets.end()) throw std::runtime_error(std::string("Sonido de un agua que no existe: ") + v.style);
+		for (auto& [k, x] : std::vector<std::pair<const char*, float>>{{"olas", v.olas}, {"chapoteo", v.chapoteo}, {"orilla", v.orilla}, {"corriente", v.corriente}, {"burbujas", v.burbujas}, {"magia", v.magia}, {"ranas", v.ranas}, {"tono", v.tono}}) it->values.push_back({std::string("sonido_") + k, {x}});
+	}
 	organize(b.s);
 	return b.s;
 }
@@ -466,9 +492,9 @@ ParamSet makeWeatherParams() {
 	b.f("sol_halo", "Halo", 0.4f, 0, 2, "");
 	b.c("ambiente_color", "Luz ambiente", 0.72f, 0.8f, 0.92f, "");
 	b.f("ambiente_energia", "Fuerza de la luz ambiente", 0.5f, 0, 4, "");
-	b.g("Sonido (en Godot)");
+	b.g("Sonido");
 	for (auto& s : std::vector<std::vector<const char*>>{{"sonido_lluvia", "Lluvia"}, {"sonido_viento", "Viento"}, {"sonido_truenos", "Truenos"}, {"sonido_granizo", "Granizo"}, {"sonido_arena", "Arena"}, {"sonido_fuego", "Fuego"}, {"sonido_grillos", "Grillos"}, {"sonido_pajaros", "Pájaros"}, {"sonido_estruendo", "Estruendo"}})
-		b.f(s[0], s[1], 0, 0, 1, "Suena en tu juego; aquí no se oye.");
+		b.f(s[0], s[1], 0, 0, 1, "En la aplicación también se oye, si el sonido está activado.");
 	return b.s;
 }
 ParamSet makeLayerParams(int n) {

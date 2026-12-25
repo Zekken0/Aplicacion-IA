@@ -75,6 +75,20 @@ RENDIMIENTO
 
 {{fin}}
 {{agua}}
+SONIDO DEL AGUA
+  Suena solo al ejecutar el juego. Se ajusta en el nodo "Sonido", dentro de Agua: oleaje, chapoteo, orilla,
+  corriente, burbujas, campanitas, ranas, golpes y tono. Cada estilo de agua trae el suyo.
+  - La orilla la encuentra sola, pero tu terreno necesita colisiones. Si no las tiene, oirás el agua sin rompiente.
+  - Las ranas son un solo coro para toda el agua. Si tus animales ya suenan, pon "Ranas" a 0.
+  - A más de "Distancia" metros (45 de serie) se para todo. Suenan como mucho 5 golpes a la vez.
+  - Todo va por el bus de audio "Agua". Para bajarlo desde tu menú de opciones:
+        AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Agua"), -10.0)
+  - Desde código:  $Entorno/Agua/Sonido.ranas = 0.6     y la señal  golpe(punto, fuerza)  de Agua avisa de cada golpe.
+  Los sonidos están hechos con un programa, no son grabaciones: puedes usarlos sin pedir permiso a nadie.
+  Para poner los tuyos, sustituye los .ogg de entorno/sonidos con el mismo nombre.
+
+{{fin}}
+{{agua}}
 SALPICADURAS
   Todo RigidBody3D o CharacterBody3D que caiga dentro del agua levanta gotas, anillos y espuma él solo,
   y deja ondas pequeñas al moverse. Para provocarlas por código (lluvia, disparos, remos...):

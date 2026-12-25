@@ -29,9 +29,9 @@ add_custom_command(OUTPUT ${EMBED_CPP}
 
 set(IMGUI third_party/imgui)
 add_executable(EntornoStudio WIN32
-	src/main.cpp src/params.cpp src/catalog.cpp src/weather.cpp src/water_physics.cpp src/embedded.cpp src/gl.cpp src/cloud_noise.cpp src/meshes.cpp src/renderer.cpp src/exporter.cpp src/project.cpp src/dialogs.cpp ${EMBED_CPP} third_party/glfw/deps/glad_gl.c
+	src/main.cpp src/params.cpp src/catalog.cpp src/weather.cpp src/water_physics.cpp src/sound.cpp src/audio_impl.c third_party/stb/stb_vorbis.c src/embedded.cpp src/gl.cpp src/cloud_noise.cpp src/meshes.cpp src/renderer.cpp src/exporter.cpp src/project.cpp src/dialogs.cpp ${EMBED_CPP} third_party/glfw/deps/glad_gl.c
 	${IMGUI}/imgui.cpp ${IMGUI}/imgui_draw.cpp ${IMGUI}/imgui_tables.cpp ${IMGUI}/imgui_widgets.cpp ${IMGUI}/backends/imgui_impl_glfw.cpp ${IMGUI}/backends/imgui_impl_opengl3.cpp)
-target_include_directories(EntornoStudio PRIVATE src ${IMGUI} third_party/stb third_party/glfw/deps)
+target_include_directories(EntornoStudio PRIVATE src ${IMGUI} third_party/stb third_party/miniaudio third_party/glfw/deps)
 target_link_libraries(EntornoStudio PRIVATE glfw Threads::Threads)
 if(WIN32)
 	enable_language(RC)

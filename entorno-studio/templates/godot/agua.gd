@@ -2,9 +2,13 @@
 class_name Agua
 extends Area3D
 ## Agua lista para usar: olas, flotación, corriente, ondas y gotas al caer algo, y vista desde dentro.
+## El sonido está en el nodo hijo "Sonido".
 ## Cambia "tamano" y "profundidad" para adaptarla a tu lago, piscina o mar.
 ## Puede medir kilómetros: cerca de la cámara tiene todo el detalle y a lo lejos se simplifica sola.
 ## Hasta dónde llega el detalle se cambia en el material: "lod_distance".
+
+## Algo ha golpeado el agua. Con fuerza menor de 0.05 es solo una onda.
+signal golpe(punto: Vector3, fuerza: float)
 
 @export var tamano := Vector2(60, 60):
 	set(v):
@@ -244,6 +248,7 @@ func salpicar(punto: Vector3, fuerza := salpicadura) -> void:
 	_gotas[peor] = Vector4(punto.x, punto.z, _tiempo, fuerza)
 	if fuerza >= 0.05:
 		_ultimo_golpe = _tiempo
+	golpe.emit(punto, fuerza)
 
 
 func _process(_delta: float) -> void:

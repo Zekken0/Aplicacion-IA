@@ -7,7 +7,8 @@
 struct Drop { float x = 0, z = 0, start = -100, power = 0; };
 
 struct WaterSurface {
-	std::array<Drop, 16> drops; 
+	std::array<Drop, 16> drops;
+	std::vector<Drop> hits;       // golpes nuevos, para el sonido; quien los lee los borra
 	void splash(float x, float z, float time, float power);   // ocupa el sitio de la onda que menos se nota
 	Vec3 displace(const ParamSet& w, float x, float z, float time) const;
 	float height(const ParamSet& w, float x, float z, float time) const;   // altura justo en ese punto

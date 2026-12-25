@@ -401,7 +401,7 @@ function pantallasAventura(p, e) {
   const hud = pantallaNueva(p, 'HUD de aventura'), der = { ancla: 'abajo_derecha' };
   poner(hud, 'corazones', 'vida', vida);
   poner(hud, 'anillo', 'energia', { x: 1030, y: 440, ancho: 74, alto: 74, ancla: 'centro', dato: 'jugador.energia', valor: 0.85, grosor: 13 });
-  poner(hud, 'ranuras', 'accesos', { x: 86, y: 100, ancho: 250, alto: 74, columnas: 3, filas: 1, separacion: 14, contenedor: 'rapido' });
+  poner(hud, 'ranuras', 'accesos', { x: 86, y: 130, ancho: 250, alto: 74, columnas: 3, filas: 1, separacion: 14, contenedor: 'rapido' });
   poner(hud, 'minimapa', 'minimapa', { x: 1606, y: 786, ancho: 236, alto: 236, ...der, alcance: 60 });
   poner(hud, 'anillo', 'ruido', { x: 1530, y: 812, ancho: 54, alto: 54, ...der, dato: 'jugador.ruido', valor: 0.3, grosor: 5 });
   poner(hud, 'anillo', 'temperatura', { x: 1530, y: 876, ancho: 54, alto: 54, ...der, dato: 'mundo.temperatura', valor: 0.6, grosor: 5, arco: 270, inicio: -135 });

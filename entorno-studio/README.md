@@ -21,9 +21,11 @@ En **Agua**, haz clic en la superficie para golpearla o pulsa *Soltar objetos*.
 
 ### Llevarlo a Godot
 
-1. En *Exportar*, marca lo que quieras (cielo, shader, agua, clima o varios), elige una carpeta y pulsa el botón.
-2. Abre la carpeta `godot` como proyecto para ver la demo, o copia `godot/entorno` a la raíz de tu proyecto (`res://entorno`).
-3. Arrastra `cielo.tscn`, `agua.tscn` y `clima.tscn` a tu escena. El `LEEME.txt` exportado explica el resto.
+1. En *Exportar*, elige la carpeta de tu juego (donde está `project.godot`), marca lo que quieras y pulsa **Añadir a mi juego**.
+2. En Godot, arrastra `entorno/entorno.tscn` a tu escena: lleva el cielo, el clima y el agua ya montados.
+3. Para el material, arrastra `entorno/superficie_material.tres` encima de tu objeto.
+
+Solo se escribe en la carpeta `entorno` del juego. Si eliges una carpeta sin juego, se crea un proyecto de prueba.
 
 ## Qué incluye cada exportación
 

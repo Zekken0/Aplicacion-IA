@@ -44,7 +44,8 @@ struct App {
 	Camera camSky, camObj, camWater;
 	float time = 0; bool paused = false;
 	int shape = 0; Mesh custom; std::string customName;
-	char exportDir[1024] = ""; ExportOptions exp; std::string projectPath, status; float statusTime = 0; bool statusBad = false;
+	char exportDir[1024] = "", gameDir[1024] = ""; int engine = 0; std::string gameSeen = "?", doneSteps; GodotGame game;   // engine: 0 Godot, 1 Unity, 2 Unreal
+	 ExportOptions exp; std::string projectPath, status; float statusTime = 0; bool statusBad = false;
 	std::function<void()> pending; std::string pendingText; int pendingFrames = 0;   // tarea larga: pinta un aviso y la hace despues
 
 	std::vector<ParamSet*> sets() { std::vector<ParamSet*> v{&sky, &surf, &water, &weather.main}; for (auto& l : weather.layers) v.push_back(&l); return v; }
@@ -74,9 +75,10 @@ struct App {
 	void saveTo(const std::string& p) { try { saveProject(p, sets()); projectPath = p; say("Guardado en " + p); } catch (std::exception& e) { say(e.what(), true); } }
 	void doExport() {
 		exp.folder = exportDir; exp.time = time;
-		try { exportAll(exp, renderer, sky, surf, water, weather); say("Exportado en " + exp.folder + ". Lee el LEEME.txt de cada carpeta."); }
-		catch (std::exception& e) { say(e.what(), true); }
+		try { exportAll(exp, renderer, sky, surf, water, weather); say(exp.game.empty() ? "Exportado en " + exp.folder : "Añadido a tu juego, en la carpeta \"entorno\""); }
+		catch (const std::exception& e) { say(e.what(), true); doneSteps.clear(); }
 	}
+
 	void drop(const std::string& p) {
 		std::string e = std::filesystem::u8path(p).extension().u8string(); for (char& c : e) c = (char)tolower((unsigned char)c);
 		if (e == ".obj") { tool = ShaderTool; loadModel(p); }
@@ -96,7 +98,7 @@ struct App {
 		return v;
 	}
 	void ui(int w, int h);
-	void paramsUi(ParamSet& s); void setUi(ParamSet& s); void weatherParamsUi(); void loadGalleries();
+	void paramsUi(ParamSet& s); void setUi(ParamSet& s); void weatherParamsUi(); void loadGalleries(); void exportUi(); void exportNow();
 	std::string galleryUi(const std::string& id, const std::vector<Card>& cards, const std::string& current, bool pages);
 	void viewport(ImVec2 size);
 	void waterUi();
@@ -263,6 +265,77 @@ void App::viewport(ImVec2 size) {
 	if (pendingFrames > 0) { ts = ImGui::CalcTextSize(pendingText.c_str()); ImVec2 c(at.x + size.x / 2, at.y + size.y / 2); d->AddRectFilled(ImVec2(c.x - ts.x / 2 - 24, c.y - 24), ImVec2(c.x + ts.x / 2 + 24, c.y + 24), IM_COL32(10, 14, 20, 230), 8); d->AddText(ImVec2(c.x - ts.x / 2, c.y - ts.y / 2), IM_COL32_WHITE, pendingText.c_str()); }
 }
 
+void App::exportNow() {
+	const bool godot = engine == 0, inGame = godot && !game.folder.empty(), climate = godot && exp.weather && weather.on();
+	exp.godot = godot; exp.unity = engine == 1; exp.unreal = engine == 2; exp.game = inGame ? game.folder : "";
+	std::string keep = exportDir; if (godot) snprintf(exportDir, sizeof exportDir, "%s", gameDir);
+	const bool scene = exp.sky || exp.water || climate; int n = 1; auto step = [&](const std::string& t) { doneSteps += std::to_string(n++) + ". " + t + "\n\n"; }; doneSteps.clear();
+	if (godot) {
+		if (!inGame) step("Abre Godot, pulsa Importar y elige el project.godot de la carpeta \"godot\". Pulsa F5 para verlo.");
+		if (inGame) step("Vuelve a Godot y abre tu escena 3D.");
+		if (inGame) step("En «Sistema de Archivos», abajo a la izquierda, abre la carpeta \"entorno\".");
+		if (scene) step(inGame ? "Arrastra entorno.tscn a tu escena. Lleva todo montado." : "Todo está en una sola escena: entorno/entorno.tscn.");
+		if (exp.surface) step("Para el material, arrastra superficie_material.tres encima de tu objeto.");
+		if (scene && exp.sky && inGame) step("Si ves un triángulo amarillo, tu escena ya tenía otro cielo u otro sol. Pasa el ratón y te dice cuál borrar.");
+	} else if (engine == 1) { step("Copia la carpeta \"Entorno\" (dentro de \"unity\") en Assets."); step("Sigue el LEEME.txt: hay un menú que monta la escena."); }
+	else { step("Unreal no admite estos shaders. Se exportan la imagen del cielo y los valores."); step("El LEEME.txt de la carpeta \"unreal\" explica dónde va cada uno."); }
+	doExport(); snprintf(exportDir, sizeof exportDir, "%s", keep.c_str()); gameSeen = gameDir; if (!inGame && godot) game = findGodotGame(gameDir);
+}
+// Una pantalla por motor, con los pasos en orden. En Godot se escribe directamente dentro del juego.
+void App::exportUi() {
+	const char* engines[] = {"Godot 4", "Unity", "Unreal"}; const float bw = std::floor((ImGui::GetContentRegionAvail().x - 16) / 3);
+	ImGui::SeparatorText("¿Para qué motor?");
+	for (int i = 0; i < 3; i++) {
+		if (i) ImGui::SameLine(0, 8);
+		const bool on = engine == i; if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+		if (ImGui::Button(engines[i], {bw, 32}) && !on) { engine = i; doneSteps.clear(); }
+		if (on) ImGui::PopStyleColor();
+	}
+	const ImVec4 good(0.5f, 0.9f, 0.6f, 1), warn(1, 0.8f, 0.45f, 1);
+	auto note = [](const ImVec4& c, const std::string& t) { ImGui::PushStyleColor(ImGuiCol_Text, c); ImGui::TextWrapped("%s", t.c_str()); ImGui::PopStyleColor(); };
+	bool ready = true; const bool godot = engine == 0; char* dir = godot ? gameDir : exportDir; const int cap = sizeof gameDir;
+
+	ImGui::SeparatorText(godot ? "1. La carpeta de tu juego" : "1. Dónde guardarlo");
+	ImGui::SetNextItemWidth(-1); ImGui::InputTextWithHint("##dir", godot ? "Donde está tu project.godot" : "Carpeta", dir, cap);
+	if (haveDialogs()) {
+		if (ImGui::Button("Elegir…")) { auto p = pickFolderDialog(godot ? "Elige la carpeta de tu juego de Godot" : "Carpeta donde exportar"); if (!p.empty()) snprintf(dir, cap, "%s", p.c_str()); }
+		ImGui::SameLine(); ImGui::BeginDisabled(!dir[0]); if (ImGui::Button("Abrir carpeta")) showFolder(dir); ImGui::EndDisabled();
+	}
+	if (godot) {
+		if (gameSeen != gameDir) { gameSeen = gameDir; game = findGodotGame(gameDir); doneSteps.clear(); }
+		if (!gameDir[0]) { ready = false; ImGui::TextWrapped("¿Aún no tienes juego? Elige una carpeta vacía y te creo un proyecto de prueba."); }
+		else if (game.folder.empty()) note(warn, "Aquí no hay ningún juego de Godot. Si sigues, crearé un proyecto de prueba en una carpeta \"godot\".");
+		else if (!game.godot4) { ready = false; note(warn, "«" + game.name + "» es de Godot 3. Hace falta Godot 4."); }
+		else { note(good, "Juego encontrado: " + game.name); if (game.compatibility) note(warn, "Usa el modo Compatibility: los colores saldrán algo distintos. Forward+ se parece más a lo que ves aquí."); }
+	}
+
+	ImGui::SeparatorText("2. Qué quieres llevarte"); const bool before[] = {exp.sky, exp.surface, exp.water, exp.weather};
+	ImGui::Checkbox("Cielo", &exp.sky); tip("Cielo, nubes, sol, niebla y sombra de las nubes");
+	if (godot) {
+		bool w = exp.weather && weather.on(); ImGui::BeginDisabled(!weather.on()); if (ImGui::Checkbox("Clima", &w)) exp.weather = w; ImGui::EndDisabled();
+		ImGui::SameLine(); ImGui::TextDisabled("%s", weather.on() ? weather.current.c_str() : "(sin elegir: Cielo > Clima)");
+	}
+	ImGui::Checkbox("Agua", &exp.water); tip(godot ? "Agua con olas, física, salpicaduras y vista bajo el agua" : "El aspecto del agua, sin física");
+	ImGui::Checkbox("Material para tus objetos", &exp.surface); tip("El de la sección Shaders");
+	if (before[0] != exp.sky || before[1] != exp.surface || before[2] != exp.water || before[3] != exp.weather) doneSteps.clear();
+	const bool climate = godot && exp.weather && weather.on(), any = exp.sky || exp.surface || exp.water || climate;
+
+	ImGui::SeparatorText(godot ? "3. Añadirlo" : "3. Exportar");
+	const bool inGame = godot && !game.folder.empty();
+	ImGui::BeginDisabled(!ready || !dir[0] || !any);
+	if (ImGui::Button(inGame ? "Añadir a mi juego" : godot ? "Crear proyecto de prueba" : "Exportar", {-1, 42})) later(inGame ? "Añadiendo a tu juego…" : "Exportando…", [this] { exportNow(); });
+	ImGui::EndDisabled();
+	if (inGame) tip("Solo escribe en la carpeta \"entorno\" de tu juego. No toca nada más.");
+	if (!any) note(warn, "Marca al menos una cosa.");
+	if (!doneSteps.empty() && pendingFrames == 0 && !pending) { ImGui::Spacing(); ImGui::SeparatorText("¡Listo! Ahora, en tu motor"); ImGui::TextWrapped("%s", doneSteps.c_str()); }
+	else if (inGame && any && ready) ImGui::TextWrapped("Si ya lo habías añadido antes, se actualiza. Tu escena sigue funcionando.");
+
+	if (exp.sky || engine == 1) if (ImGui::CollapsingHeader("Más opciones")) {
+		int k = exp.panorama == 1024 ? 0 : exp.panorama == 2048 ? 1 : 2; const char* res[] = {"1024 × 512", "2048 × 1024", "4096 × 2048"};
+		ImGui::TextUnformatted("Imagen 360 del cielo"); tip("Una foto fija del cielo, por si la quieres para otra cosa"); ImGui::SetNextItemWidth(-1); if (ImGui::Combo("##res", &k, res, 3)) exp.panorama = 1024 << k;
+	}
+}
+
 void App::ui(int w, int h) {
 	ImGuiIO& io = ImGui::GetIO();
 	if (io.KeyCtrl && !io.WantTextInput) {
@@ -308,17 +381,7 @@ void App::ui(int w, int h) {
 		setUi(surf);
 	} else if (tool == WaterTool) waterUi();
 	else {
-		ImGui::SeparatorText("Qué exportar"); ImGui::Checkbox("Cielo", &exp.sky); tip("Cielo, nubes, sol, niebla y sombra de las nubes"); ImGui::Checkbox("Shader (material)", &exp.surface); tip("El material de la sección Shaders, para tus objetos"); ImGui::Checkbox("Agua", &exp.water); tip("Agua con olas, física, salpicaduras y vista bajo el agua");
-		ImGui::Checkbox("Clima", &exp.weather); tip("Lluvia, nieve, rayos, viento, niebla y sonido del clima elegido en Cielo > Clima. Solo para Godot."); if (exp.weather && !weather.on()) ImGui::TextDisabled("Aún no has elegido ningún clima (Cielo > Clima)");
-		ImGui::SeparatorText("Motores"); ImGui::Checkbox("Godot 4", &exp.godot); tip("Escenas listas para arrastrar, con física y vista bajo el agua"); ImGui::Checkbox("Unity", &exp.unity); tip("Shaders, modelos y un menú que monta la escena"); ImGui::Checkbox("Unreal Engine 5", &exp.unreal); tip("Imagen 360 del cielo y los valores para montar los materiales");
-		ImGui::SeparatorText("Imagen 360 del cielo"); ImGui::BeginDisabled(!exp.sky && !exp.unity); int k = exp.panorama == 1024 ? 0 : exp.panorama == 2048 ? 1 : 2; const char* res[] = {"1024 × 512", "2048 × 1024", "4096 × 2048"}; ImGui::SetNextItemWidth(-1); if (ImGui::Combo("##res", &k, res, 3)) exp.panorama = 1024 << k;
-		ImGui::EndDisabled();
-		ImGui::SeparatorText("Carpeta"); ImGui::SetNextItemWidth(-1); ImGui::InputText("##dir", exportDir, sizeof exportDir);
-		if (haveDialogs()) { if (ImGui::Button("Elegir…")) { auto p = pickFolderDialog("Carpeta donde exportar"); if (!p.empty()) snprintf(exportDir, sizeof exportDir, "%s", p.c_str()); } ImGui::SameLine(); if (ImGui::Button("Abrir carpeta")) showFolder(exportDir); }
-		ImGui::Spacing(); ImGui::BeginDisabled(!exportDir[0] || !(exp.godot || exp.unity || exp.unreal) || !(exp.sky || exp.surface || exp.water));
-		if (ImGui::Button("Exportar", {-1, 38})) later("Exportando…", [this] { doExport(); });
-		ImGui::EndDisabled(); ImGui::Spacing();
-		ImGui::TextWrapped("Marca solo lo que quieras llevarte: cada parte funciona por separado. Se exporta tal como está ahora y sustituye los archivos con el mismo nombre. Lo que ya hubiera en la carpeta y no marques se conserva; si quieres una sola cosa, elige una carpeta vacía.\n\nEn Godot: Importar, elige el project.godot de la carpeta \"godot\" y pulsa F5. Para usarlo en tu juego, copia la carpeta \"entorno\" a la raíz de tu proyecto.");
+		exportUi();
 	}
 	ImGui::PopItemWidth(); ImGui::End();
 
@@ -364,15 +427,15 @@ static void writeThumbs(App& a, const std::string& dir, const std::string& set) 
 static int run(int argc, char** argv) {
 	// Uso sin ventana (pruebas):  --captura cielo|shaders|agua|exportar salida.png [--ui] [--estilo "Nombre"]... [--clima "Nombre"] [--mezcla 0-1] [--rayo segundos] [--forma 0-4] [--vista 0-4] [--salpicar segundos]
 	//                             --exportar carpeta [--solo cielo,material,agua]       y opcionalmente un proyecto .entorno
-	std::string shot, out, exportTo, project, only, climate, thumbs, thumbSet; bool adjust = false; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
+	std::string shot, out, exportTo, project, only, climate, thumbs, thumbSet; bool adjust = false; std::string gameTo; float bolt = -1, blend = -1; bool uiShot = false; std::vector<std::string> styles; int look = 0, shape = 0; float when = 20, hit = -1, zoom = 0, yaw = 1e9f, pitch = 1e9f;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i]; auto next = [&] { if (++i >= argc) throw std::runtime_error("Falta un valor después de " + a); return std::string(argv[i]); };
-		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--ajustes") adjust = true; else if (a == "--miniaturas") { thumbs = next(); thumbSet = next(); } else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next();
+		if (a == "--captura") { shot = next(); out = next(); } else if (a == "--ui") uiShot = true; else if (a == "--ajustes") adjust = true; else if (a == "--miniaturas") { thumbs = next(); thumbSet = next(); } else if (a == "--clima") climate = next(); else if (a == "--rayo") bolt = std::stof(next()); else if (a == "--mezcla") blend = std::stof(next()); else if (a == "--estilo") styles.push_back(next()); else if (a == "--exportar") exportTo = next(); else if (a == "--solo") only = next(); else if (a == "--juego") gameTo = next();
 		else if (a == "--vista") look = std::stoi(next()); else if (a == "--forma") shape = std::stoi(next());
 		else if (a == "--tiempo") when = std::stof(next()); else if (a == "--salpicar") hit = std::stof(next()); else if (a == "--zoom") zoom = std::stof(next()); else if (a == "--giro") yaw = std::stof(next()); else if (a == "--inclinacion") pitch = std::stof(next());
 		else project = a;
 	}
-	bool batch = !thumbs.empty() || !shot.empty() || !exportTo.empty();
+	bool batch = !gameTo.empty() || !thumbs.empty() || !shot.empty() || !exportTo.empty();
 	glfwSetErrorCallback([](int, const char* m) { fprintf(stderr, "GLFW: %s\n", m); });
 	if (!glfwInit()) throw std::runtime_error("No se pudo iniciar la ventana");
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3); glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, 1);
@@ -402,6 +465,7 @@ static int run(int argc, char** argv) {
 	if (!project.empty()) app.open(project);
 	for (auto& s : styles) if (!(s.rfind("agua:", 0) == 0 ? app.water.apply(s.substr(5)) : s.rfind("material:", 0) == 0 ? app.surf.apply(s.substr(9)) : app.sky.apply(s) || app.surf.apply(s) || app.water.apply(s))) throw std::runtime_error("No existe el estilo " + s);
 	app.stylesTab = adjust;
+	if (!gameTo.empty() && !shot.empty()) { snprintf(app.gameDir, sizeof app.gameDir, "%s", gameTo.c_str()); app.gameSeen = app.gameDir; app.game = findGodotGame(gameTo); }
 	if (shape) app.setShape(std::clamp(shape, 0, 4));
 
 	if (!climate.empty() && !app.weather.apply(climate)) throw std::runtime_error("No existe el clima " + climate);
@@ -411,6 +475,7 @@ static int run(int argc, char** argv) {
 		app.time = when; app.resetFloaters(); for (int i = 0; i < 60; i++) app.update(0.02f);
 		if (bolt >= 0) { Vec3 f = app.camSky.forward(); app.weather.strike(std::atan2(f.x, f.z) + 0.25f); app.weather.update(bolt); } else { app.weather.boltTime = 1e9f; app.weather.update(0); }
 		app.weatherTab = !climate.empty();
+		if (!gameTo.empty() && !shot.empty() && adjust) app.exportNow();   // --captura exportar --juego X --ajustes: como pulsar el boton
 		if (hit >= 0) app.surface.splash(1.2f, -3.6f, app.time - hit, 0.45f);
 		app.waterView(std::clamp(look, 0, 4));
 		if (!shot.empty()) {
@@ -424,6 +489,10 @@ static int run(int argc, char** argv) {
 		}
 		if (!thumbs.empty()) writeThumbs(app, thumbs, thumbSet);
 		if (!only.empty()) { auto has = [&](const char* k) { return only.find(k) != std::string::npos; }; app.exp.sky = has("cielo"); app.exp.surface = has("material"); app.exp.water = has("agua"); app.exp.weather = has("clima"); }
+		if (!gameTo.empty() && shot.empty()) {
+			app.exp.game = findGodotGame(gameTo).folder; if (app.exp.game.empty()) app.exp.game = gameTo;
+			app.exp.unity = app.exp.unreal = false; app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1;
+		}
 		if (!exportTo.empty()) { snprintf(app.exportDir, sizeof app.exportDir, "%s", exportTo.c_str()); app.doExport(); printf("%s\n", app.status.c_str()); if (app.statusBad) return 1; }
 	} else {
 		double last = glfwGetTime();

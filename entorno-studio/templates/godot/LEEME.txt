@@ -1,14 +1,31 @@
 ENTORNO PARA GODOT 4 (probado con 4.5)
 
-Probarlo ya:   en Godot, Importar > elige el project.godot de esta carpeta y pulsa F5.
-               Botón derecho para mirar, WASD + Q/E para moverte.
-{{agua}}
-               Baja con Q para meterte en el agua.
+CÓMO SE USA
+{{cielo+agua+clima}}
+  1. Abre tu escena 3D en Godot.
+  2. En el panel "Sistema de Archivos" (abajo a la izquierda), abre la carpeta "entorno".
+  3. Arrastra entorno.tscn a tu escena. Ya está todo: no hay que montar nada más.
+
+  Si el nodo "Entorno" sale con un triángulo amarillo, es que tu escena ya tenía otro cielo u otro sol:
+  pasa el ratón por encima y te dice cuál borrar.
 {{fin}}
-En tu juego:   copia la carpeta "entorno" en la raíz de tu proyecto (tiene que quedar en res://entorno).
+{{agua}}
+  Para subir o bajar el agua, mueve el nodo "Entorno". Su tamaño y profundidad están en el inspector.
+{{fin}}
+{{material}}
+  Material: arrastra superficie_material.tres encima de cualquier objeto, o usa objeto.tscn y cambia su malla.
+{{fin}}
+
+  Para ver un ejemplo, abre entorno/demo.tscn y pulsa F6.
+  Botón derecho para mirar, WASD + Q/E para moverte.
+
+  Al volver a exportar se sustituyen estos archivos. Si vas a cambiar alguno a mano, haz antes una copia.
+
+
+POR DENTRO (solo si quieres usar una parte suelta o retocarla)
 
 {{cielo}}
-  entorno/cielo.tscn    arrástralo a tu escena: cielo, nubes, sol, niebla y luz ambiente.
+  entorno/cielo.tscn    cielo, nubes, sol, niebla y luz ambiente.
                         Si ya tienes un WorldEnvironment, ponle entorno/cielo_environment.tres.
                         Gira el nodo "Sol" para cambiar la hora del día.
                         Las nubes se mueven solas y su sombra recorre el suelo (nodo "SombraNubes").
@@ -56,7 +73,7 @@ RENDIMIENTO
 SALPICADURAS
   Todo RigidBody3D o CharacterBody3D que caiga dentro del agua levanta gotas, anillos y espuma él solo,
   y deja ondas pequeñas al moverse. Para provocarlas por código (lluvia, disparos, remos...):
-      $Agua.salpicar(posicion, 0.3)      # 0.02 = ondita, 0.3 = salto, 0.8 = golpe fuerte
+      $Entorno/Agua.salpicar(posicion, 0.3)      # 0.02 = ondita, 0.3 = salto, 0.8 = golpe fuerte
   En agua_material.tres y salpicadura_material.tres están las gotas, las burbujas y el vaivén de la orilla.
   Los ajustes de esos dos materiales y de bajo_el_agua_material.tres deben coincidir: lo más cómodo es
   cambiarlos en Entorno Studio y volver a exportar.
@@ -71,18 +88,18 @@ CRÉDITOS
 {{clima}}
 
 CLIMA
-  entorno/clima.tscn    arrástralo a tu escena, junto a cielo.tscn. Trae la lluvia, la nieve o lo que
+  entorno/clima.tscn    va junto a cielo.tscn. Trae la lluvia, la nieve o lo que
                         hayas elegido, con su viento, rayos, niebla, nieve en el suelo, charcos y sonido.
   - Al ejecutar el juego también cambia el cielo, la luz y la niebla de cielo.tscn. En el editor ves
     las partículas, pero el cielo sigue siendo el tuyo hasta que pulses F5.
   - No llueve bajo techo: usa las mallas visibles, no hacen falta colisionadores.
   - Desde tu juego:
-        $Clima.aparecer(4.0)            # entra poco a poco en 4 segundos
-        $Clima.desaparecer(4.0)         # escampa y vuelve tu cielo
-        $Clima.intensidad = 0.5
-        $Clima.lanzar_rayo()
-        $Clima/Sonido.interior = 1.0    # apaga el sonido al entrar en una casa
-        $Clima.viento                   # viento actual, para mover árboles o banderas
+        $Entorno/Clima.aparecer(4.0)            # entra poco a poco en 4 segundos
+        $Entorno/Clima.desaparecer(4.0)         # escampa y vuelve tu cielo
+        $Entorno/Clima.intensidad = 0.5
+        $Entorno/Clima.lanzar_rayo()
+        $Entorno/Clima/Sonido.interior = 1.0    # apaga el sonido al entrar en una casa
+        $Entorno/Clima.viento                   # viento actual, para mover árboles o banderas
   - Las capas (Particulas1, Particulas2...) se ajustan en el inspector.
   - Usa un solo clima a la vez. La capa de render 20 queda reservada para las partículas.
 {{fin}}

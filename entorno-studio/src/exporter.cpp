@@ -82,6 +82,25 @@ std::string unityUniforms(const ParamSet& s) {
 void toString(void* ctx, void* data, int n) { ((std::string*)ctx)->append((const char*)data, n); }
 }
 
+GodotGame findGodotGame(const std::string& path) {
+	GodotGame g; if (path.empty()) return g;
+	std::error_code ec; fs::path d = fs::absolute(fs::u8path(path), ec); if (ec) return g;
+	if (d.filename() == "project.godot") d = d.parent_path();
+	for (;; d = d.parent_path()) {
+		if (fs::is_regular_file(d / "project.godot", ec)) break;
+		if (!d.has_parent_path() || d.parent_path() == d) return g;
+	}
+	g.folder = d.u8string(); g.name = d.filename().u8string();
+	std::ifstream in(d / "project.godot", std::ios::binary); std::string l;
+	while (std::getline(in, l)) {
+		if (!l.empty() && l.back() == '\r') l.pop_back();
+		if (l.rfind("config_version=", 0) == 0) g.godot4 = std::atoi(l.c_str() + 15) >= 5;
+		else if (l.rfind("config/name=\"", 0) == 0 && l.size() > 14) g.name = l.substr(13, l.size() - 14);
+		else if (l.rfind("renderer/rendering_method=\"gl_compatibility\"", 0) == 0) g.compatibility = true;
+	}
+	return g;
+}
+
 void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base, const ParamSet& surf, const ParamSet& water, const Weather& weather) {
 	// El cielo que se ve, con el clima encima. En Godot, si va el clima aparte, "cielo.tscn" es el tuyo y el clima lo cambia al aparecer.
 	const ParamSet sky = weather.sky(base); const bool climate = o.godot && o.weather && weather.on(); const ParamSet& still = climate ? base : sky;
@@ -103,7 +122,12 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 	if (o.sky) stbi_write_png_to_func(toString, &noise, kCloudAtlasW, kCloudAtlasH, 4, cloudNoiseAtlas().data(), kCloudAtlasW * 4);
 
 	if (o.godot) {
-		fs::path g = root / "godot", e = g / "entorno";
+		const bool inGame = !o.game.empty(); fs::path g = inGame ? fs::u8path(o.game) : root / "godot", e = g / "entorno";
+		if (inGame) {   // no pisar una carpeta "entorno" que sea del juego y no nuestra
+			if (!fs::exists(g / "project.godot")) throw std::runtime_error("En esa carpeta no hay ningún juego de Godot (falta project.godot)");
+			bool ours = false; for (const char* n : {"cielo.gdshader", "superficie.gdshader", "agua.gd", "camara_libre.gd"}) ours = ours || fs::exists(e / n);
+			if (fs::exists(e) && !fs::is_empty(e) && !ours) throw std::runtime_error("Tu juego ya tiene una carpeta \"entorno\" con otras cosas. Cámbiale el nombre para no mezclarlas.");
+		}
 		auto script = [&](const char* f) { save(e / f, embeddedText(std::string("templates/godot/") + f)); };
 		if (o.sky) {
 		const ParamSet& sky = still; const SunInfo sun = computeSun(sky); const bool day = sky.f("sun_elevation") > -2.8f;
@@ -178,9 +202,16 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 			save(e / "clima.tscn", t);
 		}
 
-		// Escena de demostracion con lo que haya en la carpeta, tambien de exportaciones anteriores
+		// Una sola escena con lo elegido, y una demo que la usa. Lo de exportaciones anteriores se queda en la carpeta, pero no entra aqui.
 		script("camara_libre.gd");
-		const bool hasSky = fs::exists(e / "cielo.tscn"), hasSurf = fs::exists(e / "superficie_material.tres"), hasWater = fs::exists(e / "agua.tscn"), hasWeather = fs::exists(e / "clima.tscn");
+		const bool hasSky = o.sky, hasSurf = o.surface, hasWater = o.water, hasWeather = climate, whole = hasSky || hasWater || hasWeather;
+		if (whole) {
+			script("entorno.gd"); std::string x = "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://entorno/entorno.gd\" id=\"0\"]\n", n = "\n[node name=\"Entorno\" type=\"Node3D\"]\nscript = ExtResource(\"0\")\n";
+			auto part = [&](bool on, const char* file, const char* name) { if (!on) return; x += std::string("[ext_resource type=\"PackedScene\" path=\"res://entorno/") + file + ".tscn\" id=\"" + file + "\"]\n"; n += std::string("\n[node name=\"") + name + "\" parent=\".\" instance=ExtResource(\"" + file + "\")]\n"; };
+			part(hasSky, "cielo", "Cielo"); part(hasWeather, "clima", "Clima"); part(hasWater, "agua", "Agua"); save(e / "entorno.tscn", x + n);
+		}
+		if (hasSurf) save(e / "objeto.tscn", "[gd_scene format=3]\n\n[ext_resource type=\"Material\" path=\"res://entorno/superficie_material.tres\" id=\"1\"]\n\n[sub_resource type=\"SphereMesh\" id=\"m\"]\n\n[node name=\"Objeto\" type=\"MeshInstance3D\"]\nmesh = SubResource(\"m\")\nmaterial_override = ExtResource(\"1\")\n");
+		save((inGame ? e : g) / "LEEME.txt", sections(embeddedText("templates/godot/LEEME.txt"), hasSky, hasSurf, hasWater, hasWeather));
 		if (hasWater) script("fondo_demo.gd");
 		save(g / "LEEME.txt", sections(embeddedText("templates/godot/LEEME.txt"), hasSky, hasSurf, hasWater, hasWeather));
 		Vec3 at{0, hasWater ? -0.4f : 0.6f, hasWater ? -4.f : -3.f}, eye{3, 3.6f, 8}, cz = normalize(eye - at), cx = normalize(cross({0, 1, 0}, cz)), cy = cross(cz, cx);
@@ -191,9 +222,8 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 				"\n[node name=\"Forma\" type=\"CollisionShape3D\" parent=\"Objeto" + id + "\"]\nshape = SubResource(\"f_" + sh + "\")\n\n[node name=\"Malla\" type=\"MeshInstance3D\" parent=\"Objeto" + id + "\"]\nmesh = SubResource(\"m_" + sh + "\")\nmaterial_override = " + (hasSurf ? "ExtResource(\"3\")" : "SubResource(\"liso\")") + "\n";
 		}
 		std::string demo = "[gd_scene format=3]\n\n";
-		if (hasSky) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/cielo.tscn\" id=\"1\"]\n";
-		if (hasWater) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/agua.tscn\" id=\"2\"]\n[ext_resource type=\"Script\" path=\"res://entorno/fondo_demo.gd\" id=\"5\"]\n";
-		if (hasWeather) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/clima.tscn\" id=\"6\"]\n";
+		if (whole) demo += "[ext_resource type=\"PackedScene\" path=\"res://entorno/entorno.tscn\" id=\"1\"]\n";
+		if (hasWater) demo += "[ext_resource type=\"Script\" path=\"res://entorno/fondo_demo.gd\" id=\"5\"]\n";
 		if (hasSurf) demo += "[ext_resource type=\"Material\" path=\"res://entorno/superficie_material.tres\" id=\"3\"]\n";
 		demo += "[ext_resource type=\"Script\" path=\"res://entorno/camara_libre.gd\" id=\"4\"]\n\n"
 			"[sub_resource type=\"SphereShape3D\" id=\"f_esfera\"]\n\n[sub_resource type=\"SphereMesh\" id=\"m_esfera\"]\n\n[sub_resource type=\"BoxShape3D\" id=\"f_caja\"]\n\n[sub_resource type=\"BoxMesh\" id=\"m_caja\"]\n\n[sub_resource type=\"StandardMaterial3D\" id=\"arena\"]\nalbedo_color = Color(" + std::string(hasWater ? "0.81, 0.74, 0.62" : "0.36, 0.4, 0.33") + ", 1)\n\n";
@@ -201,12 +231,11 @@ void exportAll(const ExportOptions& o, Renderer& renderer, const ParamSet& base,
 		if (!hasWater) demo += "[sub_resource type=\"PlaneMesh\" id=\"suelo\"]\nsize = Vector2(200, 200)\n\n";
 		if (!hasSky) demo += "[sub_resource type=\"ProceduralSkyMaterial\" id=\"azul\"]\n\n[sub_resource type=\"Sky\" id=\"cielo\"]\nsky_material = SubResource(\"azul\")\n\n[sub_resource type=\"Environment\" id=\"aire\"]\nbackground_mode = 2\nsky = SubResource(\"cielo\")\ntonemap_mode = 3\ntonemap_white = 16.0\n\n";
 		demo += "[node name=\"Demo\" type=\"Node3D\"]\n\n";
-		if (hasSky) demo += "[node name=\"Cielo\" parent=\".\" instance=ExtResource(\"1\")]\n\n";
-		else demo += "[node name=\"Aire\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"aire\")\n\n[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\ntransform = Transform3D(0.7, -0.4, 0.59, 0, 0.83, 0.56, -0.71, -0.39, 0.58, 0, 50, 0)\nlight_energy = 1.0\nshadow_enabled = true\n\n";
-		if (hasWeather) demo += "[node name=\"Clima\" parent=\".\" instance=ExtResource(\"6\")]\n\n";
-		demo += std::string("[node name=\"Fondo\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = SubResource(\"arena\")\n") + (hasWater ? "script = ExtResource(\"5\")\n\n[node name=\"Agua\" parent=\".\" instance=ExtResource(\"2\")]\n\n" : "mesh = SubResource(\"suelo\")\n\n");
+		if (whole) demo += "[node name=\"Entorno\" parent=\".\" instance=ExtResource(\"1\")]\n\n";
+		if (!hasSky) demo += "[node name=\"Aire\" type=\"WorldEnvironment\" parent=\".\"]\nenvironment = SubResource(\"aire\")\n\n[node name=\"Sol\" type=\"DirectionalLight3D\" parent=\".\"]\ntransform = Transform3D(0.7, -0.4, 0.59, 0, 0.83, 0.56, -0.71, -0.39, 0.58, 0, 50, 0)\nlight_energy = 1.0\nshadow_enabled = true\n\n";
+		demo += std::string("[node name=\"Fondo\" type=\"MeshInstance3D\" parent=\".\"]\nmaterial_override = SubResource(\"arena\")\n") + (hasWater ? "script = ExtResource(\"5\")\n\n" : "mesh = SubResource(\"suelo\")\n\n");
 		save(e / "demo.tscn", demo + "[node name=\"Camara\" type=\"Camera3D\" parent=\".\"]\ntransform = Transform3D(" + list({cx.x, cy.x, cz.x, cx.y, cy.y, cz.y, cx.z, cy.z, cz.z, eye.x, eye.y, eye.z}) + ")\nscript = ExtResource(\"4\")\nfov = 58.0\nfar = 2000.0\n" + objects);
-		save(g / "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Entorno exportado\"\nrun/main_scene=\"res://entorno/demo.tscn\"\nconfig/features=PackedStringArray(\"4.3\", \"Forward Plus\")\n");
+		if (!inGame) save(g / "project.godot", "config_version=5\n\n[application]\n\nconfig/name=\"Entorno exportado\"\nrun/main_scene=\"res://entorno/demo.tscn\"\nconfig/features=PackedStringArray(\"4.3\", \"Forward Plus\")\n");
 	}
 
 	if (o.unity) {

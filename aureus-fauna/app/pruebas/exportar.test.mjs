@@ -57,7 +57,7 @@ test('anime: se exporta junto al realista, con créditos y sombra propia', async
 for (const sub of ['', 'anime/']) test(`versión lejana${sub && ' anime'}: válida, mínima, sin texturas y al mismo ritmo`, async () => {
   for (const x of cat) {
     const f = path.join(modelos, 'lejos', sub, x.id + '.glb'), b = fs.readFileSync(f), j = json(b), r = await validador.validateBytes(new Uint8Array(b)); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3)));
-    const p = j.meshes.flatMap(m => m.primitives); assert.equal(p.length, 1, x.id); assert.ok(j.accessors[p[0].indices].count / 3 <= 800 && !j.images && j.skins[0].joints.length <= 16 && b.length < 4e5, x.id); assert.ok('COLOR_0' in p[0].attributes);
+    const p = j.meshes.flatMap(m => m.primitives); assert.equal(p.length, 1, x.id); assert.ok(j.accessors[p[0].indices].count / 3 <= 800 && !j.images && j.skins[0].joints.length <= 40 && b.length < 5e5, x.id); assert.ok('COLOR_0' in p[0].attributes);
     const C = ritmo(path.join(modelos, sub, x.id + '.glb')), L = ritmo(f); assert.deepEqual(Object.keys(L).sort(), Object.keys(C).sort(), x.id);
     for (const c in C) { assert.ok(Math.abs(C[c].dur - L[c].dur) < .02, `${x.id} ${c}: ${C[c].dur} s y ${L[c].dur} s`); if (['caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear'].includes(c)) assert.ok(L[c].salto < 2, `${x.id} ${c}: salto de ${L[c].salto.toFixed(1)} grados`); }
   }

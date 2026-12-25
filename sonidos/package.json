@@ -1,7 +1,7 @@
 {
   "name": "forja-de-sonidos",
   "productName": "Forja de Sonidos",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Crea y organiza sonidos para juegos, por síntesis o con IA",
   "author": "Zekken0",
   "private": true,

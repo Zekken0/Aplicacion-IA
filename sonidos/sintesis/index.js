@@ -1,6 +1,8 @@
 import { SR, Azar, Mezcla, filtro, muestras, pico, remuestrea, reverb } from './dsp.js';
-import { RECETAS } from './recetas.js';
-export { SR, RECETAS };
+import { RECETAS_BASE } from './recetas.js';
+import { RECETAS_EXTRA } from './recetas-extra.js';
+export { SR };
+export const RECETAS = [...RECETAS_BASE, ...RECETAS_EXTRA];
 export { CATEGORIAS } from './categorias.js';
 
 /** Ajustes que tienen todas las recetas. */

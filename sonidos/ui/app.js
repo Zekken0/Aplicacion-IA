@@ -1,5 +1,6 @@
 import { RECETAS, CATEGORIAS, COMUNES, SR, receta as buscaReceta } from '../sintesis/index.js';
 import { codificaWav } from '../sintesis/wav.js';
+import { GENEROS, NECESIDADES, cubre, esDeGenero, limpia } from '../sintesis/generos.js';
 
 const $ = (id) => document.getElementById(id);
 const forja = window.forja;
@@ -144,12 +145,12 @@ const elegidos = new Set();
 async function recarga() { sonidos = await forja.lista(); pintaBiblioteca(); }
 
 function visibles() {
-  const limpia = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const g = $('filtroGenero').value;
   const q = limpia($('buscar').value.trim()).split(/\s+/);
-  return sonidos.filter((s) => (!categoria || s.categoria === categoria) && (!$('soloFav').checked || s.favorito) && (!$('soloBucle').checked || s.bucle)
-    && q.every((p) => limpia(`${s.nombre} ${s.descripcion ?? ''}`).includes(p)));
+  return sonidos.filter((s) => (!categoria || s.categoria === categoria) && (!g || esDeGenero(s, g)) && (!$('soloFav').checked || s.favorito) && (!$('soloBucle').checked || s.bucle)
+    && q.every((p) => limpia(`${s.nombre} ${s.descripcion ?? ''} ${s.credito ?? ''}`).includes(p)));
 }
-const ORIGEN = { sintesis: 'Síntesis', ia: 'IA', importado: 'Importado' };
+const ORIGEN = { sintesis: 'Síntesis', ia: 'IA', importado: 'Importado', paquete: 'Paquete', suno: 'Suno' };
 
 function pintaCategorias() {
   const boton = (id, nombre, n) => h('button', { 'aria-current': String(categoria === id), color: id || 'suave', onclick: () => { categoria = id; muestra('biblioteca'); pintaBiblioteca(); } },
@@ -166,7 +167,7 @@ const tocaGuardado = intenta(async (s) => {
 const edita = intenta(async (s, cambios) => { Object.assign(s, await forja.edita(s.id, cambios)); });
 
 function fila(s) {
-  const nombre = h('span', { className: 'nombre', title: s.descripcion || s.nombre }, s.nombre);
+  const nombre = h('span', { className: 'nombre', title: s.descripcion || s.credito || s.nombre }, s.nombre);
   const renombra = () => {
     const campo = h('input', { className: 'nombre', value: s.nombre, maxLength: 80, 'aria-label': 'Nombre' });
     let hecho = false;
@@ -196,7 +197,7 @@ function fila(s) {
     h('span', { className: 'dur', title: s.bucle ? 'Bucle' : '' }, (s.bucle ? '⟳ ' : '') + seg(s.duracion)),
     h('span', { className: 'acciones' }, fav,
       h('button', { onclick: renombra }, 'Renombrar'),
-      ...(s.origen === 'importado' ? [] : [h('button', { onclick: () => retoca(s) }, 'Retocar')])));
+      ...(!['sintesis', 'ia'].includes(s.origen) ? [] : [h('button', { onclick: () => retoca(s) }, 'Retocar')])));
   return li;
 }
 function pintaBiblioteca() {
@@ -209,8 +210,8 @@ function pintaBiblioteca() {
     $('vacio').replaceChildren(...(sonidos.length
       ? [h('h2', {}, 'No hay sonidos con esos filtros'), h('p', { className: 'nota' }, 'Prueba con otra búsqueda o crea uno nuevo.')]
       : [h('h2', {}, 'Tu biblioteca está vacía'),
-        h('p', { className: 'nota' }, 'Genera el paquete inicial para tener una base de todas las categorías, o crea tu primer sonido.'),
-        h('div', { className: 'fila' }, h('button', { className: 'principal', id: 'paquete', onclick: paqueteInicial }, 'Generar paquete inicial'), h('button', { onclick: () => muestra('crear') }, 'Crear un sonido'))]));
+        h('p', { className: 'nota' }, 'Elige qué tipo de juego haces y la app te prepara los sonidos que necesita. También puedes generar una base de todas las categorías.'),
+        h('div', { className: 'fila' }, h('button', { className: 'principal', onclick: () => muestra('genero') }, 'Elegir tipo de juego'), h('button', { id: 'paquete', onclick: paqueteInicial }, 'Generar de todo un poco'))]));
   }
   pintaSeleccion();
   marca();
@@ -223,7 +224,7 @@ function pintaSeleccion() {
   $('exportar').textContent = n ? `Exportar ${n}` : 'Exportar todos';
 }
 $('todos').onchange = (e) => { for (const s of visibles()) { if (e.target.checked) elegidos.add(s.id); else elegidos.delete(s.id); } pintaBiblioteca(); };
-for (const id of ['buscar', 'soloFav', 'soloBucle']) $(id).oninput = pintaBiblioteca;
+for (const id of ['buscar', 'filtroGenero', 'soloFav', 'soloBucle']) $(id).oninput = pintaBiblioteca;
 $('exportar').onclick = intenta(async () => {
   const r = await forja.exporta(elegidos.size ? [...elegidos] : visibles().map((s) => s.id));
   if (r) avisa(`${plural(r.n)} en ${r.carpeta}`);
@@ -241,20 +242,24 @@ $('confirma').onclose = intenta(async () => {
   await recarga();
 });
 
+/** Variantes de una receta con sus ajustes de serie, listas para guardar. */
+async function fabrica(r) {
+  const lote = [], n = r.bucle ? 1 : r.categoria === 'pasos' ? 4 : 2;
+  for (let k = 1; k <= n; k++) {
+    const semilla = semillaNueva(), s = await sintetiza(r.id, {}, semilla);
+    lote.push(entrada(s.canales, { nombre: n > 1 ? `${r.nombre} ${k}` : r.nombre, categoria: r.categoria, origen: 'sintesis', bucle: r.bucle, receta: r.id, valores: {}, semilla }));
+  }
+  return lote;
+}
 const paqueteInicial = intenta(async () => {
   const b = $('paquete');
   b.disabled = true;
   try {
     for (const [i, r] of RECETAS.entries()) {
       if (b.isConnected) b.textContent = `Generando ${i + 1} de ${RECETAS.length}`;
-      const lote = [], n = r.bucle ? 1 : r.categoria === 'pasos' ? 4 : 2;
-      for (let k = 1; k <= n; k++) {
-        const semilla = semillaNueva(), s = await sintetiza(r.id, {}, semilla);
-        lote.push(entrada(s.canales, { nombre: n > 1 ? `${r.nombre} ${k}` : r.nombre, categoria: r.categoria, origen: 'sintesis', bucle: r.bucle, receta: r.id, valores: {}, semilla }));
-      }
-      await forja.agrega(lote);
+      await forja.agrega(await fabrica(r));
     }
-    avisa('Paquete inicial listo');
+    avisa('Biblioteca lista');
   } finally { await recarga(); }
 });
 
@@ -263,7 +268,7 @@ const importa = intenta(async (archivos) => {
   for (const f of archivos) {
     try {
       const b = await ctx.decodeAudioData(await f.arrayBuffer());
-      lote.push(entrada(deBuffer(b).slice(0, 2), { nombre: f.name.replace(/\.[^.]+$/, ''), categoria: categoria || 'objetos', origen: 'importado' }));
+      lote.push(entrada(deBuffer(b).slice(0, 2), { nombre: f.name.replace(/\.[^.]+$/, ''), categoria: categoria || 'objetos', origen: 'importado', genero: $('filtroGenero').value }));
     } catch { fallos.push(f.name); }
   }
   if (lote.length) { await forja.agrega(lote); await recarga(); }
@@ -366,12 +371,13 @@ const IDEAS = [
   ['Rugido de monstruo', 'animales', false, 'Large monster roar, deep and guttural, game creature sound effect'],
 ];
 $('iaCategoria').append(...CATEGORIAS.map((c) => h('option', { value: c.id }, c.nombre)));
-$('ideas').append(...IDEAS.map(([nombre, cat, bucle, texto]) => h('button', { type: 'button', onclick: () => { $('descripcion').value = texto; $('iaCategoria').value = cat; $('iaBucle').checked = bucle; } }, nombre)));
+$('ideas').append(...IDEAS.map(([nombre, cat, bucle, texto]) => h('button', { type: 'button', onclick: () => { $('descripcion').value = texto; $('iaCategoria').value = cat; $('iaBucle').checked = bucle; $('formIA').dataset.necesidad = ''; } }, nombre)));
 let nIA = 0;
 $('formIA').onsubmit = intenta(async (e) => {
   e.preventDefault();
   if (!(await forja.hayClave())) return abreAjustes();
-  const descripcion = $('descripcion').value.trim(), n = Number($('iaVariantes').value), bucle = $('iaBucle').checked, cat = $('iaCategoria').value, b = $('iaGenera');
+  const descripcion = $('descripcion').value.trim(), n = Number($('iaVariantes').value), bucle = $('iaBucle').checked, cat = $('iaCategoria').value, genero = $('iaGenero').value, b = $('iaGenera');
+  const necesidad = $('formIA').dataset.necesidad;
   const peticion = { descripcion, bucle, duracion: Number($('iaDuracion').value) || null, fidelidad: $('iaFidelidad').value / 100 };
   const lista = [];
   b.disabled = true;
@@ -379,11 +385,132 @@ $('formIA').onsubmit = intenta(async (e) => {
     for (let i = 0; i < n; i++) {
       b.textContent = `Generando ${i + 1} de ${n}`;
       const audio = await ctx.decodeAudioData(new Uint8Array(await forja.ia(peticion)).buffer);
-      lista.push({ clave: `ia${++nIA}`, canales: deBuffer(audio).slice(0, 2), datos: { nombre: descripcion.slice(0, 60) + (n > 1 ? ` ${i + 1}` : ''), categoria: cat, origen: 'ia', bucle, descripcion } });
+      lista.push({ clave: `ia${++nIA}`, canales: deBuffer(audio).slice(0, 2), datos: { nombre: descripcion.slice(0, 60) + (n > 1 ? ` ${i + 1}` : ''), categoria: cat, origen: 'ia', bucle, descripcion, genero, necesidad } });
       pintaResultados($('resIA'), lista); // lo ya pagado se ve aunque falle la siguiente
     }
   } finally { b.disabled = false; b.textContent = 'Generar con IA'; }
 });
+
+// ---------- paquetes gratis ----------
+let paquetes = [], enPaquetes = [], necesidadVista = '';
+const opciones = (sel, primera, lista) => $(sel).append(h('option', { value: '' }, primera), ...lista.map(([v, t]) => h('option', { value: v }, t)));
+const listaGeneros = GENEROS.map((g) => [g.id, g.nombre]);
+for (const id of ['filtroGenero', 'pGenero']) opciones(id, 'Todos los juegos', listaGeneros);
+for (const id of ['iaGenero', 'sGenero']) opciones(id, 'Sin asignar', listaGeneros);
+opciones('pCategoria', 'Todas las categorías', CATEGORIAS.map((c) => [c.id, c.nombre]));
+
+async function cargaPaquetes() {
+  paquetes = await forja.paquetes();
+  enPaquetes = paquetes.flatMap((p) => p.sonidos.map((s) => ({ ...s, p, clave: `${p.id}/${s.archivo}` })));
+  opciones('pPaquete', 'Todos los paquetes', paquetes.map((p) => [p.id, `${p.titulo} (${p.sonidos.length})`]));
+  if (vista !== 'biblioteca') muestra(vista);
+}
+const yaGuardados = () => new Set(sonidos.filter((s) => s.paquete).map((s) => s.paquete));
+const leePaquete = async (s) => ctx.decodeAudioData(new Uint8Array(await forja.audioPaquete(s.p.id, s.archivo)).buffer);
+
+/** Copia sonidos de los paquetes a la biblioteca, por tandas, saltando los que ya están. */
+async function agregaDePaquetes(lista, avance = () => {}) {
+  const ya = yaGuardados(), nuevos = lista.filter((s) => !ya.has(s.clave));
+  for (let i = 0; i < nuevos.length; i += 8) {
+    avance(i, nuevos.length);
+    await forja.agrega(await Promise.all(nuevos.slice(i, i + 8).map(async (s) => entrada(deBuffer(await leePaquete(s)).slice(0, 2),
+      { nombre: s.nombre, categoria: s.categoria, origen: 'paquete', bucle: s.bucle, paquete: s.clave, credito: `${s.p.autor}, «${s.p.titulo}» (${s.p.licencia})` }))));
+  }
+  return nuevos.length;
+}
+function filtraPaquetes() {
+  const q = limpia($('pBuscar').value.trim()).split(/\s+/), g = $('pGenero').value, c = $('pCategoria').value, p = $('pPaquete').value;
+  return enPaquetes.filter((s) => (!necesidadVista || cubre(s, necesidadVista)) && (!g || esDeGenero(s, g)) && (!c || s.categoria === c) && (!p || s.p.id === p)
+    && q.every((x) => limpia(`${s.nombre} ${s.p.titulo} ${s.p.autor}`).includes(x)));
+}
+function pintaPaquetes() {
+  const v = filtraPaquetes(), ya = yaGuardados(), faltan = v.filter((s) => !ya.has(s.clave)), p = paquetes.find((x) => x.id === $('pPaquete').value);
+  $('pInfo').replaceChildren(`${plural(v.length)}${necesidadVista ? ` para «${NECESIDADES[necesidadVista].nombre}»` : ''}. Todos son CC0: puedes usarlos gratis, también en juegos comerciales, sin citar al autor. `,
+    ...(necesidadVista ? [h('button', { className: 'plano', onclick: () => { necesidadVista = ''; pintaPaquetes(); } }, 'Ver todos')] : []),
+    ...(p ? [h('button', { className: 'plano', onclick: () => sinRechazo(forja.webPaquete(p.id)) }, `Página de ${p.autor}`)] : []));
+  $('pTodos').textContent = faltan.length ? `Añadir ${faltan.length}` : 'Todo añadido';
+  $('pTodos').disabled = !faltan.length;
+  $('pLista').replaceChildren(...v.map((s) => {
+    const b = h('button', { disabled: ya.has(s.clave) }, ya.has(s.clave) ? 'Añadido' : 'Añadir');
+    b.onclick = intenta(async () => { b.disabled = true; try { await agregaDePaquetes([s]); b.textContent = 'Añadido'; } catch (e) { b.disabled = false; throw e; } await recarga(); });
+    return h('li', { color: s.categoria },
+      h('button', { className: 'redondo', 'data-clave': s.clave, 'aria-label': 'Reproducir', onclick: () => tocaPaquete(s) }), h('span', { className: 'marca' }),
+      h('span', { title: s.nombre }, s.nombre), h('span', { className: 'de', title: s.p.titulo }, `${s.p.titulo}, de ${s.p.autor}`),
+      h('span', { className: 'dur' }, (s.bucle ? '⟳ ' : '') + seg(s.duracion)), b);
+  }));
+  marca();
+}
+const tocaPaquete = intenta(async (s) => {
+  if (actual?.nodo && actual.clave === s.clave) return para();
+  para();
+  const mio = turno, buffer = await leePaquete(s);
+  if (mio === turno) toca({ clave: s.clave, nombre: s.nombre, categoria: s.categoria, bucle: s.bucle, buffer });
+});
+for (const id of ['pBuscar', 'pGenero', 'pCategoria', 'pPaquete']) $(id).oninput = () => { necesidadVista = ''; pintaPaquetes(); };
+$('pTodos').onclick = intenta(async () => {
+  $('pTodos').disabled = true;
+  try { avisa(`${plural(await agregaDePaquetes(filtraPaquetes(), (i, n) => { $('pTodos').textContent = `Añadiendo ${i} de ${n}`; }))} en la biblioteca`); } finally { await recarga(); pintaPaquetes(); }
+});
+
+// ---------- por tipo de juego ----------
+let genero = GENEROS[0], preparando = false;
+const tengo = (clave) => sonidos.filter((s) => cubre(s, clave)).length;
+/** Lo que se puede cubrir gratis: hay receta de síntesis o sonidos de paquete. */
+const gratis = (clave) => NECESIDADES[clave].recetas.length > 0 || enPaquetes.some((s) => cubre(s, clave));
+function pintaGenero() {
+  const cubiertas = (g) => g.necesidades.filter((k) => tengo(k)).length;
+  $('generos').replaceChildren(...GENEROS.map((g) => h('button', { 'aria-current': String(g === genero), onclick: () => { genero = g; pintaGenero(); } }, g.nombre, h('span', { className: 'num' }, `${cubiertas(g)}/${g.necesidades.length}`))));
+  $('gNombre').textContent = genero.nombre;
+  $('gResumen').textContent = `${genero.descripcion} Tienes ${cubiertas(genero)} de los ${genero.necesidades.length} tipos de sonido que suele necesitar.`;
+  if (!preparando) {
+    const faltan = genero.necesidades.filter((k) => !tengo(k) && gratis(k));
+    $('gPrepara').disabled = !faltan.length;
+    $('gPrepara').textContent = faltan.length ? `Añadir gratis lo que falta (${faltan.length})` : 'Todo lo gratuito ya está';
+  }
+  $('gLista').replaceChildren(...genero.necesidades.map((k) => {
+    const n = NECESIDADES[k], hay = tengo(k), enP = enPaquetes.filter((s) => cubre(s, k)).length;
+    return h('li', { color: n.cat }, h('span', { className: 'marca' }), h('span', {}, n.nombre), h('span', { className: 'estado' + (hay ? ' si' : '') }, hay ? `✓ ${hay}` : 'Falta'),
+      h('span', { className: 'acciones' },
+        ...(n.recetas.length ? [h('button', { onclick: () => { muestra('crear'); abreReceta(buscaReceta(n.recetas[0])); } }, 'Sintetizar')] : []),
+        ...(enP ? [h('button', { onclick: () => { for (const id of ['pBuscar', 'pGenero', 'pCategoria', 'pPaquete']) $(id).value = ''; necesidadVista = k; muestra('paquetes'); } }, `Paquetes (${enP})`)] : []),
+        ...(n.cat === 'musica' ? [h('button', { onclick: () => { $('sGenero').value = genero.id; muestra('suno'); } }, 'Suno')] : [h('button', { onclick: () => pideIA(k) }, 'IA')])));
+  }));
+}
+function pideIA(k) {
+  const n = NECESIDADES[k];
+  $('descripcion').value = n.ia; $('iaCategoria').value = n.cat; $('iaGenero').value = genero.id; $('iaBucle').checked = /seamless/.test(n.ia);
+  $('formIA').dataset.necesidad = k;
+  muestra('ia');
+}
+/** Reparte la elección entre toda la lista para no coger solo sonidos casi iguales. */
+const reparte = (lista, n) => (lista.length <= n ? lista : Array.from({ length: n }, (_, i) => lista[Math.floor(i * lista.length / n)]));
+$('gPrepara').onclick = intenta(async () => {
+  const g = genero, faltan = g.necesidades.filter((k) => !tengo(k) && gratis(k)), antes = sonidos.length;
+  preparando = true;
+  $('gPrepara').disabled = true;
+  try {
+    for (const [i, k] of faltan.entries()) {
+      $('gPrepara').textContent = `Preparando ${i + 1} de ${faltan.length}`;
+      for (const id of NECESIDADES[k].recetas) if (!sonidos.some((s) => s.receta === id)) await forja.agrega(await fabrica(buscaReceta(id)));
+      await agregaDePaquetes(reparte(enPaquetes.filter((s) => cubre(s, k)), NECESIDADES[k].cat === 'musica' ? 2 : 4));
+      sonidos = await forja.lista();
+    }
+  } finally { preparando = false; await recarga(); pintaGenero(); }
+  avisa(`${plural(sonidos.length - antes)} para ${g.nombre}`);
+});
+$('gVer').onclick = () => { categoria = ''; $('buscar').value = ''; $('soloFav').checked = $('soloBucle').checked = false; $('filtroGenero').value = genero.id; muestra('biblioteca'); pintaBiblioteca(); };
+
+// ---------- Suno ----------
+$('sAbre').onclick = () => sinRechazo(forja.abreSuno());
+$('sSalir').onclick = intenta(async () => { await forja.cierraSesionSuno(); avisa('Sesión de Suno cerrada'); });
+forja.alLlegarSuno(intenta(async ({ nombre, datos }) => {
+  let b;
+  try { b = await ctx.decodeAudioData(new Uint8Array(datos).buffer); } catch { throw new Error(`No se pudo leer «${nombre}».`); }
+  const [s] = await forja.agrega([entrada(deBuffer(b).slice(0, 2), { nombre, categoria: 'musica', origen: 'suno', bucle: $('sBucle').checked, genero: $('sGenero').value })]);
+  $('sLlegadas').prepend(h('p', {}, `✓ ${s.nombre} (${seg(s.duracion)}) ya está en Música`));
+  await recarga();
+  avisa(`«${s.nombre}» ha llegado de Suno`);
+}));
 
 // ---------- ajustes ----------
 async function estadoClave() {
@@ -409,10 +536,12 @@ $('quitaClave').onclick = intenta(async () => { await forja.guardaClave(''); awa
 // ---------- navegación ----------
 function muestra(v) {
   vista = v;
-  for (const id of ['biblioteca', 'crear', 'ia']) $(id).hidden = id !== v;
+  for (const id of ['biblioteca', 'genero', 'paquetes', 'crear', 'ia', 'suno']) $(id).hidden = id !== v;
   for (const b of $('vistas').children) b.setAttribute('aria-current', String(b.dataset.vista === vista));
+  if (v === 'genero') pintaGenero();
+  if (v === 'paquetes') pintaPaquetes();
   if (v === 'crear' && !$('controles').children.length) abreReceta(elegida);
 }
 for (const b of $('vistas').children) b.onclick = () => muestra(b.dataset.vista);
 muestra('biblioteca');
-sinRechazo(Promise.all([recarga(), estadoClave()]));
+sinRechazo(Promise.all([recarga(), estadoClave(), cargaPaquetes()]));

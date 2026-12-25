@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { RECETAS, CATEGORIAS, genera } from '../sintesis/index.js';
 import { codificaWav } from '../sintesis/wav.js';
 
-test('las recetas tienen id único, categoría válida y cubren todas las categorías', () => {
+test('las recetas tienen id único, categoría válida y cubren casi todas las categorías', () => {
   assert.equal(new Set(RECETAS.map((r) => r.id)).size, RECETAS.length);
-  assert.deepEqual(new Set(RECETAS.map((r) => r.categoria)), new Set(CATEGORIAS.map((c) => c.id)));
+  // La música sale de los paquetes, de Suno o de la IA; todo lo demás tiene síntesis.
+  assert.deepEqual(new Set(RECETAS.map((r) => r.categoria)), new Set(CATEGORIAS.map((c) => c.id).filter((c) => c !== 'musica')));
 });
 
 for (const r of RECETAS) {

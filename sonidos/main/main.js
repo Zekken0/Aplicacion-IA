@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Biblioteca, nombreArchivo } from './biblioteca.js';
 import { generaIA } from './ia.js';
+import { Suno } from './suno.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ORIGEN = 'app://forja';
@@ -12,7 +13,7 @@ if (process.env.FORJA_DATOS) app.setPath('userData', process.env.FORJA_DATOS); /
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let ventana, biblio;
+let ventana, biblio, suno;
 const archivoClave = () => path.join(app.getPath('userData'), 'clave.bin');
 async function leeClave() {
   try { return safeStorage.decryptString(await fs.readFile(archivoClave())); } catch { return ''; }
@@ -51,6 +52,17 @@ accion('guardaClave', async (clave) => {
   return true;
 });
 accion('ia', async (peticion) => generaIA({ ...peticion, clave: await leeClave() }));
+const PAQUETES = path.join(RAIZ, 'paquetes');
+let indice;
+accion('paquetes', async () => (indice ??= JSON.parse(await fs.readFile(path.join(PAQUETES, 'indice.json'), 'utf8'))));
+accion('audioPaquete', (paquete, archivo) => {
+  const p = indice?.find((x) => x.id === paquete), s = p?.sonidos.find((x) => x.archivo === archivo);
+  if (!s) throw new Error('Ese sonido no está en los paquetes.');
+  return fs.readFile(path.join(PAQUETES, p.id, s.archivo));
+});
+accion('webPaquete', (id) => { const p = indice?.find((x) => x.id === id); if (p) return shell.openExternal(p.url); });
+accion('abreSuno', () => suno.abre());
+accion('cierraSesionSuno', () => suno.cierraSesion());
 accion('webElevenLabs', () => shell.openExternal('https://elevenlabs.io/app/settings/api-keys'));
 
 // Arrastrar un sonido fuera de la ventana (al motor del juego, a una carpeta...).
@@ -81,5 +93,10 @@ app.whenReady().then(async () => {
   ventana.removeMenu();
   ventana.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   ventana.webContents.on('will-navigate', (e) => e.preventDefault());
+  suno = new Suno((cancion) => {
+    ventana.webContents.send('suno', cancion);
+    if (ventana.isMinimized()) ventana.restore();
+  });
+  ventana.on('closed', () => app.quit());
   ventana.loadURL(ORIGEN + '/ui/index.html');
 });

@@ -1,7 +1,9 @@
 :root { color-scheme: dark; --fondo: #1b1d1a; --panel: #232621; --alza: #2e322b; --linea: #3a3f36; --texto: #ebe8dc; --suave: #a9ab9c; --acento: #e3b341; --rojo: #f08a72;
-  --pasos: #c99a6b; --agua: #5fb3d4; --clima: #a9bfd0; --golpes: #e2725b; --animales: #9cc265; --ambientes: #58b894; --objetos: #b897e0; --interfaz: #e3b341; }
+  --pasos: #c99a6b; --agua: #5fb3d4; --clima: #a9bfd0; --golpes: #e2725b; --animales: #9cc265; --ambientes: #58b894; --objetos: #b897e0; --interfaz: #e3b341;
+  --movimiento: #d8b48c; --magia: #d48fd6; --personajes: #f0a58f; --criaturas: #8fbf5a; --tension: #b06a78; --oficios: #c2a24d; --vehiculos: #8f9fe0; --musica: #6fcfc0; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+* { scrollbar-width: thin; scrollbar-color: var(--linea) transparent; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid: "lado centro" minmax(0, 1fr) "pie pie" 76px / 232px minmax(0, 1fr); background: var(--fondo); color: var(--texto); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
 h1 { font-size: 16px; font-weight: 650; margin: 0 8px 18px; display: flex; gap: 10px; align-items: center; }
@@ -25,9 +27,10 @@ textarea { width: 100%; resize: vertical; user-select: text; }
 .fila label:not(.check) { display: inline-flex; gap: 8px; align-items: center; }
 
 aside { grid-area: lado; background: var(--panel); border-right: 1px solid var(--linea); padding: 18px 10px 10px; display: flex; flex-direction: column; overflow-y: auto; }
-aside h2 { font-size: 13px; color: var(--suave); margin: 22px 10px 6px; }
+aside h2 { font-size: 13px; color: var(--suave); margin: 16px 10px 4px; }
 aside nav { display: grid; gap: 2px; }
-aside nav button { background: none; border-color: transparent; text-align: left; display: flex; gap: 10px; align-items: center; padding: 6px 10px; }
+aside nav button { background: none; border-color: transparent; text-align: left; display: flex; gap: 10px; align-items: center; padding: 5px 10px; }
+#categorias button { padding-block: 3px; }
 aside nav button:hover { background: var(--alza); }
 aside nav button[aria-current=true] { background: var(--alza); font-weight: 600; }
 #vistas button[aria-current=true] { box-shadow: inset 3px 0 var(--acento); }
@@ -37,13 +40,13 @@ aside nav .num { margin-left: auto; color: var(--suave); font-weight: 400; font-
 
 main { grid-area: centro; min-width: 0; }
 main > section { height: 100%; }
-#biblioteca { display: flex; flex-direction: column; }
-#biblioteca > header, #barraSel { display: flex; gap: 14px; align-items: center; padding: 14px 20px 10px; }
+#biblioteca, #paquetes { display: flex; flex-direction: column; }
+#biblioteca > header, #paquetes > header, #barraSel { display: flex; gap: 14px; align-items: center; padding: 14px 20px 10px; }
 #barraSel { padding: 0 20px 10px; border-bottom: 1px solid var(--linea); }
-#buscar { width: 280px; min-width: 120px; }
-#lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+#buscar, #pBuscar { width: 220px; min-width: 120px; }
+#lista, #pLista { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
 #lista:empty { flex: 0; }
-#lista li { display: grid; grid-template-columns: 18px 32px 110px minmax(120px, 1fr) 150px 74px 58px auto; gap: 12px; align-items: center; padding: 5px 20px; border-bottom: 1px solid #2a2d27; content-visibility: auto; contain-intrinsic-size: auto 47px; }
+#lista li { display: grid; grid-template-columns: 18px 32px 110px minmax(120px, 1fr) 150px 74px 62px 206px; gap: 12px; align-items: center; padding: 5px 20px; border-bottom: 1px solid #2a2d27; content-visibility: auto; contain-intrinsic-size: auto 47px; }
 #lista li:hover { background: var(--panel); }
 #lista li.suena { background: var(--alza); }
 #lista .nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
@@ -63,13 +66,13 @@ main > section { height: 100%; }
 #vacio { margin: auto; text-align: center; max-width: 440px; padding: 20px; }
 #vacio .fila { justify-content: center; }
 
-#crear { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
-#recetas { overflow-y: auto; border-right: 1px solid var(--linea); padding: 14px 10px; }
-#recetas h3 { font-size: 13px; color: var(--suave); font-weight: 600; margin: 14px 10px 4px; display: flex; gap: 8px; align-items: center; }
-#recetas h3:first-child { margin-top: 0; }
-#recetas button { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; }
-#recetas button:hover { background: var(--panel); }
-#recetas button[aria-current=true] { background: var(--alza); font-weight: 600; }
+main > .dos { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+.indice { overflow-y: auto; border-right: 1px solid var(--linea); padding: 14px 10px; }
+.indice h3 { font-size: 13px; color: var(--suave); font-weight: 600; margin: 14px 10px 4px; display: flex; gap: 8px; align-items: center; }
+.indice h3:first-child { margin-top: 0; }
+.indice button { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; }
+.indice button:hover { background: var(--panel); }
+.indice button[aria-current=true] { background: var(--alza); font-weight: 600; }
 .mesa { padding: 22px 28px; overflow-y: auto; height: 100%; }
 #controles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px 28px; }
 #controles label { display: grid; grid-template-columns: 1fr auto; gap: 4px; }
@@ -82,6 +85,24 @@ main > section { height: 100%; }
 #ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 #ideas button { padding: 4px 12px; }
 .aviso { background: var(--alza); border-radius: 6px; padding: 8px 12px; }
+
+#gLista { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--linea); }
+#gLista li { display: grid; grid-template-columns: 10px minmax(140px, 1fr) 90px auto; gap: 14px; align-items: center; padding: 7px 0; border-bottom: 1px solid #2a2d27; }
+#gLista .estado { color: var(--rojo); }
+#gLista .estado.si { color: var(--animales); }
+#gLista .acciones { min-width: 250px; justify-content: flex-end; }
+#gLista .acciones button { color: var(--acento); }
+.indice button:has(.num) { display: flex; gap: 8px; }
+.indice button .num { margin-left: auto; color: var(--suave); font-weight: 400; }
+#pInfo { padding: 0 20px 10px; margin: 0; border-bottom: 1px solid var(--linea); }
+#pLista li { display: grid; grid-template-columns: 32px 10px minmax(140px, 1fr) minmax(120px, 1fr) 74px 90px; gap: 14px; align-items: center; padding: 5px 20px; border-bottom: 1px solid #2a2d27; content-visibility: auto; contain-intrinsic-size: auto 46px; }
+#pLista li:hover { background: var(--panel); }
+#pLista li.suena { background: var(--alza); }
+#pLista li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pLista .de { color: var(--suave); }
+#pLista .dur { text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+select { max-width: 210px; }
+.notas { color: var(--suave); padding-left: 18px; max-width: 640px; display: grid; gap: 6px; }
 
 footer { grid-area: pie; background: var(--panel); border-top: 1px solid var(--linea); display: grid; grid-template-columns: 44px 200px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 0 20px; }
 footer .redondo { width: 44px; height: 44px; background: var(--acento); color: #201a08; border: 0; }
@@ -97,5 +118,5 @@ dialog .fin { margin-bottom: 0; }
 #aviso { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); background: var(--texto); color: #1b1d1a; padding: 9px 16px; border-radius: 6px; max-width: 70vw; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #aviso.ver { opacity: 1; }
 #aviso.mal { background: var(--rojo); }
-@media (max-width: 1080px) { #lista li { grid-template-columns: 18px 32px 80px minmax(100px, 1fr) 130px 58px auto; gap: 8px; } #lista .origen { display: none; } .mini { width: 80px; } }
+@media (max-width: 1080px) { #lista li { grid-template-columns: 18px 32px 80px minmax(100px, 1fr) 130px 62px 200px; gap: 8px; } #lista .origen { display: none; } .mini { width: 80px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

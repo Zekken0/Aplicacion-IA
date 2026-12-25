@@ -11,8 +11,11 @@
   <h1><img src="arrastre.png" alt="" width="26" height="26">Forja de Sonidos</h1>
   <nav id="vistas" aria-label="Secciones">
     <button data-vista="biblioteca">Biblioteca</button>
+    <button data-vista="genero">Por tipo de juego</button>
+    <button data-vista="paquetes">Paquetes gratis</button>
     <button data-vista="crear">Crear por síntesis</button>
     <button data-vista="ia">Crear con IA</button>
+    <button data-vista="suno">Música con Suno</button>
   </nav>
   <h2>Categorías</h2>
   <nav id="categorias" aria-label="Categorías"></nav>
@@ -22,6 +25,7 @@
   <section id="biblioteca">
     <header>
       <input id="buscar" type="search" placeholder="Buscar en la biblioteca" aria-label="Buscar en la biblioteca">
+      <select id="filtroGenero" aria-label="Tipo de juego"></select>
       <label class="check"><input type="checkbox" id="soloFav"> Favoritos</label>
       <label class="check"><input type="checkbox" id="soloBucle"> Bucles</label>
       <span class="hueco"></span>
@@ -38,8 +42,55 @@
     <div id="vacio" hidden></div>
   </section>
 
-  <section id="crear" hidden>
-    <div id="recetas"></div>
+  <section id="genero" class="dos" hidden>
+    <div id="generos" class="indice"></div>
+    <div class="mesa">
+      <h2 id="gNombre"></h2>
+      <p class="nota" id="gResumen"></p>
+      <div class="fila">
+        <button id="gPrepara" class="principal"></button>
+        <button id="gVer">Ver en la biblioteca</button>
+      </div>
+      <ul id="gLista"></ul>
+    </div>
+  </section>
+
+  <section id="paquetes" hidden>
+    <header>
+      <input id="pBuscar" type="search" placeholder="Buscar en los paquetes" aria-label="Buscar en los paquetes">
+      <select id="pGenero" aria-label="Tipo de juego"></select>
+      <select id="pCategoria" aria-label="Categoría"></select>
+      <select id="pPaquete" aria-label="Paquete"></select>
+      <span class="hueco"></span>
+      <button id="pTodos" class="principal"></button>
+    </header>
+    <p class="nota" id="pInfo"></p>
+    <ul id="pLista"></ul>
+  </section>
+
+  <section id="suno" hidden>
+    <div class="mesa">
+      <h2>Música con Suno</h2>
+      <p>Abre la web de Suno en una ventana de la app, crea tu canción y descárgala allí mismo. Al terminar la descarga, entra sola en tu biblioteca, en Música.</p>
+      <div class="fila">
+        <label>Tipo de juego <select id="sGenero"></select></label>
+        <label class="check"><input id="sBucle" type="checkbox"> Repetir en bucle</label>
+      </div>
+      <div class="fila">
+        <button id="sAbre" class="principal">Abrir Suno</button>
+        <button id="sSalir" class="plano">Cerrar mi sesión de Suno</button>
+      </div>
+      <ul class="notas">
+        <li>La app no ve tu contraseña: inicias sesión en la página de Suno.</li>
+        <li>Google puede rechazar el inicio de sesión dentro de otras apps. Si te pasa, entra con otro método o usa tu navegador y trae la canción con «Importar audio».</li>
+        <li>Descargar y usar las canciones en un juego comercial depende de tu plan de Suno. Compruébalo en su web antes de publicar.</li>
+      </ul>
+      <div id="sLlegadas"></div>
+    </div>
+  </section>
+
+  <section id="crear" class="dos" hidden>
+    <div id="recetas" class="indice"></div>
     <div class="mesa">
       <h2 id="titulo"></h2>
       <div id="controles"></div>
@@ -61,6 +112,7 @@
       <div id="ideas"></div>
       <div class="fila">
         <label>Categoría <select id="iaCategoria"></select></label>
+        <label>Tipo de juego <select id="iaGenero"></select></label>
         <label>Duración (s) <input id="iaDuracion" type="number" min="0.5" max="30" step="0.5" placeholder="Auto"></label>
         <label>Variantes <input id="iaVariantes" type="number" min="1" max="4" value="2"></label>
         <label>Fidelidad al texto <input id="iaFidelidad" type="range" min="0" max="100" value="30"></label>

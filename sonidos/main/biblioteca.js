@@ -2,8 +2,9 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { CATEGORIAS } from '../sintesis/categorias.js';
+import { GENEROS, NECESIDADES } from '../sintesis/generos.js';
 
-const ORIGENES = ['sintesis', 'ia', 'importado'];
+const ORIGENES = ['sintesis', 'ia', 'importado', 'paquete', 'suno'];
 const categoriaValida = (c) => CATEGORIAS.some((x) => x.id === c);
 const texto = (v, max) => String(v ?? '').trim().slice(0, max);
 
@@ -81,6 +82,9 @@ export class Biblioteca {
           creado: new Date().toISOString(),
         };
         if (datos.origen === 'sintesis') Object.assign(s, { receta: texto(datos.receta, 40), valores: datos.valores, semilla: datos.semilla });
+        if (GENEROS.some((g) => g.id === datos.genero)) s.generos = [datos.genero];
+        if (datos.origen === 'paquete') Object.assign(s, { paquete: texto(datos.paquete, 120), credito: texto(datos.credito, 200), original: s.nombre });
+        if (Object.hasOwn(NECESIDADES, String(datos.necesidad))) s.necesidad = datos.necesidad;
         if (datos.origen === 'ia') s.descripcion = texto(datos.descripcion, 1000);
         await fs.writeFile(path.join(this.audio, s.id + '.wav'), buf);
         nuevos.push(s);

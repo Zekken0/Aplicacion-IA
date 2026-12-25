@@ -3,23 +3,23 @@ import {
 } from './dsp.js';
 
 // Cada receta rellena una mezcla `m` con los ajustes `p` (0..1) y el azar `az`.
-const P = (id, nombre, def = 50) => ({ id, nombre, min: 0, max: 100, def });
-const mix = (a, b, x) => a + (b - a) * x;
-const vacio = (seg) => new Float32Array(muestras(seg));
+export const P = (id, nombre, def = 50) => ({ id, nombre, min: 0, max: 100, def });
+export const mix = (a, b, x) => a + (b - a) * x;
+export const vacio = (seg) => new Float32Array(muestras(seg));
 
 // ---------- capas reutilizables ----------
-const sordo = (az, f, caida) => {
+export const sordo = (az, f, caida) => {
   const k = az.r(0.92, 1.08);
   return norm(tono(caida * 6, (t) => f * k * (1 + 0.8 * Math.exp(-t / 0.012)), golpe(0.002, caida)));
 };
-const toque = (az, f, caida, q = 0.8, tipo = 'bp') =>
+export const toque = (az, f, caida, q = 0.8, tipo = 'bp') =>
   norm(forma(filtro(tipo, ruido(caida * 7, az), f * az.r(0.88, 1.14), q), golpe(0.0008, caida)));
-const roce = (az, f, dur, centro = 0.35, q = 0.6) =>
+export const roce = (az, f, dur, centro = 0.35, q = 0.6) =>
   norm(forma(filtro('bp', ruido(dur, az), f * az.r(0.9, 1.1), q), campana(dur, centro)));
-const cuerpo = (az, seg, lista) =>
+export const cuerpo = (az, seg, lista) =>
   norm(modos(seg, lista.map(([f, a, t]) => [f * az.r(0.97, 1.03), a * az.r(0.5, 1), t * az.r(0.8, 1.2)])));
 
-function burbujas(seg, az, n, f0, f1, reparto = (x) => x) {
+export function burbujas(seg, az, n, f0, f1, reparto = (x) => x) {
   const b = vacio(seg);
   for (let i = 0; i < n; i++) {
     const f = az.exp(f0, f1);
@@ -35,7 +35,7 @@ function salpica(az, fuerza, seg = 0.9) {
   suma(b, norm(granos(seg, az, { n: Math.round(mix(25, 110, fuerza)), f: [2500, 9000], dur: [0.001, 0.005], reparto: (x) => 0.04 + x * x * 0.7, amp: (x) => 1 - x })), 0, 0.35);
   return b;
 }
-const aire = (az, f, q, curva, color = 'rosa') => (seg) =>
+export const aire = (az, f, q, curva, color = 'rosa') => (seg) =>
   normRms(forma(filtro('bp', ruido(seg, az, color), (t) => f(curva(t)), q), (t) => 0.25 + 0.75 * curva(t)), 0.1);
 
 function lluvia(m, az, fuerza, g = 1) {
@@ -107,7 +107,7 @@ function rana(az) {
   for (let t = 0; t < d; t += 1 / ritmo) suma(pulsos, modos(0.03, [[f, 1, 0.006], [f * 2.3, 0.5, 0.004]]), t, 1);
   return norm(forma(pulsos, campana(d, 0.6, 0.8)));
 }
-function repite(m, az, cada, fn) {
+export function repite(m, az, cada, fn) {
   for (let t = az.r(0, cada); t < m.seg; t += cada * az.r(0.5, 1.5)) fn(t);
 }
 function grillos(m, az, g, n = 4) {
@@ -122,7 +122,7 @@ function fuego(m, az, fuerza, g = 1) {
   m.fondo((s) => normRms(filtro('bp', ruido(s, az), 1800, 0.5), 0.02), g);
   repite(m, az, mix(0.12, 0.04, fuerza), (t) => m.pon(toque(az, az.exp(900, 6000), az.r(0.001, 0.007), 1.5), t, g * 0.6 * az.n() ** 2, az.r(-0.5, 0.5)));
 }
-function goteo(m, az, cada, g) {
+export function goteo(m, az, cada, g) {
   repite(m, az, cada, (t) => {
     const f = az.r(700, 1700), pan = az.r(-0.8, 0.8);
     for (let i = 0; i < 4; i++) m.pon(burbuja(f, 0.02, 1.2), t + i * 0.19, g * Math.pow(0.4, i), i % 2 ? -pan : pan);
@@ -209,10 +209,10 @@ const pasos = Object.entries(SUELOS).map(([id, [nombre, capa]]) => ({
 }));
 
 // Atajos para declarar efectos sueltos y bucles.
-const uno = (categoria, id, nombre, duracion, params, crea) => ({ id, nombre, categoria, duracion, params, crea });
-const bucle = (categoria, id, nombre, params, crea, duracion = 12) => ({ id, nombre, categoria, duracion, bucle: true, params, crea });
+export const uno = (categoria, id, nombre, duracion, params, crea) => ({ id, nombre, categoria, duracion, params, crea });
+export const bucle = (categoria, id, nombre, params, crea, duracion = 12) => ({ id, nombre, categoria, duracion, bucle: true, params, crea });
 
-export const RECETAS = [
+export const RECETAS_BASE = [
   ...pasos,
 
   // ---------- agua ----------
@@ -452,19 +452,19 @@ export const RECETAS = [
     const f = mix(2400, 3900, p.brillante) * az.r(0.95, 1.05), s = modos(0.9, [[f, 1, 0.16], [f * 1.47, 0.7, 0.13], [f * 2.09, 0.5, 0.09], [f * 2.56, 0.3, 0.06]]);
     m.pon(s, 0, 0.7); m.pon(s, az.r(0.06, 0.09), 1);
   }),
-  uno('objetos', 'laser', 'Láser', 0.6, [P('energia', 'Energía')], (m, p, az) => {
+  uno('golpes', 'laser', 'Láser', 0.6, [P('energia', 'Energía')], (m, p, az) => {
     const f = mix(1400, 2900, p.energia) * az.r(0.9, 1.1);
     m.pon(tono(0.5, (t) => 120 + f * Math.exp(-t * 13), golpe(0.002, 0.1), [1, 0.5, 0.33, 0.25, 0.2]));
     m.pon(toque(az, 3500, 0.02), 0, 0.3);
   }),
-  uno('objetos', 'hechizo', 'Hechizo', 2.4, [P('destellos', 'Destellos', 60), P('poder', 'Poder')], (m, p, az) => {
+  uno('magia', 'hechizo', 'Hechizo', 2.4, [P('destellos', 'Destellos', 60), P('poder', 'Poder')], (m, p, az) => {
     const d = 1.3, e = campana(d, 0.6);
     m.pon(norm(forma(filtro('bp', ruido(d, az, 'rosa'), (t) => 400 + 3500 * e(t), 1.5), e)), 0, 0.5);
     m.pon(tono(d, (t) => mix(300, 140, p.poder) * (1 + t), e, [1, 0.5, 0.3]), 0, p.poder * 0.6);
     const escala = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2];
     for (let i = 0; i < p.destellos * 26; i++) m.pon(modos(0.7, [[1050 * az.de(escala), 1, 0.13], [2100 * az.de(escala), 0.4, 0.08]]), 0.2 + az.n() * 1.4, az.r(0.08, 0.3));
   }),
-  uno('objetos', 'curacion', 'Curación', 2.2, [P('brillante', 'Brillante')], (m, p, az) => {
+  uno('magia', 'curacion', 'Curación', 2.2, [P('brillante', 'Brillante')], (m, p, az) => {
     const k = 523 * az.r(0.9, 1.12);
     [1, 5 / 4, 3 / 2, 2, 5 / 2].forEach((r, i) => m.pon(tono(1.5, () => k * r, golpe(0.03, 0.35), [1, 0.3 * p.brillante, 0.25 * p.brillante, 0.1]), i * 0.09, 0.5));
   }),
@@ -482,7 +482,7 @@ export const RECETAS = [
     const f = az.r(145, 190);
     for (const t of [0, 0.15]) m.pon(tono(0.12, () => f, campana(0.12, 0.3, 0.5), [1, 0.6, 0.5, 0.35, 0.3, 0.2]), t);
   }),
-  uno('interfaz', 'salto', 'Salto', 0.5, [P('altura', 'Altura')], (m, p, az) => {
+  uno('movimiento', 'salto', 'Salto', 0.5, [P('altura', 'Altura')], (m, p, az) => {
     const f = az.r(210, 250);
     m.pon(tono(0.3, (t) => f * (1 + mix(2, 6, p.altura) * t / 0.3), campana(0.3, 0.3, 0.8), [1, 0, 0.33, 0, 0.2]));
   }),

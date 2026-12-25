@@ -17,7 +17,7 @@ transform = Transform3D(-0.978148, 0.0911425, -0.18687, 0.0, 0.898794, 0.438371,
 light_color = Color(1.0, 0.95, 0.8, 1.0)
 light_energy = 0.3456
 shadow_enabled = true
-directional_shadow_max_distance = 200.0
+directional_shadow_max_distance = 130.0
 
 [node name="SombraNubes" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sol")]
 visible = false

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/cobertizo_LOD1.glb" id="3_17pf0"]
 [ext_resource type="PackedScene" path="res://construcciones/cobertizo_LOD2.glb" id="4_7eafw"]
 
-[node name="Cobertizo" type="Node3D" unique_id=1701774549]
+[node name="Cobertizo" type="Node3D" unique_id=1148868886]
 script = ExtResource("1_mfmuu")
 cerca = 18.66115140914917
 media = 53.429737

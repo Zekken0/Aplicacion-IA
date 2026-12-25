@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/cpuente_LOD1.glb" id="3_qq46w"]
 [ext_resource type="PackedScene" path="res://construcciones/cpuente_LOD2.glb" id="4_o28nd"]
 
-[node name="Cpuente" type="Node3D" unique_id=448936765]
+[node name="Cpuente" type="Node3D" unique_id=1104950403]
 script = ExtResource("1_x54ry")
 cerca = 32.0
 

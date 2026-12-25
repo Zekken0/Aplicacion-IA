@@ -13,11 +13,11 @@ size = Vector2(2, 2)
 environment = ExtResource("1")
 
 [node name="Sol" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.978148, -0.0145032, 0.207405, 0.0, 0.997564, 0.0697565, -0.207912, 0.0682321, -0.975765, 0.0, 50.0, 0.0)
+transform = Transform3D(-0.438371, 0.086146, -0.894656, 0.000000, 0.995396, 0.095846, 0.898794, 0.042016, -0.436353, 0, 50, 0)
 light_color = Color(1.0, 0.643844, 0.284845, 1.0)
 light_energy = 1.60587
 shadow_enabled = true
-directional_shadow_max_distance = 200.0
+directional_shadow_max_distance = 130.0
 
 [node name="SombraNubes" type="MeshInstance3D" parent="." node_paths=PackedStringArray("sol")]
 visible = true

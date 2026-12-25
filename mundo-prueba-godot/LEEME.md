@@ -4,11 +4,11 @@ Mundo de prueba para **Godot 4.8** hecho con tus aplicaciones:
 
 | Aplicación | Qué aporta |
 |---|---|
-| GeneradorArboles | 7 clases de árbol (10 variantes), 3 de hierba, 7 de flor y 3 de arbusto, con sus niveles de detalle |
+| GeneradorArboles 0.14.1 | 34 árboles exportados con «Exportar para Godot» (cambian de detalle con un fundido suave), 6 hierbas, 7 flores y 6 arbustos |
 | Furniture & Home Studio | 4 casas amuebladas, el castillo, el puente, el embarcadero y los objetos de la aldea |
 | Entorno Studio | 4 cielos, clima, sonido, sombra de las nubes y el agua con física |
 
-El terreno, el viento de las plantas y el personaje son propios de este proyecto.
+El terreno, las montañas del fiordo, el viento de las plantas y el personaje son propios de este proyecto.
 
 ## Abrirlo
 
@@ -27,6 +27,15 @@ El terreno, el viento de las plantas y el personaje son propios de este proyecto
 | C / G / H | Paseo de cámara / hierba / ayuda |
 | Esc | Soltar el ratón; otra vez, salir |
 
+## Biomas
+
+Cada clase de árbol tiene su rincón, con su hierba, sus flores y su color de suelo: cerezos junto a la aldea, abedules,
+pinar, arces rojos, robledal, hayas de otoño, palmeral, sabana de acacias, bosque encantado, almendros, pohutukawas,
+pinos altos y frondosos. Además hay sauces en el lago, cipreses camino del castillo y álamos dorados hacia la huerta.
+
+Para mover un bioma o cambiar sus árboles, edita su línea en `BIOMAS`, dentro de `herramientas/construir_mundo.gd`,
+y sigue los pasos de «Rehacer el valle».
+
 ## Probar tus modelos
 
 Copia cualquier `.glb` de tus aplicaciones en `pruebas/` y ejecuta el juego: aparece en la explanada, al este del
@@ -40,6 +49,7 @@ Para otro cielo, exporta desde Entorno Studio y sustituye `ambientes/<nombre>_ci
 ## Si va lento
 
 - La tecla G quita la hierba, que es lo que más pesa.
+- Oculta el nodo `BosqueLejano` de `mundo/mundo.tscn`: son los árboles de las laderas del fiordo.
 - En *Proyecto > Ajustes > Renderizado* quita el MSAA o baja la escala 3D.
 - En `entorno/cielo.gdshader` pon `NUBES_RAPIDAS` a 1.
 
@@ -48,8 +58,17 @@ Para otro cielo, exporta desde Entorno Studio y sustituye `ambientes/<nombre>_ci
 `herramientas/construir_mundo.gd` coloca todo. **Sustituye `mundo/mundo.tscn`**, así que guarda antes tus cambios.
 
 ```
-godot --headless --path . --script herramientas/preparar_naturaleza.gd   (solo si cambias árboles o plantas)
+godot --headless --path . --script herramientas/preparar_naturaleza.gd   (solo si cambias hierbas, flores o arbustos)
 godot --headless --path . --import
 godot --headless --path . --script herramientas/crear_prefabs.gd
 godot --path . --script herramientas/construir_mundo.gd
 ```
+
+**Árboles:** en GeneradorArboles usa «Exportar para Godot» y copia todos los archivos en `naturaleza/arboles/`. El valle
+busca las escenas `<nombre>_juego.tscn`. En este proyecto los shaders `arbol_*.gdshader` llevan dos retoques marcados con
+«añadido para este mundo» (luz a través de las hojas y `claridad`); si los sustituyes, los árboles se verán algo más oscuros.
+
+**Hierbas:** `preparar_naturaleza.gd` les quita el cuadrado de tierra que traen debajo.
+
+**Montañas:** las esculpe `herramientas/relieve_fiordo.c`, un programa aparte en C. Su resultado ya está en `mundo/fiordo/`;
+no hace falta tocarlo salvo que quieras otra forma.

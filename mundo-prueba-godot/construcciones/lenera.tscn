@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/lenera_LOD1.glb" id="3_hrc2j"]
 [ext_resource type="PackedScene" path="res://construcciones/lenera_LOD2.glb" id="4_12d23"]
 
-[node name="Lenera" type="Node3D" unique_id=1755762130]
+[node name="Lenera" type="Node3D" unique_id=2053663898]
 script = ExtResource("1_vlyt2")
 cerca = 15.284319
 media = 44.42485

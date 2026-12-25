@@ -5,15 +5,15 @@
 [ext_resource type="PackedScene" path="res://construcciones/castillo_LOD1.glb" id="3_gsh4f"]
 [ext_resource type="PackedScene" path="res://construcciones/castillo_LOD2.glb" id="4_j6kk7"]
 
-[node name="Castillo" type="Node3D" unique_id=390998360]
+[node name="Castillo" type="Node3D" unique_id=1481697250]
 script = ExtResource("1_oksfg")
 cerca = 75.0
 media = 190.0
 
-[node name="LOD0" type="Node3D" parent="." unique_id=270557203 instance=ExtResource("2_5t5bh")]
+[node name="LOD0" type="Node3D" parent="." unique_id=1328467186 instance=ExtResource("2_5t5bh")]
 
-[node name="LOD1" type="Node3D" parent="." unique_id=1882281811 instance=ExtResource("3_gsh4f")]
+[node name="LOD1" type="Node3D" parent="." unique_id=579258690 instance=ExtResource("3_gsh4f")]
 visible = false
 
-[node name="LOD2" type="Node3D" parent="." unique_id=1886630056 instance=ExtResource("4_j6kk7")]
+[node name="LOD2" type="Node3D" parent="." unique_id=458514964 instance=ExtResource("4_j6kk7")]
 visible = false

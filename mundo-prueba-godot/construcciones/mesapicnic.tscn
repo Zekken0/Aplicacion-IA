@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/mesapicnic_LOD1.glb" id="3_wqu3j"]
 [ext_resource type="PackedScene" path="res://construcciones/mesapicnic_LOD2.glb" id="4_q8axt"]
 
-[node name="Mesapicnic" type="Node3D" unique_id=336485566]
+[node name="Mesapicnic" type="Node3D" unique_id=652071633]
 script = ExtResource("1_e31t6")
 cerca = 15.38054871559143
 media = 44.68146324157715

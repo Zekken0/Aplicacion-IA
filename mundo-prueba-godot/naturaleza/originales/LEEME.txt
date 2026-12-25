@@ -1,3 +1,3 @@
-Pon aquí los GLB de GeneradorArboles si quieres cambiar los árboles o plantas del valle.
-Usa los mismos nombres que en ../mallas (cerezo.glb, cerezo_LOD1.glb, cerezo_LOD2.glb, cerezo_impostor.glb...)
-y ejecuta los pasos de "Rehacer el valle" del LEEME principal.
+Pon aquí los GLB de hierbas, flores y arbustos de GeneradorArboles si quieres cambiar los del valle.
+Usa los mismos nombres que en ../mallas (cesped.glb, cesped_LOD1.glb, cesped_LOD2.glb...)
+y ejecuta los pasos de "Rehacer el valle" del LEEME principal. Los árboles van directos a ../arboles.

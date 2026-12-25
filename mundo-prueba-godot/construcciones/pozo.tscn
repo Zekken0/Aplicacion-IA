@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/pozo_LOD1.glb" id="3_uob86"]
 [ext_resource type="PackedScene" path="res://construcciones/pozo_LOD2.glb" id="4_neyi0"]
 
-[node name="Pozo" type="Node3D" unique_id=1095909211]
+[node name="Pozo" type="Node3D" unique_id=102478331]
 script = ExtResource("1_qlwmh")
 cerca = 15.745201
 media = 45.65387

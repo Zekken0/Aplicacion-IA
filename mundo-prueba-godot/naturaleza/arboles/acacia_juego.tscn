@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="acacia_corteza.png" id="1"]
+[ext_resource type="Texture2D" path="acacia_corteza_mapas.png" id="2"]
+[ext_resource type="Shader" path="arbol_corteza.gdshader" id="3"]
+[ext_resource type="Texture2D" path="acacia_hojas.png" id="4"]
+[ext_resource type="Shader" path="arbol_hojas.gdshader" id="5"]
+[ext_resource type="Shader" path="arbol_lejos.gdshader" id="6"]
+[ext_resource type="Texture2D" path="acacia_lejos.png" id="7"]
+[ext_resource type="PackedScene" path="acacia_mallas.glb" id="8"]
+
+[sub_resource type="ShaderMaterial" id="corteza_LOD0"]
+shader = ExtResource("3")
+shader_parameter/dibujo = ExtResource("1")
+shader_parameter/mapas = ExtResource("2")
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(-2, -1, 32.7568, 39.9474)
+
+[sub_resource type="ShaderMaterial" id="hojas_LOD0"]
+shader = ExtResource("5")
+shader_parameter/dibujo = ExtResource("4")
+shader_parameter/rugosidad = 0.8
+shader_parameter/corte = 0.25
+shader_parameter/claridad = 1.6
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(-2, -1, 32.7568, 39.9474)
+
+[sub_resource type="ShaderMaterial" id="corteza_LOD1"]
+shader = ExtResource("3")
+shader_parameter/dibujo = ExtResource("1")
+shader_parameter/mapas = ExtResource("2")
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(32.7568, 39.9474, 81.8921, 99.8684)
+
+[sub_resource type="ShaderMaterial" id="hojas_LOD1"]
+shader = ExtResource("5")
+shader_parameter/dibujo = ExtResource("4")
+shader_parameter/rugosidad = 0.8
+shader_parameter/corte = 0.25
+shader_parameter/claridad = 1.6
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(32.7568, 39.9474, 81.8921, 99.8684)
+
+[sub_resource type="ShaderMaterial" id="corteza_LOD2"]
+shader = ExtResource("3")
+shader_parameter/dibujo = ExtResource("1")
+shader_parameter/mapas = ExtResource("2")
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(81.8921, 99.8684, 163.784, 199.737)
+
+[sub_resource type="ShaderMaterial" id="hojas_LOD2"]
+shader = ExtResource("5")
+shader_parameter/dibujo = ExtResource("4")
+shader_parameter/rugosidad = 0.8
+shader_parameter/corte = 0.25
+shader_parameter/claridad = 1.6
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(81.8921, 99.8684, 163.784, 199.737)
+
+[sub_resource type="ShaderMaterial" id="corteza_Sombra"]
+shader = ExtResource("3")
+shader_parameter/dibujo = ExtResource("1")
+shader_parameter/mapas = ExtResource("2")
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(-2, -1, 81.8921, 99.8684)
+
+[sub_resource type="ShaderMaterial" id="hojas_Sombra"]
+shader = ExtResource("5")
+shader_parameter/dibujo = ExtResource("4")
+shader_parameter/rugosidad = 0.8
+shader_parameter/corte = 0.25
+shader_parameter/claridad = 1.6
+shader_parameter/viento_lento = Vector3(0.105675, 0, -4.6192e-09)
+shader_parameter/viento_rapido = Vector3(-6.0584e-10, 0.01848, -0.01386)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(-2, -1, 81.8921, 99.8684)
+
+[sub_resource type="ShaderMaterial" id="lejos"]
+shader = ExtResource("6")
+shader_parameter/dibujo = ExtResource("7")
+shader_parameter/tinte = Color(1.400, 1.400, 1.400, 1)
+shader_parameter/centro = Vector3(1.39585, 3.26476, -0.414638)
+shader_parameter/distancias = Vector4(163.784, 199.737, 100000, 100001)
+
+[sub_resource type="CapsuleShape3D" id="tronco0"]
+radius = 0.235668
+height = 3.08548
+
+[sub_resource type="CapsuleShape3D" id="tronco1"]
+radius = 0.132842
+height = 3.23359
+
+[node name="Acacia africana" type="Node3D"]
+
+[node name="Mallas" parent="." instance=ExtResource("8")]
+
+[node name="LOD0" parent="Mallas" index="0"]
+cast_shadow = 0
+visibility_range_end = 40.0997
+surface_material_override/0 = SubResource("corteza_LOD0")
+surface_material_override/1 = SubResource("hojas_LOD0")
+
+[node name="LOD1" parent="Mallas" index="1"]
+cast_shadow = 0
+visibility_range_begin = 32.5201
+visibility_range_end = 100.105
+surface_material_override/0 = SubResource("corteza_LOD1")
+surface_material_override/1 = SubResource("hojas_LOD1")
+
+[node name="LOD2" parent="Mallas" index="2"]
+cast_shadow = 1
+visibility_range_begin = 81.5104
+visibility_range_end = 200.119
+surface_material_override/0 = SubResource("corteza_LOD2")
+surface_material_override/1 = SubResource("hojas_LOD2")
+
+[node name="Sombra" parent="Mallas" index="3"]
+cast_shadow = 3
+visibility_range_end = 100.105
+surface_material_override/0 = SubResource("corteza_Sombra")
+surface_material_override/1 = SubResource("hojas_Sombra")
+
+[node name="Lejos" parent="Mallas" index="4"]
+cast_shadow = 0
+visibility_range_begin = 161.454
+surface_material_override/0 = SubResource("lejos")
+
+[node name="Colision" type="StaticBody3D" parent="."]
+
+[node name="Tronco0" type="CollisionShape3D" parent="Colision"]
+transform = Transform3D(0, 0.348389, 0.93735, -0.115563, 0.93107, -0.346055, -0.9933, -0.108323, 0.040261, 0.496422, 1.32669, -0.15435)
+shape = SubResource("tronco0")
+
+[node name="Tronco1" type="CollisionShape3D" parent="Colision"]
+transform = Transform3D(0.369535, 0.851393, -0.372256, -0, 0.400612, 0.916248, 0.929217, -0.338585, 0.14804, 2.31282, 3.27447, -0.833634)
+shape = SubResource("tronco1")
+
+[editable path="Mallas"]

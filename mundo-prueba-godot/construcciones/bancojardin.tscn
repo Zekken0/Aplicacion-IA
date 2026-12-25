@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/bancojardin_LOD1.glb" id="3_kbvyt"]
 [ext_resource type="PackedScene" path="res://construcciones/bancojardin_LOD2.glb" id="4_f4f3v"]
 
-[node name="Bancojardin" type="Node3D" unique_id=1324288676]
+[node name="Bancojardin" type="Node3D" unique_id=1253594132]
 script = ExtResource("1_rvi3a")
 cerca = 12.973540782928467
 media = 38.262775

@@ -5,14 +5,14 @@
 [ext_resource type="PackedScene" path="res://construcciones/casa_cuento_LOD1.glb" id="3_pxncm"]
 [ext_resource type="PackedScene" path="res://construcciones/casa_cuento_LOD2.glb" id="4_xfeou"]
 
-[node name="CasaCuento" type="Node3D" unique_id=1564455386]
+[node name="CasaCuento" type="Node3D" unique_id=142069529]
 script = ExtResource("1_bxmvm")
 cerca = 32.0
 
-[node name="LOD0" type="Node3D" parent="." unique_id=1615702784 instance=ExtResource("2_gfruy")]
+[node name="LOD0" type="Node3D" parent="." unique_id=1174652955 instance=ExtResource("2_gfruy")]
 
-[node name="LOD1" type="Node3D" parent="." unique_id=961652414 instance=ExtResource("3_pxncm")]
+[node name="LOD1" type="Node3D" parent="." unique_id=1762927430 instance=ExtResource("3_pxncm")]
 visible = false
 
-[node name="LOD2" type="Node3D" parent="." unique_id=1429950717 instance=ExtResource("4_xfeou")]
+[node name="LOD2" type="Node3D" parent="." unique_id=89351611 instance=ExtResource("4_xfeou")]
 visible = false

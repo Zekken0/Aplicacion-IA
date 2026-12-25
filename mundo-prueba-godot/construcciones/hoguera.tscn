@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/hoguera_LOD1.glb" id="3_k0jbi"]
 [ext_resource type="PackedScene" path="res://construcciones/hoguera_LOD2.glb" id="4_enqut"]
 
-[node name="Hoguera" type="Node3D" unique_id=1301041613]
+[node name="Hoguera" type="Node3D" unique_id=895401948]
 script = ExtResource("1_onupk")
 cerca = 13.250219941139221
 media = 39.00058650970459

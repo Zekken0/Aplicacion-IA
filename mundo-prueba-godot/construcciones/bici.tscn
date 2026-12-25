@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/bici_LOD1.glb" id="3_1een4"]
 [ext_resource type="PackedScene" path="res://construcciones/bici_LOD2.glb" id="4_s7mdp"]
 
-[node name="Bici" type="Node3D" unique_id=2051918535]
+[node name="Bici" type="Node3D" unique_id=1201132543]
 script = ExtResource("1_75gvv")
 cerca = 14.179198741912842
 media = 41.477863

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/fuente_LOD1.glb" id="3_k81cy"]
 [ext_resource type="PackedScene" path="res://construcciones/fuente_LOD2.glb" id="4_qyjov"]
 
-[node name="Fuente" type="Node3D" unique_id=1585885189]
+[node name="Fuente" type="Node3D" unique_id=587013582]
 script = ExtResource("1_gbx8b")
 cerca = 15.794228315353394
 media = 45.78460884094238

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/macetero_LOD1.glb" id="3_547uu"]
 [ext_resource type="PackedScene" path="res://construcciones/macetero_LOD2.glb" id="4_0veie"]
 
-[node name="Macetero" type="Node3D" unique_id=416122792]
+[node name="Macetero" type="Node3D" unique_id=1900785964]
 script = ExtResource("1_ugsyk")
 cerca = 11.0
 media = 33.0

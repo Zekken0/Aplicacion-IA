@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/columpio_LOD1.glb" id="3_rqynp"]
 [ext_resource type="PackedScene" path="res://construcciones/columpio_LOD2.glb" id="4_nih8o"]
 
-[node name="Columpio" type="Node3D" unique_id=1031528097]
+[node name="Columpio" type="Node3D" unique_id=524503163]
 script = ExtResource("1_hq1g5")
 cerca = 19.235429525375366
 media = 54.96114540100098

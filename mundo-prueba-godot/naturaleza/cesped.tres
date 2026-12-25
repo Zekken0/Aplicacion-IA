@@ -14,3 +14,4 @@ shader_parameter/altura = 0.5
 shader_parameter/translucidez = 0.3
 shader_parameter/normal_suelo = 0.75
 shader_parameter/variacion = 1.0
+shader_parameter/distancias = null

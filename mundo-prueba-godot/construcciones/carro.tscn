@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/carro_LOD1.glb" id="3_r3fd2"]
 [ext_resource type="PackedScene" path="res://construcciones/carro_LOD2.glb" id="4_jrw8i"]
 
-[node name="Carro" type="Node3D" unique_id=262191179]
+[node name="Carro" type="Node3D" unique_id=939935825]
 script = ExtResource("1_stcli")
 cerca = 18.10658359527588
 media = 51.95089

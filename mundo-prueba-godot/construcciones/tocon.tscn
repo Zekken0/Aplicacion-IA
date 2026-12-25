@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/tocon_LOD1.glb" id="3_2pomj"]
 [ext_resource type="PackedScene" path="res://construcciones/tocon_LOD2.glb" id="4_3wfmx"]
 
-[node name="Tocon" type="Node3D" unique_id=855263443]
+[node name="Tocon" type="Node3D" unique_id=1380627641]
 script = ExtResource("1_62dys")
 cerca = 11.28817617893219
 media = 33.76846981048584

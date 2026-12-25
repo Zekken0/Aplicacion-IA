@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/setas_LOD1.glb" id="3_s0nip"]
 [ext_resource type="PackedScene" path="res://construcciones/setas_LOD2.glb" id="4_bdlm4"]
 
-[node name="Setas" type="Node3D" unique_id=135157535]
+[node name="Setas" type="Node3D" unique_id=480416969]
 script = ExtResource("1_ntoee")
 cerca = 11.0
 media = 33.0

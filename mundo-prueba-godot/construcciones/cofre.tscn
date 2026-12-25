@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/cofre_LOD1.glb" id="3_kt6iy"]
 [ext_resource type="PackedScene" path="res://construcciones/cofre_LOD2.glb" id="4_gdq75"]
 
-[node name="Cofre" type="Node3D" unique_id=677207027]
+[node name="Cofre" type="Node3D" unique_id=603616161]
 script = ExtResource("1_ah0f7")
 cerca = 11.679283022880554
 media = 34.811421394348145

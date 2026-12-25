@@ -10,19 +10,21 @@ const AMBIENTES := [
 ]
 ## Paseo de cámara: posición y punto al que mira.
 const PASEO := [
-	[Vector3(-34, 9, 92), Vector3(30, 5, 40)],
-	[Vector3(-8, 5, 70), Vector3(30, 5, 48)],
+	[Vector3(-46, 64, 236), Vector3(8, 14, -80)],
+	[Vector3(-12, 30, 160), Vector3(16, 8, -40)],
+	[Vector3(-4, 8, 78), Vector3(26, 6, 40)],
 	[Vector3(8, 4, 42), Vector3(15, 3, 10)],
 	[Vector3(17, 4.5, 6), Vector3(-6, 3.5, -14)],
 	[Vector3(-7, 4.6, -11), Vector3(-20, 3.5, -32)],
-	[Vector3(-26, 7, -18), Vector3(-20, 4, -56)],
-	[Vector3(2, 12, -44), Vector3(60, 18, -90)],
-	[Vector3(34, 24, -40), Vector3(72, 24, -92)],
-	[Vector3(112, 17, -34), Vector3(104, 1, 22)],
-	[Vector3(128, 6, 26), Vector3(86, 3, -30)],
-	[Vector3(94, 11, 58), Vector3(30, 4, 40)],
-	[Vector3(50, 5, 90), Vector3(28, 6, 54)],
-	[Vector3(4, 14, 112), Vector3(0, 4, 20)],
+	[Vector3(-26, 9, -20), Vector3(-10, 8, -70)],
+	[Vector3(-34, 20, -88), Vector3(10, 26, -200)],
+	[Vector3(20, 30, -92), Vector3(76, 24, -140)],
+	[Vector3(112, 34, -28), Vector3(80, 22, -90)],
+	[Vector3(152, 22, -4), Vector3(150, 6, 60)],
+	[Vector3(122, 14, 62), Vector3(60, 6, 96)],
+	[Vector3(48, 22, 150), Vector3(-60, 16, 60)],
+	[Vector3(-84, 34, 112), Vector3(-260, 40, 20)],
+	[Vector3(-96, 44, 176), Vector3(-120, 40, -120)],
 ]
 
 @export var mundo: Node3D

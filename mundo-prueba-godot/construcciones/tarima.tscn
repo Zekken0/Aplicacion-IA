@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/tarima_LOD1.glb" id="3_tm32r"]
 [ext_resource type="PackedScene" path="res://construcciones/tarima_LOD2.glb" id="4_ckoe8"]
 
-[node name="Tarima" type="Node3D" unique_id=1395707856]
+[node name="Tarima" type="Node3D" unique_id=1777040217]
 script = ExtResource("1_37sn6")
 cerca = 28.108654
 media = 78.62308

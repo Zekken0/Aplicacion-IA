@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/letrero_LOD1.glb" id="3_rjakt"]
 [ext_resource type="PackedScene" path="res://construcciones/letrero_LOD2.glb" id="4_x4gdn"]
 
-[node name="Letrero" type="Node3D" unique_id=2065831281]
+[node name="Letrero" type="Node3D" unique_id=1756881782]
 script = ExtResource("1_lik8m")
 cerca = 16.314980268478394
 media = 47.17328071594238

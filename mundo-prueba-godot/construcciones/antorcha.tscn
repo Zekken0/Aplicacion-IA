@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/antorcha_LOD1.glb" id="3_g6cbf"]
 [ext_resource type="PackedScene" path="res://construcciones/antorcha_LOD2.glb" id="4_xje5j"]
 
-[node name="Antorcha" type="Node3D" unique_id=1953090432]
+[node name="Antorcha" type="Node3D" unique_id=239454364]
 script = ExtResource("1_uctbg")
 cerca = 11.0
 media = 33.0

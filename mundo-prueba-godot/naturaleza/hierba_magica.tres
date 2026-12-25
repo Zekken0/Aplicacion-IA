@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://naturaleza/viento.gdshader" id="1_82xpx"]
+[ext_resource type="Texture2D" path="res://naturaleza/texturas/hierba_magica.png" id="2_ckptm"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_82xpx")
+shader_parameter/textura = ExtResource("2_ckptm")
+shader_parameter/corte = 0.0
+shader_parameter/vaiven = 0.1
+shader_parameter/aleteo = 0.006
+shader_parameter/altura = 0.5
+shader_parameter/translucidez = 0.3
+shader_parameter/normal_suelo = 0.75
+shader_parameter/variacion = 1.0
+shader_parameter/distancias = null

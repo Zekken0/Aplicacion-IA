@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://construcciones/pergola_LOD1.glb" id="3_oftl3"]
 [ext_resource type="PackedScene" path="res://construcciones/pergola_LOD2.glb" id="4_c47i0"]
 
-[node name="Pergola" type="Node3D" unique_id=1663291949]
+[node name="Pergola" type="Node3D" unique_id=685258899]
 script = ExtResource("1_xxf6t")
 cerca = 23.193748
 media = 65.51666

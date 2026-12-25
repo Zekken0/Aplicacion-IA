@@ -15,23 +15,23 @@ export const ESTILOS = {
   'Medieval clásico': { real: 'r_sillar r_teja', m: { muro: M('sillar', '#b4aea2'), sillar: M('hormigon', '#a29a8c'), tejado: M('teja', '#9c5136') }, wear: [1, 1], suelo: '#8ea26d', plano: clasico },
   'Alcázar sobre la roca': { real: 'r_caliza r_pizarra', m: { muro: M('sillar', '#d0ae7c'), sillar: M('hormigon', '#c2a274'), tejado: M('pizarra', '#46505c'), roca: M('hormigon', '#a88f6a') }, wear: [1, 0], suelo: '#7f955c', plano: alcazar },
   'Fortaleza nocturna': { real: 'r_lajas r_pizarrafina #b9bcc4', m: { muro: M('sillar', '#77716a'), sillar: M('hormigon', '#6d675f'), tejado: M('pizarra', '#3b424c'), hierba: M('cesped', '#5f7746') }, wear: [1, 0], suelo: '#5f7746', hora: 20.25, plano: nocturna },
-  'Cuento gótico': { real: 'r_mamposteria r_pizarrafina #ffe9c8', m: { muro: M('sillar', '#c4ac84'), sillar: M('hormigon', '#b49c78'), tejado: M('pizarra', '#4b443e') }, wear: [0, 0], suelo: '#8ea26d', plano: gotico },
+  'Cuento gótico': { real: 'r_mamposteria r_pizarrafina #fff4e2', m: { muro: M('sillar', '#c4ac84'), sillar: M('hormigon', '#b49c78'), tejado: M('pizarra', '#4b443e') }, wear: [0, 0], suelo: '#8ea26d', plano: gotico },
   'Gran fortaleza nevada': { real: 'r_lajas r_pizarra #d5dfe2', m: { muro: M('ladrillo', '#93a596'), sillar: M('hormigon', '#a5b5a6'), tejado: M('pizarra', '#8b8074'), madera: M('roble', '#a87848'), roca: M('hormigon', '#7d8688'), hierba: M('estuco', '#eef3f6'), suelo: M('piedra', '#a9b0ac') }, wear: [0, 0], suelo: '#e9eff2', plano: nevada },
-  'Castillo de tejas rojas': { real: 'r_mamposteria r_teja #fff0d6', m: { muro: M('piedra', '#c9b795'), sillar: M('hormigon', '#bcaa8a'), tejado: M('teja', '#a8432f'), madera: M('nogal', '#4c3424') }, wear: [1, 0], suelo: '#7f9a58', plano: burgo },
+  'Castillo de tejas rojas': { real: 'r_mamposteria r_teja #fff8ec', m: { muro: M('piedra', '#c9b795'), sillar: M('hormigon', '#bcaa8a'), tejado: M('teja', '#a8432f'), madera: M('nogal', '#4c3424') }, wear: [1, 0], suelo: '#7f9a58', plano: burgo },
   'Patio redondo': { real: 'r_ladrillo r_teja', m: { muro: M('sillar', '#8f8a82'), sillar: M('hormigon', '#85807a'), tejado: M('teja', '#8a5a3c'), suelo: M('hormigon', '#cdb48a'), roca: M('hormigon', '#7f7d79'), hierba: M('hormigon', '#b9a27c') }, wear: [1, 1], suelo: '#a99a78', plano: redondo },
   'Ruina en el bosque': { real: 'r_musgo r_tejavieja', m: { muro: M('sillar', '#bdb9a8'), sillar: M('hormigon', '#b1ad9c') }, wear: [2, 2], suelo: '#6f8a4a', plano: ruina },
 };
 
 /** Acabado de todo el castillo: el dibujado de siempre o fotos de piedra, teja y madera. */
-export const ACABADOS = ['Ilustrado', 'Realista'];
-function reales(estilo) { const [muro, tejado, tinte = '#ffffff'] = ESTILOS[estilo].real.split(' '), nieve = estilo === 'Gran fortaleza nevada'; return { muro: M(muro, tinte), sillar: M('r_sillar', tinte), tejado: M(tejado, '#ffffff'), madera: M('r_tablones', '#e8d6c0'), roca: M('r_roca', tinte), suelo: M(estilo === 'Patio redondo' || nieve ? 'r_adoquin' : 'r_losas', '#ffffff') }; }
+export const ACABADOS = ['Realista', 'Ilustrado'];
+function reales(estilo) { const [muro, tejado, tinte = '#ffffff'] = ESTILOS[estilo].real.split(' '), nieve = estilo === 'Gran fortaleza nevada'; return { muro: M(muro, tinte), sillar: M('r_sillar', tinte), tejado: M(tejado, tejado === 'r_teja' ? '#e4d8cc' : '#ffffff'), madera: M('r_tablones', '#e8d6c0'), roca: M('r_roca', tinte), suelo: M(estilo === 'Patio redondo' || nieve ? 'r_adoquin' : 'r_losas', '#ffffff') }; }
 
 const num = (v, d, a, b) => Math.min(b, Math.max(a, Number.isFinite(v) ? v : d));
 /** El castillo de un proyecto; los objetos los añade project.js. */
 export function normalizeCastle(raw, ids) {
-  const estilo = Object.hasOwn(ESTILOS, raw?.estilo) ? raw.estilo : 'Medieval clásico', m = {};
-  for (const k in base) { const v = raw?.m?.[k], ok = v && Object.hasOwn(MATERIAL, v.id); m[k] = ok ? { id: v.id, color: (HEX.test(v.color) ? v.color : MATERIAL[v.id].color).toLowerCase() } : { ...(ESTILOS[estilo].m[k] || base[k]) }; const t = ok && normalizeTex(v.t, ids); if (t) m[k].t = t; }
-  return { estilo, tam: Object.hasOwn(TAMANOS, raw?.tam) ? raw.tam : 'Mediano', det: DETALLES.includes(raw?.det) ? raw.det : 'Completo', dentro: INTERIOR.includes(raw?.dentro) ? raw.dentro : raw?.items?.length ? 'Macizo' : INTERIOR[0], acabado: ACABADOS.includes(raw?.acabado) ? raw.acabado : 'Ilustrado', semilla: Math.round(num(raw?.semilla, 1, 1, 999999)), suelo: HEX.test(raw?.suelo) ? raw.suelo.toLowerCase() : ESTILOS[estilo].suelo, wear: { edad: Math.round(num(raw?.wear?.edad, 0, 0, 3)), musgo: Math.round(num(raw?.wear?.musgo, 0, 0, 3)) }, m, items: [] };
+  const estilo = Object.hasOwn(ESTILOS, raw?.estilo) ? raw.estilo : 'Medieval clásico', m = {}, acabado = ACABADOS.includes(raw?.acabado) ? raw.acabado : raw?.items?.length ? 'Ilustrado' : 'Realista', propios = materiales(estilo, acabado);
+  for (const k in base) { const v = raw?.m?.[k], ok = v && Object.hasOwn(MATERIAL, v.id); m[k] = ok ? { id: v.id, color: (HEX.test(v.color) ? v.color : MATERIAL[v.id].color).toLowerCase() } : propios[k]; const t = ok && normalizeTex(v.t, ids); if (t) m[k].t = t; }
+  return { estilo, tam: Object.hasOwn(TAMANOS, raw?.tam) ? raw.tam : 'Mediano', det: DETALLES.includes(raw?.det) ? raw.det : 'Completo', dentro: INTERIOR.includes(raw?.dentro) ? raw.dentro : raw?.items?.length ? 'Macizo' : INTERIOR[0], acabado, semilla: Math.round(num(raw?.semilla, 1, 1, 999999)), suelo: HEX.test(raw?.suelo) ? raw.suelo.toLowerCase() : ESTILOS[estilo].suelo, wear: { edad: Math.round(num(raw?.wear?.edad, 0, 0, 3)), musgo: Math.round(num(raw?.wear?.musgo, 0, 0, 3)) }, m, items: [] };
 }
 export const materiales = (estilo, acabado) => structuredClone({ ...base, ...ESTILOS[estilo].m, ...(acabado === 'Realista' ? reales(estilo) : {}) });
 /** Materiales comunes que usa un tipo de pieza. */
@@ -41,6 +41,14 @@ export const vestir = (C, type) => Object.fromEntries(DEF[type].slots.filter(s =
 /** Altura a la que se apoya lo que está en (x, y): la del peñón más alto que haya debajo. */
 export function apoyo(items, x, y, menos = null) {
   let z = 0; for (const i of items) if (i !== menos && i.type === 'cpenon') { const a = -i.rot * RAD, dx = x - i.x, dy = y - i.y, u = Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) / (i.p.w / 2), v = Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) / (i.p.d / 2); if (u ** 3 + v ** 3 <= 1.02) z = Math.max(z, i.z + i.p.h); } return z;
+}
+/** El castillo sin su base de hierba y roca, para ponerlo en otro mundo: lo de encima baja al suelo y la subida, que ya no lleva a nada, se quita. */
+export function sinBase(items) {
+  const R = items.filter(i => i.type === 'cpenon'); if (!R.length) return items; const top = Math.max(...R.map(r => r.z + r.p.h));
+  return items.flatMap(i => {
+    if (R.includes(i)) return []; const h = apoyo(R, i.x, i.y) || (i.z >= top - .3 ? top : 0); if (h && i.z >= h - .3) return [{ ...i, z: Math.max(0, i.z - h), castle: true }];
+    return ['cescalinata', 'cpuente'].includes(i.type) && i.z < .3 && i.p.h > top * .7 && i.p.h < top + .3 ? [] : [{ ...i, castle: true }];
+  });
 }
 /** Lo que descansa sobre un peñón. */
 export function encima(items, r) { if (r.type !== 'cpenon') return contenido(items, r); const L = items.filter(i => i !== r && Math.abs(i.z - r.z - r.p.h) < .3 && apoyo([r], i.x, i.y) > 0); return [...new Set(L.flatMap(i => [i, ...contenido(items, i)]))]; }

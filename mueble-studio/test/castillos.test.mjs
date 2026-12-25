@@ -1,9 +1,10 @@
+import { register } from 'node:module';
 // Castillos: piezas bien orientadas, generador repetible y objetos que siguen al peñón.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATALOG, DEF, buildItem, itemSize, normalizeItem } from '../web/js/catalog.js';
 import { normalizeProject, allItems } from '../web/js/project.js';
-import { ESTILOS, TAMANOS, MAX_CASTILLO, apoyo, colocar, construir, encima, mover, vestirEstilo } from '../web/js/castillos.js';
+import { ESTILOS, TAMANOS, MAX_CASTILLO, apoyo, colocar, construir, encima, mover, sinBase, vestirEstilo } from '../web/js/castillos.js';
 import { cambiarInterior } from '../web/js/salas.js';
 import { caja } from '../web/js/conjunto.js';
 import { itemWear } from '../web/js/house.js';
@@ -49,4 +50,19 @@ test('una pieza nueva cae al lado de la marcada y el desgaste es el del castillo
 test('el detalle ligero quita adornos sin cambiar la silueta', () => {
   for (const e in ESTILOS) { const n = p => p.castle.items.reduce((s, i) => s + Object.values(buildItem(i)).reduce((a, L) => a + L.length, 0), 0), macizo = p => { p.castle.items = cambiarInterior(p.castle.items, 'Macizo'); return p; }, a = macizo(hacer(e)), b = macizo(hacer(e, 'Mediano', 1, 'Ligero')); assert.ok(n(b) < n(a) * .8, e); assert.ok(Math.abs(caja(a.castle.items)[4] - caja(b.castle.items)[4]) < .5, e); }
   assert.ok(DEF.ctorre.castillo && itemSize(normalizeItem({ type: 'ctorre' }, 1))[2] > 10);
+});
+
+test('sin la base, el castillo queda apoyado en el suelo y sin subida suelta', () => {
+  for (const e in ESTILOS) for (const t in TAMANOS) for (const s of [1, 2, 3]) {
+    const L = hacer(e, t, s).castle.items, R = L.filter(i => i.type === 'cpenon'), Q = sinBase(L), tag = `${e} ${t} ${s}`; if (!R.length) { assert.equal(Q, L); continue; }
+    const H = R[0].p.h; assert.ok(!Q.some(i => i.type === 'cpenon')); assert.equal(L.length - Q.length, 1 + L.filter(i => i.z < .3 && ['cescalinata', 'cpuente'].includes(i.type)).length, tag);
+    for (const q of Q) { const i = L.find(i => i.id === q.id); assert.ok(Math.abs(i.z - q.z - H) < .01, `${tag} ${i.type} ${i.z} ${q.z}`); } assert.ok(Q.filter(i => i.type === 'ctorre').some(i => i.z < .01), tag);
+  }
+});
+test('la pátina parte las paredes sin moverlas, oscurece el pie y deja los materiales originales', async () => {
+  const three = new URL('../web/vendor/three.module.min.js', import.meta.url).href; register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, n) => s === 'three' ? { url: ${JSON.stringify(three)}, shortCircuit: true } : n(s, c)`));
+  const THREE = await import(three), { patina } = await import('../web/js/patina.js');
+  const m = new THREE.MeshStandardMaterial(), g = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(8, 10, 1).translate(0, 5, 0), m)); patina(g, 2);
+  const q = g.children[0], P = q.geometry.attributes.position, C = q.geometry.attributes.color, N = q.geometry.attributes.normal; q.geometry.computeBoundingBox(); const b = q.geometry.boundingBox; assert.deepEqual([b.min.y, b.max.y, b.max.x], [0, 10, 4]); assert.equal(m.vertexColors, false); assert.notEqual(q.material, m);
+  const media = f => { let s = 0, n = 0; for (let i = 0; i < P.count; i++) if (N.getZ(i) > .9 && f(P.getY(i))) { s += C.getX(i); n++; } return s / n; }; assert.ok(media(y => y < .5) < media(y => y > 5) * .75);
 });

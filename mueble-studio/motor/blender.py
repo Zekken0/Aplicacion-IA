@@ -57,7 +57,7 @@ class Glb:
         return done
 
     def prims(self, node, at=Matrix()):
-        """(material, posiciones, normales, uv, índices) de un nodo y todo lo que cuelga de él."""
+        """(material, posiciones, normales, uv, índices, color) de un nodo y todo lo que cuelga de él."""
         n = self.j['nodes'][node]
         at = at @ local(n)
         if 'mesh' in n:
@@ -67,7 +67,7 @@ class Glb:
                 M = np.array(TO_BLENDER @ at)
                 UV = self.data(a['TEXCOORD_0']).astype(np.float64) * (1, -1) + (0, 1) if 'TEXCOORD_0' in a else np.zeros((len(P), 2))
                 I = self.data(p['indices']).reshape(-1) if 'indices' in p else np.arange(len(P))
-                yield self.mats[p['material']] if 'material' in p else None, P @ M[:3, :3].T + M[:3, 3], N @ M[:3, :3].T, UV, I.reshape(-1, 3).astype(np.int64)
+                yield self.mats[p['material']] if 'material' in p else None, P @ M[:3, :3].T + M[:3, 3], N @ M[:3, :3].T, UV, I.reshape(-1, 3).astype(np.int64), self.data(a['COLOR_0'])[:, :3] / 255 if 'COLOR_0' in a else None
         for c in n.get('children', []):
             yield from self.prims(c, at)
 
@@ -244,14 +244,15 @@ def build(name, prims, bevel):
     """Une vértices, conserva los cantos vivos del original y, si se pide, los suaviza."""
     prims = list(prims)
     mats = list(dict.fromkeys(p[0] for p in prims))
-    V, F, L, S, N, off = [], [], [], [], [], 0
-    for mat, P, Nn, UV, I in prims:
+    V, F, L, S, N, C, off = [], [], [], [], [], [], 0
+    for mat, P, Nn, UV, I, K in prims:
         _, first, inv = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True)
         inv = inv.reshape(-1)
         f = inv[I]
         ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
         V.append(P[first]); F.append(f[ok] + off); L.append(UV[I[ok]].reshape(-1, 2)); N.append(Nn[I[ok]].reshape(-1, 3))
         S.append(np.full(int(ok.sum()), mats.index(mat)))
+        C.append((np.ones_like(P) if K is None else K)[I[ok]].reshape(-1, 3))
         off += len(first)
     V, F, L, S, N = (np.concatenate(a) for a in (V, F, L, S, N))
     me = bpy.data.meshes.new(name)
@@ -260,6 +261,9 @@ def build(name, prims, bevel):
         me.materials.append(m)
     me.polygons.foreach_set('material_index', S.astype(np.int32))
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', L.astype(np.float32).ravel())
+    if any(p[5] is not None for p in prims):  # sombra, humedad y chorretones de los castillos
+        C = np.concatenate(C)
+        me.color_attributes.new('Patina', 'BYTE_COLOR', 'CORNER').data.foreach_set('color', np.hstack([C, np.ones((len(C), 1))]).astype(np.float32).ravel())
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.faces.ensure_lookup_table()
@@ -397,7 +401,7 @@ def split_glass(ob):
     return ob, other
 
 
-def shader(m, target, what):
+def shader(m, target, what, patina=False):
     """Copia del material que solo emite el dato que se va a hornear."""
     d, t = m['fhs'], bpy.data.materials.new('horno')
     if bpy.app.version < (5, 0, 0):
@@ -441,10 +445,25 @@ def shader(m, target, what):
                     l.new(uv.outputs[0], q.inputs[0])
                 elif q.type == 'NORMAL_MAP':
                     q.uv_map = 'UVMap'
+    if what == 'color' and patina:
+        multiply(t, em.inputs[0])
     img = n.new('ShaderNodeTexImage')
     img.image = target
     n.active = img
     return t
+
+
+def multiply(m, socket):
+    """El color de los vértices multiplica a lo que ya entra por un conector."""
+    n, l = m.node_tree.nodes, m.node_tree.links
+    c, x = n.new('ShaderNodeVertexColor'), n.new('ShaderNodeVectorMath')
+    c.layer_name, c.location, x.operation, x.location = 'Patina', (-620, 60), 'MULTIPLY', (-160, 160)
+    if socket.is_linked:
+        l.new(socket.links[0].from_socket, x.inputs[0])
+    else:
+        x.inputs[0].default_value = tuple(socket.default_value)[:3]
+    l.new(c.outputs[0], x.inputs[1])
+    l.new(x.outputs[0], socket)
 
 
 def bake(ob, name, density, biggest):
@@ -466,7 +485,7 @@ def bake(ob, name, density, biggest):
         n = size if what == 'color' else size // 2  # la sombra es suave: con la mitad sobra
         im = bpy.data.images.new('horno', n, n, alpha=False, float_buffer=what in ('orm', 'luz'))
         im.colorspace_settings.name = 'Non-Color' if what in ('orm', 'normal') else ('sRGB' if what == 'color' else im.colorspace_settings.name)
-        tmp = [shader(m, im, what) for m in mats]
+        tmp = [shader(m, im, what, 'Patina' in solid.data.color_attributes) for m in mats]
         for i, t in enumerate(tmp):
             solid.data.materials[i] = t
         scene.cycles.samples = {'color': 8, 'orm': 5, 'luz': 1, 'normal': 2}[what]
@@ -509,6 +528,9 @@ def bake(ob, name, density, biggest):
         q.material_index = 0
     solid.data.uv_layers.remove(solid.data.uv_layers['UVMap'])
     solid.data.uv_layers['Atlas'].name = 'UVMap'
+    for o in (solid, glass):  # ya está dentro de la textura
+        if o and 'Patina' in o.data.color_attributes:
+            o.data.color_attributes.remove(o.data.color_attributes['Patina'])
     if glass:
         keep = [i for i in range(len(glass.data.materials)) if any(p.material_index == i for p in glass.data.polygons)]
         for i in reversed(range(len(glass.data.materials))):
@@ -529,7 +551,7 @@ def occlusion_group():
 def colliders(path, name):
     g, out = Glb(path), []
     for node in g.j['nodes'][g.roots()[0]].get('children', []):
-        _, P, _, _, I = next(g.prims(node))
+        _, P, _, _, I, _ = next(g.prims(node))
         V, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True)
         n = f'{len(out) + 1:03d}'
         me = bpy.data.meshes.new(f'colision_{n}')
@@ -547,12 +569,14 @@ def fbx(path, obs):
     unity = MOTOR != 'Unreal Engine'
     bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'MESH', 'EMPTY'}, apply_unit_scale=True,
                              apply_scale_options='FBX_SCALE_ALL' if unity else 'FBX_SCALE_NONE', bake_space_transform=unity, axis_forward='-Z', axis_up='Y',
-                             mesh_smooth_type='FACE', use_triangles=True, use_tspace=True, use_custom_props=False, bake_anim=False, path_mode='RELATIVE')
+                             mesh_smooth_type='FACE', use_triangles=True, use_tspace=True, use_custom_props=False, bake_anim=False, path_mode='RELATIVE', colors_type='LINEAR')
 
 
 def glb(path, obs):
     select(*obs)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_apply=False)
+    ops = bpy.ops.export_scene.gltf.get_rna_type().properties
+    extra = {'export_vertex_color': 'ACTIVE'} if 'export_vertex_color' in ops and any(o.type == 'MESH' and 'Patina' in o.data.color_attributes for o in obs) else {}
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_animations=False, export_apply=False, **extra)
 
 
 def group(name, obs, hidden=False):
@@ -568,6 +592,8 @@ def group(name, obs, hidden=False):
 
 
 def save_blend(path):
+    for m in {m for o in scene.objects if o.type == 'MESH' and 'Patina' in o.data.color_attributes for m in o.data.materials if m and m['fhs']['alpha'] == 1}:
+        multiply(m, next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
     """Archivo editable, con sol, cámara y vista de materiales."""
     lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
     for o in scene.objects:

@@ -88,7 +88,7 @@ const KIND = {
   },
   ashlar(S, q) { // sillares grandes, con el canto gastado y la junta fina
     const f = fbm(S, 48, 48, 4, 6), b = fbm(S, 8, 8, 4, 8), r = rng(23), sh = Array.from({ length: 12 }, (_, i) => (i & 1 ? .5 : 0) + r() * .3), A = new Float32Array(S * S);
-    bricks(S, TILE.ashlar, 6, 12, j => sh[j], 19, (o, ex, ey, fu, fv, ID, i) => { const e = Math.min(ex, ey) - .008 - (f[o] - .4) * .014, s = step(0, .008, e), c = step(0, .05, e), a = ID[i]; A[o] = (1 - s) * .8; q.L[o] = (.68 + .32 * a - .24 * (f[o] - .35) - .1 * b[o]) * (.82 + .18 * c); q.T[o] = (ID[i + 1] - .45) * 1.2; q.H[o] = s * .006 + c * .012 + f[o] * .007 + (ID[i + 2] - .5) * .006; q.J[o] = 1 - step(0, .02, e); });
+    bricks(S, TILE.ashlar, 6, 12, j => sh[j], 19, (o, ex, ey, fu, fv, ID, i) => { const e = Math.min(ex, ey) - .008 - (f[o] - .4) * .014, s = step(0, .008, e), c = step(0, .05, e), a = ID[i]; A[o] = (1 - s) * .8; q.L[o] = (.82 + .16 * a - .22 * (f[o] - .35) - .1 * b[o]) * (.82 + .18 * c); q.T[o] = (ID[i + 1] - .45) * .8; q.H[o] = s * .006 + c * .012 + f[o] * .007 + (ID[i + 2] - .5) * .006; q.J[o] = 1 - step(0, .02, e); });
     return [layer('#8d867a', A, { v: f, k: .5 })];
   },
   rubble(S, q) {
@@ -149,8 +149,8 @@ function age(S, full, q, e, mo, metal) {
   }
   if (mo && !['tela', 'planta'].includes(how)) {
     const cut = [1, .66, .53, .4][mo] + (how === 'metal' ? .16 : how === 'panel' || how === 'pintado' ? .08 : 0), M = fbm(S, ...per(.5), 6, 71), G = fbm(S, ...per(.018, 60), 2, 73), T = fbm(S, ...per(.12, 9), 3, 75);
-    add('#3c4424', o => .6 * step(cut - .12, cut + .06, M[o] * .7 + q.J[o] * .3), { rough: 1 });
-    const a = add('#5f7030', o => step(cut, cut + .09, M[o] * .66 + q.J[o] * .26 + (F[o] - .5) * .22), { v: G, k: .9, rough: 1, metal: 0 }); add('#93a04a', o => a[o] * .7 * step(.55, .85, T[o]), { v: G, k: .6 }); for (let o = 0; o < n; o++) q.H[o] += a[o] * (.002 + G[o] * .004);
+    add('#3b3d2a', o => .5 * step(cut - .12, cut + .06, M[o] * .7 + q.J[o] * .3), { rough: 1 });
+    const a = add('#565a36', o => step(cut, cut + .09, M[o] * .66 + q.J[o] * .26 + (F[o] - .5) * .22), { v: G, k: .9, rough: 1, metal: 0 }); add('#7d8052', o => a[o] * .55 * step(.55, .85, T[o]), { v: G, k: .6 }); for (let o = 0; o < n; o++) q.H[o] += a[o] * (.002 + G[o] * .004);
   }
   return out;
 }

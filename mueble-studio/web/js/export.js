@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import { buildItem, DEF, itemName } from './catalog.js';
 import { itemMeshes, houseMesh } from './meshes.js';
 import { surfacesReady, holding } from './acabados.js';
+import { amplio } from './ligero.js';
+import { patina } from './patina.js';
+import { plano } from './aspecto.js';
 import { buildHouse, buildFence, base, itemWear } from './house.js';
 import { itemPipe, roomPipe, housePipe } from './pipe.js';
 import { backend, bob } from './backend.js';
 
 const load = { glb: () => import('../vendor/jsm/exporters/GLTFExporter.js'), stl: () => import('../vendor/jsm/exporters/STLExporter.js'), obj: () => import('../vendor/jsm/exporters/OBJExporter.js') };
-function group(it, p) { const g = new THREE.Group(); g.name = itemName(it); g.add(...itemMeshes(buildItem(it), it, itemWear(p, it))); return g; }
+function group(it, p) { const g = new THREE.Group(); g.name = itemName(it); g.add(...itemMeshes(buildItem(it), it, itemWear(p, it))); return it.castle && !plano() ? patina(g) : g; }
 /** Imagen al derecho para glTF, que cuenta las filas desde arriba. */
 /** toBlob espera a que el navegador esté ocioso, y con decenas de imágenes puede sumar un minuto. Aquí se comprime en el acto. */
 let enCurso = 0; const original = globalThis.HTMLCanvasElement?.prototype.toBlob;
@@ -40,13 +43,13 @@ export async function glb(root, max = 1024, seen = null, jpeg = false) {
     const g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, k === 'uv' ? uv : o.geometry.attributes[k]); g.setIndex(o.geometry.index); o.geometry = g; if (!t) return;
     if (!done.has(m)) {
       const c = m.clone(); done.set(m, c); c.userData = {}; if (seen) { c.userData.ref = m.uuid; if (seen.has(m.uuid)) { c.map = c.normalMap = c.roughnessMap = c.metalnessMap = c.bumpMap = c.emissiveMap = null; o.material = c; return; } seen.add(m.uuid); }
-      c.map = turn(t, max); c.normalMap = turn(m.normalMap); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap); if (c.emissiveMap) c.emissiveMap = c.map;
+      const k = amplio(t) * max; c.map = turn(t, k); c.normalMap = turn(m.normalMap, k / 2); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap, k / 2); if (c.emissiveMap) c.emissiveMap = c.map;
       if (jpeg && !c.transparent && m.name.slice(0, 6) !== 'Paleta') for (const q of [c.map, c.normalMap, c.roughnessMap]) if (q) q.userData = { mimeType: 'image/jpeg' };
       if (!t.matrixAutoUpdate) { Object.assign(c.map, { matrixAutoUpdate: true }); c.map.repeat.set(1, 1); c.map.rotation = 0; } if (m.bumpMap) { c.normalMap = relief(t, m.bumpScale, m.userData.size || .6); if (jpeg) c.normalMap.userData = { mimeType: 'image/jpeg' }; c.bumpMap = null; }
     }
     o.material = done.get(m);
   });
-  return new Blob([await comprimiendo(() => new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max }))], { type: 'model/gltf-binary' });
+  return new Blob([await comprimiendo(() => new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max * 2 }))], { type: 'model/gltf-binary' });
 }
 /** Exporta un mueble. GLB: metros con texturas. STL/OBJ: milímetros, Z hacia arriba. */
 async function exportItem_(it, format, p) {

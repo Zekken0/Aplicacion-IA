@@ -65,7 +65,7 @@ function borde(N, r, paso, f) {
 function almenas(o, N, r, z, volada, k = 1, terraza = false) {
   const e = volada ? .42 * k : 0, R = r + e, t = .4 * k, p = .62 * k, H = .85 * k, z0 = volada ? z - .55 * k : z;
   if (volada) borde(N, r, 1.05 * k, (x, y, g) => o.fino('sillar', placed([{ ...tronco(.3 * k, .1, 0, .34 * k, e * 2, .6 * k), at: [0, 0, z0 - .55 * k] }], g, x, y)));
-  if (terraza) { if (volada) o.add('muro', anillo(N, [R, R], r - .1, z0, z + .05)); o.add('muro', anillo(N, [R, R], R - t, z, z + p)); } else o.add('muro', cuerpo(N, [[volada ? r + .02 : r, z0], [R, z0 + (volada ? .02 : 0)], [R, z + p], [R - t, z + p], [R - t, z + .05], [(R - t) * .5, z + .05]]));
+  if (terraza) { if (volada) o.add('muro', anillo(N, [R - .01, R - .01], r - .1, z0, z + .05)); o.add('muro', anillo(N, [R, R], R - t, z, z + p)); } else o.add('muro', cuerpo(N, [[volada ? r + .02 : r, z0], [R, z0 + (volada ? .02 : 0)], [R, z + p], [R - t, z + p], [R - t, z + .05], [(R - t) * .5, z + .05]]));
   borde(N, R - t / 2, 1.5 * k, (x, y, g, paso) => o.add('muro', placed([B(paso * .56, t, H, 0, 0, z + p - .02)], g, x, y))); return z + p + H;
 }
 /** Tejado en punta con su aguja. */
@@ -131,8 +131,8 @@ function muralla(p) {
 export const pasaje = ({ w, h, torres }) => { const con = torres !== 'Sin torres', W = w - 2 * (con ? Math.min(w * .19, 2.6) : 0), z = h - (con ? Math.min(2.6, h * .3) : 1.45); return Math.min(3.4, W * .52, (z - .7) * .95); };
 function puerta(p) {
   const { w, h, d } = p, o = new Obra(p.det !== 'Ligero'), con = p.torres !== 'Sin torres', r = con ? Math.min(w * .19, 2.6) : 0, W = w - 2 * r, z = h - (con ? Math.min(2.6, h * .3) : 1.45), a = pasaje(p), H = Math.min(z - .6, Math.max(a * .95, Math.min(h * .52, a * 1.45))), y = -d / 2, A = arco(a, H);
-  o.add('muro', poly([[-W / 2, 0], ...A, [W / 2, 0], [W / 2, z], [-W / 2, z]], d, y)); o.add('sillar', marco(a, H, 0, .38, .3, y - .16)); o.add('suelo', B(a + .02, d + .3, .06, 0, 0, 0));
-  const vol = p.remate !== 'Almenas', e = vol ? .4 : 0, n = Math.max(2, Math.round(W / 1.5)); for (const s of [-1, 1]) { o.add('muro', B(W, .42, .64, 0, s * (d / 2 + e - .21), z - .02), ...seq(n).map(i => B(W / n * .56, .42, .85, -W / 2 + W * (i + .5) / n, s * (d / 2 + e - .21), z + .6))); if (vol) { o.add('muro', B(W, e + .3, .3, 0, s * (d / 2 + e / 2 - .15), z - .3)); o.fino('sillar', seq(Math.round(W / .8)).map(i => B(.3, e + .1, .4, -W / 2 + W * (i + .5) / Math.round(W / .8), s * (d / 2 + e / 2 - .1), z - .7))); } }
+  o.add('muro', poly([[-W / 2, 0], ...A, [W / 2, 0], [W / 2, z], [-W / 2, z]], d, y)); o.add('sillar', marco(a - .03, H - .015, 0, .38, .3, y - .16)); o.add('suelo', B(a + .02, d + .3, .06, 0, 0, 0));
+  const vol = p.remate !== 'Almenas', e = vol ? .4 : 0, n = Math.max(2, Math.round(W / 1.5)); for (const s of [-1, 1]) { o.add('muro', B(W, .42, .64, 0, s * (d / 2 + e - .21), z - .02), ...seq(n).map(i => B(W / n * .56, .42, .85, -W / 2 + W * (i + .5) / n, s * (d / 2 + e - .21), z + .6))); if (vol) { o.add('muro', B(W - .02, e + .3, .3, 0, s * (d / 2 + e / 2 - .15), z - .31)); o.fino('sillar', seq(Math.round(W / .8)).map(i => B(.3, e + .1, .4, -W / 2 + W * (i + .5) / Math.round(W / .8), s * (d / 2 + e / 2 - .1), z - .7))); } }
   if (p.hoja === 'Madera abierta') for (const s of [-1, 1]) o.add('madera', B(.14, Math.min(a / 2, d * .6), H * .62, s * (a / 2 - .08), y + d * .3 + Math.min(a / 2, d * .6) / 2, .07));
   if (p.hoja === 'Madera') { o.add('madera', poly(arco(a + .04, H + .02), .22, y + d * .3)); o.fino('hierro', ...[.2, .5, .78].map(t => B(a * .94, .05, .1, 0, y + d * .3 - .02, H * t * .9)), B(.05, .06, H * .9, 0, y + d * .3 - .01, .02)); }
   if (p.hoja === 'Rastrillo subido') { const m = Math.round(a / .42), s = H - a * .866; o.add('hierro', ...seq(m - 1).map(i => { const x = -a / 2 + a * (i + 1) / m, q = a / 2 - Math.abs(x), T = s + Math.sqrt(Math.max(0, a * a - (a - q) ** 2)) - .12; return B(.09, .09, Math.max(.2, T - s), x, y + d * .22, s); }), B(a + .02, .06, .08, 0, y + d * .22, s + .12)); }
@@ -150,7 +150,7 @@ function filas(o, w, d, z0, z1, tipo, det, k = 1, paso = 3.2, propios = [], cara
 }
 /** Coronación almenada de un bloque rectangular. */
 function corona(o, w, d, z, vol, terraza = false) {
-  const e = vol ? .42 : 0, W = w + 2 * e, D = d + 2 * e, t = .42, z0 = vol ? z - .5 : z - .02; if (vol && !terraza) o.add('muro', B(W, D, .5, 0, 0, z0)); else if (vol) for (const s of [-1, 1]) o.add('muro', B(W, .7, .55, 0, s * (D / 2 - .35), z0), B(.7, D - 1.4, .55, s * (W / 2 - .35), 0, z0));
+  const e = vol ? .42 : 0, W = w + 2 * e, D = d + 2 * e, t = .42, z0 = vol ? z - .5 : z - .02; if (vol && !terraza) o.add('muro', B(W, D, .48, 0, 0, z0)); else if (vol) for (const s of [-1, 1]) o.add('muro', B(W - .02, .7, .55, 0, s * (D / 2 - .36), z0), B(.7, D - 1.4, .55, s * (W / 2 - .36), 0, z0));
   for (const s of [-1, 1]) { o.add('muro', B(W, t, .64, 0, s * (D - t) / 2, z - .02), B(t, D - 2 * t, .64, s * (W - t) / 2, 0, z - .02)); const n = Math.max(2, Math.round(W / 1.6)), m = Math.max(1, Math.round((D - 1.6) / 1.6)); o.add('muro', seq(n).map(i => B(W / n * .56, t, .85, (i + .5 - n / 2) * (W - .35) / n, s * (D - t) / 2, z + .6)), seq(m).map(i => B(t, (D - 1.6) / m * .56, .85, s * (W - t) / 2, (i + .5 - m / 2) * (D - 1.6) / m, z + .6)));
     if (vol) o.fino('sillar', seq(Math.round(w / 1.05)).map(i => B(.32, e, .5, (i + .5 - Math.round(w / 1.05) / 2) * w / Math.round(w / 1.05), s * (d + e) / 2, z0 - .5)), seq(Math.round(d / 1.05)).map(i => B(e, .32, .5, s * (w + e) / 2, (i + .5 - Math.round(d / 1.05) / 2) * d / Math.round(d / 1.05), z0 - .5))); }
 }

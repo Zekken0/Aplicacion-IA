@@ -72,7 +72,7 @@ export function bobTexture(t, tint, metal, files, turn = 0) {
   return `mat("foto", texture="${name}", tscale=${patch(t).toFixed(4)}, color="${tint}", roughness=${t.rough.toFixed(2)}, metallic=${metal}${t.relief ? `, bump_tex="${name}", bump=${(t.relief * 4).toFixed(2)}` : ''})`;
 }
 /** Una de las fotos de la app, como textura para bob. */
-export const fotoTexture = d => ({ nombre: d.id.replace('_', ''), medio: d.foto.medio, src: new URL(`../img/realista/${d.foto.archivo}.webp`, import.meta.url).href, size: d.foto.size, ar: 1, rot: 0, rough: d.rough, relief: .3, soft: false });
+export const fotoTexture = d => ({ nombre: d.id.replace('_', ''), medio: d.foto.medio, src: new URL(`../img/${d.foto.archivo}.webp`, import.meta.url).href, size: d.foto.size, ar: 1, rot: 0, rough: d.rough, relief: .3, soft: false });
 /** Igual, con una superficie calculada y su desgaste. */
 export function bobSurface(s, files, turn = 0) {
   const [size, h] = TILE[s.kind], q = { gen: s, size, ar: size / h, rot: turn }, name = `t${hash(JSON.stringify(q))}.hdr`; if (!files.has(name) && files.size >= 52) return null; files.set(name, q); // el motor admite 60: el resto queda para las imágenes propias

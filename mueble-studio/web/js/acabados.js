@@ -21,10 +21,10 @@ export function leafTexture() {
 }
 
 const cargas = new Set(), fotos = new Map();
-/** Imagen de img/realista; una sola copia en la gráfica para todos los tintes. */
+/** Foto de la app; una sola copia en la gráfica para todos los tintes. */
 function real(archivo, srgb) {
-  if (fotos.has(archivo)) return fotos.get(archivo); let t; const p = new Promise(ok => { t = new THREE.TextureLoader().load(new URL(`../img/realista/${archivo}.webp`, import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); }); cargas.add(p); p.then(() => cargas.delete(p));
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.name = archivo; t.userData = { foto: true }; fotos.set(archivo, t); return t;
+  if (fotos.has(archivo)) return fotos.get(archivo); let t; const p = new Promise(ok => { t = new THREE.TextureLoader().load(new URL(`../img/${archivo}.webp`, import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); }); cargas.add(p); p.then(() => cargas.delete(p));
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.name = archivo.split('/').pop(); t.userData = { foto: true }; fotos.set(archivo, t); return t;
 }
 /** Los sombreados cambian con el aspecto: hay que volver a preparar los materiales guardados. */
 export const renueva = () => { for (const M of [mats, reales]) for (const m of M.values()) m.needsUpdate = true; };

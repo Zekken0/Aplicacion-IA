@@ -9,6 +9,7 @@ import { Lente, sombreado } from './lente.js';
 import { renovar } from './meshes.js';
 import { TILE as LADO } from './superficies.js';
 import { onSurface, TILE } from './acabados.js';
+import { patina } from './patina.js';
 import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn, ground } from './house.js';
@@ -116,11 +117,18 @@ export class Studio {
     for (const i of p.yard) put(i, 0, 0, 0, L === null || DEF[i.type].mount !== 'tejado');
   }
   drop(g) { g.traverse(o => o.geometry?.dispose()); g.removeFromParent(); }
+  /** La pátina llega un instante después, a ratos cortos: así arrastrar una medida sigue siendo fluido. */
+  envejece(g) { (this.sinPatina ||= new Set()).add(g); clearTimeout(this.turnoPatina); this.turnoPatina = setTimeout(() => this.pulePatina(), 140); }
+  pulePatina(todo = false) {
+    const L = this.sinPatina; if (!L?.size) return; clearTimeout(this.turnoPatina); const fin = performance.now() + 9;
+    for (const g of L) { L.delete(g); if (!g.parent) continue; const viejas = g.children.map(o => o.geometry); patina(g, 2.2); viejas.forEach((q, i) => { if (g.children[i].geometry !== q) q.dispose(); }); if (!todo && performance.now() > fin) break; }
+    this.invalidate(); if (L.size) this.turnoPatina = setTimeout(() => this.pulePatina(), 8);
+  }
   syncItem(it) {
     const real = it; it = this.cortado(it); const w = itemWear(this.project, real), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
-      g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w));
+      g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w)); if ((this.scope === 'castle' || it.castle) && !plano()) this.envejece(g);
       this.items.set(it.id, g); this.stuff.add(g);
     }
     this.pose(it);
@@ -466,7 +474,7 @@ export class Studio {
     g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); return new Promise(r => c.toBlob(r, 'image/png'));
   }
   /** Foto de la vista; `ancho` en píxeles, si no es el del lienzo. */
-  async snapshot(ancho) {
+  async snapshot(ancho) { this.pulePatina(true);
     if (ancho) { this.renderer.setPixelRatio(1); this.renderer.setSize(ancho, Math.round(ancho / this.camera.aspect), false); }
     const h = this.helpers.visible; this.helpers.visible = false; this.cullWalls(); this.lente.render(this.scene, this.camera);
     const b = new Promise(r => this.canvas.toBlob(r, 'image/png')); this.helpers.visible = h; if (ancho) this.resize(); this.invalidate(); return this.onStage(await b);

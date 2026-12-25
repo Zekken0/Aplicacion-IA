@@ -110,7 +110,9 @@ Modo **Castillo**: `web/js/castillo.js` define las piezas (torres, murallas, pue
 
 ### Acabado realista
 
-`web/img/realista/` tiene 14 texturas de [Poly Haven](https://polyhaven.com/license) (CC0): Medieval Blocks 03 y 05, Castle Wall Slates, Old Stone Wall, Mossy Stone Wall, Castle Brick 07, Clay Roof Tiles 03, Roof 07, Grey Roof Tiles 02, Grey Roof 01, Rock Face 03, Monastery Stone Floor, Cobblestone Floor 08 y Weathered Planks. Las prepara `tools/realista.py <carpeta con las descargas>`.
+`web/img/realista/` y `web/img/castillo/` tienen 14 texturas de [Poly Haven](https://polyhaven.com/license) (CC0): Medieval Blocks 03 y 05, Castle Wall Slates, Old Stone Wall, Mossy Stone Wall, Castle Brick 07, Clay Roof Tiles 03, Roof 07, Grey Roof Tiles 02, Grey Roof 01, Rock Face 03, Monastery Stone Floor, Cobblestone Floor 08 y Weathered Planks. Las prepara `tools/realista.py <carpeta con las descargas>`.
+
+Las de `web/img/castillo/` son paños de 4,5 a 8 m recompuestos a partir de esas fotos para que las piedras no se repitan, con manchas de humedad y color igualado. `web/js/patina.js` añade en el color de los vértices la sombra de los rincones, la humedad del pie y los chorretones bajo las almenas; multiplica a la textura y viaja en GLB y FBX. En la textura única de Blender va ya incluida. Al exportar, el último nivel de casas y castillos conserva la textura de sus materiales principales, y el peñón se queda fuera salvo que se pida.
 
 ## Aspecto y remates
 

@@ -2,11 +2,12 @@
 // mide lo que gasta cada nivel. Lo usa juego.js al preparar los paquetes.
 import * as THREE from 'three';
 
-/** k: cantos y curvas por nivel (1 = todos); paleta: niveles que usan un solo material; max: lado de la textura de color. */
+/** k: cantos y curvas por nivel (1 = todos); paleta: niveles que usan un solo material; max: lado de la textura de color, el doble en los paños grandes;
+ * lejos: materiales que conservan su textura en el último nivel de una casa o un castillo. */
 export const PESOS = {
   Detallado: { k: [1, .5, .28], max: 1024, paleta: [], nota: 'Todo el detalle, para objetos que se ven muy de cerca' },
-  Equilibrado: { k: [1, .5, .28], max: 1024, ocultas: true, jpeg: true, tope: 14, paleta: [2], nota: 'Texturas en lo grande y color liso en los detalles pequeños' },
-  Ligero: { k: [.6, .4, .25], max: 512, ocultas: true, jpeg: true, tope: 7, paleta: [2], nota: 'Cantos rectos, pocas texturas y a la mitad de tamaño' },
+  Equilibrado: { k: [1, .5, .28], max: 1024, ocultas: true, jpeg: true, tope: 12, lejos: 4, paleta: [2], nota: 'Texturas en lo grande y color liso en los detalles pequeños' },
+  Ligero: { k: [.6, .4, .25], max: 512, ocultas: true, jpeg: true, tope: 7, lejos: 3, paleta: [2], nota: 'Cantos rectos, pocas texturas y a la mitad de tamaño' },
   Mínimo: { k: [.45, .3, .2], max: 256, ocultas: true, jpeg: true, paleta: [0, 1, 2], nota: 'Colores planos y un solo material, para móviles o cientos de copias' },
 };
 export const pesoDe = k => PESOS[k] || PESOS.Equilibrado;
@@ -57,7 +58,7 @@ const LADO = 16, tone = new WeakMap();
 function average(t) {
   if (tone.has(t.source)) return tone.get(t.source); let d = t.image?.data, s = [0, 0, 0], n = 0;
   if (!d && t.image?.width) { const c = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }), g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 16, 16); d = g.getImageData(0, 0, 16, 16).data; } if (!d) return [1, 1, 1];
-  const step = Math.max(1, Math.floor(d.length / 4 / 4096)) * 4; for (let i = 0; i < d.length; i += step) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } const out = s.map(v => v / n / 255); tone.set(t.source, out); return out;
+  const step = Math.max(1, Math.floor(d.length / 4 / 4096) | 1) * 4; for (let i = 0; i < d.length; i += step) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } const out = s.map(v => v / n / 255); tone.set(t.source, out); return out;
 }
 /** Una textura de 16 × 16 con todos los colores del modelo, compartida por sus niveles. */
 export class Palette {
@@ -83,8 +84,10 @@ export class Palette {
   }
 }
 
+/** Los paños de varios metros necesitan el doble de lado para verse igual de nítidos. */
+export const amplio = t => t?.userData.foto && t.image?.width > 1024 ? 2 : 1;
 /** Memoria de vídeo de las texturas de un modelo, en MB y sin comprimir. */
 export function textureMB(root, max) {
   const seen = new Set(); let b = 0; const add = (t, lim) => { if (!t?.image || seen.has(t.source)) return; seen.add(t.source); const k = Math.min(1, lim / Math.max(t.image.width || 1, t.image.height || 1)); b += (t.image.width || 1) * (t.image.height || 1) * k * k * 4 * 4 / 3; };
-  root.traverse(o => { if (o.isMesh) { add(o.material.map, max); add(o.material.normalMap, max / 2); add(o.material.roughnessMap, max / 2); } }); return b / 1048576;
+  root.traverse(o => { if (o.isMesh) { const k = amplio(o.material.map) * max; add(o.material.map, k); add(o.material.normalMap, k / 2); add(o.material.roughnessMap, k / 2); } }); return b / 1048576;
 }

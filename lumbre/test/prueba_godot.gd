@@ -1,7 +1,8 @@
 extends SceneTree
 # Comprueba juego.tscn dentro de Godot con la plantilla MMO exportada:
-#   godot --headless --path <proyecto> --script <ruta>/prueba_godot.gd
-# Con «-- <carpeta>» y pantalla disponible, guarda además capturas.
+#   godot --path <proyecto> --script <ruta>/prueba_godot.gd
+# Necesita pantalla: con --headless Godot no procesa el ratón y fallan esas comprobaciones.
+# Con «-- <carpeta>» guarda además capturas.
 var fallos := 0
 var j: CanvasLayer
 

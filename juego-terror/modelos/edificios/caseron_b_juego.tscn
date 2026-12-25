@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="cambio_suave.gd" id="s"]
+[ext_resource type="Script" path="abribles.gd" id="a"]
+[ext_resource type="AudioStream" path="sonidos/corredera_abrir.ogg" id="corredera_abrir"]
+[ext_resource type="AudioStream" path="sonidos/corredera_cerrar.ogg" id="corredera_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/puerta_abrir.ogg" id="puerta_abrir"]
+[ext_resource type="AudioStream" path="sonidos/puerta_cerrar.ogg" id="puerta_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/electro_abrir.ogg" id="electro_abrir"]
+[ext_resource type="AudioStream" path="sonidos/electro_cerrar.ogg" id="electro_cerrar"]
+[ext_resource type="PackedScene" path="caseron_b_LOD0.glb" id="0"]
+[ext_resource type="PackedScene" path="caseron_b_LOD1.glb" id="1"]
+[ext_resource type="PackedScene" path="caseron_b_LOD2.glb" id="2"]
+
+[node name="caseron_b" type="Node3D"]
+script = ExtResource("s")
+
+[node name="LOD0" parent="." instance=ExtResource("0")]
+
+[node name="LOD1" parent="." instance=ExtResource("1")]
+
+[node name="LOD2" parent="." instance=ExtResource("2")]
+
+[node name="Abribles" type="Node" parent="."]
+script = ExtResource("a")
+piezas = [{
+"nombre": "Abre_001",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_002",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_003",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_004",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_005",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_006",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 5,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_007",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 6,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_008",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 7,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_009",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0.6, 0),
+"grupo": 8,
+"puerta": false,
+"abierta": false,
+"sonido": "corredera"
+}, {
+"nombre": "Abre_010",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 9,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_011",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 10,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_012",
+"eje": Vector3(1, 0, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 11,
+"puerta": false,
+"abierta": false,
+"sonido": "electro"
+}]
+sonidos = {"corredera_abrir": ExtResource("corredera_abrir"), "corredera_cerrar": ExtResource("corredera_cerrar"), "puerta_abrir": ExtResource("puerta_abrir"), "puerta_cerrar": ExtResource("puerta_cerrar"), "electro_abrir": ExtResource("electro_abrir"), "electro_cerrar": ExtResource("electro_cerrar")}

@@ -1,0 +1,584 @@
+[gd_scene load_steps=33 format=3]
+
+[ext_resource type="Script" path="res://lumbre/pantalla.gd" id="r1"]
+[ext_resource type="Script" path="res://lumbre/maletin.gd" id="r2"]
+[ext_resource type="FontFile" path="res://lumbre/fuentes/barlow_condensed.ttf" id="r3"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/objetos__marco_detalle.png" id="r4"]
+[ext_resource type="FontFile" path="res://lumbre/fuentes/barlow.ttf" id="r5"]
+[ext_resource type="Script" path="res://lumbre/atributos.gd" id="r6"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/objetos__rayas.png" id="r7"]
+
+[sub_resource type="StyleBoxFlat" id="caja1"]
+bg_color = Color(0.0471, 0.0588, 0.0588, 0.4)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4863, 0.5255, 0.5216, 0.349)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja2"]
+bg_color = Color(0.4863, 0.5255, 0.5216, 0.2196)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4863, 0.5255, 0.5216, 0.349)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja3"]
+bg_color = Color(0.4863, 0.5255, 0.5216, 0.5333)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4863, 0.5255, 0.5216, 0.349)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja4"]
+bg_color = Color(0.0706, 0.0902, 0.0902, 0.502)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxFlat" id="caja5"]
+bg_color = Color(0.0784, 0.0941, 0.0941, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja6"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja7"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja8"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja9"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja10"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="caja11"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja12"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja13"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja14"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja15"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="caja16"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja17"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja18"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja19"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja20"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="caja21"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja22"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja23"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja24"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 50.12
+
+[sub_resource type="StyleBoxFlat" id="caja25"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="objetos" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("r1")
+metadata/sonidos = {"tocar": "terror_tocar.ogg", "pasar": "terror_pasar.ogg", "abrir": "terror_abrir.ogg", "cerrar": "terror_cerrar.ogg", "pestana": "terror_pestana.ogg", "coger": "terror_coger.ogg", "soltar": "terror_soltar.ogg", "equipar": "terror_equipar.ogg", "usar": "terror_usar.ogg", "error": "terror_error.ogg", "aviso": "terror_aviso.ogg"}
+metadata/animacion = 0.25
+
+[node name="rejilla" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390
+offset_top = -388
+offset_right = 389
+offset_bottom = 107
+script = ExtResource("r2")
+columnas = 11
+filas = 7
+lado = 69.0
+separacion = 2
+tamano = 26
+color = Color(0.851, 0.8667, 0.8627, 1)
+fuente = ExtResource("r3")
+caja = SubResource("caja1")
+caja_objeto = SubResource("caja2")
+caja_elegida = SubResource("caja3")
+color_tecla = Color(0.8745, 0.898, 0.9137, 0.902)
+metadata/maletin = true
+
+[node name="marco_detalle" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -466
+offset_top = 220
+offset_right = 466
+offset_bottom = 432
+mouse_filter = 2
+texture = ExtResource("r4")
+expand_mode = 1
+
+[node name="detalle" type="RichTextLabel" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -466
+offset_top = 240
+offset_right = 4
+offset_bottom = 412
+theme_override_fonts/normal_font = ExtResource("r5")
+theme_override_font_sizes/normal_font_size = 24
+theme_override_colors/default_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja4")
+metadata/detalle = true
+metadata/atributos = false
+
+[node name="atributos" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 46
+offset_top = 240
+offset_right = 466
+offset_bottom = 412
+mouse_filter = 2
+script = ExtResource("r6")
+columnas = 2
+separacion = 22
+tamano = 22
+color = Color(0.851, 0.8667, 0.8627, 1)
+fuente = ExtResource("r5")
+caja = SubResource("caja5")
+
+[node name="rayas" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 370
+offset_top = 228
+offset_right = 466
+offset_bottom = 238
+mouse_filter = 2
+texture = ExtResource("r7")
+expand_mode = 1
+
+[node name="ordenar" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -490
+offset_top = -70
+offset_right = -310
+offset_bottom = -24
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja8")
+theme_override_styles/hover = SubResource("caja9")
+theme_override_styles/pressed = SubResource("caja9")
+focus_mode = 0
+text = "Ordenar"
+alignment = 0
+metadata/tecla = "H"
+metadata/accion = "ordenar"
+
+[node name="tecla" type="Label" parent="ordenar"]
+layout_mode = 0
+offset_left = 8.4
+offset_top = 8.74
+offset_right = 36.92
+offset_bottom = 37.26
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja10")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "H"
+
+[node name="girar" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -290
+offset_top = -70
+offset_right = -130
+offset_bottom = -24
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja13")
+theme_override_styles/hover = SubResource("caja14")
+theme_override_styles/pressed = SubResource("caja14")
+focus_mode = 0
+text = "Girar"
+alignment = 0
+metadata/tecla = "R"
+metadata/accion = "girar"
+
+[node name="tecla" type="Label" parent="girar"]
+layout_mode = 0
+offset_left = 8.4
+offset_top = 8.74
+offset_right = 36.92
+offset_bottom = 37.26
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja15")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "R"
+
+[node name="usar" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = -110
+offset_top = -70
+offset_right = 50
+offset_bottom = -24
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja18")
+theme_override_styles/hover = SubResource("caja19")
+theme_override_styles/pressed = SubResource("caja19")
+focus_mode = 0
+text = "Usar"
+alignment = 0
+metadata/tecla = "F"
+metadata/accion = "usar"
+
+[node name="tecla" type="Label" parent="usar"]
+layout_mode = 0
+offset_left = 8.4
+offset_top = 8.74
+offset_right = 36.92
+offset_bottom = 37.26
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja20")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "F"
+
+[node name="tirar" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = 70
+offset_top = -70
+offset_right = 270
+offset_bottom = -24
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja23")
+theme_override_styles/hover = SubResource("caja24")
+theme_override_styles/pressed = SubResource("caja24")
+focus_mode = 0
+text = "Descartar"
+alignment = 0
+metadata/tecla = "X"
+metadata/accion = "soltar"
+
+[node name="tecla" type="Label" parent="tirar"]
+layout_mode = 0
+offset_left = 8.4
+offset_top = 8.74
+offset_right = 36.92
+offset_bottom = 37.26
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja25")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "X"

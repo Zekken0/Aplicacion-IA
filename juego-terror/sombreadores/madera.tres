@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturas/planks.webp" id="a"]
+[ext_resource type="Texture2D" path="res://texturas/planks_n.webp" id="b"]
+
+[resource]
+resource_name = "madera"
+albedo_color = Color(0.36, 0.3, 0.25, 1)
+albedo_texture = ExtResource("a")
+normal_enabled = true
+normal_texture = ExtResource("b")
+roughness = 0.9
+metallic = 0.0
+uv1_scale = Vector3(0.6, 0.6, 0.6)
+uv1_triplanar = true

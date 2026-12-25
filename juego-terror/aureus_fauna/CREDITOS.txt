@@ -1,0 +1,35 @@
+Aureus Fauna: créditos de los modelos
+
+Incluye estos créditos en tu juego.
+
+
+USO LIBRE CON CRÉDITO (CC-BY)
+
+Rata parda (rata.glb)
+    "Low poly Realistic Rat 3d model free", de iRahulRajput (https://sketchfab.com/rt699448)
+    https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42
+    Licencia CC-BY-4.0: https://creativecommons.org/licenses/by/4.0/
+    Cambios: escala, orientación, nombres de las animaciones y optimización por Aureus Fauna.
+
+
+VOCES DE USO LIBRE (CC-BY: con crédito; CC0 y dominio público: no hace falta)
+
+cuervo-1.ogg (Cuervo)
+    Grabación de National Park Service, dominio público
+    https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm
+    Cambios: recortada, sin ruido de fondo y con el volumen ajustado.
+
+cuervo-2.ogg (Cuervo)
+    Grabación de Colaborador de iNaturalist, CC0
+    https://www.inaturalist.org/observations/15337150
+    Cambios: recortada, sin ruido de fondo y con el volumen ajustado.
+
+cuervo-3.ogg (Cuervo)
+    Grabación de Colaborador de iNaturalist, CC0
+    https://www.inaturalist.org/observations/15337150
+    Cambios: recortada, sin ruido de fondo y con el volumen ajustado.
+
+rata-3.ogg (Rata parda)
+    Grabación de Matteo Marcandella, CC-BY-4.0
+    https://www.inaturalist.org/observations/124169065
+    Cambios: recortada, sin ruido de fondo y con el volumen ajustado.

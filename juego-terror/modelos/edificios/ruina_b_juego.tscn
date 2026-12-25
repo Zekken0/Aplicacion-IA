@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="cambio_suave.gd" id="s"]
+[ext_resource type="Script" path="abribles.gd" id="a"]
+[ext_resource type="AudioStream" path="sonidos/ventana_abrir.ogg" id="ventana_abrir"]
+[ext_resource type="AudioStream" path="sonidos/ventana_cerrar.ogg" id="ventana_cerrar"]
+[ext_resource type="PackedScene" path="ruina_b_LOD0.glb" id="0"]
+[ext_resource type="PackedScene" path="ruina_b_LOD1.glb" id="1"]
+[ext_resource type="PackedScene" path="ruina_b_LOD2.glb" id="2"]
+
+[node name="ruina_b" type="Node3D"]
+script = ExtResource("s")
+
+[node name="LOD0" parent="." instance=ExtResource("0")]
+
+[node name="LOD1" parent="." instance=ExtResource("1")]
+
+[node name="LOD2" parent="." instance=ExtResource("2")]
+
+[node name="Abribles" type="Node" parent="."]
+script = ExtResource("a")
+piezas = [{
+"nombre": "Abre_001",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_002",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_003",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_004",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_005",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_006",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_007",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_008",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_009",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_010",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}]
+sonidos = {"ventana_abrir": ExtResource("ventana_abrir"), "ventana_cerrar": ExtResource("ventana_cerrar")}

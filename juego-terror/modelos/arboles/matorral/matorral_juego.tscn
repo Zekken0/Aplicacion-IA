@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="../comun/planta.gdshader" id="1"]
+[ext_resource type="Texture2D" path="matorral_color.png" id="2"]
+[ext_resource type="PackedScene" path="matorral_mallas.glb" id="3"]
+[ext_resource type="Script" path="viento_hojas.gd" id="4"]
+[ext_resource type="AudioStream" path="viento_suave.ogg" id="5"]
+
+[sub_resource type="ShaderMaterial" id="planta_LOD0"]
+shader = ExtResource("1")
+shader_parameter/dibujo = ExtResource("2")
+shader_parameter/rugosidad = 0.9
+shader_parameter/viento_lento = Vector3(0.0431107, 0, 0.02489)
+shader_parameter/viento_rapido = Vector3(0.0007938, 0.0021168, -0.0013749)
+shader_parameter/ola = Vector2(-1.8138, -1.0472)
+shader_parameter/velocidad = 1
+shader_parameter/centro = Vector3(0.0219458, 0.361833, -0.0203095)
+shader_parameter/distancias = Vector4(-2, -1, 2.665, 3.25)
+
+[sub_resource type="ShaderMaterial" id="planta_LOD1"]
+shader = ExtResource("1")
+shader_parameter/dibujo = ExtResource("2")
+shader_parameter/rugosidad = 0.9
+shader_parameter/viento_lento = Vector3(0.0431107, 0, 0.02489)
+shader_parameter/viento_rapido = Vector3(0.0007938, 0.0021168, -0.0013749)
+shader_parameter/ola = Vector2(-1.8138, -1.0472)
+shader_parameter/velocidad = 1
+shader_parameter/centro = Vector3(0.0219458, 0.361833, -0.0203095)
+shader_parameter/distancias = Vector4(2.665, 3.25, 6.396, 7.8)
+
+[sub_resource type="ShaderMaterial" id="planta_LOD2"]
+shader = ExtResource("1")
+shader_parameter/dibujo = ExtResource("2")
+shader_parameter/rugosidad = 0.9
+shader_parameter/viento_lento = Vector3(0.0431107, 0, 0.02489)
+shader_parameter/viento_rapido = Vector3(0.0007938, 0.0021168, -0.0013749)
+shader_parameter/ola = Vector2(-1.8138, -1.0472)
+shader_parameter/velocidad = 1
+shader_parameter/centro = Vector3(0.0219458, 0.361833, -0.0203095)
+shader_parameter/distancias = Vector4(6.396, 7.8, 23.452, 28.6)
+
+[sub_resource type="ShaderMaterial" id="planta_Sombra"]
+shader = ExtResource("1")
+shader_parameter/dibujo = ExtResource("2")
+shader_parameter/rugosidad = 0.9
+shader_parameter/viento_lento = Vector3(0.0431107, 0, 0.02489)
+shader_parameter/viento_rapido = Vector3(0.0007938, 0.0021168, -0.0013749)
+shader_parameter/ola = Vector2(-1.8138, -1.0472)
+shader_parameter/velocidad = 1
+shader_parameter/centro = Vector3(0.0219458, 0.361833, -0.0203095)
+shader_parameter/distancias = Vector4(-2, -1, 6.396, 7.8)
+
+[node name="Azalea anime" type="Node3D"]
+
+[node name="Mallas" parent="." instance=ExtResource("3")]
+
+[node name="LOD0" parent="Mallas" index="0"]
+cast_shadow = 0
+visibility_range_end = 3.26171
+surface_material_override/0 = SubResource("planta_LOD0")
+
+[node name="LOD1" parent="Mallas" index="1"]
+cast_shadow = 0
+visibility_range_begin = 2.6419
+visibility_range_end = 7.8231
+surface_material_override/0 = SubResource("planta_LOD1")
+
+[node name="LOD2" parent="Mallas" index="2"]
+cast_shadow = 1
+visibility_range_begin = 6.32952
+visibility_range_end = 28.6665
+surface_material_override/0 = SubResource("planta_LOD2")
+
+[node name="Sombra" parent="Mallas" index="3"]
+cast_shadow = 3
+visibility_range_end = 7.8231
+surface_material_override/0 = SubResource("planta_Sombra")
+
+[node name="Sonido" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0219458, 0.36874, -0.0203095)
+stream = ExtResource("5")
+volume_db = -80.0
+unit_size = 3
+pitch_scale = 1
+max_distance = 10
+attenuation_filter_cutoff_hz = 20500.0
+bus = &"Viento"
+script = ExtResource("4")
+volumen = 0.355906
+
+[editable path="Mallas"]

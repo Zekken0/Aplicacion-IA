@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturas/fabric.webp" id="a"]
+[ext_resource type="Texture2D" path="res://texturas/fabric_n.webp" id="b"]
+
+[resource]
+resource_name = "cuero"
+albedo_color = Color(0.13, 0.07, 0.05, 1)
+albedo_texture = ExtResource("a")
+normal_enabled = true
+normal_texture = ExtResource("b")
+roughness = 0.6
+metallic = 0.0
+uv1_scale = Vector3(3, 3, 3)
+uv1_triplanar = true

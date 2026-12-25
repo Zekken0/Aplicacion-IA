@@ -1,0 +1,17 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://lumbre/juego.gd" id="guion"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/hud_linterna.tscn" id="p0"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/aviso.tscn" id="p1"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/expediente.tscn" id="p2"]
+
+[node name="Lumbre" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("guion")
+
+[node name="hud_linterna" parent="." instance=ExtResource("p0")]
+
+[node name="aviso" parent="." instance=ExtResource("p1")]
+
+[node name="expediente" parent="." instance=ExtResource("p2")]
+visible = false

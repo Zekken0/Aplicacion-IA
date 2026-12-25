@@ -1,0 +1,149 @@
+{
+  "fichas": [
+    {
+      "id": "el_camino",
+      "categoria": "Objetivos",
+      "titulo": "El camino",
+      "texto": "La carta de Clara venía de Valdesombra. El pueblo lleva cerrado desde 1961.",
+      "objetivos": [
+        "Coge la linterna del coche",
+        "Encuentra la llave de la verja en la cabaña",
+        "Cruza la verja del pueblo"
+      ],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "valdesombra",
+      "categoria": "Objetivos",
+      "titulo": "Valdesombra",
+      "texto": "El párroco guardaba la llave del sanatorio bajo el altar. La losa solo cede con una ofrenda.",
+      "objetivos": [
+        "Encuentra el crucifijo de plata en el caserón",
+        "Encuentra la medalla de Clara en el cementerio",
+        "Déjalos en el altar de la iglesia",
+        "Llega al sanatorio"
+      ],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "el_sanatorio",
+      "categoria": "Objetivos",
+      "titulo": "El sanatorio",
+      "texto": "Clara trabajaba aquí de enfermera. La salida está al fondo, pero no hay corriente.",
+      "objetivos": [
+        "Encuentra dos fusibles",
+        "Repara el cuadro eléctrico",
+        "Sal por el ascensor"
+      ],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "carta_de_clara",
+      "categoria": "Archivos",
+      "titulo": "Carta de Clara",
+      "texto": "Tomás:\n\nNo vengas. Si lees esto es que alguien ha echado mis cartas al correo, y aquí ya no queda nadie que pueda hacerlo.\n\nPor las noches tocan la campana. La torre no tiene campanero desde agosto.\n\nTu hermana, Clara",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "aviso_del_guarda",
+      "categoria": "Archivos",
+      "titulo": "Aviso del guarda",
+      "texto": "He puesto cadena en la verja. No es para que no entren.\n\nLa llave se queda aquí, encima de la mesa. Yo me marcho antes de que oscurezca.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "bando_municipal",
+      "categoria": "Archivos",
+      "titulo": "Bando municipal",
+      "texto": "VALDESOMBRA, 3 de octubre de 1961\n\nSe prohíbe salir después del toque de campana. Se prohíbe responder si llaman a la puerta con tres golpes.\n\nSe ruega a los vecinos que tapen los espejos.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "diario_del_parroco",
+      "categoria": "Archivos",
+      "titulo": "Diario del párroco",
+      "texto": "Todas las tardes viene una mujer de luto a la última fila. No reza. Mira.\n\nHoy le he levantado el velo.\n\nHe escondido la llave del sanatorio bajo la losa del altar. Solo se abre con lo que más quisieron: la plata del caserón y la medalla de la enfermera.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "lapida_sin_nombre",
+      "categoria": "Archivos",
+      "titulo": "Lápida sin nombre",
+      "texto": "Han cavado esta tumba desde dentro.\n\nEntre la tierra hay una medalla. La reconozco: se la regalé yo a Clara.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "pagina_arrancada",
+      "categoria": "Archivos",
+      "titulo": "Página arrancada",
+      "texto": "Si la ves quieta, no te acerques.\nSi la oyes respirar, apaga la luz.\nSi corre, escóndete. No sabe abrir los armarios.\n\nNo sabe todavía.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "parte_de_enfermeria",
+      "categoria": "Archivos",
+      "titulo": "Parte de enfermería",
+      "texto": "Cama 7. La paciente ingresó sin nombre. No come, no duerme, no parpadea.\n\nPesa cuatro kilos menos cada noche. Mide cuatro centímetros más.\n\nEnf. C. Robles",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "nota_del_electricista",
+      "categoria": "Archivos",
+      "titulo": "Nota del electricista",
+      "texto": "El ascensor pide dos fusibles. Uno está en el quirófano. El otro lo guardé en la sala de camas, por si acaso.\n\nEl cuadro está en la sala de calderas. Cuando vuelva la luz, hará ruido. Mucho ruido.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    },
+    {
+      "id": "ultima_carta_de_clara",
+      "categoria": "Archivos",
+      "titulo": "Última carta de Clara",
+      "texto": "Tomás:\n\nYa lo he entendido. Ella no busca a nadie. Espera a que alguien la busque.\n\nPor eso no quería que vinieras. Por eso ha echado mis cartas al correo.",
+      "objetivos": [],
+      "inicial": false,
+      "enlace": "",
+      "icono": "",
+      "foto": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+CÓMO USARLO EN GODOT 4
+
+1. Copia TODOS los archivos juntos a una carpeta de tu proyecto, también los que acaban en .import.
+2. Cuando Godot termine de importar, arrastra maleza_juego.tscn a tu escena. Es el único que hay que usar.
+3. Para poner muchos, repite esa misma escena: Godot dibuja juntas las copias iguales.
+
+QUÉ LLEVA
+- Triángulos: 10499 de cerca, 1509 a media distancia, 557 de lejos; después desaparece.
+- Cambia solo según la distancia, con un fundido suave. Si aún lo notas, expórtalo en calidad alta: cambia más lejos.
+- El viento lo mueve la tarjeta gráfica: no hay animaciones que ocupen el procesador.
+
+SONIDO DE LAS HOJAS
+- Va en el nodo «Sonido»: cambia «Volumen» ahí. Para quitarlo, bórralo o expórtalo sin sonido.
+- Para subir o bajar todos a la vez, crea un bus llamado «Viento» en el panel de audio de Godot.
+- Solo suenan los 5 más cercanos al jugador, así un bosque entero no carga el procesador.
+
+PARA GASTAR MENOS TODAVÍA
+- En tu luz direccional, baja «Shadow > Max Distance» a 40 o menos: las sombras son lo más caro.
+- Si no necesitas la sombra de cerca, oculta el nodo «Sombra».

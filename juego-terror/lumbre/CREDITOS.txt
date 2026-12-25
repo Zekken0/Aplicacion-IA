@@ -1,0 +1,16 @@
+Recursos incluidos por Lumbre
+
+Iconos: game-icons.net (Lorc, Delapouite y colaboradores), licencia CC BY 3.0.
+  https://game-icons.net  -  https://creativecommons.org/licenses/by/3.0/
+  Debes mantener este crédito en tu juego. Los iconos se han convertido a PNG.
+
+Fuentes (Cinzel, MedievalSharp, Pirata One, Orbitron, Rajdhani, Exo 2, Fredoka, Bangers, Barlow Condensed, Barlow, Cormorant Garamond, Cinzel Decorative, Fira Sans, Anton, Caveat Brush, Shippori Mincho, Press Start 2P): SIL Open Font License 1.1.
+  https://openfontlicense.org
+Fuente Special Elite: Apache License 2.0.
+  https://www.apache.org/licenses/LICENSE-2.0
+
+Sonidos: Kenney (www.kenney.nl), Creative Commons CC0. El crédito es opcional.
+  Los que empiezan por "terror_" son versiones de Lumbre de esos sonidos; los "retro_" los genera Lumbre.
+  Los que empiezan por "propio_" los añadiste tú: revisa su licencia. Lo mismo con tus letras e imágenes.
+
+Los modelos base los genera Lumbre y son tuyos.

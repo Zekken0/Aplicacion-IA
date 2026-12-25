@@ -1,0 +1,25 @@
+VALDESOMBRA: CRÉDITOS
+Incluye estos créditos si publicas el juego.
+
+ANIMALES Y SUS VOCES (Aureus Fauna)
+Lee aureus_fauna/CREDITOS.txt. La rata (CC-BY) exige nombrar a su autor.
+
+ICONOS, LETRAS Y SONIDOS DE LA INTERFAZ (Lumbre)
+Lee lumbre/CREDITOS.txt.
+
+SONIDOS (Forja de Sonidos)
+Creados por síntesis, salvo estos de dominio público (CC0) de opengameart.org:
+- Creepy, de TokyoGeisha (música del menú): https://opengameart.org/content/creepy
+- Ambience Pack 1 -- Sci Fi Horror, de Joth (ambientes): https://opengameart.org/content/ambience-pack-1-sci-fi-horror
+- horror breathing, de primbal (respiración de la criatura): https://opengameart.org/content/horror-breathing
+- Heartbeat sounds, de bart (latidos): https://opengameart.org/content/heartbeat-sounds
+- Zombies Sound Pack, de artisticdude (voz de la criatura): https://opengameart.org/content/zombies-sound-pack
+- 100 CC0 metal and wood SFX, de rubberduck (verjas y cerraduras): https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+La campana, el grito y el zumbido se generaron para este juego.
+
+MODELOS
+Casas, ruinas, muebles y texturas de obra: Furniture & Home Studio.
+Árboles y plantas: Generador de Árboles.
+Cielos: Entorno Studio.
+Criatura, iglesia, coche, verjas, lápidas, camilla y silla de ruedas: Bob (https://github.com/Bndrwe/bob).
+Plano del pueblo: Mapa Cenital.

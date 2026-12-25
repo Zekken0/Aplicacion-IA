@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/terreno.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://texturas/grass.webp" id="a"]
+[ext_resource type="Texture2D" path="res://texturas/grass_n.webp" id="b"]
+[ext_resource type="Texture2D" path="res://texturas/medieval_blocks_03.webp" id="c"]
+[ext_resource type="Texture2D" path="res://texturas/medieval_blocks_03_n.webp" id="d"]
+[ext_resource type="Texture2D" path="res://texturas/ruido.png" id="r"]
+
+[resource]
+shader = ExtResource("s")
+shader_parameter/hierba = ExtResource("a")
+shader_parameter/hierba_relieve = ExtResource("b")
+shader_parameter/piedra = ExtResource("c")
+shader_parameter/piedra_relieve = ExtResource("d")
+shader_parameter/ruido = ExtResource("r")

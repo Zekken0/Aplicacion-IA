@@ -1,0 +1,28 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://aureus_fauna/animal.gd" id="1"]
+[ext_resource type="PackedScene" path="res://aureus_fauna/modelos/lejos/rata.glb" id="2"]
+[ext_resource type="Script" path="res://aureus_fauna/voz.gd" id="voz"]
+[ext_resource type="AudioStream" path="res://aureus_fauna/sonidos/rata-3.ogg" id="rata-3"]
+
+[node name="Rata" type="Node3D"]
+script = ExtResource("1")
+modelo_completo = "res://aureus_fauna/modelos/rata.glb"
+movimiento = "caminar"
+distancia = 6.0
+tamano = 0.490
+
+[node name="Lejos" parent="." instance=ExtResource("2")]
+
+[node name="Voz" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002, 0.057, -0.097)
+unit_size = 1.9
+max_distance = 15.0
+script = ExtResource("voz")
+voces = Array[AudioStream]([ExtResource("rata-3")])
+voces_accion = Array[AudioStream]([])
+al_acto = PackedStringArray()
+con_accion = PackedStringArray()
+tono = 1
+cada_minimo = 8.0
+cada_maximo = 25.0

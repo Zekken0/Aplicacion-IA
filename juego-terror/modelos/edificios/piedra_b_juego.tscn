@@ -1,0 +1,569 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="cambio_suave.gd" id="s"]
+[ext_resource type="Script" path="abribles.gd" id="a"]
+[ext_resource type="AudioStream" path="sonidos/ventana_abrir.ogg" id="ventana_abrir"]
+[ext_resource type="AudioStream" path="sonidos/ventana_cerrar.ogg" id="ventana_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/puerta_abrir.ogg" id="puerta_abrir"]
+[ext_resource type="AudioStream" path="sonidos/puerta_cerrar.ogg" id="puerta_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/luz_abrir.ogg" id="luz_abrir"]
+[ext_resource type="AudioStream" path="sonidos/luz_cerrar.ogg" id="luz_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/tapa_abrir.ogg" id="tapa_abrir"]
+[ext_resource type="AudioStream" path="sonidos/tapa_cerrar.ogg" id="tapa_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/nevera_abrir.ogg" id="nevera_abrir"]
+[ext_resource type="AudioStream" path="sonidos/nevera_cerrar.ogg" id="nevera_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/electro_abrir.ogg" id="electro_abrir"]
+[ext_resource type="AudioStream" path="sonidos/electro_cerrar.ogg" id="electro_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/armario_abrir.ogg" id="armario_abrir"]
+[ext_resource type="AudioStream" path="sonidos/armario_cerrar.ogg" id="armario_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/cajon_abrir.ogg" id="cajon_abrir"]
+[ext_resource type="AudioStream" path="sonidos/cajon_cerrar.ogg" id="cajon_cerrar"]
+[ext_resource type="PackedScene" path="piedra_b_LOD0.glb" id="0"]
+[ext_resource type="PackedScene" path="piedra_b_LOD1.glb" id="1"]
+[ext_resource type="PackedScene" path="piedra_b_LOD2.glb" id="2"]
+
+[node name="piedra_b" type="Node3D"]
+script = ExtResource("s")
+
+[node name="LOD0" parent="." instance=ExtResource("0")]
+
+[node name="LOD1" parent="." instance=ExtResource("1")]
+
+[node name="LOD2" parent="." instance=ExtResource("2")]
+
+[node name="Abribles" type="Node" parent="."]
+script = ExtResource("a")
+piezas = [{
+"nombre": "Abre_001",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_002",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_003",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_004",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_005",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_006",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_007",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_008",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_009",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_010",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_011",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 5,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_012",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 5,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_013",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 6,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_014",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 6,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_015",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 7,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_016",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 7,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_017",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 8,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_018",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 8,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_019",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 9,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_020",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 9,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_021",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 10,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_022",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 10,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_023",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 11,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_024",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 12,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_025",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 13,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_026",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 14,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_027",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 15,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_028",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 16,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_029",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 17,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Luz_001",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 18,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 0.70,
+"alcance": 5.00
+}, {
+"nombre": "Abre_030",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 19,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Abre_031",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 20,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Abre_032",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 21,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Luz_002",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 22,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}, {
+"nombre": "Luz_003",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 23,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}, {
+"nombre": "Abre_033",
+"eje": Vector3(0, 1, 0),
+"grados": -108.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 24,
+"puerta": false,
+"abierta": false,
+"sonido": "nevera"
+}, {
+"nombre": "Abre_034",
+"eje": Vector3(0, 1, 0),
+"grados": -108.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 25,
+"puerta": false,
+"abierta": false,
+"sonido": "nevera"
+}, {
+"nombre": "Abre_035",
+"eje": Vector3(1, 0, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 26,
+"puerta": false,
+"abierta": false,
+"sonido": "electro"
+}, {
+"nombre": "Abre_036",
+"eje": Vector3(0, 1, 0),
+"grados": -105.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 27,
+"puerta": false,
+"abierta": false,
+"sonido": "armario"
+}, {
+"nombre": "Abre_037",
+"eje": Vector3(0, 1, 0),
+"grados": 105.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 28,
+"puerta": false,
+"abierta": false,
+"sonido": "armario"
+}, {
+"nombre": "Luz_004",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 29,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}, {
+"nombre": "Abre_038",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 30,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Abre_039",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 31,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Abre_040",
+"eje": Vector3(1, 0, 0),
+"grados": 42.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 32,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}, {
+"nombre": "Luz_005",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 33,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}, {
+"nombre": "Abre_041",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.42),
+"grupo": 34,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Abre_042",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.42),
+"grupo": 35,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Abre_043",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.42),
+"grupo": 36,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Luz_006",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 37,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}, {
+"nombre": "Abre_044",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.24),
+"grupo": 38,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Abre_045",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.406),
+"grupo": 39,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Abre_046",
+"eje": Vector3(0, 0, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0.406),
+"grupo": 40,
+"puerta": false,
+"abierta": false,
+"sonido": "cajon"
+}, {
+"nombre": "Abre_047",
+"eje": Vector3(0, 1, 0),
+"grados": -105.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 41,
+"puerta": false,
+"abierta": false,
+"sonido": "armario"
+}, {
+"nombre": "Abre_048",
+"eje": Vector3(0, 1, 0),
+"grados": 105.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 42,
+"puerta": false,
+"abierta": false,
+"sonido": "armario"
+}, {
+"nombre": "Abre_049",
+"eje": Vector3(0, 1, 0),
+"grados": -105.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 43,
+"puerta": false,
+"abierta": false,
+"sonido": "armario"
+}, {
+"nombre": "Luz_007",
+"eje": Vector3(0, 1, 0),
+"grados": 0.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 44,
+"puerta": false,
+"abierta": true,
+"sonido": "luz",
+"luz": "lampara",
+"color": Color(1.000, 0.839, 0.627, 1),
+"fuerza": 1.00,
+"alcance": 5.00
+}]
+sonidos = {"ventana_abrir": ExtResource("ventana_abrir"), "ventana_cerrar": ExtResource("ventana_cerrar"), "puerta_abrir": ExtResource("puerta_abrir"), "puerta_cerrar": ExtResource("puerta_cerrar"), "luz_abrir": ExtResource("luz_abrir"), "luz_cerrar": ExtResource("luz_cerrar"), "tapa_abrir": ExtResource("tapa_abrir"), "tapa_cerrar": ExtResource("tapa_cerrar"), "nevera_abrir": ExtResource("nevera_abrir"), "nevera_cerrar": ExtResource("nevera_cerrar"), "electro_abrir": ExtResource("electro_abrir"), "electro_cerrar": ExtResource("electro_cerrar"), "armario_abrir": ExtResource("armario_abrir"), "armario_cerrar": ExtResource("armario_cerrar"), "cajon_abrir": ExtResource("cajon_abrir"), "cajon_cerrar": ExtResource("cajon_cerrar")}

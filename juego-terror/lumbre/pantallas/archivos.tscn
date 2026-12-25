@@ -1,0 +1,83 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://lumbre/pantalla.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/archivos__marco.png" id="r2"]
+[ext_resource type="FontFile" path="res://lumbre/fuentes/special_elite.ttf" id="r3"]
+
+[sub_resource type="StyleBoxFlat" id="caja1"]
+bg_color = Color(0.0784, 0.0941, 0.0941, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxEmpty" id="sin_foco"]
+
+[node name="archivos" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("r1")
+metadata/sonidos = {"tocar": "terror_tocar.ogg", "pasar": "terror_pasar.ogg", "abrir": "terror_abrir.ogg", "cerrar": "terror_cerrar.ogg", "pestana": "terror_pestana.ogg", "coger": "terror_coger.ogg", "soltar": "terror_soltar.ogg", "equipar": "terror_equipar.ogg", "usar": "terror_usar.ogg", "error": "terror_error.ogg", "aviso": "terror_aviso.ogg"}
+metadata/animacion = 0.25
+
+[node name="marco" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -520
+offset_top = -370
+offset_right = 520
+offset_bottom = 410
+mouse_filter = 2
+texture = ExtResource("r2")
+expand_mode = 1
+
+[node name="lista" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -490
+offset_top = -340
+offset_right = 490
+offset_bottom = 380
+theme_override_constants/separation = 12
+metadata/categoria = "Archivos"
+
+[node name="titulos" type="ItemList" parent="lista"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.6
+allow_search = false
+theme_override_fonts/font = ExtResource("r3")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_selected_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hovered_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/panel = SubResource("caja1")
+theme_override_styles/focus = SubResource("sin_foco")
+
+[node name="texto" type="RichTextLabel" parent="lista"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/normal_font = ExtResource("r3")
+theme_override_font_sizes/normal_font_size = 24
+theme_override_colors/default_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja1")

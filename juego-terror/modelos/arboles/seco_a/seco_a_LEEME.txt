@@ -1,0 +1,14 @@
+CÓMO USARLO EN GODOT 4
+
+1. Copia TODOS los archivos juntos a una carpeta de tu proyecto, también los que acaban en .import.
+2. Cuando Godot termine de importar, arrastra seco_a_juego.tscn a tu escena. Es el único que hay que usar.
+3. Para poner muchos, repite esa misma escena: Godot dibuja juntas las copias iguales.
+
+QUÉ LLEVA
+- Triángulos: 7633 de cerca, 918 a media distancia, 306 de lejos y 8 muy lejos.
+- Cambia solo según la distancia, con un fundido suave. Si aún lo notas, expórtalo en calidad alta: cambia más lejos.
+- El viento lo mueve la tarjeta gráfica: no hay animaciones que ocupen el procesador.
+
+PARA GASTAR MENOS TODAVÍA
+- En tu luz direccional, baja «Shadow > Max Distance» a 78 o menos: las sombras son lo más caro.
+- Si no necesitas la sombra de cerca, oculta el nodo «Sombra».

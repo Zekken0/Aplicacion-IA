@@ -1,0 +1,263 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="cambio_suave.gd" id="s"]
+[ext_resource type="Script" path="abribles.gd" id="a"]
+[ext_resource type="AudioStream" path="sonidos/ventana_abrir.ogg" id="ventana_abrir"]
+[ext_resource type="AudioStream" path="sonidos/ventana_cerrar.ogg" id="ventana_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/puerta_abrir.ogg" id="puerta_abrir"]
+[ext_resource type="AudioStream" path="sonidos/puerta_cerrar.ogg" id="puerta_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/electro_abrir.ogg" id="electro_abrir"]
+[ext_resource type="AudioStream" path="sonidos/electro_cerrar.ogg" id="electro_cerrar"]
+[ext_resource type="AudioStream" path="sonidos/tapa_abrir.ogg" id="tapa_abrir"]
+[ext_resource type="AudioStream" path="sonidos/tapa_cerrar.ogg" id="tapa_cerrar"]
+[ext_resource type="PackedScene" path="cabana_LOD0.glb" id="0"]
+[ext_resource type="PackedScene" path="cabana_LOD1.glb" id="1"]
+[ext_resource type="PackedScene" path="cabana_LOD2.glb" id="2"]
+
+[node name="cabana" type="Node3D"]
+script = ExtResource("s")
+
+[node name="LOD0" parent="." instance=ExtResource("0")]
+
+[node name="LOD1" parent="." instance=ExtResource("1")]
+
+[node name="LOD2" parent="." instance=ExtResource("2")]
+
+[node name="Abribles" type="Node" parent="."]
+script = ExtResource("a")
+piezas = [{
+"nombre": "Abre_001",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_002",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 0,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_003",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_004",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 1,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_005",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_006",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 2,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_007",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_008",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 3,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_009",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_010",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 4,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_011",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 5,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_012",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 5,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_013",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 6,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_014",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 6,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_015",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 7,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_016",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 7,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_017",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 8,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_018",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 8,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_019",
+"eje": Vector3(0, 1, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 9,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_020",
+"eje": Vector3(0, 1, 0),
+"grados": -88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 9,
+"puerta": false,
+"abierta": false,
+"sonido": "ventana"
+}, {
+"nombre": "Abre_021",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 10,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_022",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 11,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_023",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 12,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_024",
+"eje": Vector3(0, 1, 0),
+"grados": 95.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 13,
+"puerta": true,
+"abierta": false,
+"sonido": "puerta"
+}, {
+"nombre": "Abre_025",
+"eje": Vector3(1, 0, 0),
+"grados": 88.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 14,
+"puerta": false,
+"abierta": false,
+"sonido": "electro"
+}, {
+"nombre": "Abre_026",
+"eje": Vector3(1, 0, 0),
+"grados": -98.00,
+"salto": Vector3(0, 0, 0),
+"grupo": 15,
+"puerta": false,
+"abierta": false,
+"sonido": "tapa"
+}]
+sonidos = {"ventana_abrir": ExtResource("ventana_abrir"), "ventana_cerrar": ExtResource("ventana_cerrar"), "puerta_abrir": ExtResource("puerta_abrir"), "puerta_cerrar": ExtResource("puerta_cerrar"), "electro_abrir": ExtResource("electro_abrir"), "electro_cerrar": ExtResource("electro_cerrar"), "tapa_abrir": ExtResource("tapa_abrir"), "tapa_cerrar": ExtResource("tapa_cerrar")}

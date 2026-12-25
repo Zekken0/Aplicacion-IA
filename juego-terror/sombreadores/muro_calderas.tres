@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/muro_viejo.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://texturas/brick.webp" id="a"]
+[ext_resource type="Texture2D" path="res://texturas/brick_n.webp" id="b"]
+[ext_resource type="Texture2D" path="res://texturas/plaster.webp" id="c"]
+[ext_resource type="Texture2D" path="res://texturas/plaster_n.webp" id="d"]
+[ext_resource type="Texture2D" path="res://texturas/ruido.png" id="r"]
+
+[resource]
+resource_name = "muro_calderas"
+shader = ExtResource("s")
+shader_parameter/obra = ExtResource("a")
+shader_parameter/obra_relieve = ExtResource("b")
+shader_parameter/revoco = ExtResource("c")
+shader_parameter/revoco_relieve = ExtResource("d")
+shader_parameter/ruido = ExtResource("r")
+shader_parameter/obra_metros = 1.15
+shader_parameter/desconchado = 0.85
+shader_parameter/color_obra = Color(0.6, 0.52, 0.46, 1)
+shader_parameter/humedad = 0.9

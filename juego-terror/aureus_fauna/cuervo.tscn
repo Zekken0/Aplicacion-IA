@@ -1,0 +1,25 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="PackedScene" path="res://aureus_fauna/modelos/cuervo.glb" id="1"]
+[ext_resource type="Script" path="res://aureus_fauna/voz.gd" id="voz"]
+[ext_resource type="AudioStream" path="res://aureus_fauna/sonidos/cuervo-1.ogg" id="cuervo-1"]
+[ext_resource type="AudioStream" path="res://aureus_fauna/sonidos/cuervo-2.ogg" id="cuervo-2"]
+[ext_resource type="AudioStream" path="res://aureus_fauna/sonidos/cuervo-3.ogg" id="cuervo-3"]
+
+[node name="Cuervo" instance=ExtResource("1")]
+
+[node name="AnimationPlayer" parent="." index="1"]
+autoplay = "aletear"
+
+[node name="Voz" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.000, 0.009, -0.068)
+unit_size = 8.8
+max_distance = 70.0
+script = ExtResource("voz")
+voces = Array[AudioStream]([ExtResource("cuervo-1"), ExtResource("cuervo-2"), ExtResource("cuervo-3")])
+voces_accion = Array[AudioStream]([])
+al_acto = PackedStringArray()
+con_accion = PackedStringArray()
+tono = 1
+cada_minimo = 8.0
+cada_maximo = 25.0

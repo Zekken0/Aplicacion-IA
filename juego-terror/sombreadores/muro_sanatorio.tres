@@ -1,0 +1,23 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://sombreadores/muro_viejo.gdshader" id="s"]
+[ext_resource type="Texture2D" path="res://texturas/brick.webp" id="a"]
+[ext_resource type="Texture2D" path="res://texturas/brick_n.webp" id="b"]
+[ext_resource type="Texture2D" path="res://texturas/plaster.webp" id="c"]
+[ext_resource type="Texture2D" path="res://texturas/plaster_n.webp" id="d"]
+[ext_resource type="Texture2D" path="res://texturas/ruido.png" id="r"]
+
+[resource]
+resource_name = "muro_sanatorio"
+shader = ExtResource("s")
+shader_parameter/obra = ExtResource("a")
+shader_parameter/obra_relieve = ExtResource("b")
+shader_parameter/revoco = ExtResource("c")
+shader_parameter/revoco_relieve = ExtResource("d")
+shader_parameter/ruido = ExtResource("r")
+shader_parameter/obra_metros = 1.15
+shader_parameter/desconchado = 0.34
+shader_parameter/color_revoco = Color(0.60, 0.60, 0.53, 1)
+shader_parameter/color_zocalo = Color(0.17, 0.27, 0.23, 1)
+shader_parameter/zocalo = 1.35
+shader_parameter/humedad = 0.6

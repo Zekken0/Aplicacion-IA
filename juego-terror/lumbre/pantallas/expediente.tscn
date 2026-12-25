@@ -1,0 +1,460 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://lumbre/pantalla.gd" id="r1"]
+[ext_resource type="Shader" path="res://lumbre/cristal.gdshader" id="r2"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/expediente__sombra.png" id="r3"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/expediente__escaneo.png" id="r4"]
+[ext_resource type="FontFile" path="res://lumbre/fuentes/barlow.ttf" id="r5"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/expediente__linea.png" id="r6"]
+[ext_resource type="Texture2D" path="res://lumbre/adornos/expediente__subrayado.png" id="r7"]
+[ext_resource type="FontFile" path="res://lumbre/fuentes/barlow_condensed.ttf" id="r8"]
+[ext_resource type="Texture2D" path="res://lumbre/iconos/briefcase.png" id="r9"]
+[ext_resource type="Texture2D" path="res://lumbre/iconos/compass.png" id="r10"]
+[ext_resource type="Texture2D" path="res://lumbre/iconos/files.png" id="r11"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/objetos.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/objetivos.tscn" id="r13"]
+[ext_resource type="PackedScene" path="res://lumbre/pantallas/archivos.tscn" id="r14"]
+
+[sub_resource type="StyleBoxFlat" id="caja1"]
+bg_color = Color(0.0196, 0.0275, 0.0275, 0.702)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="ShaderMaterial" id="cristal2"]
+shader = ExtResource("r2")
+shader_parameter/radio = 14
+shader_parameter/opacidad = 0.702
+shader_parameter/gris = 0.9
+
+[sub_resource type="StyleBoxFlat" id="caja3"]
+bg_color = Color(1, 1, 1, 0.0784)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja4"]
+bg_color = Color(0.851, 0.8667, 0.8627, 1)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxEmpty" id="sin_foco"]
+
+[sub_resource type="StyleBoxFlat" id="caja6"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="caja7"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.5608, 0.6039, 0.5961, 0.4)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="caja8"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja9"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+
+[sub_resource type="StyleBoxFlat" id="caja10"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 60.102
+
+[sub_resource type="StyleBoxFlat" id="caja11"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_right = 0
+corner_radius_bottom_left = 0
+content_margin_left = 60.102
+
+[sub_resource type="StyleBoxFlat" id="caja12"]
+bg_color = Color(0.8745, 0.898, 0.9137, 0.902)
+border_width_left = 0
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0, 0, 0, 0)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="expediente" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("r1")
+metadata/sonidos = {"tocar": "terror_tocar.ogg", "pasar": "terror_pasar.ogg", "abrir": "terror_abrir.ogg", "cerrar": "terror_cerrar.ogg", "pestana": "terror_pestana.ogg", "coger": "terror_coger.ogg", "soltar": "terror_soltar.ogg", "equipar": "terror_equipar.ogg", "usar": "terror_usar.ogg", "error": "terror_error.ogg", "aviso": "terror_aviso.ogg"}
+metadata/animacion = 0.25
+metadata/ventana = true
+metadata/tecla = "Tab"
+metadata/pausa = true
+
+[node name="velo" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -960
+offset_top = -540
+offset_right = 960
+offset_bottom = 540
+mouse_filter = 2
+theme_override_styles/panel = SubResource("caja1")
+material = SubResource("cristal2")
+
+[node name="sombra" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -960
+offset_top = -540
+offset_right = 960
+offset_bottom = 540
+mouse_filter = 2
+texture = ExtResource("r3")
+expand_mode = 1
+
+[node name="escaneo" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -960
+offset_top = -540
+offset_right = 960
+offset_bottom = 540
+mouse_filter = 2
+texture = ExtResource("r4")
+expand_mode = 1
+
+[node name="objetivo" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 96
+offset_top = 66
+offset_right = 596
+offset_bottom = 116
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+text = "Encuentra la salida"
+vertical_alignment = 1
+clip_text = true
+metadata/dato = "mision.titulo"
+
+[node name="linea" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 60
+offset_top = 82
+offset_right = 86
+offset_bottom = 102
+mouse_filter = 2
+texture = ExtResource("r6")
+expand_mode = 1
+
+[node name="subrayado" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 30
+offset_top = 114
+offset_right = 590
+offset_bottom = 118
+mouse_filter = 2
+texture = ExtResource("r7")
+expand_mode = 1
+
+[node name="secciones" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0
+anchor_right = 0.5
+anchor_bottom = 0
+offset_left = -290
+offset_top = 46
+offset_right = 290
+offset_bottom = 142
+metadata/secciones = true
+metadata/teclas = PackedStringArray("Q", "E")
+metadata/apagadas = 0.6
+
+[node name="paso_1" type="Button" parent="secciones"]
+layout_mode = 0
+offset_left = 0
+offset_top = 14.88
+offset_right = 29.76
+offset_bottom = 44.64
+focus_mode = 0
+flat = true
+metadata/paso = -1
+
+[node name="tecla" type="Label" parent="secciones/paso_1"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 29.76
+offset_bottom = 29.76
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r8")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja6")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Q"
+
+[node name="paso_2" type="Button" parent="secciones"]
+layout_mode = 0
+offset_left = 550.24
+offset_top = 14.88
+offset_right = 580
+offset_bottom = 44.64
+focus_mode = 0
+flat = true
+metadata/paso = 1
+
+[node name="tecla" type="Label" parent="secciones/paso_2"]
+layout_mode = 0
+offset_left = 0
+offset_top = 0
+offset_right = 29.76
+offset_bottom = 29.76
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r8")
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja7")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "E"
+
+[node name="pestana_objetos" type="Button" parent="secciones"]
+layout_mode = 0
+offset_left = 176.912
+offset_top = 0
+offset_right = 236.432
+offset_bottom = 59.52
+focus_mode = 0
+disabled = true
+theme_override_colors/icon_normal_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_disabled_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("sin_foco")
+theme_override_styles/hover = SubResource("caja3")
+theme_override_styles/pressed = SubResource("caja3")
+theme_override_styles/disabled = SubResource("caja3")
+icon = ExtResource("r9")
+expand_icon = true
+icon_alignment = 1
+metadata/seccion = "objetos"
+metadata/nombre = "Objetos"
+
+[node name="pestana_objetivos" type="Button" parent="secciones"]
+layout_mode = 0
+offset_left = 260.24
+offset_top = 0
+offset_right = 319.76
+offset_bottom = 59.52
+focus_mode = 0
+modulate = Color(1, 1, 1, 0.6)
+theme_override_colors/icon_normal_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_disabled_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("sin_foco")
+theme_override_styles/hover = SubResource("caja3")
+theme_override_styles/pressed = SubResource("caja3")
+theme_override_styles/disabled = SubResource("caja3")
+icon = ExtResource("r10")
+expand_icon = true
+icon_alignment = 1
+metadata/seccion = "objetivos"
+metadata/nombre = "Objetivos"
+
+[node name="pestana_archivos" type="Button" parent="secciones"]
+layout_mode = 0
+offset_left = 343.568
+offset_top = 0
+offset_right = 403.088
+offset_bottom = 59.52
+focus_mode = 0
+modulate = Color(1, 1, 1, 0.6)
+theme_override_colors/icon_normal_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/icon_disabled_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("sin_foco")
+theme_override_styles/hover = SubResource("caja3")
+theme_override_styles/pressed = SubResource("caja3")
+theme_override_styles/disabled = SubResource("caja3")
+icon = ExtResource("r11")
+expand_icon = true
+icon_alignment = 1
+metadata/seccion = "archivos"
+metadata/nombre = "Archivos"
+
+[node name="titulo" type="Label" parent="secciones"]
+layout_mode = 0
+offset_left = 56.672
+offset_top = 61.52
+offset_right = 356.672
+offset_bottom = 96
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r8")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+text = "Objetos"
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/sigue = true
+
+[node name="cerrar" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 1
+anchor_right = 0.5
+anchor_bottom = 1
+offset_left = 302
+offset_top = -70
+offset_right = 482
+offset_bottom = -24
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_hover_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_colors/font_pressed_color = Color(0.851, 0.8667, 0.8627, 1)
+theme_override_styles/normal = SubResource("caja10")
+theme_override_styles/hover = SubResource("caja11")
+theme_override_styles/pressed = SubResource("caja11")
+focus_mode = 0
+text = "Cerrar"
+alignment = 0
+metadata/tecla = "Tab"
+metadata/accion = "cerrar"
+
+[node name="tecla" type="Label" parent="cerrar"]
+layout_mode = 0
+offset_left = 8.4
+offset_top = 8.74
+offset_right = 46.902
+offset_bottom = 37.26
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("r5")
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.0784, 0.0902, 0.102, 1)
+theme_override_styles/normal = SubResource("caja12")
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "Tab"
+
+[node name="objetos" parent="." instance=ExtResource("r12")]
+layout_mode = 1
+
+[node name="objetivos" parent="." instance=ExtResource("r13")]
+layout_mode = 1
+visible = false
+
+[node name="archivos" parent="." instance=ExtResource("r14")]
+layout_mode = 1
+visible = false

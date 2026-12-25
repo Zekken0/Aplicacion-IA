@@ -1,0 +1,40 @@
+clips("idle","walk","run","attack")
+rig = skeleton("biped", 2.1, forearm_l=(0.40,0.02,1.36), hand_l=(0.55,-0.02,0.97), fingers_l=(0.585,-0.04,0.84))
+# cabeza demacrada
+_cr = sphere(0.1, segs=40, rings=28) | scale(0.86,1.06,1.18) | move(0,0.005,1.965)
+_mj = sphere(0.07, segs=32, rings=20) | scale(0.8,0.95,1.35) | move(0,-0.032,1.862)
+_po = sphere(0.019) | scale(1.25,0.8,0.7) | move(0.05,-0.07,1.918)
+_nz = cone(0.014,0.005,0.045) | rot(-14,0,0) | move(0,-0.103,1.928)
+_ce = tube([(0.012,-0.103,1.972),(0.04,-0.098,1.978),(0.072,-0.068,1.965)],[0.006,0.009,0.005])
+_cab = join(_cr,_mj,_po|mirror(x),_nz,_ce|mirror(x)) | remesh(0.0085)
+_oj = sphere(0.021) | scale(1.1,1.7,1.0) | move(0.037,-0.098,1.948)
+_bo = sphere(0.026, segs=28) | scale(0.72,1.9,2.0) | move(0,-0.1,1.842)
+_cab2 = _cab | cut(_oj|mirror(x)) | cut(_bo)
+# cuello con tendones, clavículas
+_cu = join(tube([(0,0.03,1.62),(0,0.02,1.75),(0,0.0,1.85)],[0.055,0.036,0.043]), tube([(0.012,-0.04,1.66),(0.034,-0.005,1.76),(0.055,0.02,1.88)],[0.009,0.008,0.01])|mirror(x))
+# brazos y manos largas
+_br = tube([(0.375,0.02,1.40),(0.385,0.02,1.385),(0.40,0.02,1.36),(0.43,0.012,1.28),(0.5,0,1.1),(0.55,-0.02,0.97)],[0.042,0.034,0.03,0.031,0.022,0.018])
+_pa = sphere(0.036) | scale(0.62,1.0,1.25) | move(0.566,-0.028,0.93)
+def dedo(y,l,c) = tube([(0.572,y,0.905),(0.592,y-0.004,0.905-l*0.45),(0.590-c,y-0.012,0.905-l*0.78),(0.578-c,y-0.018,0.905-l)],[0.0095,0.0085,0.007,0.0025])
+_ma = join(_pa, dedo(-0.058,0.17,0.0), dedo(-0.038,0.195,0.004), dedo(-0.017,0.185,0.006), dedo(0.002,0.15,0.008), tube([(0.555,-0.055,0.94),(0.545,-0.088,0.885),(0.548,-0.098,0.83)],[0.011,0.009,0.003]))
+_brz = join(_br,_ma) | remesh(0.0085)
+_pi = join(tube([(0.108,0,0.6),(0.11,0.01,0.3),(0.111,0.012,0.08)],[0.045,0.033,0.026]), tube([(0.111,0.03,0.04),(0.113,-0.06,0.035),(0.115,-0.16,0.018)],[0.03,0.026,0.014])) | remesh(0.012)
+# ropa: túnica con pliegues
+def sec(z,rx,ry,a,cy=0) = [(cos(2*pi*i/72)*(rx+a*sin(9*2*pi*i/72+z*3)+a*0.6*sin(17*2*pi*i/72+z*7)), cy+sin(2*pi*i/72)*(ry+a*sin(9*2*pi*i/72+z*3)+a*0.6*sin(17*2*pi*i/72+z*7)), z+ (0.05*sin(5*2*pi*i/72)+0.035*sin(13*2*pi*i/72) if z<0.1 else 0)) for i in range(72)]
+_tu = loft([sec(0.06,0.40,0.42,0.030,0.05),sec(0.35,0.33,0.33,0.026,0.03),sec(0.7,0.265,0.25,0.02,0.01),sec(1.0,0.2,0.165,0.012),sec(1.22,0.155,0.115,0.006),sec(1.42,0.185,0.13,0.005),sec(1.58,0.205,0.125,0.004,0.005),sec(1.68,0.185,0.095,0.003,0.015),sec(1.735,0.085,0.07,0.002,0.02)])
+_mg = loft([[(0.13,0.07*cos(q),1.665+0.06*sin(q)) for q in [2*pi*i/28 for i in range(28)]], [ (0.2+0.045*sin(q),0.082*cos(q),1.65+0.085*sin(q)) for q in [2*pi*i/28 for i in range(28)]], [(0.30+0.05*cos(q),0.012+0.062*sin(q),1.53+0.05*cos(q)*0.8) for q in [2*pi*i/28 for i in range(28)]], [(0.40+0.06*cos(q),0.02+0.068*sin(q),1.36+0.045*cos(q)) for q in [2*pi*i/28 for i in range(28)]], [(0.475+(0.095+0.012*sin(5*q))*cos(q),0.01+(0.1+0.012*sin(7*q))*sin(q),1.14+0.05*cos(q)+0.03*sin(3*q)) for q in [2*pi*i/28 for i in range(28)]]])
+# velo de encaje
+def vs(z,rx,ry,a,cy) = [(cos(2*pi*i/64)*(rx+a*sin(8*2*pi*i/64+z*5)), cy+sin(2*pi*i/64)*(ry+a*sin(8*2*pi*i/64+z*5)+a*0.5*sin(15*2*pi*i/64)), z+(0.04*sin(6*2*pi*i/64) if z<1.4 else 0)) for i in range(64)]
+_ve = loft([vs(1.33,0.285,0.235,0.02,0.02),vs(1.5,0.262,0.21,0.016,0.012),vs(1.68,0.225,0.18,0.012,0.0),vs(1.8,0.145,0.158,0.009,-0.004),vs(1.92,0.118,0.142,0.006,0.0),vs(2.02,0.103,0.126,0.003,0.004),vs(2.075,0.074,0.094,0.002,0.006),vs(2.1,0.03,0.04,0,0.008)])
+q = cycle(rig,"walk",style=0.7) if clip=="walk" else cycle(rig,"run",style=0.8) if clip=="run" else cycle(rig,"attack",t/1.0) if clip=="attack" else cycle(rig,"idle")
+p = pose(q, spine=(9,0,0), head=(6+0,0,14), neck=(10,0,0)) if clip!="run" else pose(q, spine=(16,0,0), head=(-14,0,8), arm_l=(60,0,0), arm_r=(60,0,0))
+piel = join(_cab2,_cu) | bind(p,["neck","head","chest"]) | smooth(60) | mat("piel",color=(0.62,0.6,0.55),roughness=0.6)
+brazos = _brz | mirror(x) | bind(p) | smooth(60) | mat("piel",color=(0.62,0.6,0.55),roughness=0.6)
+pies = _pi | mirror(x) | bind(p) | smooth(60) | mat("piel",color=(0.62,0.6,0.55),roughness=0.6)
+dentro = join(sphere(0.0165,at=[(0.036,-0.072,1.948),(-0.036,-0.072,1.948)]), sphere(0.026,at=[(0,-0.05,1.86),(0,-0.05,1.832)])) | bind(p,"head") | mat("negro",color=(0.004,0.003,0.003),roughness=0.25)
+tunica = _tu | subsurf(1) | bind(p,["hips","spine","chest","thigh_l","thigh_r","shin_l","shin_r"]) | smooth(70) | mat("tela",color=(0.02,0.02,0.023),roughness=0.95)
+mangas = _mg | mirror(x) | subsurf(1) | bind(p,["chest","shoulder_l","shoulder_r","arm_l","arm_r","forearm_l","forearm_r"]) | smooth(70) | mat("tela",color=(0.02,0.02,0.023),roughness=0.95)
+velo = _ve | subsurf(1) | bind(p,["head","neck","chest"]) | smooth(70) | mat("velo",color=(0.03,0.03,0.035),roughness=0.95)
+light("area",at=(-1.5,-2.5,3),look=(0,0,1.5),power=250,size=1)
+camera((0.7,-3.4,1.6),(0,0,1.15),fov=40)
+render(size=(500,800),spp=24)

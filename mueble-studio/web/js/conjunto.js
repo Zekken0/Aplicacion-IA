@@ -2,11 +2,10 @@
 //   { type: 'conjunto', name, parts: [objetos con x, y, z, rot], x, y, z, rot }
 // `m` y `box` se calculan a partir de las partes y no se guardan.
 import { DEF, normalizeItem, buildItem, itemSize } from './catalog.js';
-import { placed } from './solids.js';
+import { placed, alza as subir } from './solids.js';
 
 export const CONJUNTO = { id: 'conjunto', name: 'Conjunto', cat: 'Modular', mount: 'suelo', hidden: true, params: [], slots: [], build: () => ({}), size: () => [.1, .1, .1] };
 const n = (v, d) => Number.isFinite(v) ? v : d, RAD = Math.PI / 180, built = new WeakMap();
-const subir = (L, z) => z ? L.map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] })) : L;
 
 /** Lo que ocupa una lista de objetos: [x0, y0, x1, y1, alto]. */
 export function caja(items) {

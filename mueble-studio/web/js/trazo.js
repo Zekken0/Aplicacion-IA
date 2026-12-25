@@ -3,7 +3,7 @@
 //   pts: [[x, y, c], …]  c curva el tramo que sale del punto: 0 recto, ±1 media circunferencia
 //   ops: [{ tramo, pos: 0–1, w, tipo, n: planta }]
 import { CASA, num, sel, bool, seq } from './casa.js';
-import { prism } from './solids.js';
+import { prism, gira } from './solids.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), n = (v, d) => Number.isFinite(v) ? v : d, GIRO = 8 * Math.PI / 180, LOSA = .1;
 export const HUECOS = { Puerta: [.95, 0, 2.1], 'Puerta en arco': [1.1, 0, 2.3], 'Paso en arco': [1.4, 0, 2.35], 'Hueco libre': [1.1, 0, 2.15], Ventana: [1.1, .9, 2.1], 'Ventana en arco': [1, .85, 2.2], Ventanal: [1.8, .25, 2.25] };
@@ -77,7 +77,7 @@ function build(it) {
     const f = .06, e = t + .025, X = steps(o), zs = o.z1 - o.r, base = paso(o.tipo) && p.suelo && R.loop ? o.z0 + LOSA : o.z0, inn = crown(o, f), z0 = paso(o.tipo) ? base : o.z0 + f;
     put('marco', surround(R, o, f, e));
     if (!paso(o.tipo)) put('marco', band(R, o.a + f / 2, o.b - f / 2, o.z0 + .004, o.z0 + f, -e + .004, e - .004));
-    if (puerta(o.tipo)) { put('hoja', band(R, o.a + f - .005, o.b - f + .005, z0, s => inn(s) + .004, -.025, .025, X)); for (const s of [-1, 1]) put('marco', band(R, o.b - f - .13, o.b - f - .1, base + .95, base + 1.1, s < 0 ? -.05 : .025, s < 0 ? -.025 : .05)); }
+    if (puerta(o.tipo)) { const [hx, hy] = point(R, o.a + f), [cx, cy] = point(R, (o.a + o.b) / 2), G = L => gira([L].filter(Boolean), hx, hy, z0, 95, { paso: true, c: [cx, cy, base + 1] }); put('hoja', ...G(band(R, o.a + f - .005, o.b - f + .005, z0, s => inn(s) + .004, -.025, .025, X))); for (const s of [-1, 1]) put('marco', ...G(band(R, o.b - f - .13, o.b - f - .1, base + .95, base + 1.1, s < 0 ? -.05 : .025, s < 0 ? -.025 : .05))); }
     else if (!paso(o.tipo)) { put('vidrio', band(R, o.a + f - .005, o.b - f + .005, z0 - .005, s => inn(s) + .004, -.006, .006, X)); const k = Math.max(1, Math.round(o.w / .7)); for (const i of seq(k - 1)) { const s = o.a + o.w * (i + 1) / k; put('marco', band(R, s - .018, s + .018, z0 - f / 2, inn(s) + f / 2, -.022, .022)); } if (k === 1) put('marco', band(R, o.a + f / 2, o.b - f / 2, zs - .05, zs - .02, -.02, .02)); }
   }
   if (p.remate) for (const [a, b] of R.loop ? [[0, R.len / 2], [R.len / 2, R.len]] : [[0, R.len]]) put('remate', band(R, a, b, H, H + .07, -t - .04, t + .04)); // un anillo de una pieza no cierra

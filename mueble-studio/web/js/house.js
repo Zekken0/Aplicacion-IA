@@ -3,7 +3,7 @@
 import { hoyos } from './piscina.js';
 import { within } from './trazo.js';
 import { clamp, itemSize, DEF } from './catalog.js';
-import { box, poly, placed, skin, rodX, prism } from './solids.js';
+import { box, poly, placed, skin, rodX, prism, alza, mueve } from './solids.js';
 import { corta } from './formas.js';
 import { MATERIAL } from './materials.js';
 import { normalizeTex } from './textures.js';
@@ -263,10 +263,10 @@ export function buildHouse(p, level = null) {
     });
     add(`fachada_${l}`, { m: !l && H.m.bajo || H.m.fachada }, F, l); add('zocalo', { m: H.m.zocalo }, Z, 0);
     for (const { r, o, at, out: ext } of all) {
-      if (cut && openingZ(o, r.room)[0] > wallH - .1) continue; const D = ext ? T / 2 + SKIN : T, S = openingSolids(o, r.room, D, ext), clip = L => cut ? L.flatMap(s => { if (s.t === 'poly') { const P = corta(s.pts, wallH - s.at[2]); return P.length > 2 ? [{ ...s, pts: P }] : []; } if (!s.s) return []; const a = s.at[2] - s.s[2] / 2, b = Math.min(wallH, s.at[2] + s.s[2] / 2); return b - a < .015 ? [] : [{ ...s, s: [s.s[0], s.s[1], b - a], at: [s.at[0], s.at[1], (a + b) / 2] }]; }) : L, g = L => placed(clip(L), DEG[o.wall], at[0], at[1]).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] }));
+      if (cut && openingZ(o, r.room)[0] > wallH - .1) continue; const D = ext ? T / 2 + SKIN : T, S = openingSolids(o, r.room, D, ext), clip = L => cut ? L.flatMap(s => { if (s.t === 'poly') { const P = corta(s.pts, wallH - s.at[2]); return P.length > 2 ? [{ ...s, pts: P }] : []; } if (!s.s) return []; const a = s.at[2] - s.s[2] / 2, b = Math.min(wallH, s.at[2] + s.s[2] / 2); return b - a < .015 ? [] : [{ ...s, s: [s.s[0], s.s[1], b - a], at: [s.at[0], s.at[1], (a + b) / 2] }]; }) : L, g = L => alza(placed(clip(L), DEG[o.wall], at[0], at[1]), z);
       const [za, zb] = openingZ(o, r.room), e = Q ? Q.hueco(o, at[0], at[1], z + zb, ext) : 'entero'; if (e === 'nada') continue;
       if (e !== 'entero') { if (e === 'marco' || o.kind !== 'puerta') { S.leaf.length = 0; S.metal.length = 0; } S.glass.length = 0; if (e === 'tapiado' && !cut) clavos.push(...g(tablas(o.w, za, zb, ext ? D : D / 2, Q.azar(Math.round(at[0] * 9), Math.round(at[1] * 9))))); else if (e === 'roto') S.glass.push(...cascos(o.w, za, zb, D)); }
-      if (o.postigos && ext && decoOn(l) && H.deco.tipo === 'Troncos') S.leaf = S.leaf.map(s => ({ ...s, at: [s.at[0], s.at[1] - .13, s.at[2]] }));
+      if (o.postigos && ext && decoOn(l) && H.deco.tipo === 'Troncos') S.leaf = mueve(S.leaf, 0, -.13, 0);
       if (grueso > 1) S.frame = S.frame.map(s => { if (s.t !== 'box' || s.s[0] > .2 && s.s[2] > .2) return s; const q = [...s.s], j = q[0] < q[2] ? 0 : 2; q[j] *= 1 + (grueso - 1) * .6; q[1] += .03 * (grueso - 1); return { ...s, s: q }; });
       if (RE && !cut && ext && e === 'entero') {
         if (!Q && o.kind === 'ventana' && za > .25 && o.w > .6 && /Sal|Dorm|Coc|Com|Dist|Taller|Estan/.test(r.name) && !r.items.some(i => i.type === 'cortina')) { const c = cortinas(o.w, za, zb); tela.push(...g(c.tela)); barra.push(...g(c.barra)); }
@@ -326,7 +326,7 @@ export const buildFence = (p, walls) => buildPlot(p, walls).filter(q => q.k !== 
 export function buildPlot(p, walls = null) {
   const H = p.house, { w, d } = H.plot, G = ground(p), out = [{ k: 'terreno', level: 0, mat: { m: H.m.terreno }, solids: terreno(p, G) }], body = [], post = [], f = H.fence;
   if (f.tipo !== 'Ninguna') for (const [s, L, cx, cy, deg] of [['s', w, 0, -d / 2 + .12, 0], ['e', d, w / 2 - .12, 0, 90], ['n', w, 0, d / 2 - .12, 180], ['o', d, -w / 2 + .12, 0, 270]]) {
-    const sg = s === 's' || s === 'e' ? 1 : -1, c = Math.cos(deg * Math.PI / 180), q = Math.sin(deg * Math.PI / 180), up = (L, z) => z ? L.map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] })) : L, put = (g, u, z = 0) => { body.push(...up(placed(g.cuerpo, deg, cx + u * c, cy + u * q), z)); post.push(...up(placed(g.postes, deg, cx + u * c, cy + u * q), z)); };
+    const sg = s === 's' || s === 'e' ? 1 : -1, c = Math.cos(deg * Math.PI / 180), q = Math.sin(deg * Math.PI / 180), up = alza, put = (g, u, z = 0) => { body.push(...up(placed(g.cuerpo, deg, cx + u * c, cy + u * q), z)); post.push(...up(placed(g.postes, deg, cx + u * c, cy + u * q), z)); };
     /** Lo más bajo y lo más alto del suelo bajo un tramo. */
     const under = (len, u) => { if (!G) return [0, 0]; const Z = [-.5, -.25, 0, .25, .5].map(k => G.at(cx + (u + len * k) * c, cy + (u + len * k) * q)); return [Math.min(...Z), Math.max(...Z)]; };
     const wall = (len, u) => { const k = G ? Math.max(1, Math.ceil(len / 1.8)) : 1, l = len / k; for (let i = 0; i < k; i++) { const v = u - len / 2 + l * (i + .5), [a, b] = under(l, v), h = f.h + b - a; put(fence(f.tipo, l, h), v, a); walls?.push(...up(placed([box(l, f.tipo === 'Seto' ? .42 : .16, h, v, 0, 0)], deg, cx, cy), a)); } };

@@ -36,7 +36,7 @@ function relief(t, strength, size) {
   g.putImageData(px, 0, 0); const n = new THREE.CanvasTexture(c); n.flipY = false; n.wrapS = t.wrapS; n.wrapT = t.wrapT; return n;
 }
 /** `max`: lado de la textura de color; relieve y rugosidad van a la mitad. `seen`: materiales ya enviados en otro nivel, que solo se nombran. */
-export async function glb(root, max = 1024, seen = null, jpeg = false) {
+export async function glb(root, max = 1024, seen = null, jpeg = false, animations = []) {
   await surfacesReady(); const { GLTFExporter } = await load.glb(), done = new Map(), maps = new Map(), turn = (t, size = max / 2) => { if (!t) return null; if (!maps.has(t)) maps.set(t, upright(t, size)); return maps.get(t); };
   root.traverse(o => { // las UV pasan a contar desde arriba, con la transformación de la textura ya aplicada
     if (!o.isMesh || !o.geometry.attributes.uv) return; const m = o.material, t = m.map, uv = o.geometry.attributes.uv.clone(); if (t && !t.matrixAutoUpdate) uv.applyMatrix3(t.matrix); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
@@ -49,7 +49,7 @@ export async function glb(root, max = 1024, seen = null, jpeg = false) {
     }
     o.material = done.get(m);
   });
-  return new Blob([await comprimiendo(() => new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max * 2 }))], { type: 'model/gltf-binary' });
+  return new Blob([await comprimiendo(() => new GLTFExporter().parseAsync(root, { binary: true, maxTextureSize: max * 2, animations }))], { type: 'model/gltf-binary' });
 }
 /** Exporta un mueble. GLB: metros con texturas. STL/OBJ: milímetros, Z hacia arriba. */
 async function exportItem_(it, format, p) {
@@ -73,7 +73,7 @@ async function exportRoom_(studio, project, format) {
 /** La casa entera, con muebles y exterior pero sin el suelo del terreno. STL y OBJ en milímetros. */
 async function exportHouse_(p, format) {
   if (format === 'pipe') return { blob: new Blob([housePipe(p, false)], { type: 'text/plain' }) };
-  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildFence(p), ...buildHouse(p)].map(houseMesh));
+  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildFence(p), ...buildHouse(p)].flatMap(q => houseMesh(q)));
   const put = (it, x, y, z) => { const g = group(it, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * Math.PI / 180; root.add(g); };
   for (const r of p.rooms) for (const i of r.items) put(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) put(i, 0, 0, 0);
   return format === 'glb' ? { blob: await glb(root) } : plain(root, format);

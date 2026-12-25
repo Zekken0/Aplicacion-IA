@@ -10,7 +10,7 @@ import { renovar } from './meshes.js';
 import { TILE as LADO } from './superficies.js';
 import { onSurface, TILE } from './acabados.js';
 import { patina } from './patina.js';
-import { itemMeshes, houseMesh, material, mergeSolids, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
+import { itemMeshes, houseMesh, material, mergeSolids, partes, suelta, abrir, grupoMv, seAbre, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn, ground } from './house.js';
 import { light, skyStops, HORA } from './luz.js';
@@ -33,6 +33,7 @@ import { Huecos } from './colocahuecos.js';
 export class Studio {
   hueco = null; poner = null; huecos = new Huecos(this);
   constructor(canvas, labels, on) {
+    this.abiertos = new Map(); this.enMarcha = false;
     Object.assign(this, { canvas, labels, on, mode: 'room', view: '3d', items: new Map(), sel: null, project: null, snap: true, scope: 'room', level: null, roomSel: null });
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
@@ -71,7 +72,7 @@ export class Studio {
   }
   frame() {
     this.raf = 0;
-    if (this.tween) this.stepTween();
+    if (this.tween) this.stepTween(); if (this.enMarcha) this.mueveHojas();
     if (!this.paseo?.on) this.controls.update(); // con inercia: vuelve a pedir fotograma mientras se mueva
     this.cullWalls(); this.lente.render(this.scene, this.camera); this.placeLabels();
   }
@@ -101,14 +102,50 @@ export class Studio {
   /** Lista en la que se seleccionan y mueven objetos ahora, y los límites en que se mueven. */
   list() { return this.scope === 'castle' ? this.project.castle.items : this.scope === 'kit' ? this.project.kit.items : this.scope === 'yard' ? this.project.yard : this.project.items; }
   bounds() { return this.scope === 'kit' || this.scope === 'castle' ? { w: 200, d: 200 } : this.scope === 'yard' ? this.project.house.plot : this.project.room; }
+  // -------------------------------------------------------------- lo que se abre
+  /** Nada abierto. Se usa al cargar otro proyecto. */
+  olvida() { this.abiertos.clear(); this.enMarcha = false; }
+  /** Estado de un objeto, o de '*' (puertas y ventanas de la casa): { todo, partes: Map(hueco → { t, meta }) }. */
+  estado(id) { let e = this.abiertos.get(id); if (!e) this.abiertos.set(id, e = { todo: { t: 0, meta: 0 }, partes: new Map() }); return e; }
+  /** ¿Está movido de como se dibuja? */
+  movido(id) { const e = this.abiertos.get(id); return !!e && (!!e.todo.meta || [...e.partes.values()].some(p => p.meta)); }
+  /** Mallas sueltas que se mueven, de un objeto o de la casa. */
+  hojas(id) { const L = [], G = id === '*' ? [this.house, this.plot, this.room] : [this.items.get(id)]; for (const g of G) g?.traverse(o => { if (o.userData.mv) L.push(o); }); return L; }
+  posaHojas(id) { const e = this.abiertos.get(id); if (e) for (const o of this.hojas(id)) { const t = (e.partes.get(grupoMv(o.userData.mv)) || e.todo).t; abrir(o, t * t * (3 - 2 * t)); } }
+  /** Rehace un objeto o la casa con sus hojas sueltas, o de una pieza si ya está todo en su sitio. */
+  rehace(ids) { for (const id of ids) if (id === '*') { if (this.scope === 'yard') this.syncHouse(); else if (this.scope === 'room') this.syncRoom(); } else { const it = this.shown().find(i => i.id === id); if (it) this.syncItem(it); } this.refresh(); if (this.paseo?.on) { this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); } }
+  /** Abre o cierra. `parte`: solo ese hueco; `meta`: 0 como está dibujado, 1 al otro lado. */
+  alterna(id, parte = null, meta = null) {
+    const nuevo = !this.abiertos.has(id), e = this.estado(id); if (parte) { const p = e.partes.get(parte) || { ...e.todo }; p.meta = meta ?? 1 - p.meta; e.partes.set(parte, p); } else { meta ??= this.movido(id) ? 0 : 1; e.todo.meta = meta; for (const p of e.partes.values()) p.meta = meta; }
+    if (nuevo) this.rehace([id]); this.enMarcha = true; this.reloj = 0; this.invalidate(true);
+  }
+  mueveHojas() {
+    const now = performance.now(), dt = this.reloj ? Math.min(.05, (now - this.reloj) / 1000) : .016; this.reloj = now; let sigue = false; const quietos = [];
+    for (const [id, e] of this.abiertos) { let anda = false; for (const p of [e.todo, ...e.partes.values()]) if (p.t !== p.meta) { p.t = p.meta > p.t ? Math.min(p.meta, p.t + dt / .75) : Math.max(p.meta, p.t - dt / .75); anda = true; } if (anda) { this.posaHojas(id); sigue = true; } else if (!e.todo.t && [...e.partes.values()].every(p => !p.t)) quietos.push(id); }
+    for (const id of quietos) this.abiertos.delete(id); if (quietos.length) this.rehace(quietos); this.enMarcha = sigue; if (sigue) this.invalidate(true); else this.reloj = 0;
+  }
+  /** Lo que se puede abrir en la vista actual: ids de objetos y '*' si hay puertas o ventanas. */
+  abribles() { const L = this.shown().filter(i => this.items.get(i.id)?.userData.abre && this.items.get(i.id).visible).map(i => i.id); if ((this.scope === 'yard' || this.scope === 'room') && this.casaAbre) L.push('*'); return L; }
+  /** En el paseo: abre lo que se tiene delante, a menos de dos metros y medio. */
+  usa() {
+    const ojo = this.camera.position, mira = this.camera.getWorldDirection(new V3()), c = new V3(); let best = null;
+    for (const [id, g] of this.items) {
+      if (!g.visible || !g.userData.abre) continue; if (!g.userData.huecos) { const it = this.shown().find(i => i.id === id), M = new Map(); for (const m of itemMeshes(buildItem(it), it, null, true)) { const mv = m.userData.mv; if (mv) { m.geometry.computeBoundingBox(); const k = grupoMv(mv), q = mv.c || m.geometry.boundingBox.getCenter(new V3()).add(mv.p); if (!M.has(k)) M.set(k, q.clone()); } m.geometry.dispose(); } g.userData.huecos = M; }
+      for (const [k, q] of g.userData.huecos) { c.copy(q); g.localToWorld(c).sub(ojo); const d = c.length(), a = c.angleTo(mira); if (d < 2.6 && a < 1) { const n = d + a * 2; if (!best || n < best[0]) best = [n, id, k]; } }
+    }
+    if (best) this.alterna(best[1], best[2]); return !!best;
+  }
   syncHouse() {
-    const p = this.project, h = p.house, key = JSON.stringify([this.level, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
-    if (key !== this.houseKey) { this.houseKey = key; const old = new Map(this.house.children.map(c => [c.userData.key, c]));
-      for (const q of buildHouse(p, this.level)) { const k = q.k + JSON.stringify([q.mat, q.solids]), c = old.get(k); if (c) old.delete(k); else { const m = houseMesh(q); m.userData.key = k; this.house.add(m); } } // solo se rehace lo que cambia
-      for (const c of old.values()) this.drop(c); }
-    if (plot !== this.plotKey) { this.plotKey = plot; const old = new Map(this.plot.children.map(c => [c.userData.key, c]));
-      for (const q of buildPlot(p)) { const k = q.k + JSON.stringify([q.mat, q.solids]), c = old.get(k); if (c) old.delete(k); else { const m = houseMesh(q); m.userData.key = k; if (q.k === 'terreno') m.castShadow = !!h.relief; this.plot.add(m); } }
-      for (const c of old.values()) this.drop(c); }
+    const p = this.project, h = p.house, suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, this.level, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
+    if (key !== this.houseKey) { this.houseKey = key; this.casaAbre = this.mallas(this.house, buildHouse(p, this.level), suelto); }
+    if (plot !== this.plotKey) { this.plotKey = plot; this.mallas(this.plot, buildPlot(p), suelto, m => { if (m.name === 'terreno') m.castShadow = !!h.relief; }); }
+    this.posaHojas('*');
+  }
+  /** Pone en un grupo las mallas de la casa. Solo se rehace lo que cambia. Dice si algo se abre. */
+  mallas(G, L, suelto, hecho = () => {}) {
+    const old = new Map(); let abre = false; for (const c of G.children) { const k = c.userData.key; old.has(k) ? old.get(k).push(c) : old.set(k, [c]); }
+    for (const q of L) { const mv = seAbre(q.solids), k = q.k + (mv && suelto ? '*' : '') + JSON.stringify([q.mat, q.solids]); if (mv) abre = true; if (old.has(k)) { old.delete(k); continue; } for (const m of houseMesh(q, suelto)) { m.userData.key = k; hecho(m); G.add(m); } }
+    for (const c of [...old.values()].flat()) this.drop(c); return abre;
   }
   /** Coloca los objetos de la casa entera y esconde los que tapa el corte de planta. */
   poseHouse() {
@@ -125,10 +162,10 @@ export class Studio {
     this.invalidate(); if (L.size) this.turnoPatina = setTimeout(() => this.pulePatina(), 8);
   }
   syncItem(it) {
-    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), key = JSON.stringify([it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
+    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), suelto = this.abiertos.has(it.id), key = JSON.stringify([suelto, it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
-      g = new THREE.Group(); g.userData = { key, id: it.id }; g.add(...itemMeshes(buildItem(it), it, w)); if ((this.scope === 'castle' || it.castle) && !plano()) this.envejece(g);
+      const partes = buildItem(it); g = new THREE.Group(); g.userData = { key, id: it.id, abre: seAbre(Object.values(partes).flat()) }; g.add(...itemMeshes(partes, it, w, suelto)); if (suelto) queueMicrotask(() => this.posaHojas(it.id)); if ((this.scope === 'castle' || it.castle) && !plano()) this.envejece(g);
       this.items.set(it.id, g); this.stuff.add(g);
     }
     this.pose(it);
@@ -137,15 +174,15 @@ export class Studio {
   cortado(it) { return this.scope === 'castle' && this.mode === 'castle' && this.level !== null && it.p?.interior && salas(it).length ? { ...it, p: { ...it.p, corte: Math.min(this.level, salas(it).length - 1) } } : it; }
   pose(it) { const g = this.items.get(it.id); if (g) { g.position.set(it.x, it.z, -it.y); g.rotation.y = it.rot * Math.PI / 180; } }
   syncRoom() {
-    const r = viewRoom(this.project), wi = wearIn(this.project), key = JSON.stringify([r, this.project.house.m.marcos, wi]); if (key === this.roomKey) return; this.roomKey = key;
+    const r = viewRoom(this.project), wi = wearIn(this.project), suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, r, this.project.house.m.marcos, wi]); if (key === this.roomKey) return; this.roomKey = key;
     for (const c of [...this.room.children]) this.drop(c);
-    const add = (parent, solids, mat, tex) => { if (!solids.length) return; const m = new THREE.Mesh(mergeSolids(solids, tex), mat); m.receiveShadow = true; parent.add(m); return m; };
+    const add = (parent, solids, mat, tex) => { for (const [L, mv] of solids.length ? partes(solids, suelto) : []) { const m = suelta(new THREE.Mesh(mergeSolids(L, tex), mat), mv); m.receiveShadow = true; parent.add(m); } };
     add(this.room, floorPlate(r), floorMaterial(r, wi), floorTex(r)); add(this.room, r.rails, new THREE.MeshStandardMaterial({ color: '#26282a', roughness: .5 }));
     const paint = wallMaterial(r, wi), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = material({ ...this.project.house.m.marcos, w: wi });
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);
-    this.walls = {};
-    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); g.add(this.wallMesh(w, s.holes, paint)); add(g, s.fill, paint, r.wallT ? null : variante('plaster')); add(g, s.frame, wood, dibujo({ ...this.project.house.m.marcos, w: wi })); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: tono(q.color), roughness: .5 })); this.room.add(g); }
+    this.walls = {}; this.casaAbre = false;
+    for (const w of 'nsoe') { const g = this.walls[w] = new THREE.Group(), s = wallSolids(r, w); if (seAbre([...s.frame, ...s.glass, ...s.metal, ...s.leaf.flatMap(q => q.solids)])) this.casaAbre = true; g.add(this.wallMesh(w, s.holes, paint)); add(g, s.fill, paint, r.wallT ? null : variante('plaster')); add(g, s.frame, wood, dibujo({ ...this.project.house.m.marcos, w: wi })); add(g, s.glass, glass); add(g, s.metal, steel); for (const q of s.leaf) add(g, q.solids, new THREE.MeshStandardMaterial({ color: tono(q.color), roughness: .5 })); this.room.add(g); } this.posaHojas('*');
   }
   /** Muro de una sola pieza con sus huecos: sin juntas a la vista entre tiras. */
   wallMesh(w, holes, mat) {
@@ -202,7 +239,7 @@ export class Studio {
   }
   /** Entra a pie en un punto del castillo. */
   walk(x, y, z, rumbo) {
-    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
+    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), usa: () => this.usa(), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
     this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
     this.paseo.on = true; this.refresh(); this.stuff.updateMatrixWorld(true); this.paseo.start(x, y, z, rumbo); this.on.walk?.(true);
   }

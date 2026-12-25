@@ -1,5 +1,5 @@
 import { ajustarVanos } from './vanos.js';
-import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit } from './solids.js';
+import { box, loft, cyl, leg, rodX, rodZ, cushion, disc, placed, fit, gira, corre, cajon, armazon, dentro } from './solids.js';
 import { CONJUNTO, normalizeSet, buildSet } from './conjunto.js';
 import { MATERIAL } from './materials.js';
 import { CASA } from './casa.js';
@@ -89,7 +89,11 @@ function mesa(p) {
   const faldon = () => {
     for (const s of [-1, 1]) P.push(box(2 * X, .022, .07, 0, s * Y, under - .068), box(.022, 2 * Y, .07, s * X, 0, under - .068));
   };
-  if (p.patas === 'Rectas') { faldon(); for (const [x, y] of corners(X, Y)) P.push(box(.06, .06, top, x, y, 0, .006)); }
+  if (p.cajon && recta) { // cajón entre las patas
+    const H = Math.min(.15, under * .4), W = 2 * X + .02, y0 = -Y - .02, m = L => corre(L, [0, y0, under - H], [0, -Math.min(.35, d * .6), 0]);
+    P.push(...armazon(W, y0 + .012, Y + .02, under - H, under + .002, .016), ...m([box(W - .006, .02, H - .006, 0, y0, under - H + .003, .003), box(.1, .016, .012, 0, y0 - .016, under - H / 2, .003), ...dentro(cajon(W - .06, 2 * Y - .02, H * .7, 0, y0 + .01, under - H + .022))]));
+  }
+  if (p.patas === 'Rectas') { if (!p.cajon) faldon(); for (const [x, y] of corners(X, Y)) P.push(box(.06, .06, top, x, y, 0, .006)); }
   if (p.patas === 'Cónicas') {
     const a = Math.min(.07, X * .3), b = Math.min(.07, Y * .3);
     for (const s of [-1, 1]) P.push(box(2 * (X - a), .022, .055, 0, s * (Y - b), under - .053), box(.022, 2 * (Y - b), .055, s * (X - a), 0, under - .053));
@@ -129,10 +133,11 @@ function cama(p) {
   E.push(box(w, .035, side, 0, y0 + .0175, z0, .006), box(w, .035, side, 0, head - .0175, z0, .006));
   E.push(box(w - .04, head - y0 - .04, .025, 0, mid, bz - .06));
   if (p.cajones) {
-    E.push(box(w - .06, head - y0 - .08, z0 + .004, 0, mid, 0));
+    const LL = head - y0 - .08, zc = z0 + .004; E.push(box(w - .06, LL, .02, 0, mid, 0), box(.02, LL - .01, zc - .01, 0, mid, .005), ...[-1, 1].map(s => box(w - .06, .02, zc, 0, mid + s * (LL - .02) / 2, 0)), box(w - .08, .02, zc - .01, 0, y0 + .06 + (head - y0 - .12) / 2, .005));
     for (const s of [-1, 1]) for (const i of [0, 1]) {
       const q = (head - y0 - .12) / 2;
-      E.push(box(.02, q - .02, z0 - .035, s * (w / 2 - .03), y0 + .06 + q * (i + .5), .03, .004));
+      const y = y0 + .06 + q * (i + .5), D = Math.min(.55, w / 2 - .1);
+      E.push(...corre([box(.02, q - .02, z0 - .035, s * (w / 2 - .03), y, .03, .004), ...dentro(placed(cajon(q - .08, D, (z0 - .035) * .7, 0, 0, .036), s > 0 ? 90 : -90, s * (w / 2 - .035), y))], [s * w / 2, y, .03], [s * D * .8, 0, 0]));
     }
   } else for (const [x, y] of corners(w / 2 - .06, (head - y0) / 2 - .06)) E.push(leg([x, mid + y, bz - .05], [x, mid + y, 0], .03, .022));
   // Cabecero
@@ -184,8 +189,9 @@ function armario(p) {
   const cols = Math.max(1, Math.round(w / .9));
   for (const r of seq(p.cajones)) for (const c of seq(cols)) {
     const q = w / cols, x = -w / 2 + q * (c + .5), z = iz + dh * r;
-    F.push(box(q - gap, th, dh - gap, x, yF, z + gap / 2, .002));
-    tirador(p.tirador, K, x, yF - th / 2, z + dh / 2, true);
+    const k = [], m = L => corre(L, [x, yF, z], [0, -Math.min(.42, d * .7), 0]);
+    F.push(...m([box(q - gap, th, dh - gap, x, yF, z + gap / 2, .002)])); C.push(...m(dentro(cajon(q - .07, depth - .06, dh * .6, x, front - .002, z + .022))));
+    tirador(p.tirador, k, x, yF - th / 2, z + dh / 2, true); K.push(...m(k));
   }
   // Puertas: se modelan con la bisagra en el origen y luego se abren
   if (p.puerta !== 'Sin puertas') for (const i of seq(n)) {
@@ -203,7 +209,8 @@ function armario(p) {
     }
     tirador(p.tirador, k, s * (W - .035), -th / 2, Math.min(Math.max(1.02, zD + .2), z + H * .6), false);
     const a = -s * p.abrir, hx = -w / 2 + q * (izq ? i : i + 1) + s * gap / 2;
-    F.push(...placed(f, a, hx, yF)); G.push(...placed(g, a, hx, yF)); K.push(...placed(k, a, hx, yF));
+    const ab = p.abrir > 45, m = L => gira(placed(L, a, hx, yF), hx, yF, z, ab ? -a : -s * (105 - p.abrir), ab ? { ab } : {});
+    F.push(...m(f)); G.push(...m(g)); K.push(...m(k));
   }
   return { cuerpo: C, frentes: F, tiradores: K, vidrio: G };
 }
@@ -280,7 +287,7 @@ const BASE = [
     slots: [slot('estructura', 'Estructura', 'roble'), slot('asiento', 'Asiento', 'lana')] },
   { id: 'mesa', name: 'Mesa', build: mesa, size: p => [p.w, p.d, p.h],
     params: [num('w', 'Largo', 1.6, .4, 3), num('d', 'Fondo', .9, .4, 1.6), num('h', 'Alto', .75, .3, 1.1), num('grosor', 'Grosor del tablero', .035, .015, .08, .005),
-      sel('forma', 'Tablero', ['Rectangular', 'Ovalada', 'Redonda']), sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Caballete', 'Pedestal', 'Marco metálico'])],
+      sel('forma', 'Tablero', ['Rectangular', 'Ovalada', 'Redonda']), sel('patas', 'Patas', ['Cónicas', 'Rectas', 'Caballete', 'Pedestal', 'Marco metálico']), bool('cajon', 'Con cajón', false)],
     slots: [slot('tablero', 'Tablero', 'roble'), slot('patas', 'Patas', 'roble')] },
   { id: 'cama', name: 'Cama', build: cama, size: p => [p.colchon + .08, p.largo + .06 + (p.cabecero === 'Sin cabecero' ? 0 : .07), p.cabecero === 'Sin cabecero' ? p.base + .3 : p.h],
     params: [num('colchon', 'Ancho del colchón', 1.5, .8, 2), num('largo', 'Largo del colchón', 2, 1.8, 2.2), num('h', 'Alto del cabecero', 1.1, .6, 1.6), num('base', 'Alto de la base', .32, .2, .5),
@@ -329,7 +336,7 @@ const MORE = [
     slots: [slot('tablero', 'Tablero', 'nogal'), slot('patas', 'Patas', 'nogal'), slot('sillas', 'Sillas', 'nogal'), slot('asientos', 'Asientos', 'lino')] },
   variant('mesa', 'mesacentro', 'Mesa de centro', 'Salón', { w: 1.05, d: .6, h: .38, forma: 'Ovalada' }, { tablero: ['nogal'], patas: ['nogal'] }),
   variant('mesa', 'mesaauxiliar', 'Mesa auxiliar', 'Salón', { w: .45, d: .45, h: .5, grosor: .025, forma: 'Redonda', patas: 'Pedestal' }, { tablero: ['marmol'], patas: ['negro'] }),
-  variant('mesa', 'mesilla', 'Mesilla de noche', 'Dormitorio', { w: .45, d: .4, h: .5, grosor: .025, patas: 'Rectas' }, { tablero: ['nogal'], patas: ['nogal'] }),
+  variant('mesa', 'mesilla', 'Mesilla de noche', 'Dormitorio', { w: .45, d: .4, h: .5, grosor: .025, patas: 'Rectas', cajon: true }, { tablero: ['nogal'], patas: ['nogal'] }),
   variant('silla', 'butaca', 'Butaca', 'Salón', { w: .72, d: .74, h: .8, asiento: .4, respaldo: 'Tapizado', brazos: true }, { estructura: ['nogal'], asiento: ['terciopelo', '#c0563b'] }),
   variant('sofa', 'sillon', 'Sillón', 'Salón', { w: .98, plazas: 1 }, { tapizado: ['lana', '#b8a68c'], cojines: ['lana', '#b8a68c'] }),
   variant('armario', 'vitrina', 'Vitrina', 'Comedor', { w: .95, d: .42, h: 1.95, puertas: 2, puerta: 'Vidrio', tirador: 'Pomo' }, { cuerpo: ['nogal'], frentes: ['nogal'] }),

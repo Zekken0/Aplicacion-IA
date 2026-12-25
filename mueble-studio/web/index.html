@@ -41,10 +41,11 @@
     <div class="vistas seg" id="vistas" role="group" aria-label="Vista"><button data-v="3d" aria-pressed="true">Perspectiva</button><button data-v="top" aria-pressed="false">Planta</button><button data-v="in" id="v-in" aria-pressed="false">Interior</button></div>
     <div class="plantas" id="plantas" role="group" aria-label="Plantas de la casa" hidden></div>
     <button id="volver" hidden>Ver la casa</button>
+    <button id="abre-todo" title="Puertas, ventanas, cajones y tapas (E)" hidden>Abrir todo</button>
     <div class="barra" id="barra" hidden>
       <button data-a="izq" title="Girar (Mayús+R)" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10A8 8 0 1 1 5 15"/></svg></button>
       <button data-a="der" title="Girar (R)" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M20 5v5h-5M19.500 10A8 8 0 1 0 19 15"/></svg></button>
-      <button data-a="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button data-a="editar">Editar en taller</button><button data-a="del" title="Eliminar (Supr)">Eliminar</button>
+      <button data-a="abrir" id="b-abrir" title="Abrir o cerrar (E)" hidden>Abrir</button><button data-a="dup" title="Duplicar (Ctrl+D)">Duplicar</button><button data-a="editar">Editar en taller</button><button data-a="del" title="Eliminar (Supr)">Eliminar</button>
     </div>
     <p id="aviso" role="status"></p>
     <p id="cargando">Cargando el estudio…</p>

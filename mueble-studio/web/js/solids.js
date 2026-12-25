@@ -53,12 +53,43 @@ export function disc(w, d, h, z0, p = 1, x = 0, y = 0, r = 0.006) {
 }
 
 /** Gira y traslada sólidos alrededor del eje vertical (puertas, módulos). */
-export function placed(solids, deg, x, y) {
+export function placed(solids, deg, x = 0, y = 0) {
   const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+  const giros = new Map(), v = ([a, b, z], p = 1) => [p * x + a * c - b * s, p * y + a * s + b * c, z];
+  const mv = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p), ...(m.c && { c: v(m.c) }), ...(m.e && { e: v(m.e, 0) }), ...(m.d && { d: v(m.d, 0) }) }); return giros.get(m); };
   return solids.map(o => {
     const [ax, ay, az] = o.at, rot = o.rot || [0, 0, 0];
-    return { ...o, at: [x + ax * c - ay * s, y + ax * s + ay * c, az], rot: [rot[0], rot[1], rot[2] + deg] };
+    return { ...o, ...(o.mv && { mv: mv(o.mv) }), at: [x + ax * c - ay * s, y + ax * s + ay * c, az], rot: [rot[0], rot[1], rot[2] + deg] };
   });
+}
+
+/** Desplaza sólidos, con sus bisagras y guías. */
+export function mueve(solids, x, y, z) {
+  if (!x && !y && !z) return solids; const v = q => [q[0] + x, q[1] + y, q[2] + z], giros = new Map(), mv = m => { if (!giros.has(m)) giros.set(m, { ...m, p: v(m.p), ...(m.c && { c: v(m.c) }) }); return giros.get(m); };
+  return solids.map(s => ({ ...s, at: v(s.at), ...(s.mv && { mv: mv(s.mv) }) }));
+}
+export const alza = (solids, z) => mueve(solids, 0, 0, z);
+
+// ------------------------------------------------------------ lo que se abre
+// Un sólido con `mv` pertenece a una hoja, un cajón o una tapa. Se dibuja quieto y `mv` cuenta cómo se mueve:
+//   { p: punto de la bisagra, e: eje, a: grados }  o  { p: centro, d: [dx, dy, dz] }
+//   c: centro del hueco; las hojas que lo comparten se abren juntas · paso: se cruza andando · ab: está dibujado abierto
+export const marca = (solids, mv) => solids.map(s => ({ ...s, mv }));
+/** Hoja con la bisagra vertical en (x, y). */
+export const gira = (solids, x, y, z, a, o = {}) => marca(solids, { p: [x, y, z], e: [0, 0, 1], a, ...o });
+/** Tapa o puerta abatible con la bisagra a lo largo de X. */
+export const abate = (solids, y, z, a, o = {}) => marca(solids, { p: [0, y, z], e: [1, 0, 0], a, ...o });
+/** Cajón o corredera; `p` distingue unos de otros. */
+export const corre = (solids, p, d, o = {}) => marca(solids, { p, d, ...o });
+/** Lo que solo se ve al abrir. Se quita de los modelos en los que nada se mueve. */
+export const dentro = solids => solids.map(s => ({ ...s, dentro: true }));
+/** Armazón hueco abierto por delante. y: del frente al fondo. `sin`: caras que no lleva ('arriba', 'abajo'). */
+export function armazon(w, y0, y1, z0, z1, t = .018, x = 0, sin = '') {
+  const d = y1 - y0, y = (y0 + y1) / 2, h = z1 - z0; return [...[-1, 1].map(s => box(t, d, h, x + s * (w - t) / 2, y, z0)), ...(sin.includes('abajo') ? [] : [box(w - t, d, t, x, y, z0)]), ...(sin.includes('arriba') ? [] : [box(w - t, d, t, x, y, z1 - t)]), box(w - t, .012, h - t, x, y1 - .006, z0 + t / 2)];
+}
+/** Caja de un cajón, detrás de un frente que acaba en y0. */
+export function cajon(w, d, h, x, y0, z, t = .012) {
+  const a = w / 2, k = [[-a, 0], [a, 0], [a, h], [a - t, h], [a - t, t], [t - a, t], [t - a, h], [-a, h]].map(([u, v]) => [x + u, z + v]); return [poly(k, d, y0 - .004), box(w - t, t, h - t, x, y0 + d - .004 - t / 2, z + t / 2), box(w - t, t, h - t, x, y0 - .004 + t / 2, z + t / 2)];
 }
 
 /** Barra a lo largo de Y (hacia el frente). */

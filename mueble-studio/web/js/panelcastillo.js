@@ -57,7 +57,7 @@ export function castlePanels(ui) {
       el('div', { className: 'fila' }, button('Usar estos materiales en todo el castillo', () => { const q = studio.selected(), c = C(); for (const k in q.m) if (c.m[k]) { c.m[k] = structuredClone(q.m[k]); for (const o of c.items) if (o.m[k]) o.m[k] = structuredClone(q.m[k]); } redo(); draw(); commit(); note('Materiales puestos en todo el castillo', true, 2500); }))];
   }
   /** Entra a pie: en la pieza hueca dada, o por la puerta del castillo. */
-  function walk(it) { const L = C().items, q = it ? entrada(L, it, studio.level || 0) : llegada(L); if (!q) return note('Construye antes un castillo', false, 3000); ui.select(null); studio.walk(q.x, q.y, q.z, q.rumbo); note('Arrastra para mirar. Anda con W A S D o las flechas. Esc para salir', true, 6000); }
+  function walk(it) { const L = C().items, q = it ? entrada(L, it, studio.level || 0) : llegada(L); if (!q) return note('Construye antes un castillo', false, 3000); ui.select(null); studio.walk(q.x, q.y, q.z, q.rumbo); note('Arrastra para mirar y pulsa E o haz clic para abrir puertas y muebles. Anda con W A S D o las flechas. Esc para salir', true, 6000); }
   function drawLevels() {
     const box = $('plantas'), n = plantas(C().items); if (studio.mode !== 'castle') return; box.hidden = !C().items.length; if (box.hidden) return; const on = !!studio.paseo?.on;
     const set = l => { studio.paseo?.stop(); studio.setLevel(l); ui.drawAll(); };

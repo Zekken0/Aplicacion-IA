@@ -7,12 +7,12 @@ export class Paseo {
   /** s: { canvas, camera, meshes(): mallas que cuentan, draw(), end() } */
   constructor(s) {
     this.s = s; this.on = false; this.keys = new Set(); this.ray = new THREE.Raycaster(); this.ray.layers.enableAll(); this.pie = new V3(); this.yaw = this.pitch = 0; this.vy = 0;
-    const c = s.canvas; let last = null; const stop = e => { if (this.on) { e.stopImmediatePropagation(); e.preventDefault(); } return this.on; };
-    c.parentElement.addEventListener('pointerdown', e => { if (e.target !== c || !stop(e)) return; last = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); }, true);
+    const c = s.canvas; let last = null, toque = null; const stop = e => { if (this.on) { e.stopImmediatePropagation(); e.preventDefault(); } return this.on; };
+    c.parentElement.addEventListener('pointerdown', e => { if (e.target !== c || !stop(e)) return; last = [e.clientX, e.clientY]; toque = [...last]; c.setPointerCapture(e.pointerId); }, true);
     c.addEventListener('pointermove', e => { if (!stop(e) || !last) return; this.yaw -= (e.clientX - last[0]) * .0042; this.pitch = Math.max(-1.35, Math.min(1.35, this.pitch - (e.clientY - last[1]) * .0042)); last = [e.clientX, e.clientY]; this.look(); }, true);
-    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { last = null; });
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (this.on && toque && t === 'pointerup' && Math.hypot(e.clientX - toque[0], e.clientY - toque[1]) < 5) this.s.usa?.(); last = toque = null; }); // un toque sin arrastrar también abre
     c.addEventListener('wheel', e => { stop(e); }, { capture: true, passive: false });
-    addEventListener('keydown', e => { if (!this.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { e.stopImmediatePropagation(); return this.stop(); } if (!TECLAS[k]) return; e.preventDefault(); e.stopImmediatePropagation(); this.keys.add(k); this.go(); }, true);
+    addEventListener('keydown', e => { if (!this.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { e.stopImmediatePropagation(); return this.stop(); } if (k === 'e' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); this.s.usa?.(); return; } if (!TECLAS[k]) return; e.preventDefault(); e.stopImmediatePropagation(); this.keys.add(k); this.go(); }, true);
     addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { this.keys.clear(); });
   }
   /** Entra en un punto (x, y, altura del suelo) mirando hacia `rumbo`, en radianes desde el norte. */

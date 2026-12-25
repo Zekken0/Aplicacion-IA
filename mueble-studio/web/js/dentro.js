@@ -1,6 +1,6 @@
 // Interiores de castillo: muros con grueso, puertas y ventanas abiertas de verdad, plantas y escaleras.
 // Cada función añade su geometría a la obra `o` y deja en o.choque los volúmenes convexos contra los que choca el jugador.
-import { box as B, skin, poly, placed } from './solids.js';
+import { box as B, skin, poly, placed, gira } from './solids.js';
 import { seq } from './casa.js';
 import { arco, marco, cuerpo } from './castillo.js';
 import { esquinas, mitad, orden } from './formas.js';
@@ -60,7 +60,7 @@ export function torreHueca(o, { N, r, pie, z1, tipo, vanos: todos, k, azotea, pl
 /** Esquinas de piedra que dan su forma a un hueco cortado en rectángulo. */
 const rincones = (q, v, y, fondo) => q.add('muro', esquinas(VANOS[v.tipo][2], v.w, v.h).map(P => poly(P, fondo, y)));
 /** Hoja de madera abierta hacia dentro, junto a la jamba. */
-function hoja(o, w, h, y) { const g = placed([poly(arco(w * .96, h * .98), .08, 0)], 78, 0, 0), c = Math.cos(78 * RAD), s = Math.sin(78 * RAD); o.add('madera', placed(g, 0, -w / 2 + c * w * .48 + .1, y + .06 + s * w * .48)); }
+function hoja(o, w, h, y) { const g = placed([poly(arco(w * .96, h * .98), .08, 0)], 78, 0, 0), c = Math.cos(78 * RAD), s = Math.sin(78 * RAD); o.add('madera', gira(placed(g, 0, -w / 2 + c * w * .48 + .1, y + .06 + s * w * .48), -w / 2 + .06, y + .06, 0, -78, { paso: true, ab: true, c: [0, y, 1.1] })); }
 
 // ------------------------------------------------------------ planta rectangular
 /** Media pared a un lado de un hueco; juntas forman el muro sin tapar nada. */

@@ -1,9 +1,11 @@
 // Escena de Godot 4 con los niveles de un modelo y su cambio suave: durante unos metros las dos versiones se reparten los
 // puntos de la pantalla, sin huecos. El fundido propio de Godot solo existe en Forward+; este vale en todos los modos.
 
+import { GUION_ABRIR, guionAbrir, piezasGodot } from './abribles.js';
+
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
-export const escena = (name, levels) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${Array.from({ length: levels }, (_, l) => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${Array.from({ length: levels }, (_, l) => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}`;
+export const escena = (name, levels, hojas = []) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n` : ''}${Array.from({ length: levels }, (_, l) => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${Array.from({ length: levels }, (_, l) => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\n` : ''}`;
 export const guion = `@tool
 extends Node3D
 ## Cambia de versión según la distancia, con un fundido suave. Creado con Furniture & Home Studio.
@@ -63,6 +65,7 @@ void fragment() {
 }
 """
 static var _sombreadores := {}
+var _medio := Vector3.ZERO
 static var _hechos := {} # las copias del mismo modelo comparten materiales
 
 func _ready() -> void:
@@ -78,6 +81,7 @@ func _preparar() -> void:
 		var a: AABB = _dentro(m) * m.get_aabb()
 		caja = a if caja.size == Vector3.ZERO else caja.merge(a)
 	var medio := caja.get_center()
+	_medio = medio
 	var radio := Vector2(caja.size.x, caja.size.z).length() / 2.0
 	# Se mide hasta el centro del modelo: a su radio se le suma lo que hace falta para no notar el cambio.
 	var cambios := [radio + clampf(radio * 1.2, 6.0, 60.0) * alcance, radio + clampf(radio * 5.0, 20.0, 150.0) * alcance]
@@ -91,6 +95,7 @@ func _preparar() -> void:
 			var aqui := _dentro(m)
 			# Godot mide hasta el centro de cada malla; el margen evita que la quite a mitad del fundido.
 			var margen := (aqui * m.get_aabb().get_center()).distance_to(medio) + 0.5
+			if String(m.get_parent().name).begins_with("Abre_") or String(m.name).begins_with("Abre_"): margen += m.get_aabb().size.length() # se mueve
 			m.visibility_range_begin = maxf(0.0, d.x - margen) if desde > 0.0 else 0.0
 			m.visibility_range_end = d.w + margen if hasta > 0.0 else 0.0
 			m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
@@ -98,6 +103,19 @@ func _preparar() -> void:
 			for s in m.mesh.get_surface_count():
 				var base := m.mesh.surface_get_material(s) as BaseMaterial3D
 				if base: m.set_surface_override_material(s, _suave(base, d, aqui.affine_inverse() * medio))
+
+## Una puerta o un cajón se ha movido: el fundido se sigue midiendo hasta el centro del modelo.
+func recolocar(n: Node3D) -> void:
+	for m in _mallas(n):
+		var centro := _dentro(m).affine_inverse() * _medio
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_surface_override_material(s) as ShaderMaterial
+			if not mat: continue
+			if not m.has_meta("propio_%d" % s) or m.get_meta("propio_%d" % s) != mat: # su propia copia, para no mover el centro de las demás
+				mat = mat.duplicate()
+				m.set_surface_override_material(s, mat)
+				m.set_meta("propio_%d" % s, mat)
+			mat.set_shader_parameter("centro", centro)
 
 func _mallas(n: Node) -> Array[MeshInstance3D]:
 	var r: Array[MeshInstance3D] = []
@@ -151,4 +169,4 @@ static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMate
 	return m
 `;
 /** Lo que se añade al paquete de Godot para un modelo: { archivo: texto }. */
-export const conFundido = (folder, name, levels) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels), [folder + GUION]: guion });
+export const conFundido = (folder, name, levels, hojas = []) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });

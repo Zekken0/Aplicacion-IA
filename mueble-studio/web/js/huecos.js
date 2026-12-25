@@ -1,6 +1,6 @@
 // Modelos de puertas y ventanas de las habitaciones, agrupados por estética, y su carpintería.
-import { box, poly } from './solids.js';
-import { contorno, esquinas, aro, ancho, alto, corta } from './formas.js';
+import { box, poly, corre, gira, abate } from './solids.js';
+import { contorno, esquinas, aro, ancho, alto, corta, orden } from './formas.js';
 
 /** Tipos de hueco: [ancho inicial, ancho máximo, desde, hasta, estética, contorno, color de la hoja]. */
 export const STYLES = {
@@ -29,6 +29,34 @@ export const formaDe = o => STYLES[o.kind][o.style]?.[5] || 'recta';
 /** ¿Tiene una hoja que se pueda pintar? */
 export const pintable = o => !!o.postigos || o.kind === 'puerta' && STYLES.puerta[o.style][4] !== 'Sin hoja' && o.style !== 'Cristalera';
 
+/** Deja un sólido a un lado del centro. Lo que lo cruza se parte en dos, salvo los junquillos, que se quedan a la izquierda. */
+function mitades(L) {
+  const I = [], D = []; for (const s of L) {
+    const ex = s.t === 'box' && !s.rot?.some(v => v) ? [s.at[0] - s.s[0] / 2, s.at[0] + s.s[0] / 2] : s.t === 'poly' ? [s.at[0] + Math.min(...s.pts.map(p => p[0])), s.at[0] + Math.max(...s.pts.map(p => p[0]))] : [s.at[0], s.at[0]];
+    if (ex[0] > -.012 && ex[1] > .012 && ex[0] + ex[1] > .02) D.push(s); else if (ex[1] < .06 || ex[0] === ex[1]) I.push(s);
+    else for (const [q, M] of [[-1, I], [1, D]]) {
+      if (s.t === 'box') { const a = q < 0 ? ex[0] : .0015, b = q < 0 ? -.0015 : ex[1]; M.push({ ...s, s: [b - a, s.s[1], s.s[2]], at: [(a + b) / 2, s.at[1], s.at[2]] }); continue; }
+      const x = -s.at[0] + q * .0015, P = orden(s.pts.flatMap((p, i) => { const n = s.pts[(i + 1) % s.pts.length], d = v => (v[0] - x) * q >= 0; return [...(d(p) ? [p] : []), ...(d(p) !== d(n) ? [[x, p[1] + (n[1] - p[1]) * (x - p[0]) / (n[0] - p[0])]] : [])]; })); if (P.length > 2) M.push({ ...s, pts: P });
+    }
+  }
+  return [I, D];
+}
+const DOBLES = { Tablones: 1.5, Vidriera: 1.25, 'Acero y vidrio': 1.3, Claveteada: 1.5, 'De granero': 1.7, Doble: 0, 'Doble en arco': 0, 'Ojival doble': 0, 'Ojival con vidriera': 0 };
+/** Cuenta cómo se abre cada hoja de una puerta. */
+function bisagras(o, S, { w, c, z0, z1, H, f, D }) {
+  const st = o.style, m = { paso: true, c: [0, c, z0 + 1] }, fijo = S.metal.filter(s => st === 'De granero' && s.at[1] < -D - .02 && s.at[1] > -D - .03); S.metal = S.metal.filter(s => !fijo.includes(s));
+  const cada = fn => { for (const k of ['leaf', 'glass', 'metal']) S[k] = fn(S[k]); }, dos = (I, R) => cada(L => { const [a, b] = mitades(L); return [...I(a), ...R(b)]; });
+  if (st === 'Cristalera') return S;
+  if (st === 'Garaje') cada(L => abate(L, c - D * .2, z1 - f, 88, m));
+  else if (st === 'Compuerta' || st === 'Hexagonal') { const d = w / 2 - .04; dos(L => corre(L, [-1, c, z0], [-d, 0, 0], m), L => corre(L, [1, c, z0], [d, 0, 0], m)); }
+  else if (st === 'De granero') { const n = o.w > 1.7 ? 2 : 1, d = w / n * .96; n > 1 ? dos(L => corre(L, [-1, c, z0], [-d, 0, 0], m), L => corre(L, [1, c, z0], [d, 0, 0], m)) : cada(L => corre(L, [0, c, z0], [-d, 0, 0], m)); }
+  else if (st === 'Pivotante') cada(L => gira(L, -w * .34, c, z0, 90, m));
+  else if (st === 'De establo') { const k = z0 + H * .5; cada(L => { const alta = s => s.at[2] > k; return [...gira(L.filter(s => !alta(s)), -w / 2, c, z0, 95, m), ...gira(L.filter(alta), -w / 2, c, k, 95, m)]; }); }
+  else if (Object.hasOwn(DOBLES, st) && o.w > DOBLES[st]) dos(L => gira(L, -w / 2, c, z0, 95, m), L => gira(L, w / 2, c, z0, -95, m));
+  else cada(L => gira(L, -w / 2, c, z0, 95, m));
+  S.metal.push(...fijo); return S;
+}
+
 /** Carpintería de un hueco entre z0 y z1, centrada en x = 0, con la cara interior en y = 0 y el exterior hacia -Y. */
 export function carpinteria(o, z0, z1, D, out) {
   const H = z1 - z0, W = o.w, f = o.style === 'Saetera' ? .03 : .05, c = -D / 2, forma = formaDe(o), T = D + .03, frame = [], glass = [], leaf = [], metal = [], at = (du, dv, dz, u, v, z, r = 0) => box(du, dv, dz, u, v, z, r), win = o.kind === 'ventana', w = W - 2 * f, s2 = [-1, 1], seq = n => Array.from({ length: Math.max(0, n) }, (_, i) => i);
@@ -41,18 +69,24 @@ export function carpinteria(o, z0, z1, D, out) {
   if (win) {
     const recta = forma === 'recta', plana = forma === 'recta' || forma === 'arco' || forma === 'punta' || forma === 'trapecio'; if (recta) frame.push(at(W, T, f, 0, c, z0)); if (plana && o.style !== 'Saetera') { frame.push(at(W + .08, .1, .025, 0, .03, z0 - .02, .004)); if (out) frame.push(at(W + .1, .12, .035, 0, -D - .03, z0 - .03, .004)); }
     const bars = Math.max(1, Math.round(W / (o.style === 'Ventanal' ? 1.1 : .75)));
-    const lisa = ['Normal', 'Ventanal', 'Alta', 'Cuarterones', 'Emplomada', 'Franja', 'En arco'].includes(o.style); if (lisa) { for (const i of seq(bars - 1)) ver(frame, -W / 2 + W * (i + 1) / bars, .035, c, .045); if (bars === 1 && o.style !== 'Alta') ver(frame, 0, .03, c, .04); }
-    if (o.style === 'Cuarterones') { for (const k of [1 / 3, 2 / 3]) hor(frame, k, .022, c); for (const i of seq(bars)) ver(frame, -W / 2 + W * (2 * i + 1) / bars / 2, .022, c); }
+    const lisa = ['Normal', 'Ventanal', 'Alta', 'Cuarterones', 'Emplomada', 'Franja', 'En arco'].includes(o.style), abre = o.style === 'Normal' || o.style === 'Cuarterones', m = { c: [0, c, (z0 + z1) / 2] }; if (lisa) { for (const i of seq(bars - 1)) ver(frame, -W / 2 + W * (i + 1) / bars, .035, c, .045); if (bars === 1 && o.style !== 'Alta') ver(frame, 0, .03, c, .04); }
+    if (abre) { // una hoja en cada paño
+      const n = Math.max(2, bars), Z = H - 2 * f, g = .03; for (const i of seq(n)) {
+        const a = i ? -W / 2 + W * i / n + .0165 : -w / 2, b = i < n - 1 ? -W / 2 + W * (i + 1) / n - .0165 : w / 2, q = b - a, x = (a + b) / 2, izq = i < n / 2, L = [...s2.map(s => at(g, .034, Z, x + s * (q - g) / 2, c, z0 + f)), ...[z0 + f, z1 - f - g].map(z => at(q - 2 * g + .004, .034, g, x, c, z))]; if (o.style === 'Cuarterones') { for (const k of [1 / 3, 2 / 3]) L.push(at(q - g, .03, .022, x, c, z0 + f + Z * k - .011)); if (bars > 1) L.push(at(.022, .029, Z - g, x, c, z0 + f + g / 2)); }
+        const G = L => gira(L, izq ? a : b, c + .015, z0, izq ? 88 : -88, m); frame.push(...G(L)); glass.push(...G([at(q - g, .008, Z - g, x, c, z0 + f + g / 2)])); }
+    }
     if (o.style === 'Emplomada') { // rombos recortados al cristal
       const g = .16, t = Math.tan(28 * Math.PI / 180), hx = W / 2 - f, hz = H / 2 - f, k = Math.ceil((hx + hz * t) / g);
       for (const s of s2) for (let i = -k; i <= k; i++) { const x = (i + .5) * g, a = Math.max(-hz, Math.min((-hx - x) / (s * t), (hx - x) / (s * t))), b = Math.min(hz, Math.max((-hx - x) / (s * t), (hx - x) / (s * t))), l = (b - a) / Math.cos(28 * Math.PI / 180); if (b - a > .05) { const m = (a + b) / 2; frame.push(cruz(x + m * s * t, (z0 + z1) / 2 + m, l, .012, s * 28, c, s > 0 ? .014 : .01)); } }
     }
-    if (o.style === 'Corredera') { const k = Math.max(2, Math.round(W / 1)), q = w / k; for (const i of seq(k)) { const x = -w / 2 + q * (i + .5), y = c + (i % 2 ? .02 : -.02); for (const s of s2) frame.push(at(.04, .035, H - 2 * f, x + s * (q / 2 - .02), y, z0 + f)); frame.push(at(q, .035, .045, x, y, z0 + f), at(q, .035, .045, x, y, z1 - f - .045)); } metal.push(at(.02, .03, .16, -w / 2 + q - .05, .5 * c + .02, z0 + H * .42)); }
+    if (o.style === 'Corredera') { const k = Math.max(2, Math.round(W / 1)), q = w / k; for (const i of seq(k)) { const x = -w / 2 + q * (i + .5), y = c + (i % 2 ? .02 : -.02), Q = L => i % 2 ? corre(L, [x, y, z0], [.03 - q, 0, 0], m) : L; frame.push(...Q([...s2.map(s => at(.04, .035, H - 2 * f, x + s * (q / 2 - .02), y, z0 + f)), at(q, .035, .045, x, y, z0 + f), at(q, .035, .045, x, y, z1 - f - .045)])); glass.push(...Q([at(q - .04, .008, H - 2 * f - .04, x, y, z0 + f + .02)])); } metal.push(at(.02, .03, .16, -w / 2 + q - .05, .5 * c + .02, z0 + H * .42)); }
     if (o.style === 'Industrial') { for (const i of seq(Math.max(2, Math.round(W / .42)) - 1)) ver(frame, -W / 2 + W * (i + 1) / Math.max(2, Math.round(W / .42)), .024, c, .04); const n = Math.max(2, Math.round(H / .42)); for (const i of seq(n - 1)) hor(frame, (i + 1) / n, .024, c, .036); }
-    if (o.style === 'Guillotina') { const m = z0 + H / 2; frame.push(at(w, .06, .05, 0, c, m - .025)); for (const s of s2) { frame.push(at(.035, .035, H / 2 - f, s * (w / 2 - .017), c + .02, z0 + f), at(.03, .035, H / 2 - f, s * (w / 2 - .015), c - .02, m)); } ver(frame, 0, .02, c, .026); for (const k of [.25, .75]) hor(frame, k, .02, c, .024); metal.push(at(.09, .03, .02, 0, c + .045, m + .02)); }
-    if (o.style === 'Balconera') { frame.push(at(.06, .05, H - 2 * f, 0, c, z0 + f)); hor(frame, .28, .05, c, .045); for (const x of s2) ver(frame, x * W / 4, .02, c); hor(frame, .64, .02, c); if (out) { const y = -D - .1, n = Math.max(4, Math.round(W / .11)); metal.push(at(W + .1, .035, .035, 0, y, z0 + .95), at(W + .1, .03, .025, 0, y, z0 + .06)); for (const i of seq(n + 1)) metal.push(at(.016, .016, .9, -W / 2 + W * i / n, y, z0 + .07)); for (const s of s2) metal.push(at(.03, .13, .03, s * (W / 2 + .035), y + .05, z0 + .95), at(.03, .13, .025, s * (W / 2 + .035), y + .05, z0 + .06)); } }
+    if (o.style === 'Guillotina') { // la hoja de abajo sube por dentro de la de arriba
+      const k = z0 + H / 2, l = H / 2 - f, Q = L => corre(L, [0, c, z0], [0, 0, l - .05], m), hoja = (y, z, t) => { const L = [...s2.map(s => at(.035, .035, l, s * (w / 2 - .017), y, z)), ...[z, z + l - .035].map(v => at(w - .066, .035, .035, 0, y, v)), at(.02, .026, l - .03, 0, y, z + .015), at(w - .03, .024, .02, 0, y, z + l / 2)], V = [at(w - .03, .008, l - .03, 0, y, z + .015)]; frame.push(...(t ? Q(L) : L)); glass.push(...(t ? Q(V) : V)); };
+      hoja(c - .02, k, false); hoja(c + .02, z0 + f, true); metal.push(...Q([at(.09, .03, .02, 0, c + .05, k - .04)])); }
+    if (o.style === 'Balconera') { const B = [], Q = L => { const [a, b] = mitades(L); return [...gira(a, -w / 2, c, z0, 95, m), ...gira(b, w / 2, c, z0, -95, m)]; }; for (const s of s2) B.push(at(.035, .05, H - 2 * f, s * .02, c, z0 + f), at(.04, .044, H - 2 * f, s * (w / 2 - .02), c, z0 + f)); B.push(at(w, .042, .04, 0, c, z0 + f), at(w, .042, .04, 0, c, z1 - f - .04)); hor(B, .28, .05, c, .045); for (const x of s2) ver(B, x * W / 4, .02, c); hor(B, .64, .02, c); frame.push(...Q(B)); glass.push(...Q([at(w - .02, .008, H - 2 * f - .02, 0, c, z0 + f + .01)])); if (out) { const y = -D - .1, n = Math.max(4, Math.round(W / .11)); metal.push(at(W + .1, .035, .035, 0, y, z0 + .95), at(W + .1, .03, .025, 0, y, z0 + .06)); for (const i of seq(n + 1)) metal.push(at(.016, .016, .9, -W / 2 + W * i / n, y, z0 + .07)); for (const s of s2) metal.push(at(.03, .13, .03, s * (W / 2 + .035), y + .05, z0 + .95), at(.03, .13, .025, s * (W / 2 + .035), y + .05, z0 + .06)); } }
     if (o.style === 'Con frontón') { ver(frame, 0, .035, c, .045); hor(frame, .66, .03, c, .04); if (out) { const y = -D - .1; for (const s of s2) frame.push(at(.12, .05, H, s * (W / 2 + .06), -D - .02, z0)); frame.push(at(W + .34, .12, .07, 0, y + .04, z1), poly([[-W / 2 - .17, z1 + .069], [W / 2 + .17, z1 + .069], [0, z1 + .07 + W * .2]], .1, y - .01)); } }
-    if (o.style === 'Con celosía') { ver(frame, 0, .04, c - .01, .05); const n = Math.round(H / .085), y = -D * .5 - .03; for (const s of s2) for (const i of seq(n)) frame.push({ ...at(w / 2 - .03, .045, .012, s * w / 4, y, z0 + f + (H - 2 * f) * (i + .5) / n - .006), rot: [32, 0, 0] }); }
+    if (o.style === 'Con celosía') { ver(frame, 0, .04, c - .01, .05); const n = Math.round(H / .085), y = -D * .5 - .03; for (const s of s2) frame.push(...gira([...seq(n).map(i => ({ ...at(w / 2 - .03, .045, .012, s * w / 4, y, z0 + f + (H - 2 * f) * (i + .5) / n - .006), rot: [32, 0, 0] })), ...s2.map(k => at(.022, .03, H - 2 * f, s * w / 4 + k * (w / 4 - .014), y, z0 + f))], s * w / 2, y, z0, s * 100, m)); }
     if (o.style === 'Redonda') { ver(frame, 0, .03, c, .045); hor(frame, .5, .03, c, .04); }
     if (o.style === 'Con reja') { ver(frame, 0, .03, c); const y = out ? -D - .035 : c - .04, n = Math.max(3, Math.round(W / .16)), m = Math.max(3, Math.round(H / .22)); for (const i of seq(n - 1)) metal.push(at(.018, .018, H - .02, -W / 2 + W * (i + 1) / n, y, z0 + .01)); for (const i of seq(m - 1)) metal.push(at(W + (out ? .06 : 0), .024, .024, 0, y, z0 + H * (i + 1) / m - .012)); }
     if (o.style === 'Ojival') { ver(frame, 0, .035, c, .05); const [, b] = alto(forma, w, H - f - low, 0); hor(frame, Math.max(.4, 1 - Math.min(W * .866, H * .7) / b), .03, c, .045); }
@@ -62,13 +96,13 @@ export function carpinteria(o, z0, z1, D, out) {
     if (o.style === 'Ojo de buey') { const n = 8, m = z0 + H / 2; for (const i of seq(n)) { const g = (i + .5) * 2 * Math.PI / n; for (const y of out ? [-D - .02, .02] : [.02]) metal.push(at(.03, .02, .03, Math.cos(g) * (W / 2 - f * .9), y, m + Math.sin(g) * (H / 2 - f * .9) - .015)); } }
     if (o.style === 'Hexagonal') { const m = z0 + H / 2; hor(frame, .5, .03, c, .045); for (const s of s2) frame.push({ ...cruz(0, m, (H - 2 * f) * .98 / Math.cos(Math.atan2(W * .5, H)), .026, s * Math.atan2(W * .5, H) * 180 / Math.PI, c, s > 0 ? .04 : .036) }); }
     if (o.style === 'Panorámica') { const n = Math.max(2, Math.round(W / 1)); for (const i of seq(n - 1)) ver(frame, -W / 2 + W * (i + 1) / n, .03, c, .05); }
-    if (o.style !== 'Saetera') glass.push(recta ? at(W - f, .008, H - f, 0, c, z0 + f / 2) : poly(inn(-f / 2), .008, c - .004));
-    if (o.postigos && out) for (const s of s2) { const q = Math.min(.55, W / 2), x = s * (W / 2 + q / 2 + .02); leaf.push(at(q, .035, H, x, -D - .02, z0)); for (const i of seq(7)) leaf.push(at(q - .1, .02, .05, x, -D - .042, z0 + H * (i + .6) / 7.4)); }
+    if (o.style !== 'Saetera' && !abre && !['Corredera', 'Guillotina', 'Balconera'].includes(o.style)) glass.push(recta ? at(W - f, .008, H - f, 0, c, z0 + f / 2) : poly(inn(-f / 2), .008, c - .004));
+    if (o.postigos && out) for (const s of s2) { const q = Math.min(.55, W / 2), x = s * (W / 2 + q / 2 + .02); leaf.push(...gira([at(q, .035, H, x, -D - .02, z0), ...seq(7).map(i => at(q - .1, .02, .05, x, -D - .042, z0 + H * (i + .6) / 7.4))], s * (W / 2 + .01), -D - .03, z0, -s * 180, { c: [0, -D - .1, (z0 + z1) / 2], ab: true })); }
     return { frame, glass, leaf, metal, fill };
   }
   const st = o.style;
   if (STYLES.puerta[st]?.[4] === 'Sin hoja') return { frame, glass, leaf, metal, fill };
-  if (st === 'Cristalera') { const k = Math.max(2, Math.round(W / 1.1)); for (const i of seq(k)) { const x = -w / 2 + w * (i + .5) / k, y = c + (i % 2 ? .02 : -.02), q = w / k; for (const s of s2) frame.push(at(.05, .035, H - f, x + s * (q / 2 - .025), y, z0)); frame.push(at(q, .035, .07, x, y, z0)); glass.push(at(q - .08, .008, H - f - .1, x, y, z0 + .06)); } }
+  if (st === 'Cristalera') { const k = Math.max(2, Math.round(W / 1.1)); for (const i of seq(k)) { const x = -w / 2 + w * (i + .5) / k, y = c + (i % 2 ? .02 : -.02), q = w / k, Q = L => i % 2 ? corre(L, [x, y, z0], [.03 - q, 0, 0], { paso: true, c: [0, c, z0 + 1] }) : L; frame.push(...Q([...s2.map(s => at(.05, .035, H - f, x + s * (q / 2 - .025), y, z0)), at(q, .035, .07, x, y, z0)])); glass.push(...Q([at(q - .08, .008, H - f - .1, x, y, z0 + .06)])); } }
   else if (st === 'Garaje') { const k = 5, h = (H - f) / k; for (const i of seq(k)) leaf.push(at(w, .045, h - .012, 0, c - D * .2, z0 + i * h, .006)); leaf.push(at(w - .02, .02, H - f - .02, 0, c - D * .2 + .02, z0)); metal.push(at(.22, .03, .03, 0, c - D * .2 - .035, z0 + .75)); }
   else if (st === 'Tablones') { // tablones verticales con herrajes de forja
     const two = W > 1.5 ? 2 : 1, q = w / two; for (const j of seq(two)) { const x = -w / 2 + q * (j + .5), k = Math.max(3, Math.round(q / .17)); for (const i of seq(k)) leaf.push(at(q / k - .008, .05, H - f, x - q / 2 + q * (i + .5) / k, c, z0)); leaf.push(at(q - .01, .03, H - f - .01, x, c, z0)); for (const y of s2) { for (const h of [.35, H - .5]) metal.push(at(q * .86, .012, .07, x, c + y * .03, z0 + h)); metal.push(at(.03, .05, .18, x + (j ? -1 : 1) * (q / 2 - .11), c + y * .045, z0 + .95, .004)); } } }
@@ -89,7 +123,7 @@ export function carpinteria(o, z0, z1, D, out) {
     for (const s of doble ? s2 : [1]) pomo(doble ? s * .14 : w / 2 - .07, doble ? s * .4 : 1); }
   else { const two = st === 'Doble', L = two ? s2.map(s => [s * w / 4, w / 2 - .006, -s]) : [[0, w, 1]];
     for (const [x, q, s] of L) { leaf.push(at(q, .045, H - f, x, c, z0, .002)); for (const y of s2) { metal.push(at(.1, .03, .018, x + s * (q / 2 - .12), c + y * .045, z0 + 1.02, .004)); if (st !== 'Interior') for (const [a, b] of [[.1, .75], [.95, H - f - .14]]) if (q > .3 && b > a) leaf.push(at(q - .24, .012, b - a, x, c + y * .026, z0 + a, .004)); } } }
-  return { frame, glass, leaf, metal, fill };
+  return bisagras(o, { frame, glass, leaf, metal, fill }, { w, c, z0, z1, H, f, D });
 }
 
 /** Dibujo de frente de un modelo, para elegirlo. */

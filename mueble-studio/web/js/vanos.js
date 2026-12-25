@@ -1,6 +1,6 @@
 // Puertas y ventanas puestas a mano en las piezas de castillo. Cada una es { a, u, z, w, h, tipo }:
 //   a: hacia dónde mira la cara, en grados · u: distancia al centro de la cara · z: altura del pie, desde la base de la pieza
-import { box as B, poly, placed } from './solids.js';
+import { box as B, poly, placed, gira } from './solids.js';
 import { mitad, contorno, aro, ancho } from './formas.js';
 import { altoMuro, linea } from './castillo.js';
 import { planTorre, planBloque, PISO } from './dentro.js';
@@ -82,7 +82,7 @@ export function dibujaVano(o, v, { t = 0, fondo = .12, revés = false } = {}) {
   if (abre) {
     if (tipo === 'Rastrillo') { const n = Math.max(3, Math.round(w / .4)), z = h * .72; for (const i of seq(n - 1)) { const x = -w / 2 + w * (i + 1) / n; let up = 0; for (let j = 0; j <= 40; j++) if (ancho(forma, w, h, h * j / 40) >= Math.abs(x)) up = h * j / 40; if (up > z + .1) o.add('hierro', B(.08, .08, up - z, x, t * .3, z)); } o.add('hierro', B(2 * ancho(forma, w, h, z + .14) + .02, .06, .08, 0, t * .3, z + .1)); return; }
     if (tipo === 'Paso abierto') return; const doble = tipo === 'Puerta doble', c = Math.cos(78 * RAD), s = Math.sin(78 * RAD); // hojas abiertas hacia dentro
-    for (const q of doble ? [-1, 1] : [-1]) { const W = doble ? w / 2 : w, P = doble ? mitad(forma, w * .96, h * .98).map(([x, z]) => [x - w * .24, z]) : null, H = doble ? [[-w * .24, 0], ...P] : contorno(forma, W * .96, h * .98), G = placed([poly(q < 0 && doble ? H.map(([x, z]) => [-x, z]).reverse() : H, .08, 0)], q < 0 ? 78 : -78, 0, 0); o.add('madera', placed(G, 0, q * (w / 2 - c * W * .48 - .1), t + .06 + s * W * .48)); } return;
+    for (const q of doble ? [-1, 1] : [-1]) { const W = doble ? w / 2 : w, P = doble ? mitad(forma, w * .96, h * .98).map(([x, z]) => [x - w * .24, z]) : null, H = doble ? [[-w * .24, 0], ...P] : contorno(forma, W * .96, h * .98), G = placed([poly(q < 0 && doble ? H.map(([x, z]) => [-x, z]).reverse() : H, .08, 0)], q < 0 ? 78 : -78, 0, 0); o.add('madera', gira(placed(G, 0, q * (w / 2 - c * W * .48 - .1), t + .06 + s * W * .48), q * (w / 2 - .06), t + .06, 0, -(q < 0 ? 78 : -78), { paso: true, ab: true, c: [0, t, 1.1] })); } return;
   }
   const e = fondo + .05; if (tipo === 'Rastrillo' || tipo === 'Paso abierto') { o.add('vano', poly(C(), e, -.04)); if (tipo === 'Rastrillo') { const n = Math.max(3, Math.round(w / .4)); for (const i of seq(n - 1)) ver('hierro', -w / 2 + w * (i + 1) / n, .08, .08, -.03); for (const i of seq(Math.floor(h / .5))) hor('hierro', .4 + i * .5, .07, .06, -.03); } return; }
   o.add('madera', poly(C(), e, -.05)); for (const q of [.14, .46, .74]) hor('hierro', h * q, .09, .05, -.03); if (tipo === 'Puerta doble') ver('hierro', 0, .04, .05, -.02); if (tipo === 'Puerta con rejilla') { o.fino('vano', B(.34, .05, .34, 0, -.045, h * .56)); o.fino('hierro', ...[-.08, .08].map(x => B(.03, .07, .34, x, -.05, h * .56))); } else o.fino('hierro', B(.16, .05, .16, tipo === 'Puerta doble' ? .22 : w * .32, -.07, h * .36));

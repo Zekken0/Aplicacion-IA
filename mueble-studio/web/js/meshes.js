@@ -154,19 +154,38 @@ export const renovar = () => { renueva(); for (const M of [matCache, photoCache,
 
 const plainCache = new Map();
 /** Malla de una pieza de la casa (house.js). */
-export function houseMesh({ k, mat, solids }) {
+export function houseMesh({ k, mat, solids }, separa = false) {
   let m, tex = null;
   if (mat.floor) { m = floorMaterial(mat.floor, mat.w); tex = floorTex(mat.floor); } else if (mat.wall) { m = wallMaterial(mat.wall, mat.w); tex = mat.wall.wallT ? null : variante(paredKind()); } else if (mat.m) { m = material(mat.m); tex = dibujo(mat.m); }
   else { const key = mat.glass ? 'vidrio' : mat.flat + mat.rough; m = plainCache.get(key); if (!m) plainCache.set(key, m = mat.glass ? new THREE.MeshStandardMaterial({ color: '#9cc6d6', roughness: .05, transparent: true, opacity: .38, depthWrite: false }) : new THREE.MeshStandardMaterial({ color: mat.flat, roughness: mat.rough })); }
-  const mesh = new THREE.Mesh(mergeSolids(solids, tex), m); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh;
+  return partes(solids, separa).map(([L, mv]) => { const mesh = suelta(new THREE.Mesh(mergeSolids(L, tex), m), mv); mesh.name = k; mesh.receiveShadow = true; mesh.castShadow = !mat.glass && k !== 'terreno'; return mesh; });
 }
+const r4 = L => L ? L.map(v => Math.round(v * 1e4) / 1e4 || 0) : 0;
+/** Lo que se mueve igual lleva la misma clave, aunque sea de otro material. */
+export const claveMv = m => JSON.stringify([r4(m.p), r4(m.e), m.a || 0, r4(m.d), m.ab ? 1 : 0]);
+/** Separa lo quieto de cada pieza que se abre: [[sólidos, mv]]. `separa`: true, false o 'paso' (solo las puertas que se cruzan). */
+export function partes(solids, separa) {
+  if (separa && !(solids = separa !== true ? solids.filter(s => !s.dentro) : solids).length) return []; if (separa === 'nada' || !separa || !solids.some(s => s.mv)) return [[solids]]; const by = new Map(), fijo = [];
+  for (const s of solids) { if (!s.mv || separa === 'paso' && !s.mv.paso) { fijo.push(s); continue; } const k = claveMv(s.mv); by.has(k) ? by.get(k)[0].push(s) : by.set(k, [[s], s.mv]); } return [...(fijo.length ? [[fijo]] : []), ...by.values()];
+}
+const eje = v => new THREE.Vector3(v[0], v[2], -v[1]);
+/** Pone el origen de la malla en su bisagra. */
+export function suelta(mesh, mv) {
+  if (!mv) return mesh; const p = eje(mv.p); mesh.geometry.translate(-p.x, -p.y, -p.z); mesh.position.copy(p); mesh.userData.mv = { k: claveMv(mv), p, e: mv.e && eje(mv.e), a: mv.a || 0, d: mv.d && eje(mv.d), c: mv.c && eje(mv.c), paso: !!mv.paso, ab: !!mv.ab }; return mesh;
+}
+/** Las hojas de un mismo hueco se abren juntas. */
+export const grupoMv = m => m.c ? JSON.stringify(m.c.toArray().map(v => +v.toFixed(3))) : m.k;
+/** 0: nada se abre; 1: sí; 2: todo lo que se mueve está dibujado abierto. */
+export const seAbre = solids => { const L = solids.filter(s => s.mv); return !L.length ? 0 : L.every(s => s.mv.ab) ? 2 : 1; };
+/** Coloca una pieza móvil: t = 0 como está dibujada, t = 1 en la otra posición. */
+export function abrir(mesh, t) { const m = mesh.userData.mv; if (m.e) mesh.quaternion.setFromAxisAngle(m.e, m.a * t * Math.PI / 180); mesh.position.copy(m.p); if (m.d) mesh.position.addScaledVector(m.d, t); }
 
 /** w: desgaste { e, m } que le toca al objeto. */
-export function itemMeshes(groups, item, w = null) {
+export function itemMeshes(groups, item, w = null, separa = false) {
   const tile = item.tile || DEF[item.type].fitTile?.(item.p);
-  return Object.entries(groups).map(([k, solids]) => {
-    if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return mesh; }
+  return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, todos]) => partes(todos, separa).map(([solids, mv]) => {
+    if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return suelta(mesh, mv); }
     const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.atlas && !sel.t ? 'atlas' : dibujo(sel), tile), material(sel));
-    mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return mesh;
-  });
+    mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return suelta(mesh, mv);
+  }));
 }

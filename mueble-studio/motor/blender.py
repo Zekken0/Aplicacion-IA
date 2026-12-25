@@ -30,6 +30,7 @@ class Glb:
         n = struct.unpack('<I', b[12:16])[0]
         self.j, self.bin = json.loads(b[20:20 + n]), memoryview(b)[28 + n:]
         self.mats = [self.material(m) for m in self.j.get('materials', [])]
+        self.apart = None  # lista: recoge lo que se abre en vez de fundirlo con el resto
 
     def view(self, i):
         v = self.j['bufferViews'][i]
@@ -59,7 +60,16 @@ class Glb:
     def prims(self, node, at=Matrix()):
         """(material, posiciones, normales, uv, índices, color) de un nodo y todo lo que cuelga de él."""
         n = self.j['nodes'][node]
-        at = at @ local(n)
+        if 'grados' in n.get('extras', {}) and self.apart is not None:  # se abre: va aparte, ya abierto
+            rest = at @ local(n)
+            self.apart.append((n['name'], rest, rest @ motion(n['extras'])))
+            for p in self.prims_of(node, self.apart[-1][2]):
+                yield p + (len(self.apart),)
+            return
+        yield from self.prims_of(node, at @ local(n))
+
+    def prims_of(self, node, at):
+        n = self.j['nodes'][node]
         if 'mesh' in n:
             for p in self.j['meshes'][n['mesh']]['primitives']:
                 a = p['attributes']
@@ -73,6 +83,11 @@ class Glb:
 
     def roots(self):
         return self.j['scenes'][0]['nodes']
+
+
+def motion(e):
+    """Movimiento completo de una hoja, en sus propios ejes."""
+    return Matrix.Rotation(math.radians(e['grados']), 4, Vector(e['eje'])) if e.get('eje') else Matrix.Translation(Vector(e['salto']))
 
 
 def local(n):
@@ -244,14 +259,15 @@ def build(name, prims, bevel):
     """Une vértices, conserva los cantos vivos del original y, si se pide, los suaviza."""
     prims = list(prims)
     mats = list(dict.fromkeys(p[0] for p in prims))
-    V, F, L, S, N, C, off = [], [], [], [], [], [], 0
-    for mat, P, Nn, UV, I, K in prims:
+    V, F, L, S, N, C, H, off = [], [], [], [], [], [], [], 0
+    for mat, P, Nn, UV, I, K, *leaf in prims:
         _, first, inv = np.unique(np.round(P, 5), axis=0, return_index=True, return_inverse=True)
         inv = inv.reshape(-1)
         f = inv[I]
         ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
         V.append(P[first]); F.append(f[ok] + off); L.append(UV[I[ok]].reshape(-1, 2)); N.append(Nn[I[ok]].reshape(-1, 3))
         S.append(np.full(int(ok.sum()), mats.index(mat)))
+        H.append(np.full(int(ok.sum()), leaf[0] if leaf else 0))
         C.append((np.ones_like(P) if K is None else K)[I[ok]].reshape(-1, 3))
         off += len(first)
     V, F, L, S, N = (np.concatenate(a) for a in (V, F, L, S, N))
@@ -261,6 +277,8 @@ def build(name, prims, bevel):
         me.materials.append(m)
     me.polygons.foreach_set('material_index', S.astype(np.int32))
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', L.astype(np.float32).ravel())
+    if any(h.any() for h in H):
+        me.attributes.new('Hoja', 'INT', 'FACE').data.foreach_set('value', np.concatenate(H).astype(np.int32))
     if any(p[5] is not None for p in prims):  # sombra, humedad y chorretones de los castillos
         C = np.concatenate(C)
         me.color_attributes.new('Patina', 'BYTE_COLOR', 'CORNER').data.foreach_set('color', np.hstack([C, np.ones((len(C), 1))]).astype(np.float32).ravel())
@@ -356,6 +374,43 @@ def soften(bm, skip):
             f.smooth = True
             for e in f.edges:
                 e.smooth = True
+
+
+def leaves(ob, apart):
+    """Separa puertas, cajones y tapas en objetos hijos con el origen en su bisagra, y los cierra."""
+    out = []
+    if not apart or 'Hoja' not in ob.data.attributes:
+        return out
+    for i, (name, rest, opened) in enumerate(apart, 1):
+        o = ob.copy()
+        o.data = ob.data.copy()
+        o.name = o.data.name = name
+        scene.collection.objects.link(o)
+        prune(o, lambda k, i=i: k != i)
+        if not len(o.data.polygons):
+            bpy.data.objects.remove(o)
+            continue
+        o.data.transform((TO_BLENDER @ opened @ TO_BLENDER.inverted()).inverted())
+        o.parent = ob
+        o.matrix_local = TO_BLENDER @ rest @ TO_BLENDER.inverted()
+        out.append(o)
+    prune(ob, lambda k: k != 0)
+    return out
+
+
+def prune(ob, drop):
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    tag = bm.faces.layers.int['Hoja']
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if drop(f[tag])], context='FACES')
+    bm.to_mesh(ob.data)
+    bm.free()
+    me = ob.data
+    me.attributes.remove(me.attributes['Hoja'])
+    used = {p.material_index for p in me.polygons}
+    for i in reversed(range(len(me.materials))):  # sin huecos de material que nadie usa
+        if i not in used:
+            me.materials.pop(index=i)
 
 
 def tris(ob):
@@ -551,7 +606,7 @@ def occlusion_group():
 def colliders(path, name):
     g, out = Glb(path), []
     for node in g.j['nodes'][g.roots()[0]].get('children', []):
-        _, P, _, _, I, _ = next(g.prims(node))
+        _, P, _, _, I, *_ = next(g.prims(node))
         V, inv = np.unique(np.round(P, 5), axis=0, return_inverse=True)
         n = f'{len(out) + 1:03d}'
         me = bpy.data.meshes.new(f'colision_{n}')
@@ -640,16 +695,26 @@ def clean():
         bpy.data.collections.remove(c)
 
 
+def rename(o):
+    """Otro modelo de la misma tanda puede haber usado ya ese nombre: se lo queda este."""
+    name = o.name.split('.')[0]
+    old = bpy.data.objects.get(name)
+    if old is not None and old is not o:
+        old.name = name + '.antes'
+    o.name = name
+
+
 def models():
     rows, kept, n = [], [], len(JOB['modelos'])
     for i, q in enumerate(JOB['modelos']):
         name, folder = q['name'], os.path.join(OUT, q['folder'])
         os.makedirs(folder, exist_ok=True)
         where = f' ({i + 1} de {n})' if n > 1 else ''
-        lods, house, count = [], not q['folder'] and q.get('casa'), []
+        lods, sets, house, count = [], [], not q['folder'] and q.get('casa'), []
         for k, path in enumerate(q['lods']):
             say(f'{name}: nivel {k}, ' + ('suavizando cantos' if JOB['biselar'] and not k else 'preparando malla') + where)
             g = Glb(path)
+            g.apart = []
             ob = build(f'{name}_LOD{k}', (p for r in g.roots() for p in g.prims(r)), JOB['biselar'] and not k)
             if JOB['hornear']:
                 say(f'{name}: nivel {k}, horneando texturas' + where)
@@ -660,14 +725,18 @@ def models():
                 ob.data.uv_layers.active = ob.data.uv_layers['UVMap']
             ob.data.uv_layers['UVMap'].active_render = True
             ob.name = ob.data.name = f'{name}_LOD{k}'
+            kids = leaves(ob, g.apart)
             lods.append(ob)
-            count.append([tris(ob), len(ob.data.materials)])
+            sets.append([ob] + kids)
+            count.append([sum(tris(o) for o in sets[-1]), len({m for o in sets[-1] for m in o.data.materials})])
         say(f'{name}: guardando' + where)
         col = colliders(q['colision'], name) if q['colision'] else []
         file = os.path.join(folder, name)
         if MOTOR == 'Godot':
-            for k, ob in enumerate(lods):
-                glb(f'{file}_LOD{k}.glb', [ob] + (col if not k else []))
+            for k, obs in enumerate(sets):
+                for o in obs[1:]:  # Godot busca cada hoja por su nombre exacto
+                    rename(o)
+                glb(f'{file}_LOD{k}.glb', obs + (col if not k else []))
         elif MOTOR == 'Unreal Engine':
             root = bpy.data.objects.new(name, None)
             root['fbx_type'] = 'LodGroup'
@@ -679,23 +748,24 @@ def models():
                 ob.parent = None
             bpy.data.objects.remove(root)
         else:
-            fbx(file + '.fbx', lods)
+            fbx(file + '.fbx', [o for obs in sets for o in obs])
             if col:
                 fbx(file + '_colision.fbx', col)
         rows.append({'archivo': q['folder'] + name, 'lods': count, 'colisiones': len(col)})
         if JOB['blend']:
-            kept.append((name, lods, col))
-            for o in lods + col:  # fuera de la vista mientras se preparan los demás
+            kept.append((name, sets, col))
+            for o in [o for obs in sets for o in obs] + col:  # fuera de la vista mientras se preparan los demás
                 scene.collection.objects.unlink(o)
         else:
-            for o in lods + col:
+            for o in [o for obs in sets for o in obs] + col:
                 me = o.data
                 bpy.data.objects.remove(o)
                 bpy.data.meshes.remove(me)
     if JOB['blend']:
         say('guardando el archivo de Blender')
         x = None
-        for name, lods, col in kept:
+        for name, sets, col in kept:
+            lods = [obs[0] for obs in sets]
             w = max(v[0] for v in lods[0].bound_box) - min(v[0] for v in lods[0].bound_box)
             if x is None:
                 at, x = 0, max(v[0] for v in lods[0].bound_box) + 1.5
@@ -703,9 +773,10 @@ def models():
                 at, x = x + w / 2, x + w + .6
             for o in lods + col:
                 o.location.x += at
-            group(name, lods[:1])
-            if lods[1:] + col:
-                group(name + ' (niveles y colisiones)', lods[1:] + col, True)
+            group(name, sets[0])
+            rest = [o for obs in sets[1:] for o in obs] + col
+            if rest:
+                group(name + ' (niveles y colisiones)', rest, True)
         save_blend(os.path.join(OUT, JOB['nombre'] + '.blend'))
     text = [JOB['titulo'], 'Creado con Furniture & Home Studio y Blender ' + bpy.app.version_string, '', JOB['escala'], '']
     for r in rows:

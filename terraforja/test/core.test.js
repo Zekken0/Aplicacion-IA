@@ -8,11 +8,13 @@ import { createNoise, hashSeed, mulberry32 } from '../src/core/noise.js';
 import { encodePng, decodePng, applyHeightmap } from '../src/core/png.js';
 import { carvePath, sampleCurve } from '../src/core/path.js';
 import { ScatterGrid, scatterPoints } from '../src/core/scatter.js';
-import { grassTile, allGrass, GRASS_DEFAULT } from '../src/core/grass.js';
+import { allGrass, blades, pitchOf, GRASS_DEFAULT } from '../src/core/grass.js';
 import { History } from '../src/core/history.js';
 import { packProject, unpackProject } from '../src/project.js';
 import { ENV_DEFAULT, upgradeEnv, cycleAt } from '../src/core/moments.js';
-import { horizonPlaces, horizonGround, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/horizon.js';
+import { horizonPlaces, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/horizon.js';
+import { fillZone, lowestNear, insidePoly, zoneMesh, zoneRects, softMask, seaMesh } from '../src/core/waterZones.js';
+import { surround, SURROUND_TYPES, SURROUND_DEFAULT } from '../src/core/surround.js';
 import { Walker } from '../src/core/walker.js';
 import { waveHeight, nearLine } from '../src/core/waves.js';
 import { ribbon } from '../src/core/path.js';
@@ -79,7 +81,15 @@ it('sembrar respeta separación, pendiente y altura', () => {
   for (const a of p) { expect(t.slopeAt(a[0], a[2])).toBeLessThanOrEqual(25); expect(a[1]).toBeGreaterThanOrEqual(10); } for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(p[i][0] - p[j][0], p[i][2] - p[j][2])).toBeGreaterThanOrEqual(3.999);
 });
 
-it('el pasto es repetible y respeta el límite', () => { const t = new Terrain(128, 129); expect(allGrass(t, GRASS_DEFAULT).total).toBe(0); t.grass.fill(255); expect(grassTile(t, GRASS_DEFAULT, 2, 3)).toEqual(grassTile(t, GRASS_DEFAULT, 2, 3)); const g = allGrass(t, GRASS_DEFAULT, 1000); expect(g.data.length / 5).toBe(1000); expect(g.total).toBeGreaterThan(5000); });
+it('el pasto rellena todo lo pintado y respeta el límite', () => {
+  const t = new Terrain(64, 129), cfg = { ...GRASS_DEFAULT, extent: 2, cover: 1 }; expect(allGrass(t, cfg).total).toBe(0);
+  applyBrush(t, { tool: 'grass', x: 0, z: 0, radius: 12, strength: 0.1, softness: 0, density: 1 }, 0.016);
+  const g = allGrass(t, cfg), e = 2, inside = (x, z) => { for (let i = 0; i < g.full.length; i += 5) if (Math.abs(x - g.full[i]) <= e / 2 && Math.abs(z - g.full[i + 2]) <= e / 2) return true; return false; };
+  for (let a = 0; a < 200; a++) { const r = 8.5 * Math.sqrt(a / 200), x = Math.cos(a * 2.4) * r, z = Math.sin(a * 2.4) * r; expect(inside(x, z), `${x},${z}`).toBe(true); } // sin huecos
+  for (let i = 0; i < g.full.length; i += 5) expect(Math.hypot(g.full[i], g.full[i + 2])).toBeLessThan(13); expect(g.pieces.some((l) => l.length)).toBe(true);
+  t.grass.fill(255); expect(allGrass(t, cfg, 100).full.length / 5).toBeLessThanOrEqual(101); expect(pitchOf({ ...cfg, extent: 0.2 })).toBe(0.5);
+});
+it('separa las briznas y halla su raíz', () => { const b = blades(new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 1, 0, 2, 0, 1, 2.1, 0, 1, 2, 1, 1]), null); expect(b.list.length).toBe(2); expect(b.root[8]).toBeCloseTo(2.05); });
 
 it('historial: deshacer, rehacer y límite de memoria', () => { let v = 0; const h = new History(100, 1000); for (let i = 1; i <= 5; i++) { const p = v; v = i; h.push({ bytes: 300, undo: () => (v = p), redo: () => (v = i) }); } expect(h.undoStack.length).toBe(3); h.undo(); expect(v).toBe(4); h.redo(); expect(v).toBe(5); });
 
@@ -112,7 +122,6 @@ describe('momentos y horizonte', () => {
       const d = Math.hypot(p.p[0], p.p[2]), front = [Math.sin(p.yaw), Math.cos(p.yaw)]; expect(-(front[0] * p.p[0] + front[1] * p.p[2]) - HORIZON_MODELS[model].half).toBeGreaterThanOrEqual(size / 2 - 1e-6); expect(d).toBeGreaterThan(size / 2);
     }
   });
-  it('el suelo lejano empieza a la altura del borde', () => { const t = generate(new Terrain(256, 129), { type: 'colinas', seed: 1, height: 30 }), g = horizonGround(t, 4000); for (let i = 0; i < 192; i++) expect(g.position[i * 3 + 1]).toBeCloseTo(t.heightAt(g.position[i * 3], g.position[i * 3 + 2]), 3); });
 });
 
 describe('probar el mapa', () => {
@@ -123,4 +132,21 @@ describe('probar el mapa', () => {
   it('anda sobre el agua si se activa', () => { const w = new Walker(world(-6, 0)); w.onWater = true; w.place(0, 0); run(w, 200, { forward: 1 }); expect(w.p[1]).toBeCloseTo(1.73, 1); expect(w.state).toBe('sobre el agua'); });
   it('en agua poco profunda camina por el fondo', () => { const w = new Walker(world(-0.8, 0)); w.place(0, 0); run(w, 60, {}); expect(w.p[1]).toBeCloseTo(0.9, 1); });
   it('la ola está dentro de su altura y el punto más cercano del río es correcto', () => { const v = { wave_direction: 25, wave_spread: 0.5, wave_length: 9, wave_height: 1, wave_speed: 1 }; for (let i = 0; i < 50; i++) expect(Math.abs(waveHeight(v, i, i * 2, i))).toBeLessThan(0.8); expect(nearLine([[0, 5, 0], [10, 3, 0]], 5, 4)).toEqual({ distance: 4, y: 4 }); });
+});
+
+describe('zonas de agua', () => {
+  // Dos hoyas separadas por una loma, en un llano a 10 m.
+  const land = () => { const t = new Terrain(128, 129); for (let j = 0; j < 129; j++) for (let i = 0; i < 129; i++) { const x = t.toWorld(i), z = t.toWorld(j); t.heights[j * 129 + i] = 10 - 6 * Math.exp(-((x + 30) ** 2 + z * z) / 150) - 6 * Math.exp(-((x - 30) ** 2 + z * z) / 150); } return t; };
+  it('llena solo su hueco y avisa si desborda', () => { const t = land(), seed = lowestNear(t, -24, 4), r = fillZone(t, { seed, level: 8 }), at = (x) => r.mask[64 * 129 + Math.round(t.toGrid(x))]; expect(seed[0]).toBeCloseTo(-30, 0); expect([at(-30), at(30), r.edge]).toEqual([1, 0, false]); expect(fillZone(t, { seed, level: 11 }).edge).toBe(true); });
+  it('una zona dibujada no sale de su contorno', () => { const t = new Terrain(128, 129), r = fillZone(t, { poly: [[0, 0], [20, 0], [20, 20], [0, 20]], level: 1 }); expect(insidePoly([[0, 0], [20, 0], [20, 20], [0, 20]], 10, 10)).toBe(true); expect(r.count).toBeGreaterThan(300); expect(r.count).toBeLessThan(450); });
+  it('la malla y los rectángulos cubren la misma zona', () => { const t = land(), { mask, count } = fillZone(t, { seed: lowestNear(t, 30, 0), level: 8 }), m = zoneMesh(t, mask), area = zoneRects(t, mask).reduce((s, r) => s + r[2] * r[3], 0); expect(m.index.length).toBeGreaterThan(300); expect(Math.max(...m.index)).toBeLessThan(m.position.length / 3); expect(area).toBeGreaterThan(count * 0.8); expect(area).toBeLessThan(count * 1.8); const y = softMask(129, mask); expect(y[64 * 129 + Math.round(t.toGrid(30))]).toBe(255); });
+  it('el mar recortado deja sitio a la zona', () => { const t = new Terrain(128, 129), { mask } = fillZone(t, { poly: [[-20, -20], [20, -20], [20, 20], [-20, 20]], level: 1 }), m = seaMesh(t, mask, 640); let hit = 0; for (let i = 0; i < m.index.length; i += 3) { const c = [0, 2].map((k) => (m.position[m.index[i] * 3 + k] + m.position[m.index[i + 1] * 3 + k] + m.position[m.index[i + 2] * 3 + k]) / 3); if (Math.abs(c[0]) < 18 && Math.abs(c[1]) < 18) hit++; } expect(hit).toBe(0); });
+});
+describe('alrededores', () => {
+  it.each(Object.keys(SURROUND_TYPES))('%s: empalma con el borde y no crea charcos', (tipo) => {
+    const t = generate(new Terrain(256, 129), { type: 'colinas', seed: 4, height: 40 }), low = t.bounds().min, s = surround(t, { ...SURROUND_DEFAULT, tipo }, low - 5), m = s.mesh(40, 20), per = 160;
+    for (let i = 0; i < per; i++) { const [x, y, z] = m.position.slice(i * 3, i * 3 + 3); expect(y).toBeCloseTo(t.heightAt(x, z), 3); expect(Math.abs(s.height(x * 1.01, z * 1.01) - y)).toBeLessThan(8); }
+    if (tipo !== 'mar') for (let i = 0; i < m.position.length; i += 3) expect(m.position[i + 1]).toBeGreaterThan(low - 5);
+    for (let i = 0; i < m.weight.length; i += 4) expect(m.weight[i] + m.weight[i + 1] + m.weight[i + 2] + m.weight[i + 3]).toBeCloseTo(1, 3);
+  });
 });

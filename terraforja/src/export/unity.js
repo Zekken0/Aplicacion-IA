@@ -12,6 +12,9 @@ export function waterShader(bytes, values) {
   return s;
 }
 
+// Valores del agua para su material. Unity tiene la X al revés: el rumbo se refleja.
+export const waterProps = (v) => Object.entries({ ...v, flow_direction: -v.flow_direction, wave_direction: -v.wave_direction }).map(([k, x]) => (Array.isArray(x) ? { nombre: k, color: true, v: [...x.slice(1).map((c) => round(c, 5)), 1] } : { nombre: k, color: false, v: [round(x, 6)] }));
+
 export function buildUnity(ctx) {
   const { doc, models, layers } = ctx, t = doc.terrain, env = doc.env, n = t.res, files = new Map(), warnings = [];
   const { min, max } = t.bounds(), range = Math.max(max - min, 1);
@@ -37,6 +40,8 @@ export function buildUnity(ctx) {
       if (ref && !ctx.refOk(ref)) warnings.push(`No se encontró ${ref}: si sigue faltando al importar, «${asset.name}» usará su modelo de la app.`);
       const o = { nombre: asset.name, tipo: asset.kind, modelo: '', prefab: ref, colision: !!asset.collision };
       if (drawn) Object.assign(o, addModel(asset.file, models.get(asset.id).obj));
+      // Cada agua lleva sus valores; un río, además, el rumbo medio de su cauce.
+      if (asset.kind === 'water') { const v = { ...ctx.waters.get(asset.id).values }; if (asset.points) { const p = asset.points[0], q = asset.points.at(-1); v.flow_direction = (Math.atan2(q[0] - p[0], -(q[2] - p[2])) * 180) / Math.PI; } o.agua = waterProps(v); }
       assets.push(o);
     }
     const { p, q, s } = trs(m);
@@ -46,15 +51,15 @@ export function buildUnity(ctx) {
   const far = new Map();
   for (const [m, o] of ctx.horizonObj) { far.set(m, assets.length); assets.push({ nombre: m, tipo: 'horizonte', prefab: '', colision: false, ...addModel(`horizonte_${m}`, o) }); }
   ctx.places.forEach((p, i) => { const h = p.yaw / 2; objects.push({ recurso: far.get(p.model), nombre: `Montana_${i + 1}`, sembrado: false, p: r(toUnity.pos(p.p)), q: r(toUnity.quat([0, Math.sin(h), 0, Math.cos(h)])), s: [p.s, p.s, p.s] }); });
-  if (ctx.groundObj) { objects.push({ recurso: assets.length, nombre: 'SueloLejano', sembrado: false, p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }); assets.push({ nombre: 'SueloLejano', tipo: 'horizonte', prefab: '', colision: false, ...addModel('suelo_lejano', ctx.groundObj) }); }
+  if (ctx.groundObj) { objects.push({ recurso: assets.length, nombre: 'Alrededores', sembrado: false, p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }); assets.push({ nombre: 'Alrededores', tipo: 'horizonte', prefab: '', colision: false, ...addModel('alrededores', ctx.groundObj) }); }
   const light = (l) => ({ nombre: l.nombre, direccion: r(toUnity.pos(l.dir)), color: l.sun, intensidad: round(l.power / Math.PI), niebla: round(l.fog, 7), colorNiebla: l.haze });
   // Los estilos de cielo comparten shader: solo cambian los valores de sus propiedades.
   const skyProps = (e) => [...new TextDecoder().decode(e.get('unity/Entorno/Cielo.shader') || new Uint8Array()).matchAll(/^\s*(\w+) \("[^"]*", (Range\([^)]*\)|Float|Color)\) = (\([^)]*\)|-?[\d.]+)/gm)].map((m) => ({ nombre: m[1], color: m[2] === 'Color', v: m[3].replace(/[()]/g, '').split(',').map(Number) }));
   const cycle = env.ciclo.on ? ctx.looks.map((l) => ({ ...light(l), cielo: skyProps(ctx.moments.find((x) => x.moment.id === l.id).files) })) : [];
   files.set('mapa.json', JSON.stringify({
-    nombre: doc.name, tamano: t.size, resolucion: n, minimo: round(min), rango: round(range),
+    nombre: doc.name, tamano: t.size, limite: round(ctx.limits), resolucion: n, minimo: round(min), rango: round(range),
     capas: layers.map((l, i) => ({ nombre: l.name, textura: `texturas/${i}_${l.slug}.jpg`, escala: l.tile })),
-    pasto: { activo: !!ctx.grassObj, porMetro: round(doc.grass.perMeter), escala: doc.grass.scale, ...(ctx.grassObj ? addModel('pasto_del_mapa', ctx.grassObj) : { modelo: '', materiales: [] }) },
+    pasto: { activo: !!ctx.grassObj, porMetro: round(Math.min(12, (2.4 * doc.grass.cover) / (Math.PI * (doc.grass.extent * 0.2 * doc.grass.scale) ** 2))), escala: doc.grass.scale, ...(ctx.grassObj ? addModel('pasto_del_mapa', ctx.grassObj) : { modelo: '', materiales: [] }) },
     luz: light(ctx.look), agua: { activa: env.water, nivel: env.waterLevel }, ciclo: { activo: cycle.length > 1, segundos: env.ciclo.segundos, cambio: env.ciclo.cambio, inicial: Math.max(0, ctx.looks.findIndex((l) => l.id === ctx.look.id)), momentos: cycle },
     recursos: assets, objetos: objects,
   }));

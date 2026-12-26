@@ -121,7 +121,8 @@ export function applyBrush(t, b, dt) {
           for (const [a, q] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const e = S(i + a, j + q) - c; if (Math.abs(e) > talus) sum += (Math.abs(e) - talus) * Math.sign(e); }
           h[k] += sum * 0.2 * f * clamp(blend * 3, 0, 1); break;
         }
-        case 'grass': { const c = t.grass[k], a = f * clamp(strength * dt * 10, 0, 1), g = invert ? 0 : 255 * b.density; t.grass[k] = invert ? Math.floor(lerp(c, g, a)) : Math.max(c, Math.min(255, Math.ceil(lerp(c, g, a)))); break; }
+        case 'grass': { const c = t.grass[k], a = clamp(f * 1.6, 0, 1), g = invert ? 0 : 255 * b.density; // se llena entero al pasar una vez
+          t.grass[k] = invert ? Math.floor(Math.min(c, 255 * (1 - a))) : Math.max(c, Math.min(255, Math.ceil(g * a))); break; }
         case 'paint': t.paint(k, b.layer, f * clamp(strength * dt * 10, 0, 1)); break;
       }
     }

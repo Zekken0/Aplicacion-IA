@@ -58,11 +58,12 @@ export function carvePath(t, points, { mode = 'road', width = 6, edge = 6, depth
 
 // Cinta de agua a partir de su línea central.
 export function ribbon(points, half) {
-  const pos = [], idx = [], across = 6;
+  const pos = [], idx = [], place = [], dir = [], across = 6; let along = 0;
   points.forEach((p, i) => {
     const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1;
-    for (let k = 0; k <= across; k++) { const s = ((k / across) * 2 - 1) * half; pos.push(p[0] - (dz / l) * s, p[1], p[2] + (dx / l) * s); }
+    if (i) along += Math.hypot(p[0] - points[i - 1][0], p[2] - points[i - 1][2]);
+    for (let k = 0; k <= across; k++) { const s = ((k / across) * 2 - 1) * half; pos.push(p[0] - (dz / l) * s, p[1], p[2] + (dx / l) * s); place.push(s, along); dir.push(dx / l, dz / l); }
     if (i) for (let k = 0; k < across; k++) { const c = i * (across + 1) + k, d = c - across - 1; idx.push(d, d + 1, c, d + 1, c + 1, c); }
   });
-  return { position: new Float32Array(pos), index: new Uint32Array(idx) };
+  return { position: new Float32Array(pos), index: new Uint32Array(idx), place: new Float32Array(place), dir: new Float32Array(dir) };
 }

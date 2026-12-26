@@ -1,5 +1,7 @@
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
-import { momentScene, cycleData, waterFiles } from './godotMoments.js';
+import { pitchOf, gameGrass } from '../core/grass.js';
+import { zoneMesh, zoneRects } from '../core/waterZones.js';
+import { momentScene, cycleData, waterFiles, riverShader } from './godotMoments.js';
 import terrenoGd from './templates/terreno.gd?raw';
 import datosGd from './templates/datos_terreno.gd?raw';
 import dispersionGd from './templates/dispersion.gd?raw';
@@ -61,7 +63,7 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
   // Cada momento del día, en su propia escena.
   for (const { moment, files: e } of ctx.moments) for (const [f, b] of momentScene(moment, e, `${base}/ambiente`, slugs.get(moment.id))) files.set(`ambiente/${f}`, b);
   const active = env.momentos.find((m) => m.id === env.momento) || env.momentos[0];
-  nodes.push(`[node name=${quote(nodeName(doc.name))} type="Node3D"]\nscript = ${sMapa}`);
+  nodes.push(`[node name=${quote(nodeName(doc.name))} type="Node3D"]\nscript = ${sMapa}\nlimite = ${round(ctx.limits)}`);
   if (ctx.moments.length) nodes.push(`[node name="Ambiente" parent="." instance=${addExt('PackedScene', `${base}/ambiente/${slugs.get(active.id)}.tscn`)}]`);
   if (env.ciclo.on && ctx.moments.length > 1) {
     files.set('ciclo_dia.gd', cicloGd);
@@ -69,20 +71,22 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
   }
   let grassScene = '';
   if (ctx.grassPack) { for (const [f, b] of ctx.grassPack.files) files.set(`plantas/${f}`, b); grassScene = `\nescena_pasto = ${addExt('PackedScene', `${base}/plantas/${ctx.grassPack.scene}`)}`; }
-  nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_por_metro = ${round(doc.grass.perMeter)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
-  // El agua va en la carpeta del mapa: cada mapa puede tener la suya.
-  const water = () => {
-    if (!files.has('agua/agua.tscn')) for (const [f, b] of waterFiles(ctx.moments.at(-1).files, ctx.water, `${base}/agua`)) files.set(`agua/${f}`, b);
-    return addExt('PackedScene', `${base}/agua/agua.tscn`);
+  nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_lado = ${round(pitchOf(gameGrass(doc.grass)))}\npasto_medida = ${round(doc.grass.extent)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
+  // Cada agua del mapa tiene su carpeta con sus materiales.
+  const shared0 = ctx.moments.at(-1)?.files, waterScene = (key, values, river) => {
+    const dir = `${base}/agua/${key}`;
+    for (const [f, b] of waterFiles(shared0, values, dir)) files.set(`agua/${key}/${f}`, river && f === 'agua_material.tres' ? b.replace('res://entorno/agua.gdshader', `${base}/agua/agua_rio.gdshader`) : b);
+    if (river) files.set('agua/agua_rio.gdshader', riverShader(shared0.get('godot/entorno/agua.gdshader')));
+    return addExt('PackedScene', `${dir}/agua.tscn`);
   };
-  if (env.water) nodes.push(`[node name="Agua" parent="." instance=${water()}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)\ntamano = Vector2(${round(t.size * 10)}, ${round(t.size * 10)})\nprofundidad = ${round(Math.max(5, env.waterLevel - min + 2))}`);
+  if (env.water) nodes.push(`[node name="Agua" parent="." instance=${waterScene('mar', ctx.water)}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)\ntamano = Vector2(${round(t.size * 10)}, ${round(t.size * 10)})\nprofundidad = ${round(Math.max(5, env.waterLevel - min + 2))}`);
   if (ctx.horizon) {
     const ids = new Map(); nodes.push('[node name="Horizonte" type="Node3D" parent="."]');
     ctx.horizon.places.forEach((p, i) => {
       if (!ids.has(p.model)) { const k = ctx.horizon.packs.get(p.model); for (const [f, b] of k.files) files.set(f, b); ids.set(p.model, addExt('PackedScene', k.scene)); }
       const c = Math.cos(p.yaw) * p.s, n = Math.sin(p.yaw) * p.s; nodes.push(`[node name="Montana_${i + 1}" parent="Horizonte" instance=${ids.get(p.model)}]\ntransform = Transform3D(${[c, 0, n, 0, p.s, 0, -n, 0, c, ...p.p].map((v) => round(v, 5)).join(', ')})`);
     });
-    if (ctx.horizon.ground) { files.set('modelos/suelo_lejano.glb', ctx.horizon.ground); nodes.push(`[node name="SueloLejano" parent="Horizonte" instance=${addExt('PackedScene', `${base}/modelos/suelo_lejano.glb`)}]`); }
+    if (ctx.horizon.ground) { files.set('modelos/alrededores.glb', ctx.horizon.ground); nodes.push(`[node name="Alrededores" parent="Horizonte" instance=${addExt('PackedScene', `${base}/modelos/alrededores.glb`)}]`); }
   }
   const placed = items.filter((i) => !(i.scatter && i.asset.kind === 'mesh' && !ctx.packs?.has(i.asset.id) && !(i.asset.refs?.godot && ctx.refOk(i.asset.refs.godot)))), scattered = new Map();
   for (const i of items) if (!placed.includes(i)) { if (!scattered.has(i.asset)) scattered.set(i.asset, []); scattered.get(i.asset).push(i); }
@@ -94,8 +98,15 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
       if (k === 'marker') nodes.push(`[node name=${n} type="Marker3D" parent="Objetos" groups=["puntos_de_aparicion"]]\n${tr}`);
       else if (k === 'light') nodes.push(`[node name=${n} type="OmniLight3D" parent="Objetos"]\n${tr}\nlight_color = Color(1, 0.85, 0.63, 1)\nlight_energy = 3.0\nomni_range = 18.0`);
       else if (k === 'water') {
-        const a = i.asset, s = a.points ? { p: a.points.flat(), half: a.half } : { p: [], half: 5 * i.m.elements[0] };
-        nodes.push(`[node name=${n} type="Node3D" parent="Objetos"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${[12, 13, 14].map((q) => round(i.m.elements[q], 4)).join(', ')})\nscript = ${addExt('Script', `${base}/superficie_agua.gd`)}\nmedio_ancho = ${round(s.half)}\nlinea = PackedFloat32Array(${s.p.map((v) => round(v, 3)).join(', ')})`, `[node name="Agua" parent="Objetos/${n.slice(1, -1)}" instance=${water()}]`);
+        const a = i.asset, { values, mask } = ctx.waters.get(a.id), f = (l, d = 2) => l.map((v) => round(v, d)).join(', '), y = i.m.elements[13]; let shape;
+        if (a.points) shape = `medio_ancho = ${round(a.half)}\nlinea = PackedFloat32Array(${f(a.points.flat(), 3)})`;
+        else {
+          // El mar recortado usa su propia malla; las zonas, la que sale del terreno.
+          const g = a.sea ? { position: a.parts[0].geometry.attributes.position.array, index: a.parts[0].geometry.index.array } : zoneMesh(t, mask, 110), xz = []; for (let k = 0; k < g.position.length; k += 3) xz.push(g.position[k], g.position[k + 2]);
+          const boxes = zoneRects(t, mask), R = t.size * 5, H = t.size / 2; if (a.sea) boxes.push([-R, -R, 2 * R, R - H], [-R, H, 2 * R, R - H], [-R, -H, R - H, t.size], [H, -H, R - H, t.size]);
+          shape = `puntos = PackedFloat32Array(${f(xz)})\ntriangulos = PackedInt32Array(${g.index.join(', ')})\ncajas = PackedFloat32Array(${f(boxes.flat())})\nprofundidad = ${round(Math.max(3, y - min + 2))}`;
+        }
+        nodes.push(`[node name=${n} type="Node3D" parent="Objetos"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${[12, 13, 14].map((q) => round(i.m.elements[q], 4)).join(', ')})\nscript = ${addExt('Script', `${base}/superficie_agua.gd`)}\n${shape}`, `[node name="Agua" parent="Objetos/${n.slice(1, -1)}" instance=${waterScene(a.file.toLowerCase(), values, !!a.points)}]`);
       } else { const s = scene(i.asset); nodes.push(`[node name=${n} parent="Objetos"${i.asset.collision && !s.own ? ' groups=["tf_colision"]' : ''} instance=${s.ext}]\n${tr}`); }
     }
   }

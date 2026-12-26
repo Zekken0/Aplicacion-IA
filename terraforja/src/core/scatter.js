@@ -12,7 +12,7 @@ export class ScatterGrid {
   }
 }
 
-export function scatterPoints(t, grid, { x, z, radius, maxSlope = 35, minHeight = -Infinity, layer = -1, attempts }, rnd) {
+export function scatterPoints(t, grid, { x, z, radius, maxSlope = 35, minHeight = -Infinity, layer = -1, attempts, skip = null }, rnd) {
   const out = [];
   for (let k = 0; k < attempts; k++) {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * radius, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
@@ -20,7 +20,7 @@ export function scatterPoints(t, grid, { x, z, radius, maxSlope = 35, minHeight 
     const y = t.heightAt(px, pz);
     if (y < minHeight || t.slopeAt(px, pz) > maxSlope) continue;
     if (layer >= 0 && t.getWeight(Math.round(t.toGrid(pz)) * t.res + Math.round(t.toGrid(px)), layer) < 128) continue;
-    if (!grid.free(px, pz)) continue;
+    if (skip?.(px, pz, y) || !grid.free(px, pz)) continue;
     grid.add(px, pz);
     out.push([px, y, pz]);
   }

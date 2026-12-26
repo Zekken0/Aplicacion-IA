@@ -57,3 +57,13 @@ export function waterFiles(files, values, dir) {
   for (const f of names) scene = scene.replace(`res://entorno/${f}`, `${dir}/${f}`);
   out.push(['agua.tscn', scene]); return out;
 }
+
+// Versión del agua para ríos: el dibujo y la corriente siguen el cauce que llevan UV y UV2.
+export function riverShader(bytes) {
+  const put = (s, a, b) => { if (!s.includes(a)) throw new Error('El agua de Entorno Studio ha cambiado: no se pudo preparar el río.'); return s.replace(a, b); };
+  let s = put(text(bytes), 'varying vec3 v_rest;', 'varying vec3 v_rest;\nvarying vec2 v_sitio;\nvarying vec2 v_rumbo;');
+  s = put(s, '\tv_rest = (MODEL_MATRIX', '\tv_sitio = UV;\n\tv_rumbo = UV2;\n\tv_rest = (MODEL_MATRIX');
+  s = put(s, '\tvec2 p = water_pixel(v_rest.xz);\n\tvec2 flow = water_flow_dir() * flow_speed;', '\tvec2 rum = normalize(v_rumbo + vec2(0.0, 1e-5));\n\tvec2 lado = vec2(-rum.y, rum.x);\n\tvec2 p = water_pixel(v_sitio);\n\tvec2 flow = vec2(0.0, flow_speed);');
+  s = put(s, 'wn = normalize(mix(wn, f.y < 0.0 ? -f : f, low_poly));', 'f = f.y < 0.0 ? -f : f;\n\t\twn = normalize(mix(wn, vec3(dot(f.xz, lado), f.y, dot(f.xz, rum)), low_poly));');
+  return put(s, '\tvec3 n = water_normal(p, wn, flow, t, dist);', '\tvec3 n = water_normal(p, wn, flow, t, dist);\n\tn = vec3(lado.x * n.x + rum.x * n.z, n.y, lado.y * n.x + rum.y * n.z);');
+}

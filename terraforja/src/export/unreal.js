@@ -37,21 +37,23 @@ export function buildUnreal(ctx) {
     const { p, q, s } = trs(m);
     objects.push([index.get(asset.id), name, scatter ? 1 : 0, ...r(toUnreal.pos(p)), ...r(toUnreal.quat(q)), ...r(toUnreal.scale(s))]);
   }
-  const LIMIT = 40000, grass = allGrass(doc.terrain, doc.grass, LIMIT), tufts = [];
-  for (let i = 0; i < grass.data.length; i += 5) { const [x, y, z, s, a] = grass.data.slice(i, i + 5); tufts.push([...toUnreal.pos([x, y, z]).map((v) => Math.round(v)), Math.round((a * 180) / Math.PI), round(s, 2)]); }
-  if (grass.total > LIMIT) warnings.push(`El pasto se redujo de ${grass.total} a ${LIMIT} piezas para que Unreal lo importe con soltura.`);
-  if (tufts.length) files.set('modelos/pasto.glb', ctx.grassGlb);
+  const LIMIT = 40000, grass = allGrass(doc.terrain, doc.grass, LIMIT), rows = (l) => { const o = []; for (let i = 0; i < l.length; i += 5) o.push([...toUnreal.pos(l.slice(i, i + 3)).map((v) => Math.round(v)), Math.round((l[i + 4] * 180) / Math.PI), round(l[i + 3], 2)]); return o; }, tufts = [];
+  if (grass.total > LIMIT) warnings.push(`El pasto se redujo de ${grass.total} a ${LIMIT} piezas para que Unreal lo importe con soltura: puede verse menos tupido.`);
+  // Cuadros enteros y, en los bordes, los trozos que hagan falta.
+  if (grass.full.length) { files.set('modelos/pasto.glb', ctx.grassGlb); tufts.push({ modelo: 'modelos/pasto.glb', piezas: rows(grass.full) }); }
+  grass.pieces.forEach((l, k) => { if (!l.length || !ctx.grassPieces[k]) return; const f = `modelos/pasto_trozo_${k}.glb`; files.set(f, ctx.grassPieces[k]); tufts.push({ modelo: f, piezas: rows(l) }); });
   const far = [];
   for (const [m, b] of ctx.horizonGlb) files.set(`modelos/horizonte_${m}.glb`, b);
   for (const p of ctx.places) { const h = p.yaw / 2; far.push([`modelos/horizonte_${p.model}.glb`, ...r(toUnreal.pos(p.p)), ...r(toUnreal.quat([0, Math.sin(h), 0, Math.cos(h)])), p.s]); }
-  if (ctx.groundGlb) { files.set('modelos/suelo_lejano.glb', ctx.groundGlb); far.push(['modelos/suelo_lejano.glb', 0, 0, 0, 0, 0, 0, 1, 1]); }
+  if (ctx.groundGlb) { files.set('modelos/alrededores.glb', ctx.groundGlb); far.push(['modelos/alrededores.glb', 0, 0, 0, 0, 0, 0, 1, 1]); }
   files.set('mapa.json', JSON.stringify({
-    nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
+    limite: ctx.limits * 100, nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
     landscape: { resolucion: n, posicion: loc, escala: scale },
     sol: { direccion: r(toUnreal.pos(ctx.look.dir).map((v) => v / 100)), color: ctx.look.sun, intensidad: round(ctx.look.power * 3) }, horizonte: far,
     niebla: round(ctx.look.fog * 10, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: ctx.waterColor, opacidad: 0.85 },
   }));
   for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unreal/')) files.set(`entorno/${f.slice(7)}`, b);
+  if (ctx.waters.size) warnings.push('En Unreal cada zona de agua conserva su forma, su altura y su color, pero no su corriente.');
   warnings.push('Unreal no lee los shaders de Entorno Studio: el agua sale con un material sencillo del mismo color, y el cielo exacto está en entorno/LEEME.txt.');
   if (env.ciclo.on) warnings.push('El ciclo de momentos solo se exporta a Godot y Unity. A Unreal va el momento activo.');
   files.set('importar_en_unreal.py', script);

@@ -21,8 +21,9 @@ npm start
 - **Escultura**: elevar, hundir, lagos, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y ocho sellos, más erosión de lluvia.
 - **Caminos y ríos**: se trazan por puntos. Los ríos se llenan de agua y siempre bajan.
 - **Sembrar y Pasto**: los 56 árboles y 114 plantas del Generador de árboles, con todos sus ajustes, sus proyectos (`.arbol`, `.cesped`) y árboles desde una foto.
-- **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos, 67 climas y 19 aguas de Entorno Studio, con todos los controles del agua y vista desde dentro.
-- **Horizonte**: tus montañas a lo lejos, alrededor del mapa o por lados.
+- **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos y 67 climas de Entorno Studio.
+- **Agua**: mar general y todas las zonas, lagos y ríos que quieras, cada uno con su nivel, estilo (19 de Entorno Studio), corriente y sonido. Se llena un hueco con un clic o se dibuja el contorno.
+- **Bordes**: el mapa acaba en su tamaño y el terreno sigue en baja resolución hasta el horizonte, con paredes invisibles opcionales y tus montañas de fondo.
 - **Texturas**: 278 texturas CC0 realistas y estilizadas, catálogo en línea de Poly Haven y tus propias imágenes. Ocho capas por mapa.
 - **Modelos**: tus archivos GLB, GLTF, FBX, OBJ, DAE y STL, y accesorios CC0 de Kenney (puentes, vallas, tiendas...).
 - **Prefabs del motor**: importa `.prefab`, `.tscn` o `.uasset`. Se ven como una caja, y al exportar se coloca el prefab original.

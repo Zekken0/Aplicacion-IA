@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { PRESETS } from '../src/core/generate.js';
 import { SETS, replacement } from '../src/core/species.js';
-import { waterShader } from '../src/export/unity.js';
+import { waterShader, waterProps } from '../src/export/unity.js';
 import { sunBasis, waterFiles } from '../src/export/godotMoments.js';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -54,4 +54,12 @@ it('los cambios del agua llegan a Godot y a Unity', () => {
   const f = new Map([['agua_material.tres', 'shader_parameter/clarity = 5.0\nshader_parameter/deep_color = Color(0, 0, 0, 1.0)\n'], ['bajo_el_agua_material.tres', 'shader_parameter/under_visibility = 16.0\n'], ['salpicadura_material.tres', 'shader_parameter/clarity = 5.0\n'], ['agua.tscn', '[ext_resource path="res://entorno/agua_material.tres" id="2"]\nolas = 0.15\n']].map(([k, v]) => [`godot/entorno/${k}`, v])), v = { clarity: 9, deep_color: ['c', 0.5, 0.25, 0], under_visibility: 3, olas: 1 };
   const o = new Map(waterFiles(f, v, 'res://m/agua')); expect(o.get('agua_material.tres')).toContain('clarity = 9\nshader_parameter/deep_color = Color(0.5, 0.25, 0, 1.0)'); expect(o.get('bajo_el_agua_material.tres')).toContain('= 3'); expect(o.get('agua.tscn')).toBe('[ext_resource path="res://m/agua/agua_material.tres" id="2"]\nolas = 1\n');
   expect(waterShader('\t\tclarity ("Transparencia (m)", Range(0.1, 30.0)) = 5.0\n\t\tdeep_color ("Color", Color) = (0, 0, 0, 1.0)\n', v)).toBe('\t\tclarity ("Transparencia (m)", Range(0.1, 30.0)) = 9\n\t\tdeep_color ("Color", Color) = (0.5, 0.25, 0, 1.0)\n');
+});
+
+it('en Unity el rumbo del agua se refleja con el mapa', () => { const p = waterProps({ flow_direction: 30, wave_direction: 10, deep_color: ['c', 0, 0.5, 1] }); expect(p.find((x) => x.nombre === 'flow_direction').v).toEqual([-30]); expect(p.find((x) => x.nombre === 'deep_color')).toEqual({ nombre: 'deep_color', color: true, v: [0, 0.5, 1, 1] }); });
+it('guardar y abrir conserva cada zona de agua con sus ajustes', async () => {
+  const { packProject, unpackProject } = await import('../src/project.js'), { Terrain } = await import('../src/core/terrain.js'), { ENV_DEFAULT } = await import('../src/core/moments.js'), { GRASS_DEFAULT } = await import('../src/core/grass.js');
+  const a = { id: 'agua:1', name: 'Lago', kind: 'water', refs: {}, scale: 1, zone: { seed: [1, 2], level: 3 }, water: { estilo: 'Río', propia: { Río: { flow_speed: 4 } } } }, env = ENV_DEFAULT(); env.alrededores.tipo = 'montanas';
+  const d = unpackProject(packProject({ name: 'x', terrain: new Terrain(128, 129), layers: [], assets: new Map([[a.id, a]]), objects: new Map([['o1', { id: 'o1', asset: a.id, p: [0, 3, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env, grass: { ...GRASS_DEFAULT }, nextId: 2 }));
+  expect(d.assets.get(a.id)).toMatchObject({ zone: a.zone, water: a.water }); expect(d.env.alrededores).toEqual(env.alrededores);
 });

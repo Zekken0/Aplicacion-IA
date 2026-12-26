@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import WATER from './agua.glsl?raw';
+import { styleUniforms, applyStyle } from './waterView.js';
 
 // Vista desde dentro del agua: se dibuja la escena en una imagen y se le aplica lo que
 // hace bajo_el_agua.gdshader. Solo cuesta mientras la cámara está sumergida.
@@ -30,12 +31,13 @@ void main() {
 
 export class UnderwaterView {
   constructor(water) {
-    this.uniforms = { ...water.uniforms, uNivel: { value: 0 }, uEscena: { value: null }, uFondo: { value: null }, uInvProy: { value: new THREE.Matrix4() }, uInvVista: { value: new THREE.Matrix4() } };
+    this.uniforms = { ...water.uniforms, ...styleUniforms(), uNivel: { value: 0 }, uEscena: { value: null }, uFondo: { value: null }, uInvProy: { value: new THREE.Matrix4() }, uInvVista: { value: new THREE.Matrix4() } };
     this.scene = new THREE.Scene(); this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG }));
     quad.frustumCulled = false; this.scene.add(quad);
   }
-  render(renderer, scene, camera, level) {
+  render(renderer, scene, camera, level, values) {
+    if (values !== this.values) { this.values = values; applyStyle(this.uniforms, values, 300); }
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (!this.target) { this.target = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(s.x, s.y, THREE.FloatType) }); this.uniforms.uEscena.value = this.target.texture; this.uniforms.uFondo.value = this.target.depthTexture; }
     else if (this.target.width !== s.x || this.target.height !== s.y) this.target.setSize(s.x, s.y);

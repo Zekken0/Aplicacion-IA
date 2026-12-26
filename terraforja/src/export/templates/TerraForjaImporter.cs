@@ -14,11 +14,11 @@ public static class TerraForjaImporter
     [Serializable] class Agua { public bool activa; public float nivel; }
     [Serializable] class Ciclo { public bool activo; public float segundos, cambio; public int inicial; public CicloAmbiente.Momento[] momentos; }
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
-    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; }
+    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
     [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; }
     [Serializable] class Mapa
     {
-        public string nombre; public float tamano, minimo, rango; public int resolucion;
+        public string nombre; public float tamano, minimo, rango, limite; public int resolucion;
         public Capa[] capas; public Pasto pasto; public CicloAmbiente.Momento luz; public Agua agua; public Ciclo ciclo;
         public Recurso[] recursos; public Objeto[] objetos;
     }
@@ -215,6 +215,18 @@ public static class TerraForjaImporter
         var objetos = Hijo(raiz, "Objetos");
         var vegetacion = Hijo(raiz, "Vegetacion");
         var horizonte = Hijo(raiz, "Horizonte");
+        if (m.limite > 0)
+        {
+            var limites = Hijo(raiz, "Limites");
+            for (int k = 0; k < 4; k++)
+            {
+                var pared = limites.gameObject.AddComponent<BoxCollider>();
+                float lado = k < 2 ? -1 : 1;
+                bool enX = k % 2 == 0;
+                pared.center = enX ? new Vector3(lado * (m.limite + 1), 0, 0) : new Vector3(0, 0, lado * (m.limite + 1));
+                pared.size = enX ? new Vector3(2, 6000, m.tamano + 4) : new Vector3(m.tamano + 4, 6000, 2);
+            }
+        }
         var aguaMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Entorno/Agua.mat");
         var modelos = new Dictionary<int, GameObject>();
         var materiales = new Dictionary<int, Dictionary<string, Material>>();
@@ -249,7 +261,17 @@ public static class TerraForjaImporter
             }
             Dictionary<string, Material> mats;
             if (materiales.TryGetValue(o.recurso, out mats)) PonerMateriales(go, mats);
-            if (r.tipo == "water" && aguaMat != null) foreach (var rend in go.GetComponentsInChildren<Renderer>()) rend.sharedMaterial = aguaMat;
+            if (r.tipo == "water" && aguaMat != null)
+            {
+                // Cada zona, lago o río tiene su propia copia del material.
+                var propia = new Material(aguaMat);
+                if (r.agua != null) foreach (var x in r.agua)
+                    if (!propia.HasProperty(x.nombre)) continue;
+                    else if (x.color) propia.SetColor(x.nombre, new Color(x.v[0], x.v[1], x.v[2], 1));
+                    else propia.SetFloat(x.nombre, x.v[0]);
+                AssetDatabase.CreateAsset(propia, gen + "/Agua_" + o.recurso + ".mat");
+                foreach (var rend in go.GetComponentsInChildren<Renderer>()) rend.sharedMaterial = propia;
+            }
             go.name = o.nombre;
             Vector3 escala = go.transform.localScale;
             go.transform.SetParent(r.tipo == "horizonte" ? horizonte : o.sembrado ? vegetacion : objetos, false);

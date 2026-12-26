@@ -186,6 +186,19 @@ def objetos(paso):
                 crear(recursos[r], t.translation, t.rotation.rotator(), etiqueta, "Vegetacion", t.scale3d)
 
 
+def limites():
+    """Paredes invisibles en los cuatro bordes del mapa."""
+    lim = MAPA["limite"]
+    if lim <= 0:
+        return
+    cubo = activos.load_asset("/Engine/BasicShapes/Cube")
+    largo = lim / 50.0 + 4
+    for i, (x, y, ex, ey) in enumerate([(lim + 100, 0, 2, largo), (-lim - 100, 0, 2, largo), (0, lim + 100, largo, 2), (0, -lim - 100, largo, 2)]):
+        pared = crear(cubo, unreal.Vector(x, y, 0), unreal.Rotator(0, 0, 0), "Limite_{}".format(i), "Limites", unreal.Vector(ex, ey, 6000))
+        pared.set_actor_hidden_in_game(True)
+        pared.get_component_by_class(unreal.StaticMeshComponent).set_visibility(False)
+
+
 def horizonte():
     mallas = {}
     for i, (modelo, x, y, z, qx, qy, qz, qw, s) in enumerate(MAPA["horizonte"]):
@@ -196,11 +209,10 @@ def horizonte():
 
 
 def pasto():
-    if not MAPA["pasto"]:
-        return
-    malla = importar_malla("modelos/pasto.glb")
-    if malla:
-        sembrar(malla, [unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(0, 0, giro), unreal.Vector(s, s, s)) for x, y, z, giro, s in MAPA["pasto"]], "pasto")
+    for i, grupo in enumerate(MAPA["pasto"]):
+        malla = importar_malla(grupo["modelo"])
+        if malla:
+            sembrar(malla, [unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(0, 0, giro), unreal.Vector(s, s, s)) for x, y, z, giro, s in grupo["piezas"]], "pasto_{}".format(i))
 
 
 def main():
@@ -211,6 +223,7 @@ def main():
         tarea.enter_progress_frame(1, "Ambiente")
         ambiente()
         horizonte()
+        limites()
         objetos(lambda: tarea.enter_progress_frame(1, "Objetos"))
         tarea.enter_progress_frame(1, "Pasto")
         pasto()

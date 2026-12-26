@@ -3,7 +3,7 @@ import { Terrain, LAYERS } from './core/terrain.js';
 import { upgradeEnv, skyKey } from './core/moments.js';
 import { GRASS_DEFAULT } from './core/grass.js';
 
-const VERSION = 2;
+const VERSION = 3;
 const bytesOf = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
 
 export function packProject(doc) {
@@ -16,7 +16,7 @@ export function packProject(doc) {
   for (const [key, s] of doc.skies || []) if (used.has(key) && !s.bundled) { files[`cielos/${skies.length}.hdr`] = [s.hdr, { level: 1 }]; skies.push({ key, scene: s.scene }); }
   if (doc.grass.glb) files['cesped.glb'] = [doc.grass.glb, opt];
   for (const a of doc.assets.values()) {
-    const { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half } = a, rec = { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half };
+    const { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half, zone, water } = a, rec = { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half, zone, water };
     if (a.glb && !catalog) { rec.file = `modelos/${n++}.glb`; files[rec.file] = [a.glb, opt]; }
     if (a.glbFar) { rec.farFile = `modelos/${n++}.glb`; files[rec.farFile] = [a.glbFar, opt]; }
     if (a.pack) { rec.packDir = `plantas/${n++}`; for (const [f, b] of a.pack) files[`${rec.packDir}/${f}`] = [b, { level: 1 }]; }

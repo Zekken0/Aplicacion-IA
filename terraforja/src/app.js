@@ -14,6 +14,9 @@ import { HORIZON_DEFAULT } from './core/horizon.js';
 import { replacement } from './core/species.js';
 import { loadSky } from './view/skyView.js';
 import { nearLine } from './core/waves.js';
+import { fillZone, lowestNear, insidePoly, zoneMesh, softMask, softCells, stampShape, seaMesh } from './core/waterZones.js';
+import { surround, SURROUND_DEFAULT } from './core/surround.js';
+import { applyStyle } from './view/waterView.js';
 import { WaterSound } from './waterSound.js';
 import { BUILTINS } from './assets/builtin.js';
 import { parseGlb, flattenParts, partsBox, placeholderParts, importModel } from './assets/importer.js';
@@ -33,14 +36,15 @@ export class App extends EventTarget {
     this.view = new Viewport(canvas); this.history = new History(); this.selection = new Set(); this.mode = 'select';
     this.brush = { tool: 'raise', radius: 25, strength: 0.5, softness: 0.8, target: 10, step: 4, stamp: 'mountain', stampHeight: 40, depth: 6, angle: 0, noise: createNoise(5) };
     this.paint = { layer: 1, radius: 12, strength: 0.6, softness: 0.7 };
-    this.grassBrush = { radius: 15, strength: 0.6, softness: 0.6, density: 1 };
-    this.scatter = { assets: new Set(), radius: 25, spacing: 5, maxSlope: 35, minScale: 0.8, maxScale: 1.3, align: false, aboveWater: true };
+    this.grassBrush = { radius: 15, strength: 0.6, softness: 0.15, density: 1 };
+    this.scatter = { assets: new Set(), radius: 25, spacing: 5, maxSlope: 35, minScale: 0.8, maxScale: 1.3, align: false, aboveWater: true, tool: 'sembrar' };
     this.path = { mode: 'road', width: 6, edge: 6, depth: 3, layer: 5, fill: true, points: [] };
     this.place = { yaw: 0, randomYaw: false, align: false, snap: 0 };
     this.skies = new Map(); this.horizonParts = new Map(); this.cycle = null;
     this.follow = true; this.placing = null; this.file = null; this.savedAt = null; this.dirtyFlag = false;
     this.view.onFrame = (dt) => this.frame(dt); this.view.rig.onStopWalk = () => { this.sound.stop(); this.emit('mode'); };
-    this.sound = new WaterSound(); this.view.waterLevelAt = (x, z) => this.waterLevelAt(x, z);
+    this.sound = new WaterSound(); this.view.waterAt = (x, z) => this.waterAt(x, z);
+    this.bodies = []; this.water = 'mar'; this.zoneDraw = null; this.farTrees = []; // agua elegida en el panel; zona que se está creando; árboles de fuera del mapa
     this.view.rig.onSplash = (x, z, f) => this.splash(x, z, f); this.picking = false;
     this.bindInput(canvas); this.bindGizmo();
   }
@@ -50,12 +54,12 @@ export class App extends EventTarget {
 
   // ---------- documento ----------
   async setDoc(doc, file = null) {
-    this.stopCycle(); this.loading = doc.assets; this.retire(doc);
+    this.stopCycle(); this.view.water.clearBodies(); this.loading = doc.assets; this.retire(doc); this.bodies = []; this.water = 'mar'; this.zoneDraw = null; this.farTrees = []; clearTimeout(this.aroundTimer);
     for (const a of doc.assets.values()) await this.hydrate(a).catch((e) => { console.error(e); a.parts = placeholderParts([2, 4, 2]); a.box = partsBox(a.parts); a.thumb ||= thumbnail(partsGroup(a.parts)); this.toast(`No se pudo preparar «${a.name}»: ${e.message}`, 'error'); });
     this.doc = doc; this.file = file; this.history.clear(); this.selection.clear(); this.placing = null; this.view.setGhost(null); this.path.points = [];
     this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
     this.view.setTerrain(doc.terrain, doc.grass); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
-    await Promise.all([...doc.layers.map((_, i) => this.loadLayer(i)), this.loadGrass(), this.applyEnv()]); await this.applyHorizon();
+    await Promise.all([...doc.layers.map((_, i) => this.loadLayer(i)), this.loadGrass(), this.applyEnv()]); this.refreshWaters(); await this.applyHorizon(); this.applySurround();
     this.view.updateLamps(doc.objects, doc.assets);
     this.brush.radius = Math.min(this.brush.radius, doc.terrain.size / 8);
     const s = doc.terrain.size; this.view.rig.yaw = 0.7; this.view.rig.pitch = -0.5; this.view.rig.focus(new THREE.Vector3(0, doc.terrain.heightAt(0, 0), 0), s * 0.75);
@@ -127,8 +131,8 @@ export class App extends EventTarget {
   }
   commitTerrain(before, rect, label, extra = new Map()) {
     const a = before.copyRect(rect), b = this.doc.terrain.copyRect(rect), moved = new Map([...this.followGround(before, rect), ...extra]), old = new Map([...moved.keys()].map((id) => [id, this.doc.objects.get(id) || null]));
-    this.applyObjects(moved);
-    const go = (s, objs) => { this.doc.terrain.pasteRect(s); this.refreshTerrain(rect); this.applyObjects(objs); this.emit('objects'); };
+    this.applyObjects(moved); this.groundChanged();
+    const go = (s, objs) => { this.doc.terrain.pasteRect(s); this.refreshTerrain(rect); this.applyObjects(objs); this.groundChanged(); this.emit('objects'); };
     this.record({ label, bytes: a.heights.length * 26, undo: () => go(a, old), redo: () => go(b, moved) });
   }
   terrainOp(label, fn) {
@@ -138,12 +142,13 @@ export class App extends EventTarget {
 
   // ---------- objetos ----------
   applyObjects(changes) {
-    const v = this.view.objects, d = this.doc;
+    const v = this.view.objects, d = this.doc; let wet = false;
     for (const [id, o] of changes) {
-      const old = d.objects.get(id);
+      const old = d.objects.get(id); wet ||= d.assets.get((o || old)?.asset)?.kind === 'water';
       if (old) v.unlink(old);
       if (o) { d.objects.set(id, o); v.link(o); } else { d.objects.delete(id); this.selection.delete(id); }
     }
+    if (wet) { this.refreshWaters(); this.emit('env'); }
     if (changes.size) { this.view.updateLamps(d.objects, d.assets); this.refreshSelection(); this.view.invalidateShadows(); }
   }
   commitObjects(changes, label) {
@@ -164,7 +169,7 @@ export class App extends EventTarget {
   refreshSelection() {
     const list = this.selected, v = this.view;
     v.showSelection(this.selection, this.doc.objects, this.doc.assets);
-    if (!list.length || list.some((o) => o.locked) || this.mode !== 'select') { v.gizmo.detach(); return; }
+    if (!list.length || list.some((o) => o.locked) || !['select', 'scatter'].includes(this.mode)) { v.gizmo.detach(); return; }
     if (list.length === 1) { const o = list[0]; v.pivot.position.fromArray(o.p); v.pivot.quaternion.fromArray(o.q); v.pivot.scale.fromArray(o.s); }
     else { v.pivot.position.set(0, 0, 0); list.forEach((o) => v.pivot.position.add(new THREE.Vector3(...o.p))); v.pivot.position.divideScalar(list.length); v.pivot.quaternion.identity(); v.pivot.scale.set(1, 1, 1); }
     v.pivot.updateMatrixWorld(); v.gizmo.attach(v.pivot);
@@ -191,7 +196,7 @@ export class App extends EventTarget {
   deleteSelected() { this.commitObjects(new Map([...this.selection].map((id) => [id, null])), 'eliminar objetos'); }
   duplicateSelected() {
     const ch = new Map(), off = Math.max(1, this.place.snap); 
-    for (const o of this.selected) { const id = this.newId(); ch.set(id, { ...o, id, name: this.uniqueName(o.name.replace(/ \d+$/, '')), p: [o.p[0] + off, o.p[1], o.p[2] + off] }); }
+    for (const o of this.selected) { if (this.doc.assets.get(o.asset).kind === 'water') continue; const id = this.newId(); ch.set(id, { ...o, id, name: this.uniqueName(o.name.replace(/ \d+$/, '')), p: [o.p[0] + off, o.p[1], o.p[2] + off] }); }
     this.commitObjects(ch, 'duplicar objetos'); this.select([...ch.keys()]);
   }
   groundSelected() { this.editSelected((o) => ({ p: [o.p[0], this.doc.terrain.heightAt(o.p[0], o.p[2]), o.p[2]] }), 'apoyar en el suelo'); }
@@ -204,8 +209,9 @@ export class App extends EventTarget {
   // ---------- modelos ----------
   async hydrate(a) {
     if (a.parts) return a;
-    if (a.points) { const r = ribbon(a.points, a.half), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.position, 3)); g.setIndex(new THREE.BufferAttribute(r.index, 1)); a.parts = [{ geometry: g, material: this.view.water.material }]; }
-    else if (a.builtin) a.parts = BUILTINS[a.builtin].build(this.view.water.material);
+    if (a.points) { const r = ribbon(a.points, a.half), g = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', r.position, 3], ['sitio', r.place, 2], ['rumbo', r.dir, 2]]) g.setAttribute(k, new THREE.BufferAttribute(v, n)); g.setIndex(new THREE.BufferAttribute(r.index, 1)); a.parts = [{ geometry: g, material: this.view.water.body(a.id) }]; }
+    else if (a.zone) a.parts = [{ geometry: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material: this.view.water.body(a.id) }]; // su forma la pone refreshWaters
+    else if (a.builtin) a.parts = BUILTINS[a.builtin].build();
     else if (a.kind === 'group') { const g = new THREE.Group(); for (const c of a.children) { const src = await this.hydrate(this.pool(c.asset)), m = partsGroup(src.parts); m.applyMatrix4(objMatrix(c)); g.add(m); } a.parts = flattenParts(g); }
     else if (a.kind === 'prefab') a.parts = placeholderParts(a.size);
     else {
@@ -261,8 +267,14 @@ export class App extends EventTarget {
   // Los modelos que ya no vienen con la app se cambian por su equivalente del generador.
   retire(doc) {
     const known = new Set(this.catalog.models.map((m) => m.id)); let n = 0;
+    const look = () => ({ estilo: doc.env.waterStyle, propia: structuredClone(doc.env.aguaPropia || {}) });
     for (const [id, a] of [...doc.assets]) {
-      if (a.builtin === 'lago') { a.kind = 'water'; a.collision = false; }
+      // Los lagos antiguos compartían aspecto: ahora cada uno es una zona con el suyo.
+      if (a.builtin === 'lago') {
+        for (const [oid, o] of doc.objects) if (o.asset === id) { const k = `agua:${oid}`, R = 5 * o.s[0]; doc.assets.set(k, { id: k, name: o.name, kind: 'water', cat: 'Agua', refs: {}, scale: 1, water: look(), zone: { level: o.p[1], poly: Array.from({ length: 32 }, (_, i) => [o.p[0] + Math.cos(i * 0.19635) * R, o.p[2] + Math.sin(i * 0.19635) * R]) } }); doc.objects.set(oid, { ...o, asset: k, p: [0, o.p[1], 0], q: [0, 0, 0, 1], s: [1, 1, 1], locked: true }); }
+        doc.assets.delete(id); continue;
+      }
+      if (a.kind === 'water') { a.water ||= look(); continue; }
       if (!((a.catalog && !known.has(a.catalog)) || (a.builtin && !BUILTINS[a.builtin]))) continue;
       const [src, kind, num] = replacement(a.catalog || a.builtin).split(':'), old = a.scale || 1, m = src === 'cat' && this.catalog.models.find((x) => x.id === kind);
       doc.assets.set(id, { id, kind: 'mesh', collision: a.collision, refs: a.refs || {}, scale: 1, cat: 'Importados', ...(m ? { name: m.name, catalog: m.id, packScene: m.pack } : { name: this.lists[kind === 'modelo' ? 'arboles' : 'cesped'][num][0], plant: { kind, preset: +num, text: this.plantText(kind, this.settings[kind].valores[num]) } }) });
@@ -277,9 +289,9 @@ export class App extends EventTarget {
     try {
       if (!bytes && !g.text) { const r = await fetch(`cesped/${g.preset}.glb`); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); }
       if (!bytes) bytes = new Uint8Array((await window.api.makePlant({ kind: 'cesped', text: this.grassText() })).far);
-      const parts = flattenParts(await parseGlb(bytes)), b = partsBox(parts), area = Math.max(0.02, (b.max.x - b.min.x) * (b.max.z - b.min.z));
+      const parts = flattenParts(await parseGlb(bytes));
       if (g.text || !this.lists.cesped[g.preset][1].startsWith('Césped')) g.glb = bytes;
-      g.perMeter = Math.min(4, g.cover / (area * 0.8 * g.scale * g.scale)); this.view.grass.setPlant(parts[0]); this.grassParts = parts;
+      ({ extent: g.extent, fill: g.fill } = this.view.grass.setPlant(parts[0])); this.grassParts = parts;
     } catch (e) { console.error(e); this.toast(`No se pudo preparar el pasto: ${e.message}`, 'error'); }
     this.view.grass.setTerrain(this.doc.terrain, g); this.view.invalidate();
   }
@@ -313,27 +325,121 @@ export class App extends EventTarget {
     const doc = this.doc, m = this.moment, s = await this.getSky(m.values); if (doc !== this.doc || m !== this.moment) return;
     this.view.setLook(this.lookOf(m.values, s), this.slot(m.values, s)); this.applyWater(); this.view.invalidateShadows();
   }
-  // Estilo elegido con los cambios que se le hayan hecho.
-  get waterValues() { const e = this.doc.env, n = this.waters[e.waterStyle] ? e.waterStyle : 'Lago'; return { ...this.waters[n], ...e.aguaPropia?.[n] }; }
-  applyWater() { const e = this.doc.env; this.view.setWater(e.water, e.waterLevel, this.waterValues); }
-  tuneWater(patch) { const e = this.doc.env; e.aguaPropia ||= {}; e.aguaPropia[e.waterStyle] = { ...e.aguaPropia[e.waterStyle], ...patch }; this.applyWater(); this.setDirty(); }
-  resetWater() { delete this.doc.env.aguaPropia?.[this.doc.env.waterStyle]; this.applyWater(); this.setDirty(); }
-  // Nivel del agua en reposo en un punto (mar, lago o río), o null si ahí está seco.
-  waterLevelAt(x, z) {
-    const d = this.doc; if (!d) return null; const ground = d.terrain.inside(x, z) ? d.terrain.heightAt(x, z) : -1e4; let best = d.env.water && d.env.waterLevel > ground ? d.env.waterLevel : null;
-    const put = (y) => { if (y > ground && (best === null || y > best)) best = y; };
-    for (const [id, a] of d.assets) if (a.kind === 'water') for (const oid of this.view.objects.byAsset?.get(id) || []) {
+  // ---------- aguas ----------
+  // El mar general y cada zona, lago o río tienen su propio estilo y sus propios ajustes.
+  valuesOf(w) { const n = this.waters[w.estilo] ? w.estilo : 'Lago'; return { ...this.waters[n], ...w.propia?.[n] }; }
+  get seaLook() { const e = this.doc.env; e.aguaPropia ||= {}; return { estilo: e.waterStyle, propia: e.aguaPropia }; }
+  applyWater() { const e = this.doc.env; this.seaValues = this.valuesOf(this.seaLook); this.view.setWater(e.water, e.waterLevel, this.seaValues); }
+  // Rehace la forma de las zonas según el terreno y pone a cada agua sus valores.
+  refreshWaters() {
+    const d = this.doc, t = d.terrain, n = t.res, V = this.view, all = new Uint8Array(n * n), detail = V.q.water; this.bodies = [];
+    for (const [id, a] of d.assets) if (a.kind === 'water') for (const oid of V.objects.byAsset.get(id) || []) {
       const o = d.objects.get(oid); if (!o || o.hidden) continue;
-      if (a.points) { const n = nearLine(a.points, x - o.p[0], z - o.p[2]); if (n.distance < a.half) put(n.y + o.p[1]); } else if (Math.hypot(x - o.p[0], z - o.p[2]) < 5 * o.s[0]) put(o.p[1]);
+      const b = { id, oid, asset: a, name: o.name, river: !!a.points, level: a.zone ? a.zone.level : o.p[1] };
+      if (a.zone) {
+        const r = fillZone(t, a.zone), m = zoneMesh(t, r.mask), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.position, 3)); g.setIndex(new THREE.BufferAttribute(m.index, 1));
+        a.parts[0].geometry.dispose(); a.parts = [{ geometry: g, material: V.water.body(id) }]; a.box = partsBox(a.parts); b.mask = r.mask; b.empty = !r.count; b.edge = r.edge;
+        if (o.p[1] !== a.zone.level) d.objects.set(oid, { ...o, p: [0, a.zone.level, 0] });
+        for (let k = 0; k < all.length; k++) all[k] |= r.mask[k];
+        V.objects.dirty.add(id);
+      } else {
+        const x = a.points.map((p) => p[0] + o.p[0]), z = a.points.map((p) => p[2] + o.p[2]), lo = (l) => l.reduce((p, q) => Math.min(p, q)) - a.half, hi = (l) => l.reduce((p, q) => Math.max(p, q)) + a.half; b.box = [lo(x), lo(z), hi(x), hi(z)];
+        x.forEach((px, i) => stampShape(t, all, (u, v) => Math.hypot(u - px, v - z[i]) < a.half, px - a.half, z[i] - a.half, px + a.half, z[i] + a.half));
+      }
+      this.bodies.push(b); this.styleBody(b);
+      V.water.body(id).uniforms.uModoZona.value = a.zone?.poly ? 2 : 0;
     }
-    return best;
+    this.zones = all; V.water.setMask(softMask(n, all, softCells(t)), n); V.water.uniforms.uModoZona.value = this.bodies.length ? 1 : 0;
+    if (this.water !== 'mar' && !this.bodies.some((b) => b.id === this.water)) this.water = 'mar';
+    V.invalidate();
   }
-  splash(x, z, force) { const l = this.waterLevelAt(x, z); if (l === null) return; this.view.water.hit(x, z, force, l); this.sound.hit(this.waterValues, force); this.view.invalidate(); }
+  styleBody(b) { b.values = this.valuesOf(b.asset.water); applyStyle(this.view.water.body(b.id).uniforms, b.values, this.view.q.water); }
+  restyleWaters() { this.applyWater(); this.bodies.forEach((b) => this.styleBody(b)); this.view.invalidate(); }
+  // Agua elegida en el panel.
+  get body() { return this.bodies.find((b) => b.id === this.water) || null; }
+  get waterLook() { return this.body ? this.body.asset.water : this.seaLook; }
+  get waterValues() { return this.body ? this.body.values : this.seaValues; }
+  waterChanged() { if (this.body) this.styleBody(this.body); else this.applyWater(); this.view.invalidate(); this.setDirty(); }
+  setWaterStyle(n) { if (this.body) this.body.asset.water.estilo = n; else this.doc.env.waterStyle = n; this.waterChanged(); }
+  tuneWater(patch) { const w = this.waterLook; w.propia ||= {}; w.propia[w.estilo] = { ...w.propia[w.estilo], ...patch }; this.waterChanged(); }
+  resetWater() { const w = this.waterLook; delete w.propia?.[w.estilo]; this.waterChanged(); }
+  setWaterLevel(v) {
+    const b = this.body; if (!b) return this.setWaterOptions({ waterLevel: v });
+    if (b.asset.zone) b.asset.zone.level = v; else { const o = this.doc.objects.get(b.oid); this.view.objects.unlink(o); const next = { ...o, p: [o.p[0], v, o.p[2]] }; this.doc.objects.set(o.id, next); this.view.objects.link(next); }
+    this.refreshWaters(); this.setDirty();
+  }
+  removeWater() { const b = this.body; if (b) this.commitObjects(new Map([[b.oid, null]]), `eliminar ${b.name}`); }
+  renameWater(n) { const b = this.body; if (b) this.commitObjects(new Map([[b.oid, { ...this.doc.objects.get(b.oid), name: n }]]), 'renombrar'); }
+  selectWater(id) { this.water = id; this.emit('env'); }
+
+  // Agua en un punto: { level, values, body } o null si está seco. Una zona manda sobre el mar general.
+  waterAt(x, z) {
+    const d = this.doc; if (!d) return null; const t = d.terrain, ins = t.inside(x, z), ground = ins ? t.heightAt(x, z) : -1e4; let best = null, zone = false;
+    for (const b of this.bodies) {
+      let y = null;
+      if (b.mask) { if (!ins || !b.mask[Math.round(t.toGrid(z)) * t.res + Math.round(t.toGrid(x))]) continue; y = b.level; zone = true; }
+      else { const [x0, z0, x1, z1] = b.box; if (x < x0 || z < z0 || x > x1 || z > z1) continue; const o = d.objects.get(b.oid); if (!o) continue; const n = nearLine(b.asset.points, x - o.p[0], z - o.p[2]); if (n.distance >= b.asset.half) continue; y = n.y + o.p[1]; }
+      if (y > ground && (!best || y > best.level)) best = { level: y, values: b.values, body: b };
+    }
+    if (best || zone) return best;
+    return d.env.water && d.env.waterLevel > ground ? { level: d.env.waterLevel, values: this.seaValues, body: null } : null;
+  }
+  waterLevelAt(x, z) { return this.waterAt(x, z)?.level ?? null; }
+  splash(x, z, force) { const w = this.waterAt(x, z); if (!w) return; this.view.water.hit(x, z, force, w.level, w.values); this.sound.hit(w.values, force); this.view.invalidate(); }
   // Metros hasta el agua y hasta la orilla más cercanas a la cámara, para el sonido.
   nearWater() {
-    const c = this.view.camera.position, here = this.waterLevelAt(c.x, c.z); let water = here !== null ? Math.max(0, c.y - here) : Infinity, shore = Infinity;
-    for (let a = 0; a < 12; a++) for (const r of [3, 8, 16, 28, 45]) { const l = this.waterLevelAt(c.x + Math.cos(a * 0.5236) * r, c.z + Math.sin(a * 0.5236) * r); if ((l !== null) !== (here !== null)) { shore = Math.min(shore, r); if (l !== null) water = Math.min(water, r); break; } }
-    return { water, shore, inside: this.view.wet && here !== null && c.y < here };
+    const c = this.view.camera.position, here = this.waterAt(c.x, c.z); let water = here ? Math.max(0, c.y - here.level) : Infinity, shore = Infinity, values = here?.values, far = here ? 0 : Infinity;
+    for (let a = 0; a < 12; a++) for (const r of [3, 8, 16, 28, 45]) { const w = this.waterAt(c.x + Math.cos(a * 0.5236) * r, c.z + Math.sin(a * 0.5236) * r); if (!!w !== !!here) { shore = Math.min(shore, r); if (w) { water = Math.min(water, r); if (r < far) { far = r; values = w.values; } } break; } }
+    return { water, shore, inside: !!(this.view.wet && here && c.y < here.level), values: values || this.seaValues };
+  }
+
+  // ---------- crear zonas ----------
+  startZone(kind) { this.zoneDraw = { kind, points: [] }; this.drawPath(); this.emit('mode'); }
+  cancelZone() { if (!this.zoneDraw) return; this.zoneDraw = null; this.drawPath(); this.emit('mode'); }
+  async addZone(zone, name, estilo) {
+    const t = this.doc.terrain, r = fillZone(t, zone), a = await this.addAsset({ id: `agua:${Date.now().toString(36)}`, name, kind: 'water', cat: 'Agua', refs: {}, scale: 1, collision: false, zone, water: { estilo, propia: {} } }), id = this.newId();
+    const sunk = (x, z) => t.inside(x, z) && r.mask[Math.round(t.toGrid(z)) * t.res + Math.round(t.toGrid(x))] && t.heightAt(x, z) < zone.level;
+    this.water = a.id; this.zoneDraw = null; this.drawPath();
+    this.commitObjects(new Map([...this.clearSown(sunk), [id, { id, asset: a.id, name: this.uniqueName(name), p: [0, zone.level, 0], q: [0, 0, 0, 1], s: [1, 1, 1], locked: true }]]), 'crear zona de agua'); this.water = a.id; this.emit('mode');
+  }
+  // El agua llena el hueco hasta la altura del clic, sin desbordar.
+  async fillHere([x, y, z]) {
+    const t = this.doc.terrain, seed = lowestNear(t, x, z), low = t.heightAt(...seed); let level = y - low < 1 ? low + 3 : y + 0.1;
+    if (fillZone(t, { seed, level }).edge) { let a = low, b = level; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (fillZone(t, { seed, level: m }).edge) b = m; else a = m; } level = a - 0.05; }
+    if (level - low < 0.4) return this.toast('Aquí no hay un hueco que retenga el agua. Excava uno con Lago o Hundir, o usa Dibujar zona.', 'warn');
+    await this.addZone({ seed, level: Math.round(level * 100) / 100 }, 'Lago', 'Lago');
+  }
+  async finishZone() {
+    const p = this.zoneDraw?.points || []; if (p.length < 3) return this.toast('Marca al menos tres puntos alrededor de la zona.', 'warn');
+    const t = this.doc.terrain, e = this.doc.env, n = t.res, hs = [], g = (v) => Math.min(n - 1, Math.max(0, Math.round(t.toGrid(v)))), xs = p.map((q) => q[0]), zs = p.map((q) => q[1]);
+    for (let j = g(Math.min(...zs)); j <= g(Math.max(...zs)); j++) for (let i = g(Math.min(...xs)); i <= g(Math.max(...xs)); i++) if (insidePoly(p, t.toWorld(i), t.toWorld(j))) hs.push(t.heights[j * n + i]);
+    if (!hs.length) return this.toast('La zona es demasiado pequeña.', 'warn'); hs.sort((a, b) => a - b);
+    const sea = e.water && e.waterLevel > hs[Math.floor(hs.length * 0.05)] + 0.3, level = sea ? e.waterLevel : Math.max(hs[0] + 1.5, hs[Math.floor(hs.length * 0.3)]);
+    await this.addZone({ poly: p.map((q) => [...q]), level: Math.round(level * 100) / 100 }, sea ? 'Zona del mar' : 'Zona de agua', sea ? 'Playa tropical' : 'Lago');
+  }
+
+  // ---------- alrededores ----------
+  groundChanged() { this.refreshWaters(); this.surroundSoon(); }
+  surroundSoon() { clearTimeout(this.aroundTimer); this.aroundTimer = setTimeout(() => this.applySurround(), 500); }
+  setSurround(patch) { Object.assign(this.doc.env.alrededores, patch); this.setDirty(); this.surroundSoon(); }
+  // Terreno de baja resolución que continúa el mapa hasta el horizonte.
+  applySurround() {
+    const d = this.doc, cfg = d.env.alrededores, V = this.view; this.farTrees = []; this.around = null;
+    if (!cfg.on) { V.around.build(null); return V.invalidate(); }
+    const s = surround(d.terrain, cfg, d.env.water ? d.env.waterLevel : null), count = new Map(); this.around = s.mesh();
+    for (const o of d.objects.values()) if (o.scatter) count.set(o.asset, (count.get(o.asset) || 0) + 1);
+    const kinds = [...count].map(([id, n]) => [d.assets.get(id), n]).filter(([a]) => a.kind === 'mesh' && a.box.max.y * (a.scale || 1) > 2.5).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a), sets = kinds.map((a) => ({ parts: a.far || a.parts, matrices: [] }));
+    if (kinds.length && cfg.tipo !== 'mar') for (const t of s.trees(cfg.arboles)) {
+      const k = Math.min(kinds.length - 1, Math.floor(t.pick * kinds.length)), a = kinds[k], z = (a.scale || 1) * t.size, o = { id: `lejos${this.farTrees.length}`, asset: a.id, name: a.name, p: t.p, q: [0, Math.sin(t.turn / 2), 0, Math.cos(t.turn / 2)], s: [z, z, z], scatter: true };
+      this.farTrees.push(o); sets[k].matrices.push(objMatrix(o));
+    }
+    V.around.build(this.around, sets.filter((x) => x.matrices.length)); V.invalidate();
+  }
+  // El mar general solo se recorta al exportar si alguna zona cae dentro de él.
+  seaCut() {
+    const { env: e, terrain: t } = this.doc; if (!e.water || !this.bodies.length) return null;
+    let hit = false; for (let k = 0; k < this.zones.length && !hit; k++) hit = this.zones[k] && t.heights[k] < e.waterLevel - 0.05;
+    return hit ? seaMesh(t, this.zones, t.size * 5) : null;
   }
 
   // ---------- probar ----------
@@ -345,13 +451,20 @@ export class App extends EventTarget {
     this.cancelPick(); this.doc.env.inicio = [x, z]; this.setDirty(); this.view.setBrush(null);
     this.sound.start().catch((e) => console.error(e)); this.view.rig.startWalk(x, z); this.emit('mode');
   }
-  // Lleva la cámara bajo la superficie, al punto hondo más cercano a donde se mira.
-  lookUnderwater() {
-    const t = this.view.rig.target, T = this.doc.terrain; let best = null;
-    for (let r = 0; r < T.size * 0.75; r += T.size / 128) { for (let a = 0; a < 24; a++) { const x = t.x + Math.cos(a * 0.2618) * r, z = t.z + Math.sin(a * 0.2618) * r; if (!T.inside(x, z)) continue; const l = this.waterLevelAt(x, z), deep = l === null ? 0 : l - T.heightAt(x, z); if (deep > (best?.deep || 1.6)) best = { x, z, l, deep }; } if (best && best.deep > 2.5) break; }
-    if (!best) { this.toast('No hay agua con más de metro y medio de fondo. Sube el nivel, o excava con Hundir o Lago.', 'warn'); return false; }
-    const g = this.view.rig, y = best.l - Math.min(best.deep * 0.5, 4); g.pitch = 0.04; g.focus(new THREE.Vector3(best.x, y, best.z), 1.5); return true;
+  // Punto con más fondo del agua elegida, sin alejarse mucho de donde se mira.
+  deepest() {
+    const c = this.view.rig.target, T = this.doc.terrain, n = 110, body = this.body; let best = null;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = ((i + 0.5) / n - 0.5) * T.size, z = ((j + 0.5) / n - 0.5) * T.size, w = this.waterAt(x, z); if (!w || (w.body?.id || 'mar') !== (body?.id || 'mar')) continue;
+      const deep = w.level - T.heightAt(x, z), score = Math.min(deep, 5) - (Math.hypot(x - c.x, z - c.z) / T.size) * 4; if (!best || score > best.score) best = { x, z, l: w.level, deep, score };
+    }
+    return best;
   }
+  lookUnderwater() {
+    const b = this.deepest(); if (!b || b.deep < 0.9) { this.toast('Esta agua tiene menos de un metro de fondo. Sube su nivel o excava con Hundir.', 'warn'); return false; }
+    const g = this.view.rig, y = b.l - Math.min(b.deep * 0.5, 4); g.pitch = 0.04; g.focus(new THREE.Vector3(b.x, y, b.z), 1.5); return true;
+  }
+  lookWater() { const b = this.deepest(); if (!b) return this.toast('Esta agua queda por debajo del suelo: sube su nivel.', 'warn'); this.view.rig.pitch = -0.45; this.view.rig.focus(new THREE.Vector3(b.x, b.l, b.z), Math.max(30, this.doc.terrain.size * 0.16)); }
   // Cambia la configuración del momento activo y solo esa.
   async setMoment(patch) {
     const v = this.moment.values; Object.assign(v, patch);
@@ -366,7 +479,7 @@ export class App extends EventTarget {
     const e = this.doc.env;
     // Al añadir agua a un mapa seco, empieza en lo más bajo para no inundar el llano.
     if (patch.water && !e.water && e.waterLevel === 4) e.waterLevel = Math.round((this.doc.terrain.bounds().min + 0.5) * 10) / 10;
-    Object.assign(e, patch); this.applyWater(); this.setDirty(); if (e.horizonte && ('water' in patch || 'waterLevel' in patch)) this.applyHorizon();
+    Object.assign(e, patch); this.applyWater(); this.setDirty(); if ('water' in patch || 'waterLevel' in patch) this.surroundSoon();
   }
   async playCycle() {
     const l = this.doc.env.momentos, skies = []; for (const m of l) skies.push(await this.getSky(m.values));
@@ -384,11 +497,8 @@ export class App extends EventTarget {
   async applyHorizon() {
     const h = this.doc.env.horizonte;
     for (const m of h?.modelos || []) if (!this.horizonParts.has(m)) this.horizonParts.set(m, flattenParts(await parseGlb(new Uint8Array(await (await fetch(`modelos/propio_${m}.glb`)).arrayBuffer()))));
-    this.view.horizon.build(this.doc.env.horizonte, this.doc.terrain, this.horizonParts, this.groundColor(), this.doc.env.water ? this.doc.env.waterLevel : null); this.view.invalidate();
+    this.view.horizon.build(this.doc.env.horizonte, this.doc.terrain, this.horizonParts); this.view.invalidate();
   }
-  // Color medio de la textura principal, para el suelo que llega al horizonte.
-  groundColor() { const d = this.view.terrainView.layerPixels(0), s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 404) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } return new THREE.Color().setRGB(s[0] / n / 255, s[1] / n / 255, s[2] / n / 255, THREE.SRGBColorSpace); }
-
   async groupSelected(name) {
     const list = this.selected; if (list.length < 2) return;
     const c = new THREE.Vector3(); list.forEach((o) => c.add(new THREE.Vector3(...o.p))); c.divideScalar(list.length); c.y = Math.min(...list.map((o) => o.p[1]));
@@ -400,7 +510,7 @@ export class App extends EventTarget {
 
   // ---------- modos e interacción ----------
   setMode(m) {
-    if (this.view.rig.walking) this.view.rig.stopWalk(); this.cancelPick();
+    if (this.view.rig.walking) this.view.rig.stopWalk(); this.cancelPick(); this.zoneDraw = null;
     this.mode = m; if (m !== 'select') this.stopPlacing(); this.view.setBrush(null); this.refreshSelection(); this.drawPath(); this.emit('mode');
   }
   async startPlacing(ref) {
@@ -435,7 +545,7 @@ export class App extends EventTarget {
     c.addEventListener('pointerdown', (e) => this.down(e)); c.addEventListener('pointermove', (e) => this.moveTo(e));
     c.addEventListener('pointerup', () => this.endStroke()); c.addEventListener('pointercancel', () => this.endStroke());
     c.addEventListener('pointerleave', () => { if (!this.stroke) { this.view.setBrush(null); this.view.ghost.visible = false; } });
-    c.addEventListener('dblclick', () => { if (this.mode === 'path') this.applyPath(); });
+    c.addEventListener('dblclick', () => { if (this.mode === 'path') this.applyPath(); if (this.mode === 'water' && this.zoneDraw?.kind === 'poly') this.finishZone(); });
   }
   down(e) {
     if (this.view.rig.walking) { // en la prueba, un clic golpea el agua a la que se mira
@@ -451,13 +561,20 @@ export class App extends EventTarget {
       const h = this.view.hitObject(e), t = this.view.hitTerrain(e), id = h && (!t || h.distance < t.t + 0.5) ? h.id : null;
       return this.select(id ? [id] : [], e.shiftKey || e.ctrlKey);
     }
+    if (this.mode === 'scatter' && this.scatter.tool === 'elegir') { if (this.view.gizmo.axis) return; const h = this.view.hitObject(e), t = this.view.hitTerrain(e), o = h && (!t || h.distance < t.t + 0.5) && this.doc.objects.get(h.id); return this.select(o && !o.locked ? [o.id] : [], e.shiftKey || e.ctrlKey); }
     const hit = this.view.hitTerrain(e); if (!hit) return;
+    if (this.mode === 'water') {
+      const z = this.zoneDraw; if (z?.kind === 'fill') return void this.fillHere(hit.point).catch((x) => this.toast(x.message, 'error'));
+      if (z) { const [x, , y] = hit.point, l = z.points.at(-1); if (!l || Math.hypot(l[0] - x, l[1] - y) > 0.5) z.points.push([x, y]); this.drawPath(); return this.emit('path'); }
+      const w = this.waterAt(hit.point[0], hit.point[2]); if (w) this.selectWater(w.body?.id || 'mar'); return;
+    }
     if (this.mode === 'path') { this.path.points.push([hit.point[0], hit.point[2]]); this.drawPath(); this.emit('path'); return; }
     if (!['sculpt', 'paint', 'grass', 'scatter'].includes(this.mode)) return;
-    if (this.mode === 'scatter' && !this.scatter.assets.size && !e.shiftKey) return this.toast('Marca primero en el panel qué modelos quieres sembrar.', 'warn');
+    if (this.mode === 'scatter' && !this.scatter.assets.size && !e.shiftKey && this.scatter.tool !== 'borrar') return this.toast('Marca primero en el panel qué modelos quieres sembrar.', 'warn');
     if (this.mode === 'sculpt' && this.brush.tool === 'lake') return void this.lake(hit.point);
     this.view.canvas.setPointerCapture(e.pointerId);
-    this.stroke = { hit: hit.point, invert: e.shiftKey, rect: null, start: hit.point[1], added: new Map(), removed: new Map() };
+    const inv = e.shiftKey || (this.mode === 'scatter' && this.scatter.tool === 'borrar');
+    this.stroke = { hit: hit.point, invert: inv, rect: null, start: hit.point[1], added: new Map(), removed: new Map() };
     if (this.mode === 'scatter') this.beginScatter(); else this.stroke.before = this.doc.terrain.clone();
     if (this.mode === 'sculpt' && this.brush.tool === 'stamp') { this.stamp(hit.point, e.shiftKey); this.endStroke(); }
   }
@@ -466,13 +583,13 @@ export class App extends EventTarget {
     if (this.picking) { const h = this.view.hitTerrain(e); this.view.setBrush(h?.point, Math.max(1, this.view.rig.dist * 0.012), 0.5, '#c8db6e'); return; }
     if (this.mode === 'select') { if (this.placing) this.moveGhost(e); return; }
     const hit = this.view.hitTerrain(e); this.emit('cursor', hit?.point);
-    if (this.stroke) { if (hit) this.stroke.hit = hit.point; this.stroke.invert = e.shiftKey; }
-    const b = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush, scatter: { radius: this.scatter.radius, softness: 0.02 } }[this.mode];
-    if (b) this.view.setBrush(hit?.point, b.radius, b.softness, e.shiftKey ? '#ff8a6b' : '#ffffff');
+    if (this.stroke) { if (hit) this.stroke.hit = hit.point; this.stroke.invert = e.shiftKey || (this.mode === 'scatter' && this.scatter.tool === 'borrar'); }
+    const b = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush, scatter: this.scatter.tool === 'elegir' ? null : { radius: this.scatter.radius, softness: 0.02 } }[this.mode];
+    if (b) this.view.setBrush(hit?.point, b.radius, b.softness, e.shiftKey || (this.mode === 'scatter' && this.scatter.tool === 'borrar') ? '#ff8a6b' : '#ffffff');
   }
   // Un paso de pincel por fotograma, no por evento: el trazo es uniforme.
   frame(dt) {
-    if (this.sound.ctx?.state === 'running') { this.near = (this.near || 0) - dt; if (this.near <= 0) { this.near = 0.15; this.nearInfo = this.nearWater(); } this.sound.update(dt, this.waterValues, this.preview ? { water: 0, shore: 0, inside: this.nearInfo.inside } : this.nearInfo); }
+    if (this.sound.ctx?.state === 'running') { this.near = (this.near || 0) - dt; if (this.near <= 0) { this.near = 0.15; this.nearInfo = this.nearWater(); } this.sound.update(dt, this.preview ? this.waterValues : this.nearInfo.values, this.preview ? { water: 0, shore: 0, inside: this.nearInfo.inside } : this.nearInfo); }
     const cyc = this.cycle ? this.stepCycle(dt) : false, s = this.stroke; if (!s) return cyc;
     if (this.mode === 'scatter') { this.scatterStep(s); return true; }
     const src = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush }[this.mode]; if (!src || src.tool === 'stamp' || src.tool === 'lake') return true;
@@ -483,11 +600,13 @@ export class App extends EventTarget {
   // Lo sembrado que quedaría dentro del agua o del camino se quita.
   clearSown(inside) { return [...this.doc.objects.values()].filter((o) => o.scatter && inside(o.p[0], o.p[2])).map((o) => [o.id, null]); }
   async lake(p) {
-    const b = this.brush; await this.ensureAsset('base:lago');
+    const b = this.brush, a = await this.addAsset({ id: `agua:${Date.now().toString(36)}`, name: 'Lago', kind: 'water', cat: 'Agua', refs: {}, scale: 1, collision: false, zone: { seed: [p[0], p[2]], level: 0 }, water: { estilo: 'Lago', propia: {} } });
     const before = this.doc.terrain.clone(), r = carveLake(this.doc.terrain, { x: p[0], z: p[2], radius: b.radius, depth: b.depth, noise: createNoise((Math.random() * 1e9) | 0) });
     if (!r) return;
-    const id = this.newId(), k = (b.radius * 0.84) / 5;
-    this.refreshTerrain(r.rect); this.commitTerrain(before, r.rect, 'crear lago', new Map([...this.clearSown((x, z) => Math.hypot(x - p[0], z - p[2]) < b.radius * 0.8), [id, { id, asset: 'base:lago', name: this.uniqueName('Lago'), p: [p[0], r.level, p[2]], q: [0, 0, 0, 1], s: [k, 1, k], locked: true }]])); this.emit('objects');
+    const id = this.newId(), t = this.doc.terrain; a.zone.level = Math.round(r.level * 100) / 100;
+    // Si el agua se escaparía por una ladera, se queda en el hueco excavado.
+    if (fillZone(t, a.zone).edge) a.zone = { level: a.zone.level, poly: Array.from({ length: 32 }, (_, i) => [p[0] + Math.cos(i * 0.19635) * b.radius * 0.84, p[2] + Math.sin(i * 0.19635) * b.radius * 0.84]) };
+    this.refreshTerrain(r.rect); this.commitTerrain(before, r.rect, 'crear lago', new Map([...this.clearSown((x, z) => Math.hypot(x - p[0], z - p[2]) < b.radius * 0.8), [id, { id, asset: a.id, name: this.uniqueName('Lago'), p: [0, a.zone.level, 0], q: [0, 0, 0, 1], s: [1, 1, 1], locked: true }]])); this.water = a.id; this.emit('objects');
   }
   stamp(p, invert) {
     const b = this.brush; this.brushed(applyBrush(this.doc.terrain, { ...b, x: p[0], z: p[2], invert, angle: (b.angle * Math.PI) / 180, noise: createNoise((Math.random() * 1e9) | 0) }, 1), this.stroke);
@@ -508,6 +627,9 @@ export class App extends EventTarget {
     if (this.mode === 'sculpt') { this.view.terrainView.bounds = this.doc.terrain.bounds(); this.view.invalidateShadows(); }
     this.commitTerrain(s.before, s.rect, { sculpt: 'esculpir', paint: 'pintar textura', grass: 'pintar pasto' }[this.mode] || 'editar terreno'); this.emit('objects');
   }
+  nearSea(y, margin) { const e = this.doc.env; return e.water && y < e.waterLevel + margin; }
+  // Borra del mapa todo lo sembrado de un modelo.
+  clearPlanted(asset) { this.commitObjects(new Map([...this.doc.objects.values()].filter((o) => o.scatter && o.asset === asset).map((o) => [o.id, null])), 'borrar plantas'); }
   beginScatter() {
     const g = (this.stroke.grid = new ScatterGrid(this.scatter.spacing)); this.stroke.gone = new Map(); this.stroke.rnd = mulberry32((Math.random() * 1e9) | 0);
     for (const o of this.doc.objects.values()) if (o.scatter) g.add(o.p[0], o.p[2]);
@@ -518,7 +640,7 @@ export class App extends EventTarget {
       for (const o of d.objects.values()) if (o.scatter && (o.p[0] - x) ** 2 + (o.p[2] - z) ** 2 < c.radius ** 2 && (!c.assets.size || c.assets.has(o.asset))) { s.removed.set(o.id, null); s.gone.set(o.id, o); d.objects.delete(o.id); v.unlink(o); }
       return;
     }
-    const ids = [...c.assets], pts = scatterPoints(d.terrain, s.grid, { x, z, radius: c.radius, maxSlope: c.maxSlope, minHeight: c.aboveWater && d.env.water ? d.env.waterLevel + 0.3 : -Infinity, attempts: Math.min(120, Math.ceil((c.radius / c.spacing) ** 2 * 0.4) + 1) }, s.rnd);
+    const ids = [...c.assets], pts = scatterPoints(d.terrain, s.grid, { x, z, radius: c.radius, maxSlope: c.maxSlope, skip: c.aboveWater ? (px, pz, y) => (this.waterLevelAt(px, pz) ?? -1e9) > y - 0.3 || this.nearSea(y, 0.3) : null, attempts: Math.min(120, Math.ceil((c.radius / c.spacing) ** 2 * 0.4) + 1) }, s.rnd);
     for (const p of pts) this.addScattered(ids[(s.rnd() * ids.length) | 0], p, s.rnd, s.added);
   }
   scatterRecord(asset, p, rnd) {
@@ -532,18 +654,21 @@ export class App extends EventTarget {
     const c = this.scatter, d = this.doc, t = d.terrain, rnd = mulberry32(seed), ids = [...c.assets]; if (!ids.length) return this.toast('Marca primero qué modelos quieres sembrar.', 'warn');
     const g = new ScatterGrid(c.spacing), ch = new Map(), max = 20000, N = createNoise(seed);
     for (const o of d.objects.values()) if (o.scatter) g.add(o.p[0], o.p[2]);
-    const pts = scatterPoints(t, g, { x: 0, z: 0, radius: t.size * 0.71, maxSlope: c.maxSlope, minHeight: c.aboveWater && d.env.water ? d.env.waterLevel + 0.5 : -Infinity, attempts: Math.min(60000, Math.ceil((t.size / c.spacing) ** 2 * 1.2)) }, rnd);
+    const pts = scatterPoints(t, g, { x: 0, z: 0, radius: t.size * 0.71, maxSlope: c.maxSlope, skip: c.aboveWater ? (px, pz, y) => (this.waterLevelAt(px, pz) ?? -1e9) > y - 0.5 || this.nearSea(y, 0.5) : null, attempts: Math.min(60000, Math.ceil((t.size / c.spacing) ** 2 * 1.2)) }, rnd);
     for (const p of pts) { if (ch.size >= max) break; if (N.fbm(p[0] * 0.012, p[2] * 0.012, 3) < -0.05) continue; const o = this.scatterRecord(ids[(rnd() * ids.length) | 0], p, rnd); ch.set(o.id, o); }
     this.commitObjects(ch, `sembrar ${ch.size} objetos`); this.toast(`${ch.size} objetos sembrados.`, 'ok');
   }
 
-  drawPath() { const p = this.mode === 'path' ? this.path.points : []; this.view.showPath(sampleCurve(p, Math.max(2, this.doc.terrain.cell * 2)), p, this.doc.terrain); }
+  drawPath() {
+    const z = this.mode === 'water' && this.zoneDraw?.points; if (z?.length) { const l = z.length > 2 ? [...z, z[0]] : z, line = []; for (let i = 0; i < l.length - 1; i++) { const n = Math.ceil(Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]) / Math.max(2, this.doc.terrain.cell * 2)); for (let k = 0; k <= n; k++) line.push([0, 1].map((q) => l[i][q] + ((l[i + 1][q] - l[i][q]) * k) / n)); } return this.view.showPath(line, z, this.doc.terrain); }
+    const p = this.mode === 'path' ? this.path.points : []; this.view.showPath(sampleCurve(p, Math.max(2, this.doc.terrain.cell * 2)), p, this.doc.terrain);
+  }
   async applyPath() {
     const p = this.path; if (p.points.length < 2) return this.toast('Marca al menos dos puntos sobre el terreno.', 'warn');
     const t = this.doc.terrain, before = t.clone(), r = carvePath(t, p.points, p); if (!r) return;
     const line = sampleCurve(p.points, 2), wide = p.width / 2 + p.edge * 0.4, extra = new Map(this.clearSown((x, z) => line.some((q) => Math.hypot(x - q[0], z - q[1]) < wide))), rect = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 };
     if (r.river && p.fill) {
-      const a = await this.addAsset({ id: `rio:${Date.now().toString(36)}`, name: 'Río', kind: 'water', cat: 'Agua', refs: {}, scale: 1, points: r.river, half: r.half }), id = this.newId();
+      const a = await this.addAsset({ id: `rio:${Date.now().toString(36)}`, name: 'Río', kind: 'water', cat: 'Agua', refs: {}, scale: 1, points: r.river, half: r.half, water: { estilo: 'Río', propia: {} } }), id = this.newId();
       extra.set(id, { id, asset: a.id, name: this.uniqueName('Río'), p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1], locked: true });
     }
     this.refreshTerrain(rect); this.commitTerrain(before, rect, p.mode === 'river' ? 'crear río' : 'crear camino', extra); this.emit('objects'); p.points = []; this.drawPath(); this.emit('path');

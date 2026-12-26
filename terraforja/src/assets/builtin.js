@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { lakeGeometry } from '../view/waterView.js';
 
 const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
 const at = (g, x = 0, y = 0, z = 0, r) => { if (r) g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]); return g.translate(x, y, z); };
@@ -26,6 +25,4 @@ export const BUILTINS = {
   casa: { name: 'Casa', cat: 'Construcción', build: () => [part(join(at(box(5, 3, 6), 0, 1.5, 0), at(gable(4.98, 2, 5.98), 0, 3, 0)), mat('#d9c7a3')), part(join(at(box(3.6, 0.2, 6.8), -1.45, 3.98, 0, [0, 0, 0.675]), at(box(3.6, 0.2, 6.8), 1.45, 3.98, 0, [0, 0, -0.675])), mat('#9c4a35')), part(join(at(box(1.1, 2, 0.12), 0, 1, 3.02), at(box(0.8, 0.8, 0.1), -1.6, 1.7, 3.02), at(box(0.8, 0.8, 0.1), 1.6, 1.7, 3.02)), mat('#5a4632'))] },
   torre: { name: 'Torre', cat: 'Construcción', build: () => [part(join(at(new THREE.CylinderGeometry(2, 2.4, 9, 12), 0, 4.5, 0), at(new THREE.CylinderGeometry(2.6, 2.1, 1, 12), 0, 9.5, 0)), mat('#96918a')), part(at(new THREE.ConeGeometry(2.9, 3.4, 12), 0, 11.7, 0), mat('#4d5f7d')), part(at(box(1.2, 2.1, 0.3), 0, 1.05, 2.3), mat('#5a4632'))] },
   puente: { name: 'Puente de madera', cat: 'Construcción', build: () => [part(join(...Array.from({ length: 16 }, (_, i) => at(box(0.45, 0.12, 2.4), -3.75 + i * 0.5, 0.3 + Math.sin((i / 15) * Math.PI) * 0.5, 0))), mat('#8a6540')), part(join(...[-1.15, 1.15].flatMap((z) => [-3.8, -1.9, 0, 1.9, 3.8].map((x) => at(box(0.14, 1.2, 0.14), x, 0.8 + Math.cos((x / 7.6) * Math.PI) * 0.5, z)))), mat('#6b4c2e'))] },
-  // Superficie de agua de los lagos: usa el mismo estilo que el mar. No sale en la biblioteca.
-  lago: { name: 'Lago', cat: 'Agua', kind: 'water', hidden: true, build: (water) => [{ geometry: lakeGeometry(), material: water }] },
 };

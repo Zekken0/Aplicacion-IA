@@ -11,11 +11,13 @@ var _pantalla: ShaderMaterial
 var _antes := Basis.IDENTITY
 var _lente: CameraAttributesPractical
 var _foco := 0.0
+var _mundo: WorldEnvironment
+var _sombra: Node3D
 
 const PANTALLA := "shader_type canvas_item;
 uniform sampler2D pantalla : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec4 vineta = vec4(0.0); uniform vec4 color_vineta : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-uniform float temperatura = 0.0; uniform float matiz = 0.0; uniform float estela = 0.0;
+uniform float temperatura = 0.0; uniform float matiz = 0.0; uniform float estela = 0.0; uniform float contraste = 1.0;
 uniform mat3 giro = mat3(1.0); uniform vec2 campo = vec2(1.0);
 void fragment() {
 	vec3 c = textureLod(pantalla, SCREEN_UV, 0.0).rgb;
@@ -26,6 +28,7 @@ void fragment() {
 		c /= 10.0;
 	}
 	c *= vec3(1.0 + 0.11 * temperatura + 0.05 * matiz, 1.0 - 0.07 * matiz, 1.0 - 0.11 * temperatura + 0.05 * matiz);
+	c = 0.46 * pow(max(c, vec3(0.0)) / 0.46, vec3(contraste)); // como en el editor: no hunde los tonos oscuros
 	float d = length(SCREEN_UV * 2.0 - 1.0) / 1.4142;
 	COLOR = vec4(mix(c, color_vineta.rgb, smoothstep(vineta.y, vineta.y + vineta.z, d) * vineta.x), 1.0);
 }"
@@ -34,6 +37,9 @@ void fragment() {
 func _ready() -> void:
 	process_priority = 100
 	var ambiente := get_node_or_null("../Ambiente")
+	if ambiente and RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_mundo = ambiente.get_node("WorldEnvironment")
+		_sombra = ambiente.get_node_or_null("SombraNubes")
 	if ambiente and _on("dof"):
 		_lente = CameraAttributesPractical.new()
 		_lente.dof_blur_far_enabled = true
@@ -42,7 +48,8 @@ func _ready() -> void:
 		_foco = valores.dof.enfoque
 		_enfocar()
 		ambiente.get_node("WorldEnvironment").camera_attributes = _lente
-	if _on("vignette") or _on("motion") or (_on("grading") and (valores.grading.temperatura != 0.0 or valores.grading.matiz != 0.0)):
+	# Con zonas se prepara ya: creada con el juego en marcha, en modo Compatibility salía en negro.
+	if has_node("../Zonas") or _on("vignette") or _on("motion") or _on("grading"):
 		_poner_pantalla()
 	_superficies()
 	if _on("wind"):
@@ -59,12 +66,15 @@ func _on(id: String) -> bool:
 ## Enciende o apaga "rain", "snow" o "particles".
 func encender(id: String, si: bool) -> void:
 	if si and not _sistemas.has(id):
-		_sistemas[id] = _crear(id)
+		_sistemas[id] = crear(id, valores[id])
 	if _sistemas.has(id):
 		_sistemas[id].emitting = si
 
 
 func _process(delta: float) -> void:
+	# En modo Compatibility, la sombra de nubes y el resplandor a la vez oscurecen toda la imagen.
+	if _sombra:
+		_sombra.visible = not _mundo.environment.glow_enabled
 	_cam = get_viewport().get_camera_3d()
 	if _cam == null:
 		return
@@ -100,6 +110,7 @@ func _poner_pantalla() -> void:
 	_pantalla.set_shader_parameter("vineta", Vector4(v.fuerza if v.on else 0.0, v.tamano * 0.9, v.suavidad, 0))
 	_pantalla.set_shader_parameter("color_vineta", Color(v.color))
 	if _on("grading"):
+		_pantalla.set_shader_parameter("contraste", valores.grading.contraste)
 		_pantalla.set_shader_parameter("temperatura", valores.grading.temperatura)
 		_pantalla.set_shader_parameter("matiz", valores.grading.matiz)
 	_pantalla.set_shader_parameter("estela", valores.motion.fuerza if _on("motion") else 0.0)
@@ -111,6 +122,32 @@ func _poner_pantalla() -> void:
 	r.material = _pantalla
 	capa.add_child(r)
 	add_child(capa)
+	# En modo Compatibility, si ningún material 3D lee la imagen (un mapa sin agua), Godot no crea
+	# la copia que usa este efecto y todo sale negro. Este punto invisible la pide.
+	var pide := MeshInstance3D.new()
+	var malla := QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	malla.size = Vector2(0.001, 0.001)
+	mat.shader = Shader.new()
+	mat.shader.code = "shader_type spatial; render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never; uniform sampler2D pantalla : hint_screen_texture; void vertex() { POSITION = vec4(2.0, 2.0, 0.5, 1.0); } void fragment() { ALBEDO = texture(pantalla, SCREEN_UV).rgb; ALPHA = 0.0; }"
+	malla.material = mat
+	pide.mesh = malla
+	pide.extra_cull_margin = 16384.0
+	pide.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pide)
+
+
+## Viñeta y tono que van cambiando las zonas de ambiente.
+func pantalla(d: Dictionary) -> void:
+	if _pantalla == null:
+		if d.vineta < 0.001 and absf(d.temperatura) + absf(d.matiz) + absf(d.contraste - 1.0) < 0.001:
+			return
+		_poner_pantalla()
+	_pantalla.set_shader_parameter("vineta", Vector4(d.vineta, d.tamano * 0.9, d.suavidad, 0))
+	_pantalla.set_shader_parameter("color_vineta", Color(d.color))
+	_pantalla.set_shader_parameter("temperatura", d.temperatura)
+	_pantalla.set_shader_parameter("matiz", d.matiz)
+	_pantalla.set_shader_parameter("contraste", d.contraste)
 
 
 func _aire() -> Vector3:
@@ -120,8 +157,7 @@ func _aire() -> Vector3:
 	return Vector3(sin(a), 0, -cos(a)) * valores.wind.fuerza
 
 
-func _crear(id: String) -> GPUParticles3D:
-	var v: Dictionary = valores[id]
+func crear(id: String, v: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	var m := ParticleProcessMaterial.new()
 	var malla := QuadMesh.new()
@@ -178,6 +214,8 @@ func _crear(id: String) -> GPUParticles3D:
 			mat.emission = c
 			mat.emission_energy_multiplier = 3.0
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	if id != "particles":
+		m.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT # bajo el techo de las zonas no llueve
 	m.direction = vel.normalized() if vel.length() > 0.001 else Vector3.UP
 	m.initial_velocity_min = vel.length() * 0.8
 	m.initial_velocity_max = vel.length() * 1.2

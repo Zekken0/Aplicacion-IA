@@ -11,6 +11,7 @@ import { sampleCurve, carvePath, ribbon } from './core/path.js';
 import { GRASS_DEFAULT } from './core/grass.js';
 import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
 import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
+import { ZONES, newZone, localEffect } from './core/zones.js';
 import { HORIZON_DEFAULT } from './core/horizon.js';
 import { replacement } from './core/species.js';
 import { loadSky } from './view/skyView.js';
@@ -61,7 +62,7 @@ export class App extends EventTarget {
     this.applyEffects(); this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
     this.view.setTerrain(doc.terrain, doc.grass); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
     await Promise.all([...doc.layers.map((_, i) => this.loadLayer(i)), this.loadGrass(), this.applyEnv()]); this.refreshWaters(); await this.applyHorizon(); this.applySurround();
-    this.view.updateLamps(doc.objects, doc.assets);
+    this.view.updateExtras(doc.objects, doc.assets);
     this.brush.radius = Math.min(this.brush.radius, doc.terrain.size / 8);
     const s = doc.terrain.size; this.view.rig.yaw = 0.7; this.view.rig.pitch = -0.5; this.view.rig.focus(new THREE.Vector3(0, doc.terrain.heightAt(0, 0), 0), s * 0.75);
     this.setDirty(false); this.emit('doc'); this.emit('selection'); this.emit('history');
@@ -81,8 +82,8 @@ export class App extends EventTarget {
   async open(f) { if (f) await this.setDoc(unpackProject(f.data), f.path); }
 
   record(entry) { this.history.push(entry); this.setDirty(); this.emit('history'); }
-  undo() { if (this.stroke) return; const e = this.history.undo(); if (e) { this.setDirty(); this.emit('history'); this.toast(`Deshecho: ${e.label}`); } }
-  redo() { if (this.stroke) return; const e = this.history.redo(); if (e) { this.setDirty(); this.emit('history'); this.toast(`Rehecho: ${e.label}`); } }
+  undo() { if (this.stroke) return; this.endLive(); const e = this.history.undo(); if (e) { this.setDirty(); this.emit('history'); this.toast(`Deshecho: ${e.label}`); } }
+  redo() { if (this.stroke) return; this.endLive(); const e = this.history.redo(); if (e) { this.setDirty(); this.emit('history'); this.toast(`Rehecho: ${e.label}`); } }
 
   // ---------- texturas ----------
   async layerBlob(l) { return l.bytes ? new Blob([l.bytes]) : (await fetch(`texturas/${l.catalog}.webp`)).blob(); }
@@ -150,7 +151,7 @@ export class App extends EventTarget {
       if (o) { d.objects.set(id, o); v.link(o); } else { d.objects.delete(id); this.selection.delete(id); }
     }
     if (wet) { this.refreshWaters(); this.emit('env'); }
-    if (changes.size) { this.view.updateLamps(d.objects, d.assets); this.refreshSelection(); this.view.invalidateShadows(); }
+    if (changes.size) { this.view.updateExtras(d.objects, d.assets); this.refreshSelection(); this.view.invalidateShadows(); }
   }
   commitObjects(changes, label) {
     if (!changes.size) return;
@@ -158,6 +159,23 @@ export class App extends EventTarget {
     const go = (m) => { this.applyObjects(m); this.emit('objects'); this.emit('selection'); };
     go(changes); this.record({ label, bytes: changes.size * 300, undo: () => go(before), redo: () => go(changes) });
   }
+  // Cambios con deslizadores: se ven al momento y cuentan como un solo paso al deshacer.
+  live(id, patch, label) {
+    const o = this.doc.objects.get(id); if (!o) return; if (this.liveEdit?.id !== id) this.endLive(); const L = (this.liveEdit ||= { id, before: o, label }), next = { ...o, ...patch };
+    this.doc.objects.set(id, next); this.view.objects.dirty.add(o.asset); this.view.updateExtras(this.doc.objects, this.doc.assets); this.setDirty(); clearTimeout(L.timer); L.timer = setTimeout(() => this.endLive(), 700);
+  }
+  endLive() { const L = this.liveEdit; if (!L) return; clearTimeout(L.timer); this.liveEdit = null; const after = this.doc.objects.get(L.id); if (!after) return; const go = (o) => { this.applyObjects(new Map([[L.id, o]])); this.emit('objects'); this.emit('selection'); }; this.record({ label: L.label, bytes: 400, undo: () => go(L.before), redo: () => go(after) }); }
+  // ---------- zonas de ambiente ----------
+  get volumes() { return [...this.doc.objects.values()].filter((o) => o.amb); }
+  // Donde se mira, o ajustada al interior de lo que esté seleccionado.
+  async addVolume(kind) {
+    const a = await this.ensureAsset('base:zona'), z = ZONES[kind], sel = this.selected.filter((o) => !o.amb), id = this.newId(), t = this.view.rig.target; let p = [t.x, this.doc.terrain.heightAt(t.x, t.z), t.z], s = [...z.size], q = [0, 0, 0, 1];
+    if (sel.length === 1) { const o = sel[0], b = this.doc.assets.get(o.asset).box, k = b.getSize(new THREE.Vector3()).multiply(new THREE.Vector3(...o.s)), c = b.getCenter(new THREE.Vector3()); c.y = b.min.y; s = [Math.max(1, k.x - 0.5), Math.max(1, k.y - 0.25), Math.max(1, k.z - 0.5)]; q = [...o.q]; p = c.applyMatrix4(objMatrix(o)).toArray(); }
+    this.commitObjects(new Map([[id, { id, asset: a.id, name: this.uniqueName(z.name), p, q, s, amb: newZone(kind) }]]), 'crear zona de ambiente'); this.select([id]);
+  }
+  setLocal(id, fx, value) { const o = this.doc.objects.get(id), e = { ...o.amb.efectos }; if (value === null) delete e[fx]; else e[fx] = { ...(e[fx] || localEffect({ efectos: { [fx]: {} } }, fx)), ...value }; this.live(id, { amb: { ...o.amb, efectos: e } }, 'cambiar zona'); }
+  // Cámara dentro de la zona, a la altura de los ojos.
+  enterZone(o) { const g = this.view.rig, y = Math.min(1.7, o.s[1] * 0.6); g.pitch = -0.02; g.focus(new THREE.Vector3(o.p[0], o.p[1] + y, o.p[2]), Math.min(1.5, Math.min(o.s[0], o.s[2]) * 0.3)); }
   newId() { return `o${this.doc.nextId++}`; }
   uniqueName(base) { let n = 1; const names = new Set([...this.doc.objects.values()].map((o) => o.name)); while (names.has(`${base} ${n}`)) n++; return `${base} ${n}`; }
 
@@ -170,7 +188,7 @@ export class App extends EventTarget {
   refreshSelection() {
     const list = this.selected, v = this.view;
     v.showSelection(this.selection, this.doc.objects, this.doc.assets);
-    if (!list.length || list.some((o) => o.locked) || !['select', 'scatter'].includes(this.mode)) { v.gizmo.detach(); return; }
+    if (!list.length || list.some((o) => o.locked) || !['select', 'scatter', 'fx'].includes(this.mode)) { v.gizmo.detach(); return; }
     if (list.length === 1) { const o = list[0]; v.pivot.position.fromArray(o.p); v.pivot.quaternion.fromArray(o.q); v.pivot.scale.fromArray(o.s); }
     else { v.pivot.position.set(0, 0, 0); list.forEach((o) => v.pivot.position.add(new THREE.Vector3(...o.p))); v.pivot.position.divideScalar(list.length); v.pivot.quaternion.identity(); v.pivot.scale.set(1, 1, 1); }
     v.pivot.updateMatrixWorld(); v.gizmo.attach(v.pivot);
@@ -188,7 +206,7 @@ export class App extends EventTarget {
         d.clone().multiply(objMatrix(o)).decompose(p, q, s);
         this.doc.objects.set(o.id, { ...o, p: p.toArray(), q: q.toArray(), s: s.toArray() }); this.view.objects.touch(o.id);
       }
-      this.view.moveSelection(this.doc.objects); this.view.invalidateShadows(); this.emit('transform');
+      this.view.moveSelection(this.doc.objects); if (orig.some((o) => o.amb || o.luz || o.efecto)) this.view.updateExtras(this.doc.objects, this.doc.assets); this.view.invalidateShadows(); this.emit('transform');
     });
   }
   setGizmo(mode) { this.view.gizmo.setMode(mode); this.emit('mode'); this.view.invalidate(); }
@@ -580,7 +598,7 @@ export class App extends EventTarget {
     if (e.button !== 0 || e.altKey) return;
     if (this.picking) { const h = this.view.hitTerrain(e); return h ? this.startTest([h.point[0], h.point[2]]) : this.toast('Haz clic dentro del mapa.', 'warn'); }
     document.activeElement?.blur?.();
-    if (this.mode === 'select') {
+    if (this.mode === 'select' || this.mode === 'fx') {
       if (this.placing) return this.dropAsset(e);
       if (this.view.gizmo.axis) return;
       const h = this.view.hitObject(e), t = this.view.hitTerrain(e), id = h && (!t || h.distance < t.t + 0.5) ? h.id : null;

@@ -58,6 +58,8 @@ void main() {
   vec3 c = texture2D(uImagen, vUv).rgb; if (uBloom > 0.0) c += texture2D(uResplandor, vUv).rgb * uBloom;
   c *= uExpo * uTono.z; c *= vec3(1.0 + 0.22 * uTono.w + 0.1 * uMatiz, 1.0 - 0.14 * uMatiz, 1.0 - 0.22 * uTono.w + 0.1 * uMatiz);
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uTono.y), 0.0); c = 0.18 * pow(c / 0.18, vec3(uTono.x));
+  // Lo que pasa de blanco se comprime en vez de cortarse: el fuego conserva su tono.
+  float m = max(c.r, max(c.g, c.b)); if (m > 0.75) { float t = 0.75 + 0.25 * (1.0 - exp(-(m - 0.75) / 0.6)); c = mix(c * t / m, vec3(t), 0.35 * (1.0 - exp(-(m - 0.75) * 0.25))); }
   if (uVineta.x > 0.0) { vec2 q = (vUv - 0.5) * 2.0; float d = length(q) / 1.4142; c = mix(c, uColorV, smoothstep(uVineta.y, uVineta.y + uVineta.z, d) * uVineta.x); }
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { toGlb } from '../assets/importer.js';
+import { localEffect, LOCAL } from '../core/zones.js';
 import { readEffects } from '../core/effects.js';
 import { horizonPlaces } from '../core/horizon.js';
 import { bakeSurround } from '../view/surroundView.js';
@@ -146,7 +147,8 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
   }
   const layers = await Promise.all(doc.layers.map(async (l, i) => ({ name: l.name, slug: slug(l.name), tile: l.tile, bytes: await layerBytes(i) })));
   const moments = environments.map(({ moment, files }) => ({ moment, files: new Map(files.map(([f, b]) => [f, b instanceof Uint8Array ? b : new Uint8Array(b)])) })), hasGrass = doc.terrain.grass.some((v) => v > 0);
-  const ctx = { fx: readEffects(doc.env), waters, limits, packs, moments, water: w, waterColor: `#${waterColor.getHexString()}`, inProject, places, look, looks, doc, base, refOk, models, layers, slug: slug(doc.name) };
+  const volumes = [...doc.objects.values()].filter((o) => o.amb && !o.hidden).sort((a, b) => b.s[0] * b.s[1] * b.s[2] - a.s[0] * a.s[1] * a.s[2]).map((o) => ({ nombre: o.name, p: o.p, q: o.q, s: o.s.map(Math.abs), transicion: o.amb.transicion, clima: o.amb.clima, efectos: Object.fromEntries(LOCAL.map((id) => [id, localEffect(o.amb, id)]).filter(([, e]) => e)) }));
+  const ctx = { volumes, fx: Object.defineProperty(readEffects(doc.env), 'volfogZonas', { value: volumes.some((o) => o.efectos.volfog?.on) }), waters, limits, packs, moments, water: w, waterColor: `#${waterColor.getHexString()}`, inProject, places, look, looks, doc, base, refOk, models, layers, slug: slug(doc.name) };
   const horizonModels = [...new Set(places.map((p) => p.model))];
   if (engine === 'godot') {
     if (hasGrass) { const k = await plantScene({ kind: 'cesped', text: doc.grass.source }, 'pasto_del_mapa'); ctx.grassPack = { scene: k.scene, files: k.files.map(([f, b]) => [f, new Uint8Array(b)]) }; }

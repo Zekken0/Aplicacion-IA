@@ -44,9 +44,10 @@ function bake(s, f) {
   if (f.gi.on) set({ ssao_enabled: true, ssao_radius: f.gi.radio, ssao_intensity: 2 * f.gi.oclusion, ssil_enabled: f.gi.rebote > 0, ssil_radius: f.gi.radio * 2, ssil_intensity: f.gi.rebote, sdfgi_enabled: f.gi.rebote > 0, sdfgi_use_occlusion: true, sdfgi_energy: f.gi.rebote });
   // Densidad base casi nula: la bruma baja la pone un FogVolume del tamaño del mapa.
   if (f.volfog.on) set({ volumetric_fog_enabled: true, volumetric_fog_density: 0, volumetric_fog_albedo: col(f.volfog.color), volumetric_fog_anisotropy: Math.min(0.85, 0.3 + 0.3 * f.volfog.rayos), volumetric_fog_length: 200 });
+  if (!f.volfog.on && f.volfogZonas) set({ volumetric_fog_enabled: true, volumetric_fog_density: 0, volumetric_fog_length: 200 });
   if (f.aerial.on) set({ fog_enabled: true, fog_aerial_perspective: f.aerial.fuerza });
   if (f.bloom.on) set({ glow_enabled: true, glow_intensity: f.bloom.intensidad, glow_bloom: 0.1 * f.bloom.radio, glow_hdr_threshold: f.bloom.umbral, glow_blend_mode: 0 });
-  if (f.grading.on) set({ adjustment_enabled: true, adjustment_brightness: f.grading.brillo, adjustment_contrast: f.grading.contraste, adjustment_saturation: f.grading.saturacion });
+  if (f.grading.on) set({ adjustment_enabled: true, adjustment_brightness: f.grading.brillo, adjustment_saturation: f.grading.saturacion });
   if (f.exposure.on) set({ tonemap_exposure: num('tonemap_exposure') * 2 ** f.exposure.valor });
   if (f.reflections.on) set({ ssr_enabled: true, ssr_max_steps: 64, ssr_fade_in: 0.15, ssr_fade_out: 2 });
   return s;

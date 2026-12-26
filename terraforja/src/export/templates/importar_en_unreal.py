@@ -160,9 +160,7 @@ def objetos(paso):
             crear(unreal.TargetPoint, pos, giro.rotator(), nombre, "Objetos", escala)
             continue
         if info["tipo"] == "light":
-            luz = crear(unreal.PointLight, pos, giro.rotator(), nombre, "Objetos")
-            luz.get_component_by_class(unreal.PointLightComponent).set_attenuation_radius(1800)
-            continue
+            continue  # las luces se crean aparte, con sus valores
         if r not in recursos:
             activo = None
             if info["prefab"] and activos.does_asset_exist(info["prefab"]):
@@ -214,28 +212,53 @@ def efectos():
     if any(e[k]["on"] for k in ("bloom", "grading", "dof", "motion", "vignette", "exposure", "gi")):
         volumen = crear(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0), "EfectosDeImagen", "Ambiente")
         poner(volumen, unbound=True)
-        s = volumen.get_editor_property("settings")
+        imagen(volumen, e, poner)
+    # Zonas: el mismo tipo de volumen, limitado a su caja (el pincel de serie mide 200 unidades).
+    for z in MAPA["zonas"]:
+        qx, qy, qz, qw = z["q"]
+        sx, sy, sz = z["s"]
+        volumen = crear(unreal.PostProcessVolume, unreal.Vector(*z["p"]), unreal.Quat(qx, qy, qz, qw).rotator(), z["nombre"], "Zonas", unreal.Vector(sx / 2.0, sy / 2.0, sz / 2.0))
+        poner(volumen, unbound=False, blend_radius=z["transicion"], priority=1.0)
+        imagen(volumen, z["efectos"], poner)
 
-        def ajuste(**valores):
-            for k, v in valores.items():
-                poner(s, **{"override_" + k: True, k: v})
 
-        if e["bloom"]["on"]:
-            ajuste(bloom_intensity=e["bloom"]["intensidad"] * 1.5, bloom_threshold=e["bloom"]["umbral"])
-        if e["vignette"]["on"]:
-            ajuste(vignette_intensity=e["vignette"]["fuerza"])
-        if e["motion"]["on"]:
-            ajuste(motion_blur_amount=min(1.0, e["motion"]["fuerza"]))
-        if e["exposure"]["on"]:
-            ajuste(auto_exposure_bias=e["exposure"]["valor"])
-        if e["dof"]["on"]:
-            ajuste(depth_of_field_focal_distance=e["dof"]["enfoque"] * 100, depth_of_field_fstop=max(1.0, 6.0 / max(0.2, e["dof"]["desenfoque"])))
-        if e["gi"]["on"]:
-            ajuste(ambient_occlusion_intensity=min(1.0, e["gi"]["oclusion"] * 0.5), ambient_occlusion_radius=e["gi"]["radio"] * 100, indirect_lighting_intensity=e["gi"]["rebote"] + 0.4)
-        if e["grading"]["on"]:
-            g = e["grading"]
-            ajuste(color_saturation=unreal.Vector4(1, 1, 1, g["saturacion"]), color_contrast=unreal.Vector4(1, 1, 1, g["contraste"]), color_gain=unreal.Vector4(1, 1, 1, g["brillo"]), white_temp=6500.0 + 2000.0 * g["temperatura"], white_tint=0.4 * g["matiz"])
-        poner(volumen, settings=s)
+def imagen(volumen, e, poner):
+    """Pasa los efectos de imagen a un PostProcessVolume."""
+    def activo(k):
+        return k in e and e[k]["on"]
+
+    s = volumen.get_editor_property("settings")
+
+    def ajuste(**valores):
+        for k, v in valores.items():
+            poner(s, **{"override_" + k: True, k: v})
+
+    if activo("bloom"):
+        ajuste(bloom_intensity=e["bloom"]["intensidad"] * 1.5, bloom_threshold=e["bloom"]["umbral"])
+    if activo("vignette"):
+        ajuste(vignette_intensity=e["vignette"]["fuerza"])
+    if activo("motion"):
+        ajuste(motion_blur_amount=min(1.0, e["motion"]["fuerza"]))
+    if activo("exposure"):
+        ajuste(auto_exposure_bias=e["exposure"]["valor"])
+    if activo("dof"):
+        ajuste(depth_of_field_focal_distance=e["dof"]["enfoque"] * 100, depth_of_field_fstop=max(1.0, 6.0 / max(0.2, e["dof"]["desenfoque"])))
+    if activo("gi"):
+        ajuste(ambient_occlusion_intensity=min(1.0, e["gi"]["oclusion"] * 0.5), ambient_occlusion_radius=e["gi"]["radio"] * 100, indirect_lighting_intensity=e["gi"]["rebote"] + 0.4)
+    if activo("grading"):
+        g = e["grading"]
+        ajuste(color_saturation=unreal.Vector4(1, 1, 1, g["saturacion"]), color_contrast=unreal.Vector4(1, 1, 1, g["contraste"]), color_gain=unreal.Vector4(1, 1, 1, g["brillo"]), white_temp=6500.0 + 2000.0 * g["temperatura"], white_tint=0.4 * g["matiz"])
+    poner(volumen, settings=s)
+
+
+def luces():
+    for i, l in enumerate(MAPA["luces"]):
+        luz = crear(unreal.PointLight, unreal.Vector(*l["p"]), unreal.Rotator(0, 0, 0), "Luz_{}".format(i), "Luces")
+        c = luz.get_component_by_class(unreal.PointLightComponent)
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_intensity(5000.0 * l["fuerza"])
+        c.set_light_color(lineal(l["color"]))
+        c.set_attenuation_radius(l["alcance"])
 
 
 def limites():
@@ -277,6 +300,7 @@ def main():
         horizonte()
         limites()
         efectos()
+        luces()
         objetos(lambda: tarea.enter_progress_frame(1, "Objetos"))
         tarea.enter_progress_frame(1, "Pasto")
         pasto()

@@ -16,6 +16,7 @@ import { horizonPlaces, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/hori
 import { fillZone, lowestNear, insidePoly, zoneMesh, zoneRects, softMask, seaMesh } from '../src/core/waterZones.js';
 import { surround, SURROUND_TYPES, SURROUND_DEFAULT } from '../src/core/surround.js';
 import { TABS, PRESETS as MOODS, readEffects, needsPost, moves, presetEffects, effect, tuneWaterBy } from '../src/core/effects.js';
+import { ZONES, LOCAL, newZone, outside, weightAt, blendZones, localEffect } from '../src/core/zones.js';
 import { Walker } from '../src/core/walker.js';
 import { waveHeight, nearLine } from '../src/core/waves.js';
 import { ribbon } from '../src/core/path.js';
@@ -158,4 +159,17 @@ describe('Environment Settings', () => {
     for (const p of MOODS) { const fx = presetEffects(p, 10, { water: { on: true, olas: 2 } }); expect(fx.water.olas).toBe(2); for (const [id, v] of Object.entries(p.fx)) { expect(effect(id), id).toBeTruthy(); expect(fx[id].on).toBe(true); for (const [k, x] of Object.entries(v)) if (k !== 'on') { const d = effect(id).fields.find((q) => q.k === k); expect(d, `${id}.${k}`).toBeTruthy(); if (d.t === 'n') { expect(x).toBeGreaterThanOrEqual(d.a); expect(x).toBeLessThanOrEqual(d.b); } } } }
   });
   it('el movimiento del agua multiplica y se puede parar', () => { const v = { wave_height: 1, wave_speed: 1, flow_speed: 2, shore_foam: 1 }; expect(tuneWaterBy(v, { on: true, velocidad: 1, olas: 1, corriente: 1, espuma: 1 })).toBe(v); expect(tuneWaterBy(v, { on: true, velocidad: 1, olas: 2, corriente: 3, espuma: 1 })).toMatchObject({ wave_height: 2, flow_speed: 6 }); expect(tuneWaterBy(v, { on: false, espuma: 1 })).toMatchObject({ wave_height: 0, flow_speed: 0 }); });
+});
+
+describe('zonas de ambiente', () => {
+  const box = (amb, x = {}) => ({ p: [10, 0, 0], q: [0, 0, 0, 1], s: [8, 4, 8], amb, ...x });
+  it('el peso es 1 dentro, 0 lejos y cambia poco a poco en el borde', () => {
+    const o = box({ transicion: 4, efectos: {} }); expect(weightAt(o, 10, 1, 0)).toBe(1); expect(weightAt(o, 30, 1, 0)).toBe(0); expect(weightAt(o, 16, 1, 0)).toBeCloseTo(0.5); let last = 1; for (let x = 14; x < 19; x += 0.25) { const k = weightAt(o, x, 1, 0); expect(k).toBeLessThanOrEqual(last); last = k; }
+    const h = Math.SQRT1_2; expect(outside({ ...o, s: [2, 4, 20], q: [0, h, 0, h] }, 19, 1, 0)).toBeCloseTo(0); // girada un cuarto de vuelta
+  });
+  it('mezcla sin saltos y respeta «como fuera» y «apagado»', () => {
+    const fx = readEffects({ ...ENV_DEFAULT(), efectos: { bloom: { on: true, intensidad: 1 } } }); fx.fog = { on: true, cantidad: 40, color: '#ffffff' }; const amb = newZone('casa'), at = (k) => blendZones(fx, [{ amb, k }]);
+    expect(at(0)).toBe(fx); expect(at(1).fog.cantidad).toBe(0); expect(at(0.5).fog.cantidad).toBe(20); expect(at(0.001).exposure.valor).toBeLessThan(0.01); expect(at(1).exposure.valor).toBeCloseTo(0.7); expect(at(1).bloom.intensidad).toBe(1); expect(fx.fog.cantidad).toBe(40);
+  });
+  it('las zonas de serie solo usan efectos y valores válidos', () => { for (const z of Object.values(ZONES)) for (const [id, v] of Object.entries(z.efectos)) { expect(LOCAL).toContain(id); const full = localEffect(z, id); for (const [k, x] of Object.entries(v)) if (k !== 'on') { const f = effect(id).fields.find((q) => q.k === k); expect(f, `${id}.${k}`).toBeTruthy(); if (f.t === 'n') { expect(x).toBeGreaterThanOrEqual(f.a); expect(x).toBeLessThanOrEqual(f.b); } } expect(typeof full.on).toBe('boolean'); } });
 });

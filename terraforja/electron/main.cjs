@@ -121,7 +121,7 @@ handle('export:write', async (files, root, newGodot) => {
       if (!/entorno$/i.test(top) && existsSync(p)) continue;
       await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data); continue;
     }
-    const p = path.resolve(exportDir, rel), editor = ['../Editor/TerraForjaImporter.cs', '../CicloAmbiente.cs', '../SeguirCamara.cs'].includes(rel); // guiones comunes a todos los mapas de Unity
+    const p = path.resolve(exportDir, rel), editor = ['../Editor/TerraForjaImporter.cs', '../CicloAmbiente.cs', '../SeguirCamara.cs', '../LuzViva.cs', '../ZonasAmbiente.cs'].includes(rel); // guiones comunes a todos los mapas de Unity
     if (!editor && !insideDir(exportDir, p)) throw new Error('Ruta de exportación no válida: ' + rel);
     await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data);
   }

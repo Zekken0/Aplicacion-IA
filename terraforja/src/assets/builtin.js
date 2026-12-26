@@ -16,6 +16,7 @@ function gable(w, h, d) {
 export const BUILTINS = {
   marcador: { name: 'Punto de aparición', cat: 'Juego', kind: 'marker', build: () => [part(join(at(new THREE.ConeGeometry(0.35, 0.9, 4), 0, 0.45, 0, [Math.PI, 0, 0]), at(new THREE.OctahedronGeometry(0.32), 0, 1.4, 0)), mat('#35c4a5')), part(at(new THREE.ConeGeometry(0.16, 0.5, 4), 0, 1.4, -0.55, [-Math.PI / 2, 0, 0]), mat('#f0b429'))] },
   luz: { name: 'Luz puntual', cat: 'Juego', kind: 'light', build: () => [part(at(new THREE.IcosahedronGeometry(0.25, 1), 0, 0, 0), new THREE.MeshBasicMaterial({ color: '#ffe2a0' }))] },
+  zona: { name: 'Zona de ambiente', cat: 'Juego', kind: 'volume', hidden: true, build: () => [{ geometry: at(box(1, 1, 1), 0, 0.5, 0), material: new THREE.MeshBasicMaterial({ color: '#5aa9ff', transparent: true, opacity: 0.09, depthWrite: false }) }] },
   cubo: { name: 'Cubo', cat: 'Bloques', build: () => [part(at(box(1, 1, 1), 0, 0.5, 0), mat('#b9bdc1'))] },
   esfera: { name: 'Esfera', cat: 'Bloques', build: () => [part(at(new THREE.SphereGeometry(0.5, 20, 14), 0, 0.5, 0), mat('#b9bdc1', { flatShading: false }))] },
   cilindro: { name: 'Cilindro', cat: 'Bloques', build: () => [part(at(new THREE.CylinderGeometry(0.5, 0.5, 1, 20), 0, 0.5, 0), mat('#b9bdc1'))] },

@@ -11,6 +11,8 @@ import { HorizonView } from './horizonView.js';
 import { SurroundView } from './surroundView.js';
 import { PostView } from './postView.js';
 import { WeatherView } from './weatherView.js';
+import { EmittersView } from './emittersView.js';
+import { blendZones, weightAt, zonesNeedPost, localEffect, flicker, LIGHT } from '../core/zones.js';
 import { surface, connect } from './surfaceFx.js';
 import { hits, moves, needsPost, windVector } from '../core/effects.js';
 import { CameraRig } from './cameraRig.js';
@@ -32,11 +34,11 @@ export class Viewport {
     this.terrainView = new TerrainView(); this.objects = new ObjectsView();
     this.sun = new THREE.DirectionalLight('#fff', 2); this.hemi = new THREE.HemisphereLight('#fff', '#666', 1);
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6;
-    this.sky = new SkyView(); this.water = new WaterView(this.sky); connect(this.sky.uniforms, { sol_dir: this.water.uniforms.sol_dir, sol_luz: this.water.uniforms.sol_luz }); this.weather = new WeatherView(); this.fx = null; this.grass = new GrassView(this.water.uniforms); this.under = new UnderwaterView(this.water); this.waterAt = () => null; /* agua en un punto: { level, values } */ this.horizon = new HorizonView(); this.around = new SurroundView(this.terrainView); this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.sky = new SkyView(); this.water = new WaterView(this.sky); connect(this.sky.uniforms, { sol_dir: this.water.uniforms.sol_dir, sol_luz: this.water.uniforms.sol_luz }); this.weather = new WeatherView(); this.fire = new EmittersView(); this.fx = null; this.zones = []; this.weights = new Map(); this.lights = []; this.grass = new GrassView(this.water.uniforms); this.under = new UnderwaterView(this.water); this.waterAt = () => null; /* agua en un punto: { level, values } */ this.horizon = new HorizonView(); this.around = new SurroundView(this.terrainView); this.sunDir = new THREE.Vector3(0, 1, 0);
     this.ghost = new THREE.Group(); this.overlay = new THREE.Group();
     // Número fijo de luces: cambiarlo obligaría a recompilar los materiales.
-    this.lamps = Array.from({ length: 6 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
-    this.scene.add(this.sky.mesh, this.horizon.group, this.around.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.weather.group, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
+    this.lamps = Array.from({ length: 8 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
+    this.scene.add(this.sky.mesh, this.horizon.group, this.around.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.weather.group, this.fire.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
     const self = this;
     this.rig = new CameraRig(this.camera, canvas, { world: { ground: (x, z) => (this.t ? this.t.heightAt(x, z) : 0), water: (x, z) => this.waterSurface(x, z), get limit() { return self.t ? self.t.size / 2 : 100; } }, changed: () => { this.moved = true; this.invalidate(); } });
     this.gizmo = new TransformControls(this.camera, canvas); this.pivot = new THREE.Object3D();
@@ -71,7 +73,8 @@ export class Viewport {
     const a = this.rig.tick(dt), b = this.onFrame(dt);
     if (!this.need && !a && !b) { this.streak = 0; return; }
     if (this.fxMoves) this.advance(Math.min((now - (this.lastDraw || now)) / 1000, 0.1)); this.lastDraw = now;
-    this.need = false; this.streak = (this.streak || 0) + 1;
+    if (this.zones.length && (this.need || a)) { if (this.blend(dt)) this.settling = true; else this.settling = false; }
+    this.need = !!this.settling; this.streak = (this.streak || 0) + 1;
     this.adapt(gap, now); this.render();
   }
 
@@ -98,6 +101,7 @@ export class Viewport {
         this.placeSun(); this.renderer.shadowMap.needsUpdate = true;
       }
     }
+    this.placeLamps(); for (const m of this.objects.group.children) if (m.userData.volume) m.visible = m.count > 0 && !this.rig.walking;
     const level = this.waterSurface(c.x, c.z);
     this.wet = level !== null && c.y < level + 0.2;
     this.weather.group.visible = !this.wet; // bajo el agua no llueve
@@ -110,18 +114,57 @@ export class Viewport {
     }
     this.frames++;
   }
+  // ---------- zonas de ambiente ----------
+  setZones(list) {
+    this.zones = [...list].sort((a, b) => b.s[0] * b.s[1] * b.s[2] - a.s[0] * a.s[1] * a.s[2]); surface.uFxNum.value = Math.min(8, this.zones.length); const c = new THREE.Color(), M = new THREE.Matrix4(); // la más pequeña manda
+    this.zones.slice(-8).forEach((o, i) => {
+      const sun = localEffect(o.amb, 'directional'), amb = localEffect(o.amb, 'ambient'), k = amb ? (amb.on ? 1.6 * amb.fuerza : 0) : 0, up = new THREE.Vector3(0, o.s[1] / 2, 0).applyQuaternion(new THREE.Quaternion(...o.q)).add(new THREE.Vector3(...o.p));
+      surface.uFxZM.value[i].copy(M.compose(up, new THREE.Quaternion(...o.q), new THREE.Vector3(1, 1, 1)).invert()); surface.uFxZS.value[i].set(...o.s.map((v) => Math.abs(v) / 2)); surface.uFxZP.value[i].set(sun ? (sun.on ? sun.fuerza : 0) : 1, amb ? 1 : 0, o.amb.clima ? 1 : 0, THREE.MathUtils.clamp(o.amb.transicion * 0.4, 0.15, 8));
+      if (amb) { c.set(amb.color); surface.uFxZC.value[i].set(c.r * k, c.g * k, c.b * k); c.set(amb.suelo); surface.uFxZG.value[i].set(c.r * k, c.g * k, c.b * k); }
+    });
+    for (const id of [...this.weights.keys()]) if (!this.zones.some((o) => o.id === id)) this.weights.delete(id);
+    this.blend(0, true); this.invalidate();
+  }
+  // Peso de cada zona según dónde está la cámara. Sigue al jugador con un poco de retraso, como el ojo.
+  blend(dt, force = false) {
+    const c = this.camera.position; let change = force, moving = false;
+    const list = this.zones.map((o) => { const goal = weightAt(o, c.x, c.y, c.z), old = this.weights.get(o.id) ?? goal, k = force || Math.abs(goal - old) < 0.004 ? goal : old + (goal - old) * (1 - Math.exp(-dt * 3)); if (k !== old) change = true; if (k !== goal) moving = true; this.weights.set(o.id, k); return { amb: o.amb, k }; });
+    if (change && this.fxBase && this.look) this.mix(list); return moving;
+  }
+  mix(list = this.zones.map((o) => ({ amb: o.amb, k: this.weights.get(o.id) || 0 }))) {
+    const L = this.look, f = blendZones({ ...this.fxBase, fog: { on: true, cantidad: L.fog * 1e4, color: `#${L.haze.getHexString()}` } }, list), u = this.water.uniforms; this.fx = f; const d = f.fog.on ? f.fog.cantidad * 1e-4 : 0;
+    if (d > 0) { this.scene.fog ||= new THREE.FogExp2(); this.scene.fog.color.set(f.fog.color); this.scene.fog.density = d; } else this.scene.fog = null; u.uNiebla.value.set(f.fog.color); u.uDensidad.value = d;
+    if (needsPost(this.fxBase) || zonesNeedPost(this.zones)) this.post ||= new PostView(); else { this.post?.free(); this.post = null; }
+    this.weather.set(f, windVector(f), Math.min(1, 0.35 + L.power * 0.25)); this.fire.uniforms.uAire.value.set(...windVector(f)); this.fxMoves = moves(f) || this.fire.mesh.visible || this.lights.some((l) => l.parpadeo > 0);
+  }
+  // Luces y efectos pegados a los objetos, además de las zonas.
+  updateExtras(objects, assets) {
+    const fire = []; this.lights = []; const zones = [], M = new THREE.Matrix4();
+    for (const [id, a] of assets) for (const oid of this.objects.byAsset.get(id) || []) {
+      const o = objects.get(oid); if (!o || o.hidden) continue; if (a.kind === 'volume' && o.amb) { zones.push(o); continue; } const light = a.kind === 'light' ? { ...LIGHT, ...o.luz } : o.luz && { ...LIGHT, ...o.luz };
+      if (light?.on) { const p = new THREE.Vector3(0, light.altura, 0).applyMatrix4(M.compose(new THREE.Vector3(...o.p), new THREE.Quaternion(...o.q), new THREE.Vector3(1, 1, 1))), k = a.kind === 'light' ? o.s[1] : 1; this.lights.push({ p, color: light.color, fuerza: 120 * light.fuerza * k, alcance: light.alcance * k, parpadeo: light.parpadeo, seed: this.lights.length * 7.3 }); }
+      if (o.efecto && o.efecto.tipo !== 'nada') fire.push({ p: [o.p[0], o.p[1] + o.efecto.altura, o.p[2]], tipo: o.efecto.tipo, tamano: o.efecto.tamano, color: o.efecto.color });
+    }
+    this.fire.set(fire); this.lampAt = null; this.setZones(zones); this.placeLamps(); if (this.fxBase && this.look) this.mix();
+  }
+  // Se encienden las ocho luces más cercanas a donde se mira.
+  placeLamps() {
+    const c = this.rig.active ? this.camera.position : this.rig.target; if (this.lampAt && this.lampAt.distanceToSquared(c) < 9) return; this.lampAt = c.clone();
+    const near = [...this.lights].sort((a, b) => c.distanceToSquared(a.p) - c.distanceToSquared(b.p)); this.lamps.forEach((l, i) => { const o = near[i]; l.userData.o = o; l.intensity = o ? o.fuerza : 0; if (o) { l.position.copy(o.p); l.distance = o.alcance; l.color.set(o.color); } });
+  }
   advance(dt) {
+    this.fire.uniforms.uT.value += dt; for (const l of this.lamps) { const o = l.userData.o; if (o?.parpadeo > 0) l.intensity = o.fuerza * flicker(this.fxTime || 0, o.seed, o.parpadeo); }
     const f = this.fx, u = this.sky.uniforms.uNubes2.value, [x, z] = windVector(f), k = f.clouds.velocidad * dt * 6; surface.uFxT.value += dt;
     u.x -= (f.wind.on ? x * 3 + 0.4 : 1) * k; u.y -= (f.wind.on ? z * 3 : 0.5) * k; this.weather.update(dt, this.camera.position);
   }
   // Reparte los valores de Environment Settings por la escena.
   setEffects(f) {
-    this.fx = f; const [x, z] = windVector(f), c = new THREE.Color(), U = this.sky.uniforms;
+    this.fxBase = this.fx = f; const [x, z] = windVector(f), c = new THREE.Color(), U = this.sky.uniforms;
     surface.uFxViento.value.set(x, z, 0, f.wind.rachas); surface.uFxClima.value.set(f.rain.on ? f.rain.mojado : 0, f.snow.on ? f.snow.cuajada : 0, f.rain.on ? f.rain.charcos : 0, 0); surface.uFxLuz.value.set(f.pbr.on ? f.pbr.brillo : 0, Math.max(f.reflections.on ? f.reflections.fuerza : 0, f.rain.on && f.rain.mojado + f.rain.charcos > 0 ? 0.6 : 0), 0, 0);
     for (const [k, v] of [['suelo', surface.uFxSuelo], ['objetos', surface.uFxObjeto]]) v.value.set(hits(f.roughness, k) ? f.roughness.valor : -1, hits(f.metallic, k) ? f.metallic.valor : -1, hits(f.normal, k) ? f.normal.fuerza : 0, 0);
     c.set(f.sky.tinte); U.uCieloTono.value.set(c.r * f.sky.brillo, c.g * f.sky.brillo, c.b * f.sky.brillo, f.sky.saturacion); this.sky.plain = !f.sky.on;
     U.uNubes.value.set(f.clouds.on ? f.clouds.cantidad : 0, f.clouds.altura, f.clouds.tamano, f.clouds.opacidad); U.uNubes2.value.z = f.clouds.sombra;
-    this.fxMoves = moves(f); if (needsPost(f)) this.post ||= new PostView(); else { this.post?.free(); this.post = null; }
+    if (this.look) this.mix();
     this.setShadows(); this.shadowAt.set(1e9, 0, 0); this.invalidateShadows();
   }
   setShadows() { const f = this.fx?.shadows, s = this.sun.shadow; this.renderer.shadowMap.enabled = this.sun.castShadow = this.q.shadow > 0 && f?.on !== false; s.intensity = f?.fuerza ?? 1; s.radius = f?.suavidad ?? 1; }
@@ -156,18 +199,12 @@ export class Viewport {
     this.sky.uniforms.uAbajo.value.copy(look.haze); this.sky.set(a, b, mix);
     const u = this.water.uniforms, l = (c, k, out) => out.set(c.r * k, c.g * k, c.b * k);
     u.sol_dir.value.copy(look.dir); l(look.sun, look.power / Math.PI, u.sol_luz.value); l(look.up, look.ambient / Math.PI, u.ambiente.value); u.uNiebla.value.copy(look.haze); u.uDensidad.value = look.fog;
-    if (this.fx) { const f = this.fx, day = Math.min(1, look.power / Math.PI * 0.75 + 0.25); this.sky.uniforms.uNubeColor.value.set(f.clouds.color).multiply(look.sun.clone().lerp(new THREE.Color('#fff'), 0.4)).multiplyScalar(day); this.weather.set(f, windVector(f), Math.min(1, 0.35 + look.power * 0.25)); }
+    if (this.fxBase) { const f = this.fxBase, day = Math.min(1, look.power / Math.PI * 0.75 + 0.25); this.sky.uniforms.uNubeColor.value.set(f.clouds.color).multiply(look.sun.clone().lerp(new THREE.Color('#fff'), 0.4)).multiplyScalar(day); }
+    if (this.fxBase) this.mix();
     this.placeSun(); this.invalidate();
   }
   setWater(on, level, style) { this.water.mesh.visible = on; this.water.uniforms.uNivel.value = level; if (style) this.water.setStyle(style, this.q.water); this.invalidate(); }
   get hasWater() { return this.water.mesh.visible || this.objects.group.children.some((m) => m.material.isWater && m.visible); }
-
-  updateLamps(objects, assets) {
-    const c = this.rig.target, on = [];
-    for (const [id, a] of assets) if (a.kind === 'light') for (const o of this.objects.byAsset.get(id) || []) if (!objects.get(o).hidden) on.push(objects.get(o));
-    on.sort((a, b) => c.distanceToSquared(new THREE.Vector3(...a.p)) - c.distanceToSquared(new THREE.Vector3(...b.p)));
-    this.lamps.forEach((l, i) => { const o = on[i]; l.intensity = o ? 120 * o.s[1] : 0; if (o) { l.position.fromArray(o.p); l.distance = 18 * o.s[1]; } });
-  }
 
   setGhost(parts) {
     this.ghost.clear();

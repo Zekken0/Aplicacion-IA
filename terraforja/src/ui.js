@@ -4,7 +4,8 @@ import { QUALITY } from './view/viewport.js';
 import { SCULPT_TOOLS, STAMPS } from './core/brushes.js';
 import { SETS } from './core/species.js';
 import { HORIZON_MODELS, HORIZON_DEFAULT } from './core/horizon.js';
-import { TABS, PRESETS as MOODS } from './core/effects.js';
+import { TABS, EFFECTS, PRESETS as MOODS } from './core/effects.js';
+import { ZONES, LOCAL, localEffect, FLAMES, LIGHT, LIGHTS, SURFACE } from './core/zones.js';
 import { SURROUND_TYPES } from './core/surround.js';
 import { TYPES, PRESETS, buildPreset, generate, autoPaint, erode, coverGrass } from './core/generate.js';
 import { Terrain } from './core/terrain.js';
@@ -48,7 +49,7 @@ export function buildUI(app) {
   // ---------- paneles de cada herramienta ----------
   const brushFields = (b) => [slider('Tamaño', b.radius, { min: 1, max: Math.max(60, app.doc.terrain.size / 4), step: 0.5, curve: 2, unit: 'm' }, (v) => (b.radius = v)), slider('Fuerza', b.strength, { min: 0.02, max: 1 }, (v) => (b.strength = v)), slider('Suavidad del borde', b.softness, { min: 0, max: 1 }, (v) => (b.softness = v))];
   const sprite = (sheet, i, total, ratio) => { const rows = Math.ceil(total / 8); return h('.sprite', { style: `aspect-ratio:${ratio};background-image:url(herramientas/${sheet}.webp);background-size:800% ${rows * 100}%;background-position:${((i % 8) / 7) * 100}% ${rows > 1 ? (Math.floor(i / 8) / (rows - 1)) * 100 : 0}%` }); };
-  const ui = { grassGroup: 'Césped', sowKind: 'modelo', sowGroup: 'Todos', sowText: '', fxTab: 'lighting', fxOpen: new Set(), open: new Set(['modelo/General']) };
+  const ui = { grassGroup: 'Césped', sowKind: 'modelo', sowGroup: 'Todos', sowText: '', fxTab: 'lighting', fxOpen: new Set(), fxLevel: 'global', open: new Set(['modelo/General']) };
   // Espera a que se suelte el control antes de hacer el trabajo pesado.
   const later = (f, ms = 250) => { let t; return (v) => { clearTimeout(t); t = setTimeout(() => f(v), ms); }; };
   const sprite2 = (sheet, i) => { const e = sprite(sheet, Math.max(0, i), app.lists[sheet].length, '208/132'); e.style.width = '96px'; e.style.flex = 'none'; e.style.borderRadius = '6px'; return e; };
@@ -61,6 +62,32 @@ export function buildUI(app) {
   }
   const toHex = (c) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v ?? 0)) * 255).toString(16).padStart(2, '0')).join('')}`;
   const plantControls = (kind, values, onchange) => controls(kind, app.settings[kind].secciones, values, onchange, { hex: (v, k) => toHex(['r', 'g', 'b'].map((c) => v[`${k}.${c}`])), rgb: (k, c) => Object.fromEntries(['r', 'g', 'b'].map((n, i) => [`${k}.${n}`, c[i]])) });
+  // Nivel 2: zonas con su propio ambiente.
+  function localPanel(any) {
+    const list = app.volumes, o = list.find((x) => app.selection.has(x.id)), cards = h('.grid', { style: '--cell:100px' }, Object.entries(ZONES).map(([k, z]) => h('button', { title: z.note, onclick: () => run('Creando la zona…', () => app.addVolume(k)) }, z.name)));
+    const out = [h('p.note', {}, 'Cajas invisibles en el juego, cada una con su ambiente. Al entrar se mezcla poco a poco con el de fuera.'), list.length ? h('.stack', { style: 'gap:2px' }, list.map((x) => h('.item', { class: x === o ? 'on' : '', role: 'button', tabIndex: 0, onclick: () => app.select([x.id]) }, h('span', {}, x.name), h('span.note', { style: 'flex:none' }, x.s.map((v) => v.toFixed(0)).join(' × '))))) : null, sect('Añadir una zona', h('p.note', {}, 'Si antes eliges un edificio, la zona se ajusta a su interior.'), cards)];
+    if (!o) return out;
+    const live = (amb) => app.live(o.id, { amb: { ...app.doc.objects.get(o.id).amb, ...amb } }, 'cambiar zona'), size = (i) => (v) => { const s = [...app.doc.objects.get(o.id).s]; s[i] = v; app.live(o.id, { s }, 'cambiar tamaño de zona'); };
+    out.push(sect(o.name, h('.row', {}, h('button', { onclick: () => app.enterZone(o) }, 'Ver desde dentro'), h('button', { onclick: () => app.focusSelected() }, 'Ver desde fuera')), ['Ancho', 'Alto', 'Fondo'].map((n, i) => slider(n, o.s[i], { min: 1, max: 400, step: 0.5, curve: 2.5, unit: 'm' }, size(i))), slider('Transición al entrar', o.amb.transicion, { min: 0, max: 60, step: 0.5, curve: 2, unit: 'm' }, (v) => live({ transicion: v })), check('Dentro también llueve y nieva', o.amb.clima, (v) => live({ clima: v })), h('.row', {}, h('button', { onclick: () => app.duplicateSelected() }, 'Duplicar'), h('button', { onclick: () => app.deleteSelected() }, 'Eliminar'))),
+      sect('Ambiente dentro', h('p.note', {}, '«Como fuera» usa el ambiente global.'), LOCAL.map((id) => { const x = EFFECTS.find((q) => q.id === id), e = localEffect(o.amb, id), state = !e ? 'fuera' : e.on ? 'si' : 'no', open = e?.on && ui.fxOpen.has(`z${id}`), name = { directional: 'Sunlight', ambient: 'Interior Light' }[id] || x.name;
+        const set = (v) => { app.setLocal(o.id, id, v === 'fuera' ? null : { on: v === 'si' }); if (v === 'si') ui.fxOpen.add(`z${id}`); render(); }, fields = id === 'directional' ? [{ k: 'fuerza', n: 'Cuánto sol entra', t: 'n', a: 0, b: 2 }] : x.fields.map((f) => (id === 'volfog' && f.k === 'altura' ? { ...f, n: 'Altura (sobre el nivel 0)' } : f));
+        return h('.fx', {}, h('.fx-head', {}, h('span', {}, name), e?.on && h('button.pill', { 'aria-expanded': String(!!open), onclick: () => { if (open) ui.fxOpen.delete(`z${id}`); else ui.fxOpen.add(`z${id}`); render(); } }, open ? 'Cerrar' : 'Configurar')), seg({ fuera: 'Como fuera', si: 'Propio', no: 'Apagado' }, state, set), open && h('.stack', {}, fields.map((f) => any(f, e[f.k], (v) => app.setLocal(o.id, id, { [f.k]: v }))))); })));
+    return out;
+  }
+  // Nivel 3: luz, material y efectos de un solo objeto.
+  function objectPanel(any) {
+    const o = app.selected.length === 1 && app.selected[0], a = o && app.doc.assets.get(o.asset), note = h('p.note', {}, 'Haz clic en un objeto del mapa para darle luz, brillo o fuego propios. Los demás iguales no cambian.');
+    const lamp = h('button', { onclick: () => run('Preparando la luz…', async () => { await app.ensureAsset('base:luz'); const t = app.view.rig.target, id = app.newId(); app.commitObjects(new Map([[id, { id, asset: 'base:luz', name: app.uniqueName('Luz puntual'), p: [t.x, app.doc.terrain.heightAt(t.x, t.z) + 2, t.z], q: [0, 0, 0, 1], s: [1, 1, 1], luz: { ...LIGHT } }]]), 'añadir luz'); app.select([id]); }) }, 'Añadir una luz');
+    if (!o || o.amb || a.kind === 'water') return [note, lamp];
+    const now = () => app.doc.objects.get(o.id), isLight = a.kind === 'light', luz = { ...LIGHT, on: isLight, ...o.luz }, mat = { ...SURFACE, ...o.mat }, ef = { tipo: 'nada', tamano: 1, altura: 0, color: '#ffffff', ...o.efecto };
+    const setL = (x) => app.live(o.id, { luz: { ...LIGHT, on: true, ...now().luz, ...x } }, 'cambiar luz'), setM = (x) => { const m = { ...SURFACE, ...now().mat, ...x }; app.live(o.id, { mat: Object.keys(SURFACE).every((k) => m[k] === SURFACE[k]) ? undefined : m }, 'cambiar material'); }, setE = (x) => app.live(o.id, { efecto: { tipo: 'nada', tamano: 1, altura: 0, color: '#ffffff', ...now().efecto, ...x } }, 'cambiar efecto');
+    const num = (k, n, lo, hi, x = {}) => ({ k, n, t: 'n', a: lo, b: hi, ...x }), col = (k, n) => ({ k, n, t: 'c' }), rows = (fields, v, put) => fields.map((f) => any(f, v[f.k], (y) => put({ [f.k]: y })));
+    const own = (k, n) => [check(`${n} propi${n === 'Metal' ? 'o' : 'a'}`, mat[k] >= 0, (v) => { setM({ [k]: v ? 0.5 : -1 }); render(); }), mat[k] >= 0 && slider(n, mat[k], { min: 0, max: 1 }, (v) => setM({ [k]: v }))];
+    return [note, h('h2', {}, o.name),
+      sect('Luz', !isLight && check('Este objeto da luz', luz.on, (v) => { setL({ on: v }); render(); }), luz.on && [h('.row', { style: 'flex-wrap:wrap' }, Object.values(LIGHTS).map(([n, v]) => h('button', { onclick: () => { setL(v); render(); } }, n))), rows([col('color', 'Color'), num('fuerza', 'Fuerza', 0, 5, { q: 2 }), num('alcance', 'Alcance', 1, 60, { s: 0.5, q: 2, u: 'm' }), num('altura', 'Altura sobre el objeto', -5, 20, { s: 0.1, u: 'm' }), num('parpadeo', 'Parpadeo', 0, 1)], luz, setL)]),
+      !isLight && a.kind !== 'marker' && sect('Material', rows([col('tinte', 'Tinte')], mat, setM), own('rugosidad', 'Rugosidad'), own('metal', 'Metal'), rows([num('reflejos', 'Reflejos del cielo', 0, 2, { s: 0.1 }), num('emision', 'Emisión: brilla solo', 0, 5, { q: 1.6 }), col('colorEmision', 'Color de la emisión')], mat, setM), h('p.note', {}, 'Con Bloom encendido, la emisión deja un resplandor alrededor.'), o.mat && h('button', { onclick: () => { app.live(o.id, { mat: undefined }, 'cambiar material'); render(); } }, 'Volver a su material')),
+      sect('Efecto especial', select(FLAMES, ef.tipo, (v) => { setE({ tipo: v, ...(v === 'nada' ? {} : { color: { fuego: '#ffffff', humo: '#8c8f92', chispas: '#ffb04a', magia: '#7fe0ff' }[v], altura: ef.altura || Math.max(0, +(a.box.max.y * o.s[1] * 0.9).toFixed(1)) }) }); render(); }), ef.tipo !== 'nada' && rows([num('tamano', 'Tamaño', 0.1, 12, { s: 0.1, q: 2, u: 'm' }), num('altura', 'Altura sobre el objeto', -5, 40, { s: 0.1, u: 'm' }), col('color', 'Color')], ef, setE)), lamp];
+  }
   const PANELS = {
     select() {
       const p = app.place;
@@ -147,16 +174,19 @@ export function buildUI(app) {
     },
     fx() {
       const tab = TABS.find((t) => t.id === ui.fxTab), e = app.doc.env, fail = (x) => { console.error(x); app.toast(x.message, 'error'); };
-      const field = (id, f) => {
-        const v = app.fxValue(id, f), put = (x) => app.setEffect(id, { [f.k]: x }).catch(fail);
+      const any = (f, v, put) => {
         return f.t === 'n' ? slider(f.n, v, { min: f.a, max: f.b, step: f.s || 0.01, curve: f.q || 1, unit: f.u || '' }, put) : f.t === 'c' ? color(f.n, v, put) : f.t === 'b' ? check(f.n, !!v, (x) => put(x ? 1 : 0)) : h('.field', {}, h('span', {}, f.n), select(f.o, v, put));
       };
+      const field = (id, f) => any(f, app.fxValue(id, f), (x) => app.setEffect(id, { [f.k]: x }).catch(fail));
+      const levels = [h('h2', {}, 'Environment Settings'), seg({ global: 'Global', local: 'Zonas', objeto: 'Objetos' }, ui.fxLevel, (v) => { ui.fxLevel = v; render(); })];
+      if (ui.fxLevel === 'local') return [...levels, ...localPanel(any)];
+      if (ui.fxLevel === 'objeto') return [...levels, ...objectPanel(any)];
       const row = (x) => {
         const on = app.fx[x.id].on, open = ui.fxOpen.has(x.id), sw = h('button.switch', { role: 'switch', 'aria-checked': String(on), 'aria-label': `${x.name}: ${on ? 'encendido' : 'apagado'}`, title: on ? 'Apagar' : 'Encender', onclick: async () => { if (!on) ui.fxOpen.add(x.id); await app.setEffect(x.id, { on: !on }).catch(fail); render(); } });
         return h('.fx', {}, h('.fx-head', {}, h('span', {}, x.name), h('button.pill', { 'aria-expanded': String(open), onclick: () => { if (open) ui.fxOpen.delete(x.id); else ui.fxOpen.add(x.id); render(); } }, open ? 'Cerrar' : 'Configurar'), sw),
           open && h('.stack', { class: on ? '' : 'dimmed' }, h('p.note', {}, x.note), x.id === 'sky' && h('button', { onclick: () => skyDialog() }, `Cambiar cielo: ${app.moment.values.cielo}…`), x.fields.map((f) => field(x.id, f)), x.id === 'cycle' && h('button', { class: app.cycle ? 'on' : '', onclick: () => (app.cycle ? app.stopCycle() : run('Preparando los cielos…', () => { e.ciclo.rapido = Math.max(1, e.ciclo.segundos / 6); return app.playCycle(); })) }, app.cycle ? 'Parar la muestra' : 'Ver una muestra rápida'), h('button', { onclick: async () => { await app.resetEffect(x.id).catch(fail); render(); } }, 'Volver a los valores de partida')));
       };
-      return [h('h2', {}, 'Environment Settings'), h('p.note', {}, `Elige un ambiente y cambia después lo que quieras. Se aplica al momento «${app.moment.name}».`),
+      return [...levels, h('p.note', {}, `Lo que afecta a todo el mundo. Elige un ambiente y cambia después lo que quieras. Se aplica al momento «${app.moment.name}».`),
         h('.grid', { style: '--cell:92px' }, MOODS.map((p) => h('button.card', { title: p.note, class: e.ambiente === p.id ? 'on' : '', onclick: () => run(`Preparando ${p.note.toLowerCase()}…`, async () => { await app.applyPreset(p); render(); }) }, sprite('cielo', app.lists.cielo.findIndex(([n]) => n === p.dia.cielo), app.lists.cielo.length, '208/132'), h('span', {}, p.name)))),
         h('.tabs-fx', { role: 'tablist' }, TABS.map((t) => h('button', { role: 'tab', 'aria-selected': String(t === tab), class: t === tab ? 'on' : '', onclick: () => { ui.fxTab = t.id; render(); } }, t.name))), h('h2', {}, tab.name), h('p.note', {}, tab.note), h('.stack', { style: 'gap:0' }, tab.effects.map(row))];
     },
@@ -174,7 +204,7 @@ export function buildUI(app) {
   const askName = (title, value, ok) => { const i = h('input', { type: 'text', value }), go = () => { d.close(); run('Guardando…', () => ok(i.value.trim() || value)); }, d = dialog(title, [h('.field', {}, h('span', {}, 'Nombre'), i)], { width: 380, footer: [h('button.primary', { onclick: go }, 'Guardar')] }); i.addEventListener('keydown', (e) => e.key === 'Enter' && go()); i.select(); };
   function render() {
     if (!app.doc) return; const y = panel.scrollTop; panel.replaceChildren(...PANELS[app.mode]().flat(3).filter(Boolean)); panel.scrollTop = panel.dataset.m === app.mode ? y : 0; panel.dataset.m = app.mode;
-    [...rail.children].forEach((b) => b.classList.toggle('on', b.dataset.m === app.mode)); hud.style.display = app.mode === 'select' ? '' : 'none';
+    [...rail.children].forEach((b) => b.classList.toggle('on', b.dataset.m === app.mode)); hud.style.display = app.mode === 'select' || (app.mode === 'fx' && ui.fxLevel !== 'global') ? '' : 'none';
     [...gizmo.children].forEach((b, i) => b.classList.toggle('on', ['translate', 'rotate', 'scale'][i] === app.view.gizmo.mode));
     tip.textContent = app.view.rig.walking ? `WASD: moverse · Mayús: rápido · Espacio: saltar o subir · C: bucear · F: ${app.view.rig.walker.onWater ? 'nadar' : 'andar sobre el agua'} · Clic: golpear el agua · Esc: salir` : app.picking ? 'Haz clic donde quieras empezar · Intro: en el último sitio · Esc: cancelar' : app.placing ? 'Clic para colocar, R para girar, Esc para terminar' : { path: 'Clic para marcar puntos, doble clic para crear', water: app.zoneDraw?.kind === 'fill' ? 'Haz clic en el hueco que quieras llenar · Esc: cancelar' : app.zoneDraw ? 'Clic para marcar el contorno, doble clic para crear · Esc: cancelar' : '' }[app.mode] || ''; tip.style.display = tip.textContent ? '' : 'none';
     sHelp.textContent = 'Clic derecho: mirar (con WASD vuelas) · Rueda: acercar · Botón central: desplazar · [ ]: tamaño del pincel';
@@ -200,7 +230,7 @@ export function buildUI(app) {
     const all = [...app.doc.objects.values()], loose = all.filter((o) => !o.scatter && (!filter || o.name.toLowerCase().includes(filter))), sown = new Map(); all.filter((o) => o.scatter).forEach((o) => sown.set(o.asset, (sown.get(o.asset) || 0) + 1));
     title.textContent = `Objetos (${all.length})`; sObj.textContent = `${all.length} objetos`;
     const patch = (o, p, l) => app.commitObjects(new Map([[o.id, { ...o, ...p }]]), l);
-    list.replaceChildren(...loose.slice(0, 300).map((o) => h('.item', { class: app.selection.has(o.id) ? 'on' : '', onclick: (e) => { if (app.mode !== 'select') app.setMode('select'); app.stopPlacing(); app.select([o.id], e.ctrlKey || e.shiftKey); }, ondblclick: () => app.focusSelected() }, h('span', {}, o.name), h('button', { title: o.hidden ? 'Mostrar' : 'Ocultar', 'aria-label': o.hidden ? 'Mostrar' : 'Ocultar', onclick: (e) => { e.stopPropagation(); patch(o, { hidden: !o.hidden }, 'visibilidad'); } }, icon(o.hidden ? 'off' : 'eye')), h('button', { title: o.locked ? 'Desbloquear' : 'Bloquear', 'aria-label': o.locked ? 'Desbloquear' : 'Bloquear', onclick: (e) => { e.stopPropagation(); patch(o, { locked: !o.locked }, 'bloqueo'); } }, icon(o.locked ? 'lock' : 'unlock')))),
+    list.replaceChildren(...loose.slice(0, 300).map((o) => h('.item', { class: app.selection.has(o.id) ? 'on' : '', onclick: (e) => { if (app.mode !== 'select' && app.mode !== 'fx') app.setMode('select'); app.stopPlacing(); app.select([o.id], e.ctrlKey || e.shiftKey); }, ondblclick: () => app.focusSelected() }, h('span', {}, o.name), h('button', { title: o.hidden ? 'Mostrar' : 'Ocultar', 'aria-label': o.hidden ? 'Mostrar' : 'Ocultar', onclick: (e) => { e.stopPropagation(); patch(o, { hidden: !o.hidden }, 'visibilidad'); } }, icon(o.hidden ? 'off' : 'eye')), h('button', { title: o.locked ? 'Desbloquear' : 'Bloquear', 'aria-label': o.locked ? 'Desbloquear' : 'Bloquear', onclick: (e) => { e.stopPropagation(); patch(o, { locked: !o.locked }, 'bloqueo'); } }, icon(o.locked ? 'lock' : 'unlock')))),
       ...(loose.length > 300 ? [h('p.note', {}, `Hay ${loose.length - 300} más. Usa el buscador.`)] : []), ...[...sown].map(([id, n]) => h('.item', { title: 'Selecciona todos los sembrados de este modelo', onclick: () => { if (app.mode !== 'select') app.setMode('select'); app.select([...app.doc.objects.values()].filter((o) => o.scatter && o.asset === id).map((o) => o.id)); } }, h('span', {}, `${app.doc.assets.get(id).name} sembrados`), h('span.note', { style: 'flex:none' }, n))), ...(all.length ? [] : [h('p.note', {}, 'Todavía no hay objetos en el mapa.')]));
   }
   const E = new THREE.Euler(), Q = new THREE.Quaternion(), deg = 180 / Math.PI;
@@ -215,7 +245,7 @@ export function buildUI(app) {
   }
   // Ficha del recurso: colisión y prefab del motor que lo sustituye al exportar.
   function assetCard(a) {
-    if (a.kind === 'marker' || a.kind === 'light' || a.kind === 'group' || a.kind === 'water') return null;
+    if (a.kind === 'marker' || a.kind === 'light' || a.kind === 'group' || a.kind === 'water' || a.kind === 'volume') return null;
     const ref = (k, label, ph) => h('.field', {}, h('span.note', {}, label), h('input', { type: 'text', value: a.refs?.[k] || '', placeholder: ph, onchange: (e) => { a.refs = { ...a.refs, [k]: e.target.value.trim() || undefined }; app.setDirty(); } }));
     return h('details', { open: a.kind === 'prefab' }, h('summary', { style: 'cursor:pointer;padding:4px 0' }, `Recurso: ${a.name}`), h('.stack', { style: 'padding-top:6px' }, a.plant && h('button', { onclick: () => plantDialog(a) }, 'Ajustes del generador…'), a.kind !== 'prefab' && check('Sólido (con colisión)', a.collision, (v) => { a.collision = v; app.setDirty(); }), a.kind === 'prefab' && h('.xyz', {}, 'Caja (m)', a.size.map((v, i) => h('input', { type: 'number', min: 0.1, step: 0.1, value: v, 'aria-label': `Tamaño ${i}`, onchange: async (e) => { a.size[i] = Math.max(0.05, +e.target.value || 1); a.parts = null; await app.hydrate(a); app.view.objects.dirty.add(a.id); if (app.placing === a) app.view.setGhost(a.parts); app.refreshSelection(); app.setDirty(); app.view.invalidateShadows(); } }))), h('p.note', {}, 'Si indicas un prefab de tu proyecto, se usará al exportar:'), ref('godot', 'Godot', 'res://escenas/casa.tscn'), ref('unity', 'Unity', 'Assets/Prefabs/Casa.prefab'), ref('unreal', 'Unreal', '/Game/Blueprints/BP_Casa')));
   }
@@ -345,7 +375,7 @@ export function buildUI(app) {
   // ---------- eventos ----------
   app.on('toast', ({ text, kind }) => { const e = h('.toast', { class: kind }, text); toasts.append(e); while (toasts.children.length > 4) toasts.firstChild.remove(); setTimeout(() => e.remove(), kind === 'error' || kind === 'warn' ? 7000 : 2600); });
   app.on('mode', () => { render(); if (app.mode === 'select') library(); }); app.on('path layers env', render); app.on('cycle', (m) => { tip.textContent = `Ciclo: ${m.name}`; tip.style.display = ''; }); app.on('assets', () => { library(); if (app.mode === 'scatter') render(); }); app.on('library', (c) => { cat = c; library(); });
-  app.on('selection objects', () => { outliner(); properties(); if (app.mode === 'scatter') render(); }); let tick = 0; app.on('transform', () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; if (!props.contains(document.activeElement)) properties(); }); });
+  app.on('selection objects', () => { outliner(); properties(); if (app.mode === 'scatter' || (app.mode === 'fx' && ui.fxLevel !== 'global')) render(); }); let tick = 0; app.on('transform', () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; if (!props.contains(document.activeElement)) properties(); }); });
   app.on('history', () => { undo.disabled = !app.history.undoStack.length; redo.disabled = !app.history.redoStack.length; });
   app.on('doc', () => { name.value = app.doc.name; render(); library(); outliner(); properties(); });
   app.on('cursor', (p) => { sPos.textContent = p ? `X ${p[0].toFixed(1)}  Y ${p[1].toFixed(1)}  Z ${p[2].toFixed(1)}  Pendiente ${app.doc.terrain.slopeAt(p[0], p[2]).toFixed(0)}°` : ''; });
@@ -367,7 +397,7 @@ export function buildUI(app) {
     if (app.mode === 'scatter' && k === 'delete' && app.selection.size) return app.deleteSelected();
     if (app.mode === 'path' && k === 'enter') return app.applyPath(); if (app.mode === 'path' && k === 'backspace') { app.path.points.pop(); app.drawPath(); return render(); }
     if (app.placing && k === 'r') { app.place.yaw += Math.PI / 12; app.view.ghost.rotateY(Math.PI / 12); app.view.invalidate(); return render(); }
-    if (app.mode !== 'select') return; ({ w: () => app.setGizmo('translate'), e: () => app.setGizmo('rotate'), r: () => app.setGizmo('scale'), f: () => app.focusSelected(), g: () => app.selection.size && app.groundSelected(), delete: () => app.selection.size && app.deleteSelected() })[k]?.();
+    if (app.mode !== 'select' && app.mode !== 'fx') return; ({ w: () => app.setGizmo('translate'), e: () => app.setGizmo('rotate'), r: () => app.setGizmo('scale'), f: () => app.focusSelected(), g: () => app.selection.size && app.groundSelected(), delete: () => app.selection.size && app.deleteSelected() })[k]?.();
   });
   document.addEventListener('pointerlockchange', render);
   window.api?.onSaveAndClose(async () => { if (await save()) window.api.closeNow(); }); window.api?.onOpenFile((f) => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); openMap(f); });

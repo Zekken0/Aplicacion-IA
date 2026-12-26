@@ -15,7 +15,8 @@ public static class TerraForjaImporter
     [Serializable] class Ciclo { public bool activo; public float segundos, cambio; public int inicial; public CicloAmbiente.Momento[] momentos; }
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
     [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
-    [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; }
+    [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; public Efecto[] detalle; }
+    [Serializable] class Zona { public string nombre; public float[] p, q, s; public float transicion; public bool clima; public Efecto[] efectos; }
     [Serializable] class Efecto
     {
         public string nombre, texto; public bool activo; public CicloAmbiente.Propiedad[] valores;
@@ -26,7 +27,7 @@ public static class TerraForjaImporter
     {
         public string nombre; public float tamano, minimo, rango, limite; public int resolucion;
         public Capa[] capas; public Pasto pasto; public CicloAmbiente.Momento luz; public Agua agua; public Ciclo ciclo;
-        public Efecto[] efectos; public Recurso[] recursos; public Objeto[] objetos;
+        public Efecto[] efectos; public Zona[] zonas; public Recurso[] recursos; public Objeto[] objetos;
     }
 
     [MenuItem("TerraForja/Importar mapa...")]
@@ -54,6 +55,7 @@ public static class TerraForjaImporter
         MontarEntorno(mapa, raiz.transform);
         ColocarObjetos(mapa, dir, gen, raiz.transform);
         AplicarEfectos(mapa, gen, raiz.transform);
+        CrearZonas(mapa, gen, raiz.transform);
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(raiz.scene);
@@ -203,7 +205,127 @@ public static class TerraForjaImporter
             float baja = t == "hojas" ? -0.9f : t == "ceniza" ? -0.45f : 0.03f;
             Particulas("Particulas", e["particles"], raiz, gen, (aire * 2.5f + Vector3.up * baja) * e["particles"].N("velocidad"), t == "hojas" ? 0.2f : t == "luciernagas" ? 0.12f : 0.05f, e["particles"].C("color"), new Vector3(40, t == "luciernagas" ? 8 : 18, 40), 0, 10, 2500, false);
         }
-        Postproceso(e, gen, raiz);
+        Postproceso(e, gen + "/Efectos.asset", raiz, "Efectos", null, 0);
+    }
+
+    static float Valor(Efecto e, string k, float apagado) { return e.activo ? e.N(k) : apagado; }
+
+    static void CrearZonas(Mapa m, string gen, Transform raiz)
+    {
+        if (m.zonas == null || m.zonas.Length == 0) return;
+        var grupo = Hijo(raiz, "Zonas");
+        var lista = new List<ZonasAmbiente.Zona>();
+        var techos = new List<Collider>();
+        for (int i = 0; i < m.zonas.Length; i++)
+        {
+            var z = m.zonas[i];
+            var go = new GameObject(z.nombre);
+            go.transform.SetParent(grupo, false);
+            go.transform.localPosition = V(z.p);
+            go.transform.localRotation = new Quaternion(z.q[0], z.q[1], z.q[2], z.q[3]);
+            go.transform.localScale = V(z.s);
+            var caja = go.AddComponent<BoxCollider>();
+            caja.isTrigger = true;
+            if (!z.clima) techos.Add(caja);
+            var e = new Dictionary<string, Efecto>();
+            foreach (var x in z.efectos) e[x.nombre] = x;
+            var r = new ZonasAmbiente.Zona { nombre = z.nombre, caja = go.transform, transicion = z.transicion, conSol = e.ContainsKey("directional"), conLuz = e.ContainsKey("ambient"), conNiebla = e.ContainsKey("fog"), colorNiebla = Color.gray };
+            if (r.conSol) r.sol = Valor(e["directional"], "fuerza", 0);
+            if (r.conLuz) r.luz = Valor(e["ambient"], "fuerza", 0);
+            if (r.conNiebla) { r.niebla = Valor(e["fog"], "cantidad", 0) * 1e-4f; r.colorNiebla = e["fog"].C("color"); }
+            lista.Add(r);
+            Postproceso(e, gen + "/Zona_" + i + ".asset", grupo, z.nombre + " (imagen)", go, z.transicion);
+        }
+        var zonas = grupo.gameObject.AddComponent<ZonasAmbiente>();
+        zonas.zonas = lista.ToArray();
+        zonas.sol = RenderSettings.sun;
+        // La lluvia y la nieve desaparecen al entrar en una zona cubierta.
+        foreach (var nombre in new[] { "Lluvia", "Nieve" })
+        {
+            var t = raiz.Find(nombre);
+            if (t == null || techos.Count == 0) continue;
+            var disparador = t.GetComponent<ParticleSystem>().trigger;
+            disparador.enabled = true;
+            disparador.inside = ParticleSystemOverlapAction.Kill;
+            for (int i = 0; i < techos.Count; i++) disparador.SetCollider(i, techos[i]);
+        }
+    }
+
+    // Object Environment: luz, material y efecto de un solo objeto.
+    static void Detalle(GameObject go, Efecto d, string gen, int id)
+    {
+        if (d.nombre == "luz")
+        {
+            var luz = go.GetComponent<Light>();
+            if (luz == null)
+            {
+                var hija = new GameObject("Luz");
+                hija.transform.position = go.transform.position + go.transform.up * d.N("altura");
+                hija.transform.SetParent(go.transform, true);
+                luz = hija.AddComponent<Light>();
+            }
+            luz.type = LightType.Point;
+            luz.color = d.C("color");
+            luz.intensity = 2 * d.N("fuerza");
+            luz.range = d.N("alcance");
+            luz.shadows = d.N("fuerza") >= 0.6f ? LightShadows.Soft : LightShadows.None;
+            if (d.N("parpadeo") > 0) luz.gameObject.AddComponent<LuzViva>().parpadeo = d.N("parpadeo");
+        }
+        else if (d.nombre == "mat")
+        {
+            int n = 0;
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null) continue;
+                    var c = new Material(mats[i]);
+                    string color = c.HasProperty("_BaseColor") ? "_BaseColor" : "_Color";
+                    if (c.HasProperty(color)) c.SetColor(color, c.GetColor(color) * d.C("tinte"));
+                    string liso = c.HasProperty("_Smoothness") ? "_Smoothness" : "_Glossiness";
+                    if (d.N("rugosidad") >= 0) c.SetFloat(liso, 1 - d.N("rugosidad"));
+                    if (d.N("metal") >= 0) c.SetFloat("_Metallic", d.N("metal"));
+                    if (d.N("emision") > 0) { c.EnableKeyword("_EMISSION"); c.SetColor("_EmissionColor", d.C("colorEmision") * d.N("emision") * 1.6f); }
+                    AssetDatabase.CreateAsset(c, gen + "/Objeto_" + id + "_" + n++ + ".mat");
+                    mats[i] = c;
+                }
+                r.sharedMaterials = mats;
+            }
+        }
+        else if (d.nombre == "efecto")
+        {
+            string t = d.texto;
+            float k = d.N("tamano");
+            var hijo = new GameObject("Efecto_" + t);
+            hijo.transform.position = go.transform.position + Vector3.up * d.N("altura");
+            hijo.transform.SetParent(go.transform, true);
+            var ps = hijo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            float vida = t == "humo" ? 4.5f : t == "magia" ? 3.3f : t == "chispas" ? 1.4f : 1f;
+            main.startLifetime = vida;
+            main.startSpeed = k * (t == "humo" ? 0.9f : t == "magia" ? 0.5f : 1.5f);
+            main.startSize = k * (t == "humo" ? 1.4f : t == "fuego" ? 0.7f : t == "chispas" ? 0.07f : 0.12f);
+            main.startColor = t == "fuego" ? new Color(1, 0.55f, 0.18f, 0.7f) * d.C("color") : new Color(d.C("color").r, d.C("color").g, d.C("color").b, t == "humo" ? 0.25f : 0.9f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.prewarm = true;
+            var em = ps.emission;
+            em.rateOverTime = 35 / vida;
+            var forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Cone;
+            forma.angle = t == "chispas" ? 35 : 8;
+            forma.radius = 0.3f * k;
+            hijo.transform.rotation = Quaternion.LookRotation(Vector3.up);
+            var mat = new Material(MaterialParticulas());
+            AssetDatabase.CreateAsset(mat, gen + "/Efecto_" + id + ".mat");
+            hijo.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
+        }
+    }
+
+    static Shader MaterialParticulas()
+    {
+        var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        return sh == null || GraphicsSettings.defaultRenderPipeline == null ? Shader.Find("Sprites/Default") : sh;
     }
 
     static void Particulas(string nombre, Efecto f, Transform raiz, string gen, Vector3 vel, float tam, Color color, Vector3 caja, float arriba, float vida, int maximo, bool rayas)
@@ -236,9 +358,7 @@ public static class TerraForjaImporter
             ruido.strength = 0.5f;
         }
         var r = go.GetComponent<ParticleSystemRenderer>();
-        var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-        if (sh == null || GraphicsSettings.defaultRenderPipeline == null) sh = Shader.Find("Sprites/Default");
-        var mat = new Material(sh);
+        var mat = new Material(MaterialParticulas());
         AssetDatabase.CreateAsset(mat, gen + "/" + nombre + ".mat");
         r.sharedMaterial = mat;
         if (rayas) { r.renderMode = ParticleSystemRenderMode.Stretch; r.lengthScale = 1; r.velocityScale = 0.04f; }
@@ -251,8 +371,13 @@ public static class TerraForjaImporter
         return null;
     }
 
-    static void Postproceso(Dictionary<string, Efecto> e, string gen, Transform raiz)
+    // Con `zona`, los efectos solo actúan dentro de su caja y se mezclan en `mezcla` metros.
+    static void Postproceso(Dictionary<string, Efecto> todos, string ruta, Transform raiz, string nombre, GameObject zona, float mezcla)
     {
+        var e = new Dictionary<string, Efecto>();
+        foreach (var k in new[] { "bloom", "grading", "dof", "motion", "vignette", "exposure" }) e[k] = todos.ContainsKey(k) ? todos[k] : new Efecto { valores = new CicloAmbiente.Propiedad[0] };
+        // Apagado dentro de una zona: se pone a cero para tapar el general.
+        if (zona != null) foreach (var k in new[] { "bloom", "vignette", "exposure" }) if (todos.ContainsKey(k) && !todos[k].activo) { e[k].activo = true; foreach (var p in e[k].valores) if (!p.color && (p.nombre == "intensidad" || p.nombre == "fuerza" || p.nombre == "valor")) p.v[0] = 0; }
         bool algo = false;
         foreach (var k in new[] { "bloom", "grading", "dof", "motion", "vignette", "exposure" }) algo |= e[k].activo;
         if (!algo) return;
@@ -264,7 +389,7 @@ public static class TerraForjaImporter
             return;
         }
         var perfil = ScriptableObject.CreateInstance(tPerfil);
-        AssetDatabase.CreateAsset(perfil, gen + "/Efectos.asset");
+        AssetDatabase.CreateAsset(perfil, ruta);
         Action<string, object[]> poner = (tipo, pares) =>
         {
             var t = Tipo(URP + tipo);
@@ -294,9 +419,10 @@ public static class TerraForjaImporter
             poner("ColorAdjustments", new object[] { "postExposure", ev, "contrast", g.activo ? (g.N("contraste") - 1) * 100 : 0f, "saturation", g.activo ? (g.N("saturacion") - 1) * 100 : 0f });
             if (g.activo) poner("WhiteBalance", new object[] { "temperature", g.N("temperatura") * 60, "tint", g.N("matiz") * 60 });
         }
-        var vol = new GameObject("Efectos").AddComponent(tVolumen);
-        vol.transform.SetParent(raiz, false);
-        tVolumen.GetProperty("isGlobal").SetValue(vol, true, null);
+        var vol = (zona != null ? zona : new GameObject(nombre)).AddComponent(tVolumen);
+        if (zona == null) vol.transform.SetParent(raiz, false);
+        else { tVolumen.GetField("blendDistance").SetValue(vol, mezcla); tVolumen.GetField("priority").SetValue(vol, 1f); }
+        tVolumen.GetProperty("isGlobal").SetValue(vol, zona == null, null);
         tVolumen.GetField("sharedProfile").SetValue(vol, perfil);
         EditorUtility.SetDirty(perfil);
     }
@@ -372,6 +498,7 @@ public static class TerraForjaImporter
             }
         }
         var aguaMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Entorno/Agua.mat");
+        var pendientes = new List<KeyValuePair<GameObject, Objeto>>();
         var modelos = new Dictionary<int, GameObject>();
         var materiales = new Dictionary<int, Dictionary<string, Material>>();
         for (int i = 0; i < m.objetos.Length; i++)
@@ -417,6 +544,7 @@ public static class TerraForjaImporter
                 foreach (var rend in go.GetComponentsInChildren<Renderer>()) rend.sharedMaterial = propia;
             }
             go.name = o.nombre;
+            if (o.detalle != null && o.detalle.Length > 0) pendientes.Add(new KeyValuePair<GameObject, Objeto>(go, o));
             Vector3 escala = go.transform.localScale;
             go.transform.SetParent(r.tipo == "horizonte" ? horizonte : o.sembrado ? vegetacion : objetos, false);
             go.transform.localPosition = V(o.p);
@@ -426,6 +554,7 @@ public static class TerraForjaImporter
                 foreach (var f in go.GetComponentsInChildren<MeshFilter>()) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
             if (o.sembrado) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
+        for (int i = 0; i < pendientes.Count; i++) foreach (var d in pendientes[i].Value.detalle) Detalle(pendientes[i].Key, d, gen, i);
     }
 
     static Transform Hijo(Transform padre, string nombre)

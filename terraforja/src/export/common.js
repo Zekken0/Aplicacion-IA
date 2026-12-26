@@ -7,12 +7,12 @@ export const slug = (s) => (s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').r
 // Lista plana de objetos: los grupos se deshacen en sus piezas.
 export function flattenItems(doc) {
   const out = [];
-  const add = (asset, name, m, scatter) => {
-    if (!asset) return;
+  const add = (asset, name, m, scatter, src) => {
+    if (!asset || asset.kind === 'volume') return; // las zonas van aparte
     if (asset.kind === 'group') { for (const c of asset.children) add(doc.assets.get(c.asset), `${name}_${c.name}`, m.clone().multiply(objMatrix(c)), scatter); return; }
-    out.push({ asset, name, m, scatter });
+    out.push({ asset, name, m, scatter, src });
   };
-  for (const o of doc.objects.values()) if (!o.hidden) add(doc.assets.get(o.asset), o.name, objMatrix(o), !!o.scatter);
+  for (const o of doc.objects.values()) if (!o.hidden) add(doc.assets.get(o.asset), o.name, objMatrix(o), !!o.scatter, o);
   return out;
 }
 

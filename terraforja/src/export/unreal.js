@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { LIGHT } from '../core/zones.js';
 import { flattenItems, trs, round } from './common.js';
 import { toUnreal } from '../core/coords.js';
 import { encodePng } from '../core/png.js';
@@ -26,7 +28,8 @@ export function buildUnreal(ctx) {
   const chunks = ctx.terrainChunks.map((b, i) => { const f = `terreno/terreno_${i}.glb`; files.set(f, b); return f; });
 
   const assets = [], index = new Map(), objects = [];
-  for (const { asset, name, m, scatter } of flattenItems(doc)) {
+  const lights = {};
+  for (const { asset, name, m, scatter, src } of flattenItems(doc)) {
     if (!index.has(asset.id)) {
       index.set(asset.id, assets.length);
       const ref = asset.refs?.unreal || '', drawn = asset.kind === 'mesh' || asset.kind === 'prefab' || asset.kind === 'water';
@@ -35,6 +38,7 @@ export function buildUnreal(ctx) {
       assets.push({ nombre: asset.name, tipo: asset.kind, modelo: drawn ? `modelos/${asset.file}.glb` : '', prefab: ref, colision: !!asset.collision });
     }
     const { p, q, s } = trs(m);
+    if (asset.kind === 'light' || src?.luz?.on) { const l = { ...LIGHT, ...src?.luz }; lights[objects.length] = { propia: asset.kind === 'light', p: r(toUnreal.pos([p[0], p[1] + l.altura, p[2]])), color: l.color, fuerza: round(l.fuerza), alcance: round(l.alcance * 100) }; }
     objects.push([index.get(asset.id), name, scatter ? 1 : 0, ...r(toUnreal.pos(p)), ...r(toUnreal.quat(q)), ...r(toUnreal.scale(s))]);
   }
   const LIMIT = 40000, grass = allGrass(doc.terrain, doc.grass, LIMIT), rows = (l) => { const o = []; for (let i = 0; i < l.length; i += 5) o.push([...toUnreal.pos(l.slice(i, i + 3)).map((v) => Math.round(v)), Math.round((l[i + 4] * 180) / Math.PI), round(l[i + 3], 2)]); return o; }, tufts = [];
@@ -47,7 +51,7 @@ export function buildUnreal(ctx) {
   for (const p of ctx.places) { const h = p.yaw / 2; far.push([`modelos/horizonte_${p.model}.glb`, ...r(toUnreal.pos(p.p)), ...r(toUnreal.quat([0, Math.sin(h), 0, Math.cos(h)])), p.s]); }
   if (ctx.groundGlb) { files.set('modelos/alrededores.glb', ctx.groundGlb); far.push(['modelos/alrededores.glb', 0, 0, 0, 0, 0, 0, 1, 1]); }
   files.set('mapa.json', JSON.stringify({
-    limite: ctx.limits * 100, efectos: ctx.fx, nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
+    limite: ctx.limits * 100, efectos: ctx.fx, luces: Object.values(lights), zonas: ctx.volumes.map((o) => ({ nombre: o.nombre, p: r(toUnreal.pos(new THREE.Vector3(0, o.s[1] / 2, 0).applyQuaternion(new THREE.Quaternion(...o.q)).add(new THREE.Vector3(...o.p)).toArray())), q: r(toUnreal.quat(o.q)), s: r(toUnreal.scale(o.s)), transicion: o.transicion * 100, efectos: o.efectos })), nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
     landscape: { resolucion: n, posicion: loc, escala: scale },
     sol: { direccion: r(toUnreal.pos(ctx.look.dir).map((v) => v / 100)), color: ctx.look.sun, intensidad: round(ctx.look.power * 3) }, horizonte: far,
     niebla: round(ctx.look.fog * 10, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: ctx.waterColor, opacidad: 0.85 },
@@ -56,6 +60,8 @@ export function buildUnreal(ctx) {
   if (ctx.waters.size) warnings.push('En Unreal cada zona de agua conserva su forma, su altura y su color, pero no su corriente.');
   warnings.push('Unreal no lee los shaders de Entorno Studio: el agua sale con un material sencillo del mismo color, y el cielo exacto está en entorno/LEEME.txt.');
   if (['rain', 'snow', 'particles', 'wind', 'reflections', 'normal', 'aerial'].some((k) => ctx.fx[k].on)) warnings.push('Unreal no recibe lluvia, nieve, partículas, viento, reflejos, relieve ni Aerial Perspective. Sí la luz, las sombras, la niebla, las nubes y los efectos de imagen.');
+  if (ctx.volumes.length) warnings.push('En Unreal cada zona es un PostProcessVolume: cambia la imagen dentro de ella, pero no la niebla, el sol ni la lluvia.');
+  if ([...doc.objects.values()].some((o) => o.mat || (o.efecto && o.efecto.tipo !== 'nada'))) warnings.push('Unreal recibe las luces de tus objetos, pero no sus materiales ni sus efectos de fuego o humo.');
   if (env.ciclo.on) warnings.push('El ciclo de momentos solo se exporta a Godot y Unity. A Unreal va el momento activo.');
   files.set('importar_en_unreal.py', script);
   files.set('LEEME.txt', `Mapa «${doc.name}» para Unreal Engine 5

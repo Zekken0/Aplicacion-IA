@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { LIGHT } from '../core/zones.js';
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
 import { pitchOf, gameGrass } from '../core/grass.js';
 import { zoneMesh, zoneRects } from '../core/waterZones.js';
@@ -6,6 +8,8 @@ import terrenoGd from './templates/terreno.gd?raw';
 import datosGd from './templates/datos_terreno.gd?raw';
 import dispersionGd from './templates/dispersion.gd?raw';
 import cicloGd from './templates/ciclo_dia.gd?raw';
+import zonasGd from './templates/zonas.gd?raw';
+import detallesGd from './templates/detalles.gd?raw';
 import efectosGd from './templates/efectos.gd?raw';
 import aguaGd from './templates/superficie_agua.gd?raw';
 import mapaGd from './templates/mapa.gd?raw';
@@ -90,13 +94,15 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
     });
     if (ctx.horizon.ground) { files.set('modelos/alrededores.glb', ctx.horizon.ground); nodes.push(`[node name="Alrededores" parent="Horizonte" instance=${addExt('PackedScene', `${base}/modelos/alrededores.glb`)}]`); }
   }
-  const placed = items.filter((i) => !(i.scatter && i.asset.kind === 'mesh' && !ctx.packs?.has(i.asset.id) && !(i.asset.refs?.godot && ctx.refOk(i.asset.refs.godot)))), scattered = new Map();
+  const special = (o) => o && (o.mat || o.luz || (o.efecto && o.efecto.tipo !== 'nada')), details = [];
+  const placed = items.filter((i) => special(i.src) || !(i.scatter && i.asset.kind === 'mesh' && !ctx.packs?.has(i.asset.id) && !(i.asset.refs?.godot && ctx.refOk(i.asset.refs.godot)))), scattered = new Map();
   for (const i of items) if (!placed.includes(i)) { if (!scattered.has(i.asset)) scattered.set(i.asset, []); scattered.get(i.asset).push(i); }
   if (placed.length) {
     nodes.push('[node name="Objetos" type="Node3D" parent="."]');
     const uniq = uniqueNamer();
     for (const i of placed) {
       const n = quote(uniq(nodeName(i.name))), tr = `transform = ${transform3D(i.m.elements)}`, k = i.asset.kind;
+      if (special(i.src) || k === 'light') { const { mat, luz, efecto } = i.src || {}, d = { nodo: n.slice(1, -1) }; if (mat && k !== 'water') d.mat = mat; if (luz?.on || k === 'light') d.luz = { ...LIGHT, ...luz }; if (efecto && efecto.tipo !== 'nada') d.efecto = efecto; if (Object.keys(d).length > 1) details.push(d); }
       if (k === 'marker') nodes.push(`[node name=${n} type="Marker3D" parent="Objetos" groups=["puntos_de_aparicion"]]\n${tr}`);
       else if (k === 'light') nodes.push(`[node name=${n} type="OmniLight3D" parent="Objetos"]\n${tr}\nlight_color = Color(1, 0.85, 0.63, 1)\nlight_energy = 3.0\nomni_range = 18.0`);
       else if (k === 'water') {
@@ -122,9 +128,17 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
     const deep = Math.max(V.altura - min, 1), tall = deep + V.caida * 2; sub.push(`[sub_resource type="FogMaterial" id="bruma"]\ndensity = ${round(V.densidad * 0.06, 5)}\nalbedo = ${color(V.color)}\nheight_falloff = ${round(Math.min(1, 1 / V.caida), 4)}\nedge_fade = 0.1`);
     nodes.push(`[node name="Bruma" type="FogVolume" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(min + tall / 2)}, 0)\nsize = Vector3(${round(t.size * 1.5)}, ${round(tall)}, ${round(t.size * 1.5)})\nmaterial = SubResource("bruma")`);
   }
+  if (details.length) { files.set('detalles.gd', detallesGd); nodes.push(`[node name="Detalles" type="Node3D" parent="."]\nscript = ${addExt('Script', `${base}/detalles.gd`)}\nlista = Array[Dictionary]([${details.map(dict).join(', ')}])`); }
   // Al final, para que ya existan el cielo, el terreno y las plantas.
-  const live = Object.fromEntries(['rain', 'snow', 'wind', 'particles', 'vignette', 'motion', 'dof', 'grading', 'roughness', 'metallic'].map((k) => [k, ctx.fx[k]]));
-  if (Object.values(live).some((x) => x.on)) { files.set('efectos.gd', efectosGd); nodes.push(`[node name="Efectos" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/efectos.gd`)}\nvalores = ${dict(live)}`); }
+  const live = Object.fromEntries(['rain', 'snow', 'wind', 'particles', 'bloom', 'vignette', 'motion', 'dof', 'grading', 'roughness', 'metallic'].map((k) => [k, ctx.fx[k]]));
+  if (ctx.volumes.length || Object.values(live).some((x) => x.on)) { files.set('efectos.gd', efectosGd); nodes.push(`[node name="Efectos" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/efectos.gd`)}\nvalores = ${dict(live)}`); }
+  if (ctx.volumes.length) {
+    const f = ctx.fx, at = (o) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(0, o.s[1] / 2, 0).applyQuaternion(new THREE.Quaternion(...o.q)).add(new THREE.Vector3(...o.p)), new THREE.Quaternion(...o.q), new THREE.Vector3(1, 1, 1)); return transform3D(m.elements); };
+    const out = { bruma: f.volfog.on ? f.volfog.densidad : 0, bloom: f.bloom.on, exposicion: f.exposure.on ? f.exposure.valor : 0, pantalla: { vineta: f.vignette.on ? f.vignette.fuerza : 0, tamano: f.vignette.tamano, suavidad: f.vignette.suavidad, color: f.vignette.color, temperatura: f.grading.on ? f.grading.temperatura : 0, matiz: f.grading.on ? f.grading.matiz : 0, contraste: f.grading.on ? f.grading.contraste : 1 } };
+    files.set('zonas.gd', zonasGd);
+    nodes.push(`[node name="Zonas" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/zonas.gd`)}\nfuera = ${dict(out)}\nzonas = Array[Dictionary]([${ctx.volumes.map((o) => `{"nombre": ${JSON.stringify(o.nombre)}, "sitio": ${at(o)}, "tamano": Vector3(${o.s.map((v) => round(v)).join(', ')}), "transicion": ${round(o.transicion)}, "clima": ${!!o.clima}, "efectos": ${dict(o.efectos)}}`).join(', ')}])`);
+    if (ctx.volumes.some((o) => o.efectos.dof)) warnings.push('El desenfoque propio de una zona no se exporta a Godot: allí se usa el general.');
+  }
   if (['gi', 'volfog', 'reflections', 'dof'].some((k) => ctx.fx[k].on)) warnings.push('Iluminación global, niebla volumétrica, reflejos y profundidad de campo necesitan el modo Forward+ de Godot.');
   files.set('mapa.tscn', `[gd_scene load_steps=${ext.length + sub.length + 1} format=3]\n\n${ext.join('\n')}\n\n${sub.join('\n\n')}\n\n${nodes.join('\n\n')}\n`);
   return { files, warnings };

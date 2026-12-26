@@ -8,11 +8,11 @@ import { addRelief, RELIEF_INFO } from './core/relief.js';
 
 const catalog = await (await fetch('catalogo.json')).json();
 for (const id of Object.keys(RELIEF_INFO)) addRelief(id, new Uint8Array(await (await fetch(`relieves/${id}.f16`)).arrayBuffer()));
-const [settings, lists, waters, bundledSkies] = await Promise.all(['herramientas/ajustes.json', 'herramientas/lista.json', 'entorno/agua.json', 'entorno/cielos.json'].map(async (f) => (await fetch(f)).json()));
+const [settings, lists, waters, bundledSkies, waterControls] = await Promise.all(['herramientas/ajustes.json', 'herramientas/lista.json', 'entorno/agua.json', 'entorno/cielos.json', 'entorno/agua_ajustes.json'].map(async (f) => (await fetch(f)).json()));
 const canvas = h('canvas', { tabIndex: 0 }), box = h('main.view', {}, canvas);
 document.getElementById('app').append(box);
 const app = new App(canvas, catalog);
-Object.assign(app, { settings, lists, waters, bundledSkies });
+Object.assign(app, { settings, lists, waters, bundledSkies, waterControls });
 app.builtinThumb = (k) => thumbnail(partsGroup(BUILTINS[k].build()));
 const ui = buildUI(app);
 await app.setDoc(app.blankDoc());

@@ -48,3 +48,12 @@ export function cycleData(moment, files, weatherPath) {
   const pick = (s, k) => s.match(new RegExp(`^${k} = (.+)$`, 'm'))?.[1], t = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').slice(0, 9).join(',');
   return `{"nombre": ${JSON.stringify(moment.name)}, "cielo": ${dict(params)}, "entorno": ${dict(values)}, "cielo_clima": ${(weather && pick(weather, 'cielo_clima')) || '{}'}, "entorno_clima": ${(weather && pick(weather, 'entorno_clima')) || '{}'}, "sol_color": ${weather ? pick(weather, 'sol_color') : pick(sky, 'light_color')}, "sol_energia": ${weather ? pick(weather, 'sol_energia') : pick(sky, 'light_energy')}, "sol_base": ${weather ? pick(weather, 'sol_base') : `Basis(${t})`}, "clima": "${weather ? weatherPath : ''}"}`;
 }
+
+// Escena y materiales del agua con los valores del mapa.
+export function waterFiles(files, values, dir) {
+  const names = ['agua_material.tres', 'bajo_el_agua_material.tres', 'salpicadura_material.tres'], get = (f) => text(files.get(`godot/entorno/${f}`)), lit = (v) => (Array.isArray(v) ? `Color(${v.slice(1).map((x) => round(x, 5)).join(', ')}, 1.0)` : round(v, 6)), out = [];
+  for (const f of names) out.push([f, Object.entries(values).reduce((s, [k, v]) => line(s, `shader_parameter/${k}`, lit(v)), get(f))]);
+  let scene = Object.entries(values).reduce((s, [k, v]) => (Array.isArray(v) ? s : line(s, k, round(v, 6))), get('agua.tscn'));
+  for (const f of names) scene = scene.replace(`res://entorno/${f}`, `${dir}/${f}`);
+  out.push(['agua.tscn', scene]); return out;
+}

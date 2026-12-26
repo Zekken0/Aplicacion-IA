@@ -123,6 +123,9 @@ public static class TerraForjaImporter
         sol.shadows = LightShadows.Soft;
         sol.transform.SetParent(raiz, false);
         RenderSettings.sun = sol;
+        // Se rehacen para que tomen los valores de este mapa.
+        AssetDatabase.DeleteAsset("Assets/Entorno/Agua.mat");
+        AssetDatabase.DeleteAsset("Assets/Entorno/Cielo.mat");
         if (!EditorApplication.ExecuteMenuItem("Entorno/Montar escena"))
             Debug.LogWarning("TerraForja: falta la carpeta Assets/Entorno. Cópiala, espera a que importe y vuelve a importar el mapa.");
         sol.color = Hex(m.luz.color);

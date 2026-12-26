@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Walker } from '../core/walker.js';
 
 // Botón derecho: mirar (con WASD se vuela). Central: desplazar. Rueda: acercar.
 // Alt + izquierdo: orbitar. En modo prueba se camina en primera persona.
@@ -6,7 +7,7 @@ export class CameraRig {
   constructor(camera, dom, opts) {
     Object.assign(this, { camera, dom, ...opts });
     this.yaw = 0.7; this.pitch = -0.5; this.dist = 250; this.target = new THREE.Vector3();
-    this.keys = new Set(); this.drag = null; this.speed = 40; this.walking = false; this.vy = 0;
+    this.keys = new Set(); this.drag = null; this.speed = 40; this.walking = false; this.walker = new Walker(this.world);
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
     dom.addEventListener('pointerdown', (e) => this.down(e));
     dom.addEventListener('pointermove', (e) => this.move(e));
@@ -50,10 +51,10 @@ export class CameraRig {
     this.dist = THREE.MathUtils.clamp(this.dist * (e.deltaY < 0 ? 0.88 : 1.14), 1.5, 5000); this.apply();
   }
   focus(p, d) { this.target.copy(p); if (d) this.dist = d; this.apply(); }
-  startWalk() {
-    this.saved = { yaw: this.yaw, pitch: this.pitch }; this.walking = true; this.vy = 0; this.keys.clear();
-    const g = this.ground(this.target.x, this.target.z);
-    this.camera.position.set(this.target.x, g + 1.7, this.target.z); this.pitch = 0; this.apply();
+  // Empieza a pie en (x, z); si cae fuera del mapa, se lleva al borde.
+  startWalk(x, z) {
+    this.saved = { yaw: this.yaw, pitch: this.pitch }; this.walking = true; this.keys.clear();
+    this.walker.place(x, z); this.pitch = 0; this.camera.position.fromArray(this.walker.p); this.apply();
     this.dom.requestPointerLock?.()?.catch?.(() => {});
   }
   stopWalk() { if (!this.walking) return; this.walking = false; Object.assign(this, this.saved); if (document.pointerLockElement) document.exitPointerLock(); this.apply(); this.onStopWalk?.(); }
@@ -63,14 +64,10 @@ export class CameraRig {
     if (!this.active) return false;
     const k = this.keys, f = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0), r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0), fast = k.has('ShiftLeft') ? 3 : 1, p = this.camera.position;
     if (this.walking) {
-      const v = 5 * (fast > 1 ? 1.9 : 1) * dt, l = Math.hypot(f, r) || 1;
-      const nx = p.x + ((-Math.sin(this.yaw) * f + Math.cos(this.yaw) * r) / l) * v, nz = p.z + ((-Math.cos(this.yaw) * f - Math.sin(this.yaw) * r) / l) * v;
-      const g = this.ground(nx, nz) + 1.7;
-      p.x = nx; p.z = nz; this.vy -= 20 * dt; p.y += this.vy * dt;
-      if (p.y <= g + 0.02) { p.y = g; this.vy = k.has('Space') ? 7 : 0; }
-      const moving = f || r || p.y > g;
-      if (moving) this.apply();
-      return moving;
+      const m = this.walker.step(dt, { forward: f, side: r, up: k.has('Space'), down: k.has('KeyC'), fast: fast > 1, yaw: this.yaw, pitch: this.pitch });
+      p.fromArray(this.walker.p); if (m.splash) this.onSplash?.(p.x, p.z, m.splash);
+      if (m.moving) this.apply();
+      return m.moving;
     }
     const u = (k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0);
     if (!f && !r && !u) return false;

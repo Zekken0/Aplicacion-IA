@@ -6,7 +6,7 @@ export const defaultMoments = () => [
   { id: 'tarde', name: 'Tarde', values: { ...VALUES, cielo: 'Atardecer', fog: 8 } },
   { id: 'niebla', name: 'Niebla', values: { ...VALUES, clima: 'Niebla densa', fog: 45 } },
 ];
-export const ENV_DEFAULT = () => ({ water: false, waterLevel: 4, waterStyle: 'Lago', momentos: defaultMoments(), momento: 'dia', ciclo: { on: false, segundos: 60, cambio: 0.3 }, horizonte: null });
+export const ENV_DEFAULT = () => ({ water: false, waterLevel: 4, waterStyle: 'Lago', momentos: defaultMoments(), momento: 'dia', ciclo: { on: false, segundos: 60, cambio: 0.3 }, horizonte: null, aguaPropia: {}, inicio: null }); // aguaPropia: estilo -> valores cambiados; inicio: dónde empieza Probar
 export const skyKey = (v) => `${v.cielo}|${v.clima || ''}`;
 
 // Entornos de versiones anteriores: un solo ambiente con los valores sueltos.

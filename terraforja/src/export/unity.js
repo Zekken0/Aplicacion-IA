@@ -5,6 +5,13 @@ import importer from './templates/TerraForjaImporter.cs?raw';
 
 const r = (a) => a.map((v) => round(v));
 
+// Pone los valores del agua como predeterminados de las propiedades del shader.
+export function waterShader(bytes, values) {
+  let s = typeof bytes === 'string' ? bytes : new TextDecoder().decode(bytes);
+  for (const [k, v] of Object.entries(values)) s = s.replace(new RegExp(`^(\\s*${k} \\("[^"]*", [^=]*\\) = )(?:\\([^)]*\\)|-?[\\d.]+)`, 'm'), `$1${Array.isArray(v) ? `(${v.slice(1).map((x) => round(x, 5)).join(', ')}, 1.0)` : round(v, 6)}`);
+  return s;
+}
+
 export function buildUnity(ctx) {
   const { doc, models, layers } = ctx, t = doc.terrain, env = doc.env, n = t.res, files = new Map(), warnings = [];
   const { min, max } = t.bounds(), range = Math.max(max - min, 1);
@@ -51,7 +58,8 @@ export function buildUnity(ctx) {
     luz: light(ctx.look), agua: { activa: env.water, nivel: env.waterLevel }, ciclo: { activo: cycle.length > 1, segundos: env.ciclo.segundos, cambio: env.ciclo.cambio, inicial: Math.max(0, ctx.looks.findIndex((l) => l.id === ctx.look.id)), momentos: cycle },
     recursos: assets, objetos: objects,
   }));
-  for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unity/Entorno/')) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), b);
+  const tuned = (f, b) => (f.endsWith('/Agua.shader') ? waterShader(b, ctx.water) : b);
+  for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unity/Entorno/')) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), tuned(f, b));
   if (env.momentos.some((m) => m.values.clima)) warnings.push('En Unity el clima solo cambia los colores del cielo: lluvia, nieve y rayos son de la versión de Godot.');
   files.set('../Editor/TerraForjaImporter.cs', importer).set('../CicloAmbiente.cs', cycleCs);
   return { files, warnings };

@@ -5,6 +5,8 @@ import { GrassView } from './grassView.js';
 import { ObjectsView, objMatrix } from './objectsView.js';
 import { SkyView } from './skyView.js';
 import { WaterView } from './waterView.js';
+import { UnderwaterView } from './underwaterView.js';
+import { waveHeight } from '../core/waves.js';
 import { HorizonView } from './horizonView.js';
 import { CameraRig } from './cameraRig.js';
 
@@ -25,12 +27,13 @@ export class Viewport {
     this.terrainView = new TerrainView(); this.grass = new GrassView(); this.objects = new ObjectsView();
     this.sun = new THREE.DirectionalLight('#fff', 2); this.hemi = new THREE.HemisphereLight('#fff', '#666', 1);
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6;
-    this.sky = new SkyView(); this.water = new WaterView(this.sky); this.horizon = new HorizonView(); this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.sky = new SkyView(); this.water = new WaterView(this.sky); this.under = new UnderwaterView(this.water); this.waterLevelAt = () => null; this.horizon = new HorizonView(); this.sunDir = new THREE.Vector3(0, 1, 0);
     this.ghost = new THREE.Group(); this.overlay = new THREE.Group();
     // Número fijo de luces: cambiarlo obligaría a recompilar los materiales.
     this.lamps = Array.from({ length: 6 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
-    this.scene.add(this.sky.mesh, this.horizon.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
-    this.rig = new CameraRig(this.camera, canvas, { ground: (x, z) => (this.t ? Math.max(this.t.heightAt(x, z), -1e4) : 0), changed: () => { this.moved = true; this.invalidate(); } });
+    this.scene.add(this.sky.mesh, this.horizon.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
+    const self = this;
+    this.rig = new CameraRig(this.camera, canvas, { world: { ground: (x, z) => (this.t ? this.t.heightAt(x, z) : 0), water: (x, z) => this.waterSurface(x, z), get limit() { return self.t ? self.t.size / 2 : 100; } }, changed: () => { this.moved = true; this.invalidate(); } });
     this.gizmo = new TransformControls(this.camera, canvas); this.pivot = new THREE.Object3D();
     this.scene.add(this.pivot, this.gizmo.getHelper()); this.gizmo.addEventListener('change', () => this.invalidate());
     this.gizmo.size = 0.9;
@@ -55,7 +58,8 @@ export class Viewport {
     // En equipos justos, si el agua sola no baja de 60 ms por imagen, se queda quieta en reposo.
     if (this.onlyWater) this.heavy = gap > 60 ? (this.heavy || 0) + 1 : Math.max(0, (this.heavy || 0) - 1);
     this.onlyWater = false;
-    if (this.hasWater && (this.heavy || 0) < 4 && !this.q.still && document.hasFocus() && now - this.lastInput < 8000 && now - (this.lastWater || 0) > 48) { this.lastWater = now; this.onlyWater = !this.need; this.need = true; }
+    if (this.rig.walking || this.wet) this.lastInput = now;
+    if (this.hasWater && (this.heavy || 0) < 4 && (!this.q.still || this.wet) && document.hasFocus() && now - this.lastInput < 8000 && now - (this.lastWater || 0) > 48) { this.lastWater = now; this.onlyWater = !this.need; this.need = true; }
     const a = this.rig.tick(dt), b = this.onFrame(dt);
     if (!this.need && !a && !b) { this.streak = 0; return; }
     this.need = false; this.streak = (this.streak || 0) + 1;
@@ -85,8 +89,13 @@ export class Viewport {
         this.placeSun(); this.renderer.shadowMap.needsUpdate = true;
       }
     }
-    this.renderer.render(this.scene, this.camera); this.frames++;
+    const level = this.waterSurface(c.x, c.z);
+    this.wet = level !== null && c.y < level + 0.2;
+    if (this.wet) this.under.render(this.renderer, this.scene, this.camera, this.waterLevelAt(c.x, c.z)); else this.renderer.render(this.scene, this.camera);
+    this.frames++;
   }
+  // Altura del agua con su ola en un punto, o null si ahí no hay.
+  waterSurface(x, z) { const l = this.waterLevelAt(x, z); return l === null || !this.waterValues ? null : l + waveHeight(this.waterValues, x, z, this.water.uniforms.uT.value); }
   placeSun() {
     const p = this.shadowAt.x > 1e8 ? this.rig.target : this.shadowAt;
     this.sun.target.position.copy(p); this.sun.position.copy(p).addScaledVector(this.sunDir, 1200); this.sun.target.updateMatrixWorld(); this.sun.updateMatrixWorld();
@@ -118,7 +127,7 @@ export class Viewport {
     u.sol_dir.value.copy(look.dir); l(look.sun, look.power / Math.PI, u.sol_luz.value); l(look.up, look.ambient / Math.PI, u.ambiente.value); u.uNiebla.value.copy(look.haze); u.uDensidad.value = look.fog;
     this.placeSun(); this.invalidate();
   }
-  setWater(on, level, style) { this.water.mesh.visible = on; this.water.uniforms.uNivel.value = level; if (style) this.water.setStyle(style, this.q.water); this.invalidate(); }
+  setWater(on, level, style) { this.water.mesh.visible = on; this.water.uniforms.uNivel.value = level; if (style) { this.waterValues = style; this.water.setStyle(style, this.q.water); } this.invalidate(); }
   get hasWater() { return this.water.mesh.visible || this.objects.group.children.some((m) => m.material.isWater && m.visible); }
 
   updateLamps(objects, assets) {

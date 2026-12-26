@@ -85,8 +85,8 @@ async function sharedPack(scene) {
 
 const materialInfo = ({ geometry, material: p }, f, i, tex) => (p.isWater ? { nombre: `${f}_${i}`, textura: '', color: `#${waterColor.getHexString()}`, recorte: 0, dosCaras: true, opacidad: 0.85 } : { nombre: `${f}_${i}`, textura: tex ? `modelos/${tex}` : '', color: `#${plainColor({ geometry, material: p }).getHexString()}`, recorte: p.alphaTest || 0, dosCaras: p.side === THREE.DoubleSide, opacidad: p.transparent ? p.opacity : 1 });
 
-export async function exportMap(engine, doc, view, { base, refOk, layerBytes, environments, inProject, waters, horizonParts, groundColor, grassParts, plantScene, look, looks }) {
-  const w = waters[doc.env.waterStyle] || waters.Lago; waterColor = new THREE.Color().setRGB(...['shallow_color', 'deep_color'].map((k) => w[k].slice(1)).reduce((a, b) => a.map((v, i) => (v + b[i]) / 2)), THREE.SRGBColorSpace);
+export async function exportMap(engine, doc, view, { base, refOk, layerBytes, environments, inProject, water: w, horizonParts, groundColor, grassParts, plantScene, look, looks }) {
+  waterColor = new THREE.Color().setRGB(...['shallow_color', 'deep_color'].map((k) => w[k].slice(1)).reduce((a, b) => a.map((v, i) => (v + b[i]) / 2)), THREE.SRGBColorSpace);
   const hz = doc.env.horizonte, places = hz ? horizonPlaces(hz, doc.terrain.size) : [], farGround = hz?.suelo ? new HorizonView().groundMesh(hz, doc.terrain, groundColor, doc.env.water ? doc.env.waterLevel : null) : null;
   if (farGround) farGround.material = new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 });
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });

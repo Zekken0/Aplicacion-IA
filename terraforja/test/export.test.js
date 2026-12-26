@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { PRESETS } from '../src/core/generate.js';
 import { SETS, replacement } from '../src/core/species.js';
-import { sunBasis } from '../src/export/godotMoments.js';
+import { waterShader } from '../src/export/unity.js';
+import { sunBasis, waterFiles } from '../src/export/godotMoments.js';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -41,4 +42,16 @@ it('todas las plantas de los ambientes existen y las antiguas tienen sustituta',
   const L = JSON.parse(readFileSync(new URL('../public/herramientas/lista.json', import.meta.url))), C = JSON.parse(readFileSync(new URL('../public/catalogo.json', import.meta.url))), ok = (r) => { const [a, b, c] = r.split(':'); return a === 'gen' ? !!L[b === 'modelo' ? 'arboles' : 'cesped'][c] : C.models.some((m) => m.id === b); };
   for (const s of Object.values(SETS)) for (const r of [...s.realista, ...s.estilizado]) expect(ok(r), r).toBe(true);
   for (const k of ['tree_palm', 'tree_pineTallA', 'tree_oak', 'plant_bush', 'flower_redA', 'rock_largeA', 'pino', 'risco']) expect(ok(replacement(k)), k).toBe(true); expect(PRESETS.every((p) => !p.trees || SETS[p.trees])).toBe(true);
+});
+
+it('hay un control para cada ajuste de árboles, plantas y agua', () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(`../public/${f}`, import.meta.url))), A = read('herramientas/ajustes.json');
+  for (const k of ['modelo', 'cesped']) { const have = new Set(A[k].secciones.flatMap((s) => s.campos.map((c) => c.k))); for (const v of A[k].valores) for (const n of Object.keys(v)) { const b = n.replace(/\.[rgb]$/, ''); if (!['seed', 'edits'].includes(b) && !/^(crownLeft|crownRight|trunkBend)\d/.test(b)) expect(have.has(b), `${k}: ${b}`).toBe(true); } }
+  const W = read('entorno/agua.json'), have = new Set(read('entorno/agua_ajustes.json').flatMap((s) => s.campos.map((c) => c.k))); for (const [n, v] of Object.entries(W)) expect(Object.keys(v).filter((k) => !have.has(k)), n).toEqual([]);
+});
+
+it('los cambios del agua llegan a Godot y a Unity', () => {
+  const f = new Map([['agua_material.tres', 'shader_parameter/clarity = 5.0\nshader_parameter/deep_color = Color(0, 0, 0, 1.0)\n'], ['bajo_el_agua_material.tres', 'shader_parameter/under_visibility = 16.0\n'], ['salpicadura_material.tres', 'shader_parameter/clarity = 5.0\n'], ['agua.tscn', '[ext_resource path="res://entorno/agua_material.tres" id="2"]\nolas = 0.15\n']].map(([k, v]) => [`godot/entorno/${k}`, v])), v = { clarity: 9, deep_color: ['c', 0.5, 0.25, 0], under_visibility: 3, olas: 1 };
+  const o = new Map(waterFiles(f, v, 'res://m/agua')); expect(o.get('agua_material.tres')).toContain('clarity = 9\nshader_parameter/deep_color = Color(0.5, 0.25, 0, 1.0)'); expect(o.get('bajo_el_agua_material.tres')).toContain('= 3'); expect(o.get('agua.tscn')).toBe('[ext_resource path="res://m/agua/agua_material.tres" id="2"]\nolas = 1\n');
+  expect(waterShader('\t\tclarity ("Transparencia (m)", Range(0.1, 30.0)) = 5.0\n\t\tdeep_color ("Color", Color) = (0, 0, 0, 1.0)\n', v)).toBe('\t\tclarity ("Transparencia (m)", Range(0.1, 30.0)) = 9\n\t\tdeep_color ("Color", Color) = (0.5, 0.25, 0, 1.0)\n');
 });

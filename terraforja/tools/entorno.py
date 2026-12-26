@@ -2,7 +2,9 @@
 
 Uso: python3 tools/entorno.py <script_que_lanza_wine>
 - src/view/agua.glsl: las funciones de agua, tal cual las escribe el programa.
-- public/entorno/agua.json: los valores de cada estilo de agua.
+- public/entorno/agua.json: los valores de cada estilo de agua, con su física y su sonido.
+- public/entorno/agua_ajustes.json: los controles, con el nombre y la explicación del programa.
+- public/entorno/sonidos/: los sonidos del agua.
 - public/entorno/cielos/: panoramas de los momentos del día que trae cada mapa nuevo.
 - public/cesped/: césped ligero del Generador de árboles para pintar.
 """
@@ -29,10 +31,35 @@ def number(v):
 def params(text): return {k: number(v) for k, v in re.findall(r'^shader_parameter/(\w+) = (Color\(.*\)|-?[\d.]+(?:e-?\d+)?)$', text, re.M)}
 
 
+TITLES = {'Color_y_transparencia': 'Color y transparencia', 'Ondas_y_corriente': 'Ondas y corriente', 'Luz_en_el_fondo__custicas_': 'Luz en el fondo (cáusticas)', 'Bajo_el_agua': 'Bajo el agua'}
+
+
+def controls(shader, water_gd, sound_gd):
+    out = []
+    for block in re.split(r'^group_uniforms ', shader, flags=re.M)[1:]:
+        title, _, rest = block.partition(';'); rest = rest.split('group_uniforms;')[0]
+        if title == 'Control_desde_agua_gd': continue
+        items = []
+        for doc, kind, name, hint in re.findall(r'/\*\* (.*?) \*/\s*uniform (\w+) (\w+)(?: : ([^=]+?))? =', rest, re.S):
+            label, _, tip = doc.partition('. '); lim = re.search(r'hint_range\(([-\d.]+), ([-\d.]+)', hint)
+            items.append({'k': name, 'n': label.strip().rstrip('.'), 'd': tip.strip(), 't': 'c' if kind == 'vec3' else 'n', **({'a': float(lim[1]), 'b': float(lim[2])} if lim else {})})
+        out.append({'titulo': TITLES.get(title, title.replace('_', ' ')), 'campos': items})
+    tip = lambda n: re.search(r'((?:^## .*\n)+)@export var ' + n + ' ', water_gd, re.M)
+    text = lambda n: ' '.join(l[3:] for l in tip(n)[1].splitlines()) if tip(n) else ''
+    out.append({'titulo': 'Física (en el juego)', 'campos': [{'k': k, 'n': n, 'd': text(k), 't': 'n', 'a': a, 'b': b} for k, n, a, b in (('flotacion', 'Flotación', 0, 5), ('resistencia', 'Resistencia', 0, 10), ('salpicadura', 'Tamaño de las ondas al caer algo', 0, 1), ('detalle', 'Separación de la malla (m)', 0.05, 2))]})
+    names = {'olas': 'Oleaje', 'magia': 'Campanitas', 'bajo_agua': 'Bajo el agua'}
+    out.append({'titulo': 'Sonido', 'campos': [{'k': k, 'n': names.get(k, k.capitalize()), 'd': d.strip(), 't': 'n', 'a': float(a), 'b': float(b)} for a, b, k, d in re.findall(r'^@export_range\(([\d.]+), ([\d.]+), [\d.]+\) var (\w+) := [\d.]+(?:\s*## (.*))?$', sound_gd, re.M)]})
+    return out
+
+
 def water(name):
     with tempfile.TemporaryDirectory() as d:
         run('EntornoStudio', ['--estilo', moji(f'agua:{name}'), '--exportar', 'e'], d); e = f'{d}/e/godot/entorno'
-        return name, params(open(f'{e}/agua_material.tres', encoding='utf8').read()), open(f'{e}/agua.gdshader', encoding='utf8').read()
+        read = lambda f: open(f'{e}/{f}', encoding='utf8').read(); p = params(read('agua_material.tres')); p.update({k: float(v) for k, v in re.findall(r'^(\w+) = (-?[\d.]+)$', read('agua.tscn'), re.M) if k not in ('cast_shadow', 'extra_cull_margin')})
+        if name == L['agua'][0][0]:
+            shutil.copytree(f'{e}/sonidos', f'{PUB}/entorno/sonidos', dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.import'))
+            json.dump(controls(read('agua.gdshader'), read('agua.gd'), read('sonido_agua.gd')), open(f'{PUB}/entorno/agua_ajustes.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+        return name, p, read('agua.gdshader')
 
 
 def sky(combo):
@@ -61,7 +88,6 @@ src = W[0][2]
 print('mismo shader en todos:', len({re.sub(r' = [^;]*;', ';', s.split('float hash21')[0]) + s.split('float hash21')[1] for _, _, s in W}) == 1)
 uni = [f'uniform {t} {n};' for t, n in re.findall(r'^uniform (float|vec3) (\w+)', src, re.M) if n not in ('tiempo',)]
 body = src[src.index('// Ruido y utilidades'):src.index('// En Compatibility la pantalla')]
-i, j = body.index('float water_drops('), body.index('// 0 = cerca'); body = body[:i] + 'float water_drops(vec2 p, float time) { return 0.0; } // en el editor no cae nada al agua\n' + body[j:]
-i, j = body.index('// --- Salpicaduras'), body.index('// Burbujas redondas'); body = body[:i] + 'float splash_foam(vec2 p, float time) { return 0.0; }\n' + body[j:]
-i = body.index('// --- Dentro del agua'); body = body[:i]
-open(f'{ROOT}/src/view/agua.glsl', 'w').write('// Generado por tools/entorno.py a partir de Entorno Studio: no editar a mano.\n' + '\n'.join(uni) + '\n\n' + body)
+# Sin golpes en marcha, los bucles de ondas no cuestan nada.
+body = re.sub(r'(for \(int i = 0; i < 16; i\+\+\) \{\n)', r'\1\t\tif (i >= uGolpes) { break; }\n', body)
+open(f'{ROOT}/src/view/agua.glsl', 'w').write('// Generado por tools/entorno.py a partir de Entorno Studio: no editar a mano.\n' + '\n'.join(uni) + '\nuniform vec4 drops[16];\nuniform int uGolpes;\n\n' + body)

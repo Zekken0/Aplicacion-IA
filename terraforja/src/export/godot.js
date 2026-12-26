@@ -1,5 +1,5 @@
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
-import { momentScene, cycleData } from './godotMoments.js';
+import { momentScene, cycleData, waterFiles } from './godotMoments.js';
 import terrenoGd from './templates/terreno.gd?raw';
 import datosGd from './templates/datos_terreno.gd?raw';
 import dispersionGd from './templates/dispersion.gd?raw';
@@ -70,7 +70,11 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
   let grassScene = '';
   if (ctx.grassPack) { for (const [f, b] of ctx.grassPack.files) files.set(`plantas/${f}`, b); grassScene = `\nescena_pasto = ${addExt('PackedScene', `${base}/plantas/${ctx.grassPack.scene}`)}`; }
   nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_por_metro = ${round(doc.grass.perMeter)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
-  const water = () => addExt('PackedScene', 'res://entorno/agua.tscn');
+  // El agua va en la carpeta del mapa: cada mapa puede tener la suya.
+  const water = () => {
+    if (!files.has('agua/agua.tscn')) for (const [f, b] of waterFiles(ctx.moments.at(-1).files, ctx.water, `${base}/agua`)) files.set(`agua/${f}`, b);
+    return addExt('PackedScene', `${base}/agua/agua.tscn`);
+  };
   if (env.water) nodes.push(`[node name="Agua" parent="." instance=${water()}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)\ntamano = Vector2(${round(t.size * 10)}, ${round(t.size * 10)})\nprofundidad = ${round(Math.max(5, env.waterLevel - min + 2))}`);
   if (ctx.horizon) {
     const ids = new Map(); nodes.push('[node name="Horizonte" type="Node3D" parent="."]');

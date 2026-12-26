@@ -13,6 +13,8 @@ import { History } from '../src/core/history.js';
 import { packProject, unpackProject } from '../src/project.js';
 import { ENV_DEFAULT, upgradeEnv, cycleAt } from '../src/core/moments.js';
 import { horizonPlaces, horizonGround, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/horizon.js';
+import { Walker } from '../src/core/walker.js';
+import { waveHeight, nearLine } from '../src/core/waves.js';
 import { ribbon } from '../src/core/path.js';
 
 for (const id of Object.keys(RELIEF_INFO)) addRelief(id, new Uint8Array(readFileSync(new URL(`../public/relieves/${id}.f16`, import.meta.url))));
@@ -111,4 +113,14 @@ describe('momentos y horizonte', () => {
     }
   });
   it('el suelo lejano empieza a la altura del borde', () => { const t = generate(new Terrain(256, 129), { type: 'colinas', seed: 1, height: 30 }), g = horizonGround(t, 4000); for (let i = 0; i < 192; i++) expect(g.position[i * 3 + 1]).toBeCloseTo(t.heightAt(g.position[i * 3], g.position[i * 3 + 2]), 3); });
+});
+
+describe('probar el mapa', () => {
+  const world = (ground, level) => ({ ground: () => ground, water: () => (level === null ? null : level > ground ? level : null), limit: 50 }), run = (w, n, o) => { for (let i = 0; i < n; i++) w.step(1 / 60, o); };
+  it('empieza siempre dentro del mapa', () => { const w = new Walker(world(3, null)); expect(w.place(900, -900)).toEqual([49, 4.7, -49]); run(w, 600, { forward: 1, yaw: 0 }); expect(w.p[2]).toBeGreaterThanOrEqual(-49); });
+  it('flota, bucea hasta el fondo y vuelve a subir', () => { const w = new Walker(world(-6, 0)); w.place(0, 0); run(w, 120, {}); expect(w.state).toBe('nadando'); expect(w.p[1]).toBeCloseTo(0.25, 1); run(w, 300, { down: true }); expect(w.p[1]).toBeCloseTo(-5.6, 1); run(w, 60, {}); expect(w.p[1]).toBeLessThan(-5); run(w, 300, { up: true }); expect(w.p[1]).toBeGreaterThan(0); });
+  it('mirando abajo y avanzando se sumerge', () => { const w = new Walker(world(-6, 0)); w.place(0, 0); run(w, 90, { forward: 1, pitch: -1 }); expect(w.p[1]).toBeLessThan(-1); });
+  it('anda sobre el agua si se activa', () => { const w = new Walker(world(-6, 0)); w.onWater = true; w.place(0, 0); run(w, 200, { forward: 1 }); expect(w.p[1]).toBeCloseTo(1.73, 1); expect(w.state).toBe('sobre el agua'); });
+  it('en agua poco profunda camina por el fondo', () => { const w = new Walker(world(-0.8, 0)); w.place(0, 0); run(w, 60, {}); expect(w.p[1]).toBeCloseTo(0.9, 1); });
+  it('la ola está dentro de su altura y el punto más cercano del río es correcto', () => { const v = { wave_direction: 25, wave_spread: 0.5, wave_length: 9, wave_height: 1, wave_speed: 1 }; for (let i = 0; i < 50; i++) expect(Math.abs(waveHeight(v, i, i * 2, i))).toBeLessThan(0.8); expect(nearLine([[0, 5, 0], [10, 3, 0]], 5, 4)).toEqual({ distance: 4, y: 4 }); });
 });

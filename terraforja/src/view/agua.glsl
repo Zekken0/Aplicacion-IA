@@ -46,6 +46,8 @@ uniform float under_visibility;
 uniform float ray_strength;
 uniform float under_distort;
 uniform float lod_distance;
+uniform vec4 drops[16];
+uniform int uGolpes;
 
 // Ruido y utilidades. Este fichero se escribe en un "dialecto comun" que vale a la vez
 // para GLSL, Godot y HLSL (Unity): constructores con todos los argumentos, sin matrices.
@@ -107,7 +109,18 @@ vec2 water_pixel(vec2 p) {
 	if (pixel_size < 0.005) { return p; }
 	return (floor(p / pixel_size) + vec2(0.5, 0.5)) * pixel_size;
 }
-float water_drops(vec2 p, float time) { return 0.0; } // en el editor no cae nada al agua
+float water_drops(vec2 p, float time) {
+	float h = 0.0;
+	for (int i = 0; i < 16; i++) {
+		if (i >= uGolpes) { break; }
+		vec4 d = drops[i];
+		float age = time - d.z;
+		if (d.w <= 0.0 || age < 0.0 || age > 6.0) { continue; }
+		float x = distance(p, d.xy) - age * 1.6;
+		h += d.w * sin(x * 7.0) * exp(-x * x * 2.2) * exp(-age * 0.9) * smoothstep(0.0, 0.15, age);
+	}
+	return h;
+}
 // 0 = cerca, con todo el detalle; 1 = lejos, version barata. El paso es gradual para que no se note.
 float water_far(float dist) { return smoothstep(lod_distance, lod_distance * 2.0, dist); }
 // Olas de Gerstner: cada punto se mueve en circulo, por eso las crestas salen afiladas.
@@ -265,7 +278,68 @@ float water_glint(vec3 n, vec3 l, vec3 v) {
 	float toon = smoothstep(0.988, 0.992, ndh) * 1.6;
 	return mix(real, toon, water_stylize) * sun_glints;
 }
-float splash_foam(vec2 p, float time) { return 0.0; }
+// --- Salpicaduras: 48 gotas por cada onda fuerte ---
+// Posicion de una gota (xyz) y su radio (w; 0 = no existe). Sale despedida y cae por su peso.
+vec4 splash_droplet(float id, float time) {
+	int i = int(floor((id + 0.5) / 48.0));
+	float k = id - float(i) * 48.0;
+	vec4 d = drops[i];
+	float age = time - d.z;
+	if (d.w < 0.05 || age < 0.0 || age > 3.0 || (k + 0.5) / 48.0 > sat1(d.w * 4.0) * splash_drops) { return vec4(0.0, 0.0, 0.0, 0.0); }
+	float seed = fract(d.z * 0.37) * 50.0 + float(i);
+	float h1 = hash21(vec2(k * 1.7 + 0.3, seed));
+	float h2 = hash21(vec2(k * 2.3 + 9.1, seed + 3.0));
+	float h3 = hash21(vec2(k * 3.1 + 4.7, seed + 7.0));
+	float v = sqrt(d.w) * 5.5 * splash_height;
+	float a = 6.2831853 * h1;
+	float side = v * (0.12 + 0.38 * h2);
+	float up = v * (0.45 + 0.6 * h3);
+	float from = 0.1 + 0.4 * d.w;
+	if (fract(k / 6.0) < 0.1) {
+		// chorrito central: el hueco se cierra y lanza agua hacia arriba
+		age -= 0.22 + 0.1 * h2;
+		side *= 0.15;
+		up = v * (0.8 + 0.5 * h3);
+		from = 0.03;
+	}
+	float y = up * age - 4.905 * age * age;
+	if (age < 0.0 || y < -0.15) { return vec4(0.0, 0.0, 0.0, 0.0); }
+	vec2 p = d.xy + vec2(cos(a), sin(a)) * (from + side * age);
+	float r = (0.01 + 0.034 * h2 * h2) * (0.7 + d.w) * mix(1.0, 1.9, water_stylize);
+	return vec4(p.x, water_displace(d.xy, d.z).y + y, p.y, max(r, pixel_size * 0.4));
+}
+// Esquina del cuadrado que dibuja la gota: mira a la camara y se estira en la direccion en que vuela
+vec3 splash_corner(vec3 c, vec3 eye, float time) {
+	vec4 a = splash_droplet(c.z, time);
+	if (a.w <= 0.0) { return vec3(0.0, -10000.0, 0.0); }
+	vec3 go = a.xyz - splash_droplet(c.z, time - 0.012).xyz;
+	float len = length(go);
+	if (len > 0.3 || len < 0.0001) { go = vec3(0.0, 1.0, 0.0); len = 0.0; }
+	go = pixel_size > 0.005 ? vec3(0.0, 1.0, 0.0) : normalize(go);
+	vec3 right = normalize(cross(go, eye - a.xyz) + vec3(0.00001, 0.0, 0.0));
+	return a.xyz + right * (c.x * a.w) + go * (c.y * (a.w + (pixel_size > 0.005 ? 0.0 : len * 0.5)));
+}
+// Devuelve opacidad y brillo dentro del cuadrado (q de -1 a 1)
+vec2 splash_shape(vec2 q) {
+	if (pixel_size > 0.005) { return vec2(1.0, 0.0); }
+	float d = length(q);
+	float edge = 1.0 - smoothstep(mix(0.75, 0.92, water_stylize), 1.0, d);
+	float real = 0.45 + 0.5 * smoothstep(0.3, 0.9, d);
+	return vec2(edge * mix(real, 1.0, water_stylize), (1.0 - smoothstep(0.1, 0.3, length(q - vec2(-0.3, 0.35)))) * 0.8);
+}
+// Mancha de espuma que queda donde ha caido algo
+float splash_foam(vec2 p, float time) {
+	float s = 0.0;
+	for (int i = 0; i < 16; i++) {
+		if (i >= uGolpes) { break; }
+		vec4 d = drops[i];
+		float age = time - d.z;
+		if (d.w < 0.05 || age < 0.0 || age > 6.0) { continue; }
+		float r = (0.25 + 1.5 * sqrt(d.w) * (1.0 - exp(-age * 2.5)));
+		s = max(s, (1.0 - smoothstep(r * 0.35, r, distance(p, d.xy))) * exp(-age * 0.75) * sat1(d.w * 5.0));
+	}
+	return s * sat1(splash_drops * 1.5);
+}
 // Burbujas redondas que crecen y estallan. amount (0..1) = cuantas hay
 float water_bubbles(vec2 p, float amount, float time) {
 	if (amount < 0.01) { return 0.0; }
@@ -346,3 +420,26 @@ float water_mirror_below(vec3 n, vec3 v) {
 	float c = abs(dot(n, v));
 	return smoothstep(0.92, 1.04, 1.77 * (1.0 - c * c));
 }
+// --- Dentro del agua ---
+vec3 under_transmit(float dist) {
+	vec3 tint = (vec3(1.05, 1.05, 1.05) - under_color) * 1.6 + gray3(0.35);
+	return exp(-tint * dist * 1.5 / under_visibility);
+}
+// Rayos de luz: se recorre la mirada y se suma la luz que baja por cada punto
+float under_rays(vec3 eye, vec3 dir, float dist, float level, vec3 sun, float time, float dither) {
+	if (ray_strength < 0.001) { return 0.0; }
+	float len = min(dist, under_visibility);
+	float s = 0.0;
+	for (int i = 0; i < 12; i++) {
+		float t = len * (float(i) + dither) / 12.0;
+		vec3 p = eye + dir * t;
+		float d = level - p.y;
+		if (d < 0.0) { continue; }
+		vec2 q = (p.xz + sun.xz / max(sun.y + 0.6, 0.35) * d) * caustic_scale * 0.45;
+		float n = noise2(q * 2.0 + vec2(time * 0.25, 0.0)) * noise2(q * 3.1 - vec2(0.0, time * 0.3));
+		s += smoothstep(0.28, 0.62, n) * exp(-(t + d) * 1.6 / under_visibility);
+	}
+	float ahead = 0.35 + 0.65 * pow(sat1(dot(dir, normalize(vec3(sun.x, max(sun.y, 0.3), sun.z)))), 2.0);
+	return s / 12.0 * ray_strength * ahead * smoothstep(0.0, 0.25, sun.y) * min(len * 0.4, 1.6);
+}
+

@@ -13,6 +13,8 @@ import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
 import { HORIZON_DEFAULT } from './core/horizon.js';
 import { replacement } from './core/species.js';
 import { loadSky } from './view/skyView.js';
+import { nearLine } from './core/waves.js';
+import { WaterSound } from './waterSound.js';
 import { BUILTINS } from './assets/builtin.js';
 import { parseGlb, flattenParts, partsBox, placeholderParts, importModel } from './assets/importer.js';
 import { packProject, unpackProject } from './project.js';
@@ -37,7 +39,9 @@ export class App extends EventTarget {
     this.place = { yaw: 0, randomYaw: false, align: false, snap: 0 };
     this.skies = new Map(); this.horizonParts = new Map(); this.cycle = null;
     this.follow = true; this.placing = null; this.file = null; this.savedAt = null; this.dirtyFlag = false;
-    this.view.onFrame = (dt) => this.frame(dt); this.view.rig.onStopWalk = () => this.emit('mode');
+    this.view.onFrame = (dt) => this.frame(dt); this.view.rig.onStopWalk = () => { this.sound.stop(); this.emit('mode'); };
+    this.sound = new WaterSound(); this.view.waterLevelAt = (x, z) => this.waterLevelAt(x, z);
+    this.view.rig.onSplash = (x, z, f) => this.splash(x, z, f); this.picking = false;
     this.bindInput(canvas); this.bindGizmo();
   }
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -309,7 +313,45 @@ export class App extends EventTarget {
     const doc = this.doc, m = this.moment, s = await this.getSky(m.values); if (doc !== this.doc || m !== this.moment) return;
     this.view.setLook(this.lookOf(m.values, s), this.slot(m.values, s)); this.applyWater(); this.view.invalidateShadows();
   }
-  applyWater() { const e = this.doc.env; this.view.setWater(e.water, e.waterLevel, this.waters[e.waterStyle] || this.waters.Lago); }
+  // Estilo elegido con los cambios que se le hayan hecho.
+  get waterValues() { const e = this.doc.env, n = this.waters[e.waterStyle] ? e.waterStyle : 'Lago'; return { ...this.waters[n], ...e.aguaPropia?.[n] }; }
+  applyWater() { const e = this.doc.env; this.view.setWater(e.water, e.waterLevel, this.waterValues); }
+  tuneWater(patch) { const e = this.doc.env; e.aguaPropia ||= {}; e.aguaPropia[e.waterStyle] = { ...e.aguaPropia[e.waterStyle], ...patch }; this.applyWater(); this.setDirty(); }
+  resetWater() { delete this.doc.env.aguaPropia?.[this.doc.env.waterStyle]; this.applyWater(); this.setDirty(); }
+  // Nivel del agua en reposo en un punto (mar, lago o río), o null si ahí está seco.
+  waterLevelAt(x, z) {
+    const d = this.doc; if (!d) return null; const ground = d.terrain.inside(x, z) ? d.terrain.heightAt(x, z) : -1e4; let best = d.env.water && d.env.waterLevel > ground ? d.env.waterLevel : null;
+    const put = (y) => { if (y > ground && (best === null || y > best)) best = y; };
+    for (const [id, a] of d.assets) if (a.kind === 'water') for (const oid of this.view.objects.byAsset?.get(id) || []) {
+      const o = d.objects.get(oid); if (!o || o.hidden) continue;
+      if (a.points) { const n = nearLine(a.points, x - o.p[0], z - o.p[2]); if (n.distance < a.half) put(n.y + o.p[1]); } else if (Math.hypot(x - o.p[0], z - o.p[2]) < 5 * o.s[0]) put(o.p[1]);
+    }
+    return best;
+  }
+  splash(x, z, force) { const l = this.waterLevelAt(x, z); if (l === null) return; this.view.water.hit(x, z, force, l); this.sound.hit(this.waterValues, force); this.view.invalidate(); }
+  // Metros hasta el agua y hasta la orilla más cercanas a la cámara, para el sonido.
+  nearWater() {
+    const c = this.view.camera.position, here = this.waterLevelAt(c.x, c.z); let water = here !== null ? Math.max(0, c.y - here) : Infinity, shore = Infinity;
+    for (let a = 0; a < 12; a++) for (const r of [3, 8, 16, 28, 45]) { const l = this.waterLevelAt(c.x + Math.cos(a * 0.5236) * r, c.z + Math.sin(a * 0.5236) * r); if ((l !== null) !== (here !== null)) { shore = Math.min(shore, r); if (l !== null) water = Math.min(water, r); break; } }
+    return { water, shore, inside: this.view.wet && here !== null && c.y < here };
+  }
+
+  // ---------- probar ----------
+  // Primero se elige dónde empezar; Intro repite el último sitio.
+  pickStart() { if (this.view.rig.walking) return; this.stopPlacing(); this.select([]); this.picking = true; this.emit('mode'); }
+  cancelPick() { if (!this.picking) return; this.picking = false; this.view.setBrush(null); this.emit('mode'); }
+  defaultStart() { const e = this.doc.env, m = [...this.doc.objects.values()].find((o) => this.doc.assets.get(o.asset)?.kind === 'marker'), t = this.view.rig.target; return e.inicio || (m ? [m.p[0], m.p[2]] : [t.x, t.z]); }
+  startTest([x, z]) {
+    this.cancelPick(); this.doc.env.inicio = [x, z]; this.setDirty(); this.view.setBrush(null);
+    this.sound.start().catch((e) => console.error(e)); this.view.rig.startWalk(x, z); this.emit('mode');
+  }
+  // Lleva la cámara bajo la superficie, al punto hondo más cercano a donde se mira.
+  lookUnderwater() {
+    const t = this.view.rig.target, T = this.doc.terrain; let best = null;
+    for (let r = 0; r < T.size * 0.75; r += T.size / 128) { for (let a = 0; a < 24; a++) { const x = t.x + Math.cos(a * 0.2618) * r, z = t.z + Math.sin(a * 0.2618) * r; if (!T.inside(x, z)) continue; const l = this.waterLevelAt(x, z), deep = l === null ? 0 : l - T.heightAt(x, z); if (deep > (best?.deep || 1.6)) best = { x, z, l, deep }; } if (best && best.deep > 2.5) break; }
+    if (!best) { this.toast('No hay agua con más de metro y medio de fondo. Sube el nivel, o excava con Hundir o Lago.', 'warn'); return false; }
+    const g = this.view.rig, y = best.l - Math.min(best.deep * 0.5, 4); g.pitch = 0.04; g.focus(new THREE.Vector3(best.x, y, best.z), 1.5); return true;
+  }
   // Cambia la configuración del momento activo y solo esa.
   async setMoment(patch) {
     const v = this.moment.values; Object.assign(v, patch);
@@ -358,7 +400,7 @@ export class App extends EventTarget {
 
   // ---------- modos e interacción ----------
   setMode(m) {
-    if (this.view.rig.walking) this.view.rig.stopWalk();
+    if (this.view.rig.walking) this.view.rig.stopWalk(); this.cancelPick();
     this.mode = m; if (m !== 'select') this.stopPlacing(); this.view.setBrush(null); this.refreshSelection(); this.drawPath(); this.emit('mode');
   }
   async startPlacing(ref) {
@@ -396,7 +438,12 @@ export class App extends EventTarget {
     c.addEventListener('dblclick', () => { if (this.mode === 'path') this.applyPath(); });
   }
   down(e) {
-    if (e.button !== 0 || e.altKey || this.view.rig.walking) return;
+    if (this.view.rig.walking) { // en la prueba, un clic golpea el agua a la que se mira
+      const o = this.view.camera.position, d = this.view.rig.dir(); for (let t = 0.5; t < 60; t += 0.5) { const x = o.x + d.x * t, z = o.z + d.z * t, l = this.waterLevelAt(x, z); if (l !== null && (o.y > l) !== (o.y + d.y * t > l)) return this.splash(x, z, 0.35); }
+      return;
+    }
+    if (e.button !== 0 || e.altKey) return;
+    if (this.picking) { const h = this.view.hitTerrain(e); return h ? this.startTest([h.point[0], h.point[2]]) : this.toast('Haz clic dentro del mapa.', 'warn'); }
     document.activeElement?.blur?.();
     if (this.mode === 'select') {
       if (this.placing) return this.dropAsset(e);
@@ -416,6 +463,7 @@ export class App extends EventTarget {
   }
   moveTo(e) {
     if (!this.doc || this.view.rig.drag || this.view.rig.walking) return;
+    if (this.picking) { const h = this.view.hitTerrain(e); this.view.setBrush(h?.point, Math.max(1, this.view.rig.dist * 0.012), 0.5, '#c8db6e'); return; }
     if (this.mode === 'select') { if (this.placing) this.moveGhost(e); return; }
     const hit = this.view.hitTerrain(e); this.emit('cursor', hit?.point);
     if (this.stroke) { if (hit) this.stroke.hit = hit.point; this.stroke.invert = e.shiftKey; }
@@ -424,6 +472,7 @@ export class App extends EventTarget {
   }
   // Un paso de pincel por fotograma, no por evento: el trazo es uniforme.
   frame(dt) {
+    if (this.sound.ctx?.state === 'running') { this.near = (this.near || 0) - dt; if (this.near <= 0) { this.near = 0.15; this.nearInfo = this.nearWater(); } this.sound.update(dt, this.waterValues, this.preview ? { water: 0, shore: 0, inside: this.nearInfo.inside } : this.nearInfo); }
     const cyc = this.cycle ? this.stepCycle(dt) : false, s = this.stroke; if (!s) return cyc;
     if (this.mode === 'scatter') { this.scatterStep(s); return true; }
     const src = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush }[this.mode]; if (!src || src.tool === 'stamp' || src.tool === 'lake') return true;

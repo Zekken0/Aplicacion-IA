@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildItem, DEF, itemName } from './catalog.js';
-import { itemMeshes, houseMesh } from './meshes.js';
+import { itemMeshes, sinParpadeo, houseMesh } from './meshes.js';
 import { surfacesReady, holding } from './acabados.js';
 import { amplio } from './ligero.js';
 import { patina } from './patina.js';
@@ -73,7 +73,7 @@ async function exportRoom_(studio, project, format) {
 /** La casa entera, con muebles y exterior pero sin el suelo del terreno. STL y OBJ en milímetros. */
 async function exportHouse_(p, format) {
   if (format === 'pipe') return { blob: new Blob([housePipe(p, false)], { type: 'text/plain' }) };
-  const root = new THREE.Group(); root.name = p.name; root.add(...[...buildFence(p), ...buildHouse(p)].flatMap(q => houseMesh(q)));
+  const root = new THREE.Group(); root.name = p.name; root.add(...[...sinParpadeo(buildFence(p)), ...sinParpadeo(buildHouse(p))].flatMap(q => houseMesh(q)));
   const put = (it, x, y, z) => { const g = group(it, p); g.position.set(it.x + x, it.z + z, -(it.y + y)); g.rotation.y = it.rot * Math.PI / 180; root.add(g); };
   for (const r of p.rooms) for (const i of r.items) put(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) put(i, 0, 0, 0);
   return format === 'glb' ? { blob: await glb(root) } : plain(root, format);

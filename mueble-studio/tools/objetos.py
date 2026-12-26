@@ -5,7 +5,11 @@ Formato de objetos.bin: longitud de la cabecera (uint32), cabecera JSON y datos:
 import json, math, os, struct, sys
 
 # id: triángulos de cerca, lado de la textura
-TALLA = {'marble_bust_01': (5200, 1024), 'horse_statue_01': (4200, 1024), 'treasure_chest': (5000, 1024), 'tea_set_01': (5200, 512), 'Camera_01': (4000, 1024), 'ornate_mirror_01': (4200, 1024), 'wicker_basket_01': (4000, 512), 'Ukulele_01': (3200, 512), 'mantel_clock_01': (4200, 1024), 'garden_gnome': (3800, 1024), 'lion_head': (3600, 1024), 'throw_pillows_01': (3000, 512), 'vintage_grandfather_clock_01': (4200, 1024)}
+TALLA = {'marble_bust_01': (5200, 1024), 'horse_statue_01': (4200, 1024), 'treasure_chest': (5000, 1024), 'tea_set_01': (5200, 512), 'Camera_01': (4000, 1024), 'ornate_mirror_01': (4200, 1024), 'wicker_basket_01': (4000, 512), 'Ukulele_01': (3200, 512), 'mantel_clock_01': (4200, 1024), 'garden_gnome': (3800, 1024), 'lion_head': (3600, 1024), 'throw_pillows_01': (3000, 512), 'vintage_grandfather_clock_01': (4200, 1024),
+         'Chandelier_01': (6500, 1024), 'Chandelier_02': (6000, 1024), 'Chandelier_03': (6500, 1024), 'chinese_chandelier': (3600, 1024), 'street_lamp_01': (3600, 1024), 'street_lamp_02': (3600, 1024), 'mid_century_lounge_chair': (3600, 1024), 'modern_arm_chair_01': (3600, 1024), 'ArmChair_01': (4000, 1024), 'Rockingchair_01': (4000, 1024),
+         'vintage_day_bed': (2700, 1024), 'GothicCabinet_01': (4500, 1024), 'GothicCommode_01': (3600, 1024), 'chinese_cabinet': (4500, 1024), 'ClassicConsole_01': (3600, 1024), 'barrel_stove': (3800, 1024), 'spinning_wheel_01': (6000, 1024), 'outdoor_table_chair_set_01': (4500, 1024), 'planter_box_01': (3000, 1024)}
+# Material que se enciende en cada lámpara: va como parte «luz», sin texturas
+BRILLA = {'Chandelier_01': 'lamps_', 'Chandelier_02': '_bulb', 'lantern_chandelier_01': '_lamp', 'modern_ceiling_lamp_01': 'globe', 'hanging_industrial_lamp': '_glass', 'desk_lamp_arm_01': '_light', 'industrial_wall_sconce': '_bulb', 'street_lamp_01': '_bulb', 'street_lamp_02': '_bulb'}
 NORMAL = (2800, 512)
 GIRO = {'standing_picture_frame_02': -90}  # los que no miran al frente
 
@@ -13,14 +17,13 @@ if len(sys.argv) > 1 and sys.argv[1] == 'texturas':
     from PIL import Image
     src, out = sys.argv[2:4]
     for q in json.load(open(os.path.join(out, 'texturas.json'))):
-        for k, s in (('color', 1), ('normal', 1), ('orm', .5)):
+        for k, s in (('color', 1), ('normal', min(1, 512 / q['lado'])), ('orm', min(.5, 256 / q['lado']))):
             if q.get(k):
                 n = max(256, int(q['lado'] * s))
                 im = Image.open(q[k]).convert('RGB').resize((n, n), Image.LANCZOS)
-                im.save(os.path.join(out, q['nombre'] + {'color': '', 'normal': '_n', 'orm': '_m'}[k] + '.webp'), quality={'color': 84, 'normal': 80, 'orm': 72}[k], method=6)
+                im.save(os.path.join(out, q['nombre'] + {'color': '', 'normal': '_n', 'orm': '_m'}[k] + '.webp'), quality={'color': 80, 'normal': 78, 'orm': 70}[k], method=6)
             else:  # sin mapa: uno liso
                 Image.new('RGB', (8, 8), {'color': (200, 200, 200), 'normal': (128, 128, 255), 'orm': (255, 170, 0)}[k]).save(os.path.join(out, q['nombre'] + {'color': '', 'normal': '_n', 'orm': '_m'}[k] + '.webp'))
-    os.remove(os.path.join(out, 'texturas.json'))
     sys.exit()
 
 import bpy
@@ -142,13 +145,14 @@ for name in sorted(os.listdir(src)):
         g = mats.get(mn) or next((m for k, m in mats.items() if mn.startswith(k)), None)
         if 'flame' in mn.lower():
             continue
-        glass = bool(g and g.get('alphaMode') not in (None, 'OPAQUE'))
+        brilla = name in BRILLA and BRILLA[name] in mn
+        glass = not brilla and bool(g and g.get('alphaMode') not in (None, 'OPAQUE'))
         for p in me.polygons:
             p.use_smooth = True
         parts.append(o)
-        k = 'cristal' if glass else f'p{sum(1 for v in labels if v != "cristal")}'
+        k = 'luz' if brilla else 'cristal' if glass else f'p{sum(1 for v in labels if v[0] == "p")}'
         labels.append(k)
-        if not glass:
+        if not glass and not brilla:
             pbr = g.get('pbrMetallicRoughness', {})
             tex.append({'nombre': f'{name}_{k}', 'lado': side, 'color': img(pbr.get('baseColorTexture')), 'normal': img(g.get('normalTexture')), 'orm': img(pbr.get('metallicRoughnessTexture'))})
     store(name, parts, total, labels)

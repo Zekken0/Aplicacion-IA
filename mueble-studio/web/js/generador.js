@@ -174,14 +174,17 @@ export const EPOCAS = {
 };
 /** Lo que se cuelga y se pone encima según el estilo: { pared, encima, suelo }. */
 const ADORNOS = {
-  rustico: { pared: [['pintura', { tipo: 'Rústico' }], ['macrame'], ['platos'], ['pintura', { tipo: 'Con paspartú' }]], encima: [['ramas'], ['farolmadera'], ['relojantiguo'], ['velero'], ['elefantemadera'], ['retratos'], ['quinque'], ['jarra'], ['candelero'], ['cestamimbre'], ['gatopiedra'], ['enciclopedia']], suelo: [] },
-  moderno: { pared: [['triptico'], ['lienzo'], ['galeria', { reparto: 'Cuadrícula', tipo: 'Moderno' }], ['pintura', { tipo: 'Flotante' }]], encima: [['escultura'], ['cuenco'], ['ramas'], ['geoda'], ['sujetalibros'], ['pareja'], ['jarronbotella'], ['ballenabronce'], ['mantabronce'], ['camara']], suelo: [] },
-  clasico: { pared: [['pintura', { tipo: 'Clásico dorado' }], ['galeria'], ['espejosol'], ['espejoantiguo'], ['pintura', { tipo: 'Ovalado', w: .6, h: .75 }]], encima: [['busto'], ['globo'], ['relojantiguo'], ['retratos'], ['bailarina'], ['ajedrez'], ['caballobronce'], ['jarronantiguo'], ['jarronlaton'], ['candeleros'], ['juegote']], suelo: [['relojpie']] },
+  rustico: { pared: [['pintura', { tipo: 'Rústico' }], ['macrame'], ['platos'], ['pintura', { tipo: 'Con paspartú' }]], encima: [['ramas'], ['farolmadera'], ['relojantiguo'], ['velero'], ['elefantemadera'], ['retratos'], ['quinque'], ['jarra'], ['candelero'], ['cestamimbre'], ['gatopiedra'], ['enciclopedia'], ['farollaton'], ['hervidorantiguo']], suelo: [['mecedora'], ['farolsuelo'], ['taburetemadera']] },
+  moderno: { pared: [['triptico'], ['lienzo'], ['galeria', { reparto: 'Cuadrícula', tipo: 'Moderno' }], ['pintura', { tipo: 'Flotante' }], ['letreroneon']], encima: [['escultura'], ['cuenco'], ['ramas'], ['geoda'], ['sujetalibros'], ['pareja'], ['jarronbotella'], ['ballenabronce'], ['mantabronce'], ['camara'], ['lamparaseta'], ['lamparaluna'], ['lamparalava']], suelo: [['lamparapie'], ['sillonrelax'], ['esferaluz'], ['sillonmoderno']] },
+  clasico: { pared: [['pintura', { tipo: 'Clásico dorado' }], ['galeria'], ['espejosol'], ['espejoantiguo'], ['pintura', { tipo: 'Ovalado', w: .6, h: .75 }]], encima: [['busto'], ['globo'], ['relojantiguo'], ['retratos'], ['bailarina'], ['ajedrez'], ['caballobronce'], ['jarronantiguo'], ['jarronlaton'], ['candeleros'], ['juegote'], ['lamparabanquero']], suelo: [['relojpie'], ['sillonclasico'], ['escabel'], ['bustopedestal']] },
 };
+const aire = e => /Moderno|Futurista|moderna|negra/i.test(e) ? 'moderno' : /campo|roja|chalet/i.test(e) ? 'clasico' : 'rustico';
+/** Lámparas de techo que van con cada aire. */
+const TECHO = { moderno: ['lineal', 'aros', 'racimo', 'globoscolgantes', 'lamparapapel', 'carril', 'colgante'], clasico: ['aranaclasica', 'aranavelas', 'aranacristal', 'aranalamp', 'colgante'], rustico: ['colgante', 'industrialtecho', 'racimo', 'farolcolgante', 'lamparapapel', 'farolchino'] };
 const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'];
 /** Cuadros, figuras y recuerdos en salones, dormitorios y pasillos. Lleva su propio azar: no cambia el resto de la casa. */
 function decora(p, estilo, E, semilla, nuevo) {
-  const R = random(semilla * 7919 + 17), A = ADORNOS[/Moderno|Futurista|moderna|negra/i.test(estilo) ? 'moderno' : /campo|roja|chalet/i.test(estilo) ? 'clasico' : 'rustico'], uno = L => L[Math.floor(R() * L.length)];
+  const R = random(semilla * 7919 + 17), A = ADORNOS[aire(estilo)], uno = L => L[Math.floor(R() * L.length)];
   for (const r of p.rooms) {
     if (/Baño|Garaje/.test(r.name)) continue; const grande = /Salón/.test(r.name), view = viewRoom(p, r), pon = ([type, q = {}]) => { const x = { ...q }; if (type === 'escultura') x.forma = uno(FORMA_ARTE); if (DEF[type].params.some(v => v.k === 'obra')) x.obra = uno(TITULOS_ARTE); if (type === 'galeria') x.serie = 1 + Math.floor(R() * 16); if (['galeria', 'triptico'].includes(type)) x.w = 1.5;
       const v = VISTE_MARCO[x.tipo], it = normalizeItem({ type, p: x, ...(v ? { m: { marco: { id: v[0], color: v[1] } } } : {}) }, 0); if (DEF[type].mount === 'suelo') { const q = place(r, view, type, 0, R); if (!q) return false; Object.assign(it, { x: q.x, y: q.y, rot: q.rot }); } else if (!findSpot(it, r.items, view)) return false; it.id = nuevo(); r.items.push(it); settle(r); if (DEF[type].mount === 'encima' && it.z < .05 || collisions(r.items).has(it.id) || !transitable(p, r)) { r.items.pop(); return false; } return true; };
@@ -266,11 +269,13 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   if (E.ruina) { despeja(p); for (const r of p.rooms) for (const i of r.items) if (E.ruina[0] !== 'Sin terminar') i.w = E.wear.edad; }
   if (muebles && !E.ruina && estilo !== 'Medieval') decora(p, estilo, E, semilla, () => id++);
   // una luz en cada habitación que no tenga
+  const foco = random(semilla * 104729 + 5);
   if (muebles && !E.ruina) for (const r of p.rooms) if (!r.items.some(i => esLampara(i))) {
-    const s = Math.min(r.room.w, r.room.d), t = estilo === 'Medieval' ? 'candelabro' : s < 2.4 || E.h < 2.4 || r.name === 'Baño' || estilo === 'Futurista' ? 'plafon' : 'colgante';
-    r.items.push(normalizeItem({ type: t, p: t === 'candelabro' ? { w: .75, d: .75, h: .5 } : t === 'colgante' ? { w: .4, d: .4, h: .4 } : {} }, id++)); settle(r); const luz = r.items.at(-1), choca = () => collisions(r.items).has(luz.id); // aparta la lámpara de la escalera
+    const s = Math.min(r.room.w, r.room.d), baja = s < 2.4 || r.room.h < 2.5 || r.name === 'Baño', T = estilo === 'Medieval' ? ['candelabro', 'farolcolgante'] : baja ? ['plafon', 'focoempotrado', 'plafon'] : TECHO[aire(estilo)], t = T[Math.floor(foco() * T.length)], d = DEF[t].params, n = k => d.find(q => q.k === k)?.def, k = Math.min(1, Math.max(.35, (r.room.h - 2) / n('h')), s * .3 / n('w')), p = t === 'candelabro' ? { w: .75, d: .75, h: .5 } : t === 'colgante' ? { w: .4, d: .4, h: .4 } : t === 'focoempotrado' ? { w: .16 } : DEF[t].mount === 'techo' && t !== 'plafon' ? { w: n('w') * k, ...(n('d') && { d: n('d') * k }), h: n('h') * k } : {}; // que quepa sin dar en la cabeza
+    r.items.push(normalizeItem({ type: t, p }, id++)); settle(r); const luz = r.items.at(-1), choca = () => collisions(r.items).has(luz.id); // aparta la lámpara de la escalera
     for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) { if (!choca()) break; const [ex, ey] = halfExtent(luz); luz.x = x * (r.room.w / 2 - ex - .15); luz.y = y * (r.room.d / 2 - ey - .15); } if (choca()) r.items.pop();
   }
+  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].mount === 'techo' && esLampara(i) && r.room.h - i.p.h < 1.9) i.p.h = Math.max(DEF[i.type].params.find(q => q.k === 'h')?.min ?? 0, r.room.h - 1.9); // nada a la altura de la cabeza
   settleAll(p); return JSON.parse(JSON.stringify(p));
 }
 const hitsAny = (p, it, ex, ey) => hitsHouse(p, it) || p.rooms.some(r => !r.level && Math.abs(it.x - r.x) < ex + r.room.w / 2 + .5 && Math.abs(it.y - r.y) < ey + r.room.d / 2 + .5);

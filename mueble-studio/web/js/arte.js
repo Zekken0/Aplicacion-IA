@@ -1,5 +1,6 @@
 // Cuadros con obras reales de dominio público, esculturas, figuras y otros objetos que dan vida a una casa.
 // Las obras son del Art Institute of Chicago (CC0) y van juntas en img/arte.jpg, en una cuadrícula de 4 × 4.
+import { registra } from './luces.js';
 import { CASA, D, sel, bool, seq, int } from './casa.js';
 import { malla, medida, modelo, puntos } from './objetos.js';
 import { box as B, skin, loft, lathe, cyl, rodX, rodZ, disc, poly, prism, ringPoints } from './solids.js';
@@ -190,11 +191,52 @@ const ESCANEOS = [
   ['maletas', 'vintage_suitcase', 'Maletas antiguas', 'Dormitorio', 'suelo', ['Maleta 1', 'Maleta 2'], .8],
   ['cojines', 'throw_pillows_01', 'Cojines', 'Salón', 'encima', ['Cojines'], .8],
   ['cofretesoro', 'treasure_chest', 'Cofre antiguo', 'Medieval', 'suelo', ['Cofre']],
+  // lámparas: { luz: [tipo, fuerza], foco: a qué altura alumbra, bombilla: [x, y, z, radio] en partes de la caja, si no trae la suya }
+  ['aranaclasica', 'Chandelier_01', 'Araña clásica', 'Iluminación', 'techo', ['Araña'], { luz: ['lampara', 1.1], foco: .2 }],
+  ['aranavelas', 'Chandelier_02', 'Araña de brazos', 'Iluminación', 'techo', ['Araña'], { luz: ['lampara', 1.1], foco: .2 }],
+  ['aranacristal', 'Chandelier_03', 'Araña con tulipas', 'Iluminación', 'techo', ['Araña'], { luz: ['lampara', 1.1], foco: .2, enciende: 'cristal' }],
+  ['farolchino', 'chinese_chandelier', 'Farol chino', 'Iluminación', 'techo', ['Farol'], { luz: ['lampara', .9], foco: .3, bombilla: [0, 0, .3, .12] }],
+  ['globoscolgantes', 'modern_ceiling_lamp_01', 'Lámpara de globo', 'Iluminación', 'techo', ['Globo', 'Cuerpo'], { luz: ['lampara', 1], foco: .1, enciende: 'p0' }],
+  ['industrialtecho', 'hanging_industrial_lamp', 'Lámpara industrial', 'Iluminación', 'techo', ['Lámpara'], { luz: ['lampara', 1], foco: -.05 }],
+  ['lamparatuberia', 'industrial_pipe_lamp', 'Lámpara de tubería', 'Iluminación', 'encima', ['Tubería'], { luz: ['lampara', .6], foco: .6, enciende: 'cristal' }],
+  ['farollaton', 'Lantern_01', 'Farol de latón', 'Iluminación', 'encima', ['Latón'], { luz: ['fuego', .4], foco: .4, bombilla: [0, 0, .3, .1] }],
+  ['apliqueindustrial', 'industrial_wall_lamp', 'Aplique industrial', 'Iluminación', 'pared', ['Aplique'], { z: 1.7, luz: ['lampara', .8], foco: .5, enciende: 'cristal' }],
+  ['apliquebombilla', 'industrial_wall_sconce', 'Aplique con bombilla', 'Iluminación', 'pared', ['Aplique'], { z: 1.6, luz: ['lampara', .8], foco: .6 }],
+  ['farolacalle', 'street_lamp_01', 'Farola antigua', 'Exterior', 'suelo', ['Farola'], { luz: ['lampara', 1.2], foco: .85 }],
+  ['farolamuro', 'street_lamp_02', 'Farola de muro', 'Exterior', 'pared', ['Farola'], { k: .7, z: 1.9, luz: ['lampara', 1.1], foco: .5 }],
+  // muebles y otras cosas
+  ['sillonrelax', 'mid_century_lounge_chair', 'Sillón de los cincuenta', 'Salón', 'suelo', ['Sillón']],
+  ['sillonmoderno', 'modern_arm_chair_01', 'Sillón de madera y cuero', 'Salón', 'suelo', ['Patas', 'Tapizado']],
+  ['sillonclasico', 'ArmChair_01', 'Sillón clásico', 'Salón', 'suelo', ['Sillón']],
+  ['mecedora', 'Rockingchair_01', 'Mecedora', 'Salón', 'suelo', ['Mecedora']],
+  ['escabel', 'Ottoman_01', 'Escabel', 'Salón', 'suelo', ['Escabel'], .8],
+  ['divan', 'vintage_day_bed', 'Diván antiguo', 'Salón', 'suelo', ['Diván']],
+  ['mesate', 'chinese_tea_table', 'Mesa de té', 'Salón', 'suelo', ['Mesa'], { top: 1 }],
+  ['armariotallado', 'GothicCabinet_01', 'Armario tallado', 'Dormitorio', 'suelo', ['Armario'], .9],
+  ['comodatallada', 'GothicCommode_01', 'Cómoda tallada', 'Dormitorio', 'suelo', ['Cómoda'], { k: .9, top: 1 }],
+  ['armariochino', 'chinese_cabinet', 'Armario oriental', 'Dormitorio', 'suelo', ['Armario'], .75],
+  ['consolaclasica', 'ClassicConsole_01', 'Consola clásica', 'Recibidor', 'suelo', ['Consola'], { top: 1 }],
+  ['taburetemadera', 'wooden_stool_01', 'Taburete de madera', 'Comedor', 'suelo', ['Madera']],
+  ['bidon', 'barrel_stove', 'Bidón oxidado', 'Construcción', 'suelo', ['Bidón']],
+  ['radiocasete', 'cassette_player', 'Casete portátil', 'Electrónica', 'encima', ['Cuerpo', 'Cinta']],
+  ['portatilantiguo', 'classic_laptop', 'Portátil de los noventa', 'Electrónica', 'encima', ['Cuerpo', 'Pantalla'], .7],
+  ['microondasantiguo', 'vintage_microwave', 'Microondas antiguo', 'Cocina', 'encima', ['Microondas'], .6],
+  ['hervidorantiguo', 'vintage_electric_kettle', 'Hervidor antiguo', 'Cocina', 'encima', ['Hervidor'], .9],
+  ['tarta', 'carrot_cake', 'Tarta de zanahoria', 'Cocina', 'encima', ['Tarta'], 1.2],
+  ['barricavino', 'wine_barrel_01', 'Barrica de vino', 'Medieval', 'suelo', ['Barrica']],
+  ['rueca', 'spinning_wheel_01', 'Rueca de hilar', 'Medieval', 'suelo', ['Rueca']],
+  ['regadera', 'watering_can_metal_01', 'Regadera de metal', 'Exterior', 'suelo', ['Regadera'], 1.4],
+  ['jardinera', 'planter_box_01', 'Jardinera de madera', 'Exterior', 'suelo', ['Jardinera']],
+  ['fogatapiedra', 'stone_fire_pit', 'Fogón de piedra', 'Exterior', 'suelo', ['Piedra'], .8],
+  ['mesajardin', 'outdoor_table_chair_set_01', 'Mesa de jardín con sillas', 'Exterior', 'suelo', ['Sillas', 'Mesa']],
+  ['pizarrapie', 'standing_chalkboard_01', 'Pizarra de pie', 'Trabajo', 'suelo', ['Marco', 'Pizarra']],
 ];
 for (const [id, mod, nombre, cat, montaje, nombres, mas] of ESCANEOS) {
-  const partes = nombres || Object.keys(modelo(mod, 1, 1, 1)).filter(k => k !== 'cristal').map((_, i, L) => L.length > 1 ? `Parte ${i + 1}` : 'Material');
+  const partes = nombres || Object.keys(modelo(mod, 1, 1, 1)).filter(k => /^p\d/.test(k)).map((_, i, L) => L.length > 1 ? `Parte ${i + 1}` : 'Material');
   const o = typeof mas === 'number' ? { k: mas } : mas || {}, cm = v => Math.max(.01, Math.round(v * (o.k || 1) * 100) / 100), hay = new Set((modelo(mod, 1, 1, 1).cristal ? ['cristal'] : []));
-  D(id, nombre, cat, montaje, medida(mod).map(cm), [...partes.map((n, i) => [`p${i}`, n, 'propio', '#ffffff']), ...(hay.size ? [['cristal', 'Cristal', 'vidrio']] : [])], p => modelo(mod, p.w, p.d, p.h), { lo: .4, hi: 2.5, more: { escaneo: true, ...(o.z ? { z: o.z, thin: 1 } : {}) } });
+  const brilla = o.luz && !o.enciende && [['luz', 'Luz', 'luz']], parteLuz = k => o.enciende === k, bulbo = ({ w, d, h }) => { const [x, y, z, r] = o.bombilla; return { luz: [bola(x * w, y * d, z * h, r * Math.min(w, h), r * Math.min(w, h), r * Math.min(w, h) * 1.6, 12)] }; };
+  D(id, nombre, cat, montaje, medida(mod).map(cm), [...partes.map((n, i) => parteLuz(`p${i}`) ? [`p${i}`, n, 'luz'] : [`p${i}`, n, 'propio', '#ffffff']), ...(hay.size ? [parteLuz('cristal') ? ['cristal', 'Luz', 'luz'] : ['cristal', 'Cristal', 'vidrio']] : []), ...(brilla || [])], p => { const g = { ...modelo(mod, p.w, p.d, p.h), ...(o.bombilla && bulbo(p)) }; if (o.enciende && g.luz) { const { luz, ...resto } = g; return { ...resto, [o.enciende]: [...resto[o.enciende], ...luz] }; } return g; }, { lo: .4, hi: 2.5, more: { escaneo: true, ...(o.z ? { z: o.z, thin: 1 } : {}), ...(o.top && { top: p => p.h }), ...(o.luz && { light: p => p.h * o.foco }) } });
+  if (o.luz) registra(id, [o.luz[0], [o.enciende || 'luz'], (p, d) => [0, montaje === 'pared' ? -p.d / 2 - .12 : 0, d.light(p)], { f: o.luz[1], tinte: true }]);
 }
 D('bustopedestal', 'Busto sobre pedestal', 'Figuras', 'suelo', [.42, .42, 1.55], [['p0', 'Busto', 'propio', '#ffffff'], ['pedestal', 'Pedestal', 'marmol']], p => { const { w, d, h } = p, a = w / 2, b = d / 2, hb = Math.min(h * .38, w * 1.35, d * 1.6), H = h - hb, m = medida('marble_bust_01'), k = hb / m[2]; return { p0: [malla('marble_bust_01', 0, m[0] * k, m[1] * k, hb, [0, 0, H - .001])], pedestal: [B(w, d, H * .07, 0, 0, 0, .006), { ...lathe([[a * .88, H * .07], [a * .88, H * .1], [a * .72, H * .14], [a * .68, H * .85], [a * .8, H * .9], [a * .86, H * .935]], 0, 0, b / a, 36) }, B(w, d, H * .066, 0, 0, H * .934, .006)] }; }, { lo: .6, hi: 1.6, more: { escaneo: true } });
 // Todo lo de este archivo que traiga su propia textura la ofrece como primera opción al cambiar de material.

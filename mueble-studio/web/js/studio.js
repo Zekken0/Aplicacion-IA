@@ -11,7 +11,7 @@ import { renovar } from './meshes.js';
 import { TILE as LADO } from './superficies.js';
 import { onSurface, TILE } from './acabados.js';
 import { patina } from './patina.js';
-import { itemMeshes, houseMesh, material, mergeSolids, partes, suelta, abrir, grupoMv, seAbre, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
+import { itemMeshes, houseMesh, sinParpadeo, material, mergeSolids, partes, suelta, abrir, grupoMv, seAbre, floorMaterial, floorTex, wallMaterial, onTexture } from './meshes.js';
 import { wallSolids, wallLength, collisions, clampToRoom, halfExtent, settle, riders, carry, hang, wallOf, alongWall, THICK } from './room.js';
 import { buildHouse, buildPlot, viewRoom, floorPlate, base, levels, levelH, rect, clashes, hitsHouse, snapRoom, itemWear, wearIn, ground } from './house.js';
 import { light, skyStops, HORA } from './luz.js';
@@ -171,8 +171,8 @@ export class Studio {
   }
   syncHouse() {
     const p = this.project, h = p.house, suelto = this.abiertos.has('*') || this.enCasa(), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
-    if (key !== this.houseKey) { this.houseKey = key; this.casaAbre = this.mallas(this.house, buildHouse(p, this.level), suelto); }
-    if (plot !== this.plotKey) { this.plotKey = plot; this.mallas(this.plot, buildPlot(p), suelto, m => { if (m.name === 'terreno') m.castShadow = !!h.relief; }); }
+    if (key !== this.houseKey) { const now = performance.now(), quieto = now - (this.tocada || -1e9) > 300; this.tocada = now; clearTimeout(this.turnoCaras); this.houseKey = quieto ? key : null; const H = buildHouse(p, this.level); this.casaAbre = this.mallas(this.house, quieto ? sinParpadeo(H) : H, suelto); if (!quieto) this.turnoCaras = setTimeout(() => { if (this.scope === 'yard') { this.syncHouse(); this.invalidate(true); } }, 320); } // al arrastrar, las caras se separan al terminar
+    if (plot !== this.plotKey) { this.plotKey = plot; this.mallas(this.plot, sinParpadeo(buildPlot(p)), suelto, m => { if (m.name === 'terreno') m.castShadow = !!h.relief; }); }
     this.posaHojas('*');
   }
   /** Pone en un grupo las mallas de la casa. Solo se rehace lo que cambia. Dice si algo se abre. */
@@ -295,7 +295,7 @@ export class Studio {
   /** Entra a pie en un punto. `casa`: volúmenes de choque de la casa, como sólidos. */
   walk(x, y, z, rumbo, casa = null) {
     this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => this.choques(), apunta: () => this.apuntado(), avisa: (q, k) => this.avisaUso(q, k), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; if (this.mode === 'house') this.lightHouse(); else this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
-    this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
+    this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .1 }); this.camera.updateProjectionMatrix();
     this.solidos = casa ? casa.map(s => new THREE.Mesh(derecha(mergeSolids([s])))) : []; this.roomSel = null; this.paseo.on = true; this.refresh(); this.scene.updateMatrixWorld(true); const q = this.project.house.plot; this.paseo.start(x, y, z, rumbo, casa ? { paso: .32, limite: [q.w / 2 - .3, q.d / 2 - .3] } : {}); this.on.walk?.(true);
   }
   endWalk() { this.avisaUso(null); for (const m of this.solidos || []) m.geometry.dispose(); this.solidos = []; this.vista = null; const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }

@@ -8,6 +8,7 @@ import { conLuz, normalizaLuz } from './luces.js';
 import './camas.js';
 import './exterior.js';
 import './arte.js';
+import './lamparas.js';
 import './epocas.js';
 import './modular.js';
 import './trazo.js';

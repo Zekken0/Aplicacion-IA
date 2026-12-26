@@ -7,7 +7,7 @@ import { distintas } from './kit.js';
 import { sinBase } from './castillos.js';
 import { contenido } from './salas.js';
 import { setColliders, juntar, separar, normalizeSet } from './conjunto.js';
-import { itemMeshes, houseMesh, mergeSolids } from './meshes.js';
+import { itemMeshes, houseMesh, sinParpadeo, mergeSolids } from './meshes.js';
 import { buildHouse, buildFence, base, levelH, rect, ruina, itemWear, levels, voids, voidGuards } from './house.js';
 import { box, placed } from './solids.js';
 import { glb } from './export.js';
@@ -81,8 +81,8 @@ const FAR = /^(suelo|forjado|muro|herrajes|barandillas|cortinas|barras|bombillas
 function houseLod(p, lod, o, k) {
   const root = new THREE.Group(), big = it => Math.max(...itemSize(it)) > [0, .5, 1.2][lod];
   const sep = o.abribles ? lod === 0 ? true : lod === 1 ? 'paso' : 'nada' : 'nada';
-  const parts = [...(o.jardin ? buildFence(p).map(q => lod === 2 ? { ...q, solids: rala(q.solids) } : q) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k));
-  for (const q of parts) { const solids = coarse(q.solids, k); root.add(...houseMesh({ ...q, solids, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }, sep).map(m => m.userData.mv || m.userData.lz ? m : m.userData.lista ? mark(m, m.userData.lista) : mark(m, quieto(solids, sep)))); } // de lejos, cristal opaco
+  const parts = sinParpadeo([...(o.jardin ? buildFence(p).map(q => lod === 2 ? { ...q, solids: rala(q.solids) } : q) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k)).map(q => ({ ...q, solids: coarse(q.solids, k) })));
+  for (const q of parts) { const solids = q.solids; root.add(...houseMesh({ ...q, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }, sep).map(m => m.userData.mv || m.userData.lz ? m : m.userData.lista ? mark(m, m.userData.lista) : mark(m, quieto(solids, sep)))); } // de lejos, cristal opaco
   for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, p, i, k, r.x, r.y, base(p, r.level), sep);
   for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, p, i, k, 0, 0, 0, sep);
   return root;
@@ -172,7 +172,7 @@ async function partes(p, o, name, shift, files, rows) {
   }
   const V = conFoto(c.vanos).slice(0, 64);
   if (V.length && p.rooms.length <= 64) {
-    const root = new THREE.Group(); for (const q of buildHouse(p)) if (visible(q.k)) root.add(...houseMesh(q)); for (const r of p.rooms) for (const i of r.items) put(root, p, i, .5, r.x, r.y, base(p, r.level)); root.position.set(-shift[0], 0, shift[1]);
+    const root = new THREE.Group(); for (const q of sinParpadeo(buildHouse(p))) if (visible(q.k)) root.add(...houseMesh(q)); for (const r of p.rooms) for (const i of r.items) put(root, p, i, .5, r.x, r.y, base(p, r.level)); root.position.set(-shift[0], 0, shift[1]);
     const marcos = V.map(v => marco(v, shift)), f = await fotos(root, marcos); c.fotos = { archivo: `${name}_ventanas.jpg`, marcos, cols: f.cols, filas: f.filas }; files.push([c.fotos.archivo, f.blob]);
   }
   return { c, todo };
@@ -241,7 +241,7 @@ async function blenderJob_(p, it, o) {
 async function blenderScene_(p, it, o) {
   const root = new THREE.Group(), add = (i, x, y, z, solo) => { const g = merged(itemGroup(i, 1, p), itemName(i)); if ((i.castle || o.kit === 'castillo') && !plano()) patina(g); if (!solo) { g.position.set(i.x + x, i.z + z, -(i.y + y)); g.rotation.y = i.rot * RAD; } root.add(g); };
   if (it) add(it, 0, 0, 0, true); else if (o.kit) for (const i of o.kit === 'castillo' ? almenas(p, o.base) : p.kit.items) add(i, 0, 0, 0); else {
-    const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(...houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = buildHouse(p), kind = [['Tejado', /^(tejado|cubierta|terraza|cumbrera|canalones)/], ['Fachada', /^(fachada|zocalo|adorno|recercados|dinteles)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
+    const part = (n, L) => { const g = new THREE.Group(); L.forEach(q => g.add(...houseMesh(q))); if (L.length) root.add(merged(g, n)); }, H = sinParpadeo(buildHouse(p)), kind = [['Tejado', /^(tejado|cubierta|terraza|cumbrera|canalones)/], ['Fachada', /^(fachada|zocalo|adorno|recercados|dinteles)/], ['Interior', /^(suelo|forjado|techo|muro)/]], used = new Set();
     part('Cerca', buildFence(p)); for (const [n, re] of kind) { const L = H.filter(q => re.test(q.k)); L.forEach(q => used.add(q)); part(n, L); } part('Puertas y ventanas', H.filter(q => !used.has(q)));
     for (const r of p.rooms) for (const i of r.items) add(i, r.x, r.y, base(p, r.level)); for (const i of p.yard) add(i, 0, 0, 0);
   }

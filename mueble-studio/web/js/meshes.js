@@ -11,6 +11,7 @@ import { finishMaterial, realMaterial, lamina, propioMaterial, renueva, TILE } f
 import { IMAGES } from './images.js';
 import { DEF } from './catalog.js';
 import { triangulos } from './objetos.js';
+import { despega, empuja } from './despega.js';
 
 // ------------------------------------------------------------ geometría
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
@@ -83,9 +84,22 @@ function dims(o) {
 }
 /** Obra de hiladas: van siempre horizontales, por alta que sea la pieza. */
 export const HILADAS = new Set(['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr']);
+const geos = new WeakMap();
+/** Triángulos de un sólido en sus ejes; se calculan una vez. */
+function geo(o) { let g = geos.get(o); if (!g) geos.set(o, g = o.t === 'box' ? boxGeo(o) : o.t === 'malla3' ? mallaGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o)); return g; }
+/** Los mismos triángulos, en su sitio. Ni hojas de plantas ni modelos ya hechos: no comparten caras con nada. */
+function colocado(o) {
+  if (o.t === 'malla3' || o.uv) return null; const { pos } = geo(o), r = o.rot || [0, 0, 0], P = new Float32Array(pos.length); mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); const e = mtx.elements;
+  const { nor } = geo(o), canto = o.t === 'box' && o.r > .0005; for (let i = 0; i < pos.length; i += 3) { if (canto) { const j = i - i % 9, a = Math.abs(nor[j]) + Math.abs(nor[j + 3]) + Math.abs(nor[j + 6]), b = Math.abs(nor[j + 1]) + Math.abs(nor[j + 4]) + Math.abs(nor[j + 7]), c = Math.abs(nor[j + 2]) + Math.abs(nor[j + 5]) + Math.abs(nor[j + 8]); if (Math.max(a, b, c) < 2.9999) continue; } // de los cantos redondeados, solo las caras grandes
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2]; P[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; } return P;
+}
+/** Lo mismo con las partes de un objeto. */
+export const separaCaras = groups => despega(Object.values(groups).flat(), colocado);
+/** Piezas de la casa sin caras que se pisen: se llama con todas juntas antes de dibujarlas. */
+export function sinParpadeo(L) { despega(L.filter(q => q.k !== 'terreno').flatMap(q => q.solids), colocado, .002); return L; }
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
 export function mergeSolids(solids, tex, tile = null) {
-  const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'malla3' ? mallaGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
+  const parts = solids.map(geo), en = [0, 0, 0];
   const total = parts.reduce((s, p) => s + p.pos.length, 0);
   const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2); const real = tex?.startsWith('foto:') && MATERIAL[tex.slice(5)].foto; let [tu, tv] = real ? [real.size, real.size] : TILE[tex] || [1, 1];
   if (tile && tex) { const a = tile[0] / Math.max(1, Math.round(tile[0] / tu)), b = tv * a / tu; tu = a; tv = tile[1] / Math.max(1, Math.round(tile[1] / b)); } // entre piezas modulares el dibujo sigue sin corte
@@ -103,6 +117,7 @@ export function mergeSolids(solids, tex, tile = null) {
       if (uv) UV.set(uv(q), w / 3 * 2); else if (uvm) { UV[w / 3 * 2] = uvm[q / 3 * 2] / tu; UV[w / 3 * 2 + 1] = uvm[q / 3 * 2 + 1] / tv; }
       else { UV[w / 3 * 2] = pos[q + gu] / tu + shift; UV[w / 3 * 2 + 1] = pos[q + gv] / tv + shift * 1.7; }
       v.set(pos[q], pos[q + 1], pos[q + 2]).applyMatrix4(mtx); nv.set(nor[q], nor[q + 1], nor[q + 2]).applyMatrix3(nmt);
+      if (o.em) { v.toArray(en); empuja(o.em, en); v.fromArray(en); }
       P[w] = v.x; P[w + 1] = v.z; P[w + 2] = -v.y; N[w] = nv.x; N[w + 1] = nv.z; N[w + 2] = -nv.y;
     }
   });
@@ -214,7 +229,11 @@ function encendidas(solids, lz, separa, k, mat, tex, tile) {
 }
 /** w: desgaste { e, m } que le toca al objeto. */
 export function itemMeshes(groups, item, w = null, separa = false) {
-  const tile = item.tile || DEF[item.type].fitTile?.(item.p);
+  const L = mallasDe(groups, item, w, separa), d = DEF[item.type]; if (!d.castillo || !item.id) return L; const f = 1 + (item.id * 5 % 7 - 3) * .00035, y = (item.id * 3 % 5) * .0012; // dos piezas de castillo pegadas tampoco comparten plano
+  for (const m of L) { m.geometry.scale(f, f, f); m.position.multiplyScalar(f); m.position.y += y; const v = m.userData.mv; if (v) { v.p = v.p.clone().multiplyScalar(f); v.p.y += y; } } return L;
+}
+function mallasDe(groups, item, w, separa) {
+  const tile = item.tile || DEF[item.type].fitTile?.(item.p); separaCaras(groups);
   return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, lista]) => porLuz(lista).flatMap(([todos, lz]) => lz ? encendidas(todos, lz, separa, k, o => material(k.startsWith('imagen') ? { foto: k.slice(7) || item.img, o } : { ...item.m[k], o, lz: lz.t, ...(!item.m[k].t && lz.v && { v: lz.v }) }), null, tile) : partes(todos, separa).flatMap(([solids, mv]) => {
     if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids, solids[0].uv && 'atlas'), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return suelta(mesh, mv); }
     if (MATERIAL[item.m[k].id].propio && !item.m[k].t && solids[0].foto) { const by = new Map(); for (const s of solids) by.set(s.foto, [...(by.get(s.foto) || []), s]); return [...by].map(([f, L]) => { const m = new THREE.Mesh(mergeSolids(L, 'propio'), propioMaterial(f, tono(item.m[k].color), plano())); m.name = k; m.castShadow = m.receiveShadow = true; return suelta(m, mv); }); }

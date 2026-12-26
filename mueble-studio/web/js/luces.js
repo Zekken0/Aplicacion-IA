@@ -15,6 +15,8 @@ const LUZ = {
   panelpared: [N, ['luces'], cara(.5), { f: .3 }], consola: [N, ['luces'], alto, { oc: ['holograma'] }], columnaluz: [N, ['luces'], alto], generador: [N, ['nucleo'], alto], parabolica: [N, ['luz'], null],
   calefactor: [C, ['resistencia'], cara(.5, .1)],
 };
+/** Para las luces que se definen en otro archivo. */
+export const registra = (id, r) => { LUZ[id] = r; };
 /** ¿Se puede encender? */
 export const seEnciende = it => it.parts ? it.parts.some(seEnciende) : Object.hasOwn(LUZ, it.type);
 /** Las pantallas y el calefactor vienen apagados; lo demás, encendido. */
@@ -30,7 +32,7 @@ export function pon(it, on) {
 export const normalizaLuz = (out, raw) => { if (typeof raw.on === 'boolean' && Object.hasOwn(LUZ, out.type) && raw.on !== deSerie(out.type)) out.on = raw.on; };
 function luz(it, def) {
   const [t, partes, sitio, o = {}] = LUZ[it.type], [c, f, a] = TIPOS[t], p = sitio ? sitio(it.p, def) : [0, 0, 0];
-  return { t, p, on: encendido(it), c: c || it.m[partes[0]].color, f: sitio ? o.f ?? f : 0, a, ...(o.v && { v: o.v }) };
+  const mio = o.tinte && it.m[partes[0]]?.color; return { t, p, on: encendido(it), c: mio && !['#fff1d6', '#ffffff'].includes(mio) ? mio : c || it.m[partes[0]].color, f: sitio ? o.f ?? f : 0, a, ...(o.v && { v: o.v }) };
 }
 /** Apunta en los sólidos que brillan de quién son. */
 export function conLuz(out, it, def) {

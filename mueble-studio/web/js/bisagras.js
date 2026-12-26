@@ -1,11 +1,16 @@
 // Separa en el modelo lo que se abre: un nudo por hoja, cajón o tapa, con el origen en su bisagra.
 import * as THREE from 'three';
 import { grupoMv } from './meshes.js';
+import { asa } from './asas.js';
 
 const r = v => Math.round(v * 1e4) / 1e4 || 0, V = v => v ? v.toArray().map(r) : null;
 /** Reparte las piezas móviles en nudos con el origen en su bisagra. Los nombres valen para todos los niveles. */
 export class Hojas {
-  constructor() { this.n = new Map(); this.grupos = new Map(); this.lista = []; }
+  constructor() { this.n = new Map(); this.grupos = new Map(); this.lista = []; this.vistas = new Map(); }
+  /** Apunta la forma de una pieza para saber luego por dónde se agarra. */
+  mira(o, g) { const L = o.userData.mv && this.vistas.get(this.lista.find(q => q.nombre === g.name)); if (L) L.push({ n: o.name, P: o.geometry.attributes.position.array }); }
+  /** Con todas las piezas vistas, pone a cada una su agarre. */
+  cierra() { for (const [q, L] of this.vistas) if (L.length) q.asa = asa(L, { e: q.eje, d: q.salto, paso: q.puerta }).map(p => p.map(r)); this.vistas.clear(); return this.lista; }
   /** Nudo de una malla móvil, o null si no se mueve. */
   nudo(o, L, lod) {
     const mv = o.userData.mv, lz = o.userData.lz; if (!mv && !lz) return null; const k = o.matrixWorld.elements.map(v => v.toFixed(3)).join() + (lz ? 'luz' : mv.k); if (L.has(k)) return L.get(k);
@@ -17,7 +22,7 @@ export class Hojas {
       i = this.n.size; this.n.set(k, i); const c = mv.c && mv.c.clone().applyMatrix4(o.parent.matrixWorld), g = c ? V(c).join() : k; if (!this.grupos.has(g)) this.grupos.set(g, this.grupos.size);
       this.lista.push({ nombre: `Abre_${String(this.lista.filter(q => !q.luz).length + 1).padStart(3, '0')}`, eje: V(mv.e), grados: mv.a, salto: V(mv.d), centro: c && V(c), grupo: this.grupos.get(g), puerta: mv.paso, abierta: mv.ab, sonido: mv.s });
     }
-    const g = new THREE.Group(), q = this.lista[i]; g.name = q.nombre + (lod ? `_L${lod}` : ''); o.matrixWorld.decompose(g.position, g.quaternion, g.scale); g.userData = { ...q }; L.set(k, g); return g;
+    const g = new THREE.Group(), q = this.lista[i]; if (!lod && !q.luz) this.vistas.set(q, []); g.name = q.nombre + (lod ? `_L${lod}` : ''); o.matrixWorld.decompose(g.position, g.quaternion, g.scale); g.userData = { ...q }; L.set(k, g); return g;
   }
 }
 /** Una animación por hueco, para los motores que leen las de glTF. */

@@ -1,13 +1,14 @@
+import { NOMBRES } from './asas.js';
 // Lo que se abre en el juego: el guion de Godot 4 que lo hace funcionar y sus instrucciones.
 
 export const GUION_ABRIR = 'abribles.gd';
 const v3 = v => v ? `Vector3(${v.join(', ')})` : 'Vector3(0, 0, 0)';
 /** Las piezas, escritas como las guarda una escena de Godot. */
-export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
+export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.asa ? `,\n"asa": PackedVector3Array(${q.asa.flat().join(', ')})` : ''}${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
 
 export const guionAbrir = `extends Node
 ## Puertas, cajones y tapas que se abren, y luces que se encienden. Creado con Furniture & Home Studio.
-## Acércate, mira lo que quieras abrir y pulsa la tecla. También se puede usar desde tu código:
+## Acércate, apunta a la perilla o al tirador y mantén la tecla. También se puede usar desde tu código:
 ##   $Abribles.alternar_todo()   $Abribles.abrir(0)   $Abribles.cerrar(0)   $Abribles.alternar(0)
 ##   $Abribles.encender_todo(true)   $Abribles.encender_todo(false)
 
@@ -15,11 +16,21 @@ signal cambiado(hueco: int, abierto: bool)
 
 ## Tecla que abre y cierra.
 @export var tecla: Key = KEY_E
+## Segundos que hay que mantener la tecla para abrir o cerrar. Si se suelta antes, no pasa nada. En 0 es al instante.
+@export_range(0.0, 3.0, 0.05) var espera := 0.6
+## Lo mismo para encender y apagar luces.
+@export_range(0.0, 3.0, 0.05) var espera_luces := 0.0
+## Cuánto hay que afinar al apuntar a la perilla o al tirador, en metros. Menos: más preciso.
+@export_range(0.03, 0.5, 0.01) var punteria := 0.12
+## Punto en el centro de la pantalla cuando hay algo cerca que se puede usar.
+@export var punto_de_mira := true
+## Acción del mapa de entrada que también vale, por ejemplo la de un mando. Vacía: solo la tecla.
+@export var accion := &""
 ## Hasta qué distancia del jugador se alcanza, en metros.
-@export_range(0.5, 6.0, 0.1) var distancia := 2.4
+@export_range(0.5, 6.0, 0.1) var distancia := 2.2
 ## Segundos que tarda en abrirse.
 @export_range(0.1, 4.0, 0.05) var tiempo := 0.7
-## Enseña abajo «E · Abrir» cuando hay algo al alcance.
+## Enseña «E · Abrir puerta» junto a la perilla a la que apuntas.
 @export var aviso := true
 ## Quita esto si solo vas a abrir las cosas desde tu código.
 @export var con_tecla := true
@@ -49,8 +60,16 @@ const FOCOS := "fhs_focos" # las encendidas, de todos los modelos
 const VOCES := 6 # sonidos a la vez, entre todos los modelos
 const GOLPE := 0.7 # cuándo termina el movimiento en los audios de cerrar
 static var _voces := 0
-static var _cartel: Label
-static var _capa: CanvasLayer
+var _cartel: Label
+var _capa: CanvasLayer
+var _caja_cartel: VBoxContainer
+var _barra: ProgressBar
+var _punto: Label
+var _cerca: Array = [] # lo que hay al alcance, esté o no en la mira
+var _carga := 0.0
+var _fijo := [] # a lo que se le está dando
+var _pulsada := false
+var _gastada := false # hay que soltar la tecla antes de volver a usarla
 static var _cuerpo: Node3D
 static var _buscado := -10000
 var _huecos := {} # número -> { piezas, centro, radio, t, abierto, tween }
@@ -291,13 +310,6 @@ func _choque(n: Node3D, caja: AABB) -> CollisionShape3D:
 	n.add_child(cuerpo)
 	return forma
 
-func _unhandled_key_input(e: InputEvent) -> void:
-	if not con_tecla or not e is InputEventKey or not e.pressed or e.echo or tecla not in [e.keycode, e.physical_keycode]: return
-	var q := _alcance()
-	if q.is_empty(): return
-	q.nodo.alternar(q.hueco)
-	get_viewport().set_input_as_handled() # así no responden también los demás
-
 func _process(dt: float) -> void: # solo trabaja uno, aunque haya cien modelos
 	if get_tree().get_first_node_in_group(CON_LUZ) == self:
 		_temblar()
@@ -305,62 +317,171 @@ func _process(dt: float) -> void: # solo trabaja uno, aunque haya cien modelos
 		if _reparto <= 0.0:
 			_reparto = 0.4
 			_repartir()
-	if get_tree().get_first_node_in_group(GRUPO) != self: return
+	if get_tree().get_first_node_in_group(GRUPO) != self:
+		if _capa: _quitar_cartel()
+		return
 	_turno -= dt
-	if _turno > 0.0: return
-	_turno = 0.12
-	var q := _alcance()
+	if _turno <= 0.0:
+		_turno = 0.2
+		_buscar_cerca()
+	var q := _alcance() if not _cerca.is_empty() else {}
+	_usar(q, dt)
+	_pintar(q)
+
+## La tecla se mantiene hasta llenar la barra; si se suelta o se deja de apuntar, se cancela.
+func _usar(q: Dictionary, dt: float) -> void:
+	var aprieta := false
+	var foco := get_viewport().gui_get_focus_owner()
+	if not q.is_empty() and not (foco is LineEdit or foco is TextEdit):
+		aprieta = Input.is_key_pressed(q.nodo.tecla) or Input.is_physical_key_pressed(q.nodo.tecla) or (q.nodo.accion != &"" and Input.is_action_pressed(q.nodo.accion))
+	elif _pulsada: aprieta = Input.is_key_pressed(tecla) or Input.is_physical_key_pressed(tecla) or (accion != &"" and Input.is_action_pressed(accion))
+	if not aprieta: _gastada = false
+	elif not _pulsada and q.is_empty(): _gastada = true
+	_pulsada = aprieta
+	var cual := [] if q.is_empty() else [q.nodo, q.hueco]
+	if not aprieta or _gastada or cual.is_empty() or (not _fijo.is_empty() and cual != _fijo):
+		if aprieta and not _fijo.is_empty() and cual != _fijo: _gastada = true # se ha ido la mira a otra cosa
+		_carga = 0.0
+		_fijo = []
+		return
+	_fijo = cual
+	_carga += dt
+	if _carga >= _tarda(q):
+		_carga = 0.0
+		_fijo = []
+		_gastada = true
+		q.nodo.alternar(q.hueco)
+
+func _tarda(q: Dictionary) -> float: return q.nodo.espera_luces if q.nodo.es_luz(q.hueco) else q.nodo.espera
+
+const NOMBRES := { ${Object.entries(NOMBRES).map(([k, v]) => `"${k}": "${v}"`).join(', ')} }
+func _texto(q: Dictionary) -> String:
+	var a: Node = q.nodo
+	var que := ("Apagar" if a.abierto(q.hueco) else "Encender") if a.es_luz(q.hueco) else ("Cerrar" if a.abierto(q.hueco) else "Abrir") + " " + String(NOMBRES.get(a._huecos[q.hueco].piezas[0].p.sonido, ""))
+	return "%s · %s" % [OS.get_keycode_string(a.tecla), que.strip_edges()]
+
+func _pintar(q: Dictionary) -> void:
 	var ver: bool = not q.is_empty() and q.nodo.aviso
-	if not is_instance_valid(_capa):
-		if not ver: return
-		_capa = CanvasLayer.new()
-		_cartel = Label.new()
-		_cartel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		_cartel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_cartel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		_cartel.offset_top = -90.0
-		_cartel.offset_bottom = -60.0
-		_cartel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_cartel.add_theme_font_size_override("font_size", 24)
-		_cartel.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		_cartel.add_theme_constant_override("outline_size", 8)
-		_capa.add_child(_cartel)
-		get_tree().root.add_child(_capa)
-	_capa.visible = ver
-	if ver: _cartel.text = "%s · %s" % [OS.get_keycode_string(q.nodo.tecla), ("Apagar" if q.nodo.abierto(q.hueco) else "Encender") if q.nodo.has_method("es_luz") and q.nodo.es_luz(q.hueco) else "Cerrar" if q.nodo.abierto(q.hueco) else "Abrir"]
+	var mira: bool = punto_de_mira and aviso and not _cerca.is_empty()
+	if not _capa:
+		if not ver and not mira: return
+		_crear_cartel()
+	_capa.visible = ver or mira
+	_punto.visible = mira
+	_punto.modulate.a = 1.0 if ver else 0.45
+	_caja_cartel.visible = ver
+	if not ver: return
+	_cartel.text = _texto(q)
+	var tarda := _tarda(q)
+	_barra.modulate.a = 1.0 if tarda > 0.0 else 0.0
+	_barra.value = _carga / maxf(tarda, 0.01)
+	_caja_cartel.reset_size()
+	var pantalla := get_viewport().get_visible_rect().size
+	var sitio := get_viewport().get_camera_3d().unproject_position(q.punto) + Vector2(-_caja_cartel.size.x / 2.0, 26.0)
+	_caja_cartel.position = sitio.clamp(Vector2(8, 8), (pantalla - _caja_cartel.size - Vector2(8, 8)).max(Vector2(8, 8)))
 
-func _exit_tree() -> void:
-	if is_instance_valid(_capa) and get_tree().get_nodes_in_group(GRUPO).size() <= 1: _capa.queue_free()
+func _crear_cartel() -> void:
+	_capa = CanvasLayer.new()
+	_caja_cartel = VBoxContainer.new()
+	_caja_cartel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cartel = Label.new()
+	_cartel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cartel.add_theme_font_size_override("font_size", 22)
+	_barra = ProgressBar.new()
+	_barra.max_value = 1.0
+	_barra.step = 0.0
+	_barra.show_percentage = false
+	_barra.custom_minimum_size = Vector2(150, 8)
+	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for par in [["background", Color(0, 0, 0, 0.55)], ["fill", Color(1.0, 0.82, 0.36)]]:
+		var f := StyleBoxFlat.new()
+		f.bg_color = par[1]
+		f.set_corner_radius_all(4)
+		_barra.add_theme_stylebox_override(par[0], f)
+	_punto = Label.new()
+	_punto.text = "•"
+	_punto.add_theme_font_size_override("font_size", 26)
+	_punto.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_punto.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_punto.grow_vertical = Control.GROW_DIRECTION_BOTH
+	for t: Label in [_cartel, _punto]:
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		t.add_theme_constant_override("outline_size", 8)
+	_caja_cartel.add_child(_cartel)
+	_caja_cartel.add_child(_barra)
+	_capa.add_child(_punto)
+	_capa.add_child(_caja_cartel)
+	add_child(_capa)
 
-## Lo que se abriría ahora: cerca del jugador y hacia donde mira la cámara.
+func _quitar_cartel() -> void:
+	_capa.queue_free()
+	_capa = null
+
+## Los dos extremos de por donde se agarra una pieza, donde esté ahora, y cuánto margen tiene.
+func _agarres(k: int) -> Array:
+	var h: Dictionary = _huecos[k]
+	var r := []
+	var modelo: Node3D = get_parent()
+	if h.has("luz"):
+		var c: Vector3 = modelo.global_transform * h.caja.get_center()
+		return [[c, c, clampf(h.caja.size.length() * 0.35, 0.05, 0.4)]]
+	for q: Dictionary in h.piezas:
+		var n: Node3D = q.nudos[0]
+		if q.p.has("asa"): r.append([n.global_transform * q.p.asa[0], n.global_transform * q.p.asa[1], 0.0])
+	if r.is_empty():
+		var c: Vector3 = modelo.global_transform * h.caja.get_center()
+		r.append([c, c, 0.1])
+	return r
+
+func _buscar_cerca() -> void:
+	_cerca = []
+	var camara := get_viewport().get_camera_3d()
+	if not camara: return
+	for a in get_tree().get_nodes_in_group(GRUPO):
+		if not a.con_tecla or not a.has_method("_agarres") or not a.get_parent() is Node3D or not a.get_parent().is_visible_in_tree(): continue
+		var quien: Node3D = a.jugador if a.jugador else _personaje(camara)
+		var desde := _pecho(quien, camara)
+		var aqui: Vector3 = a.get_parent().global_transform.affine_inverse() * desde
+		for k: int in a._huecos:
+			var caja: AABB = a._huecos[k].caja
+			if aqui.distance_to(aqui.clamp(caja.position, caja.end)) < a.distancia + 1.2: _cerca.append([a, k, quien])
+
+func _pecho(quien: Node3D, camara: Camera3D) -> Vector3: return camara.global_position if quien == camara else quien.global_position + Vector3.UP
+
+## A qué perilla, tirador o lámpara apunta el centro de la pantalla.
 func _alcance() -> Dictionary:
 	var camara := get_viewport().get_camera_3d()
 	if not camara: return {}
-	var mira := -camara.global_basis.z
+	if _cerca.is_empty(): _buscar_cerca()
+	var ojo := camara.global_position
+	var fin := ojo - camara.global_basis.z * 12.0
 	var mejor := {}
-	var nota := INF
-	for a in get_tree().get_nodes_in_group(GRUPO):
-		if not a.con_tecla or not a.get_parent() is Node3D or not a.get_parent().is_visible_in_tree(): continue
-		var quien: Node3D = a.jugador if a.jugador else _personaje(camara)
-		var desde := quien.global_position + Vector3.UP if quien != camara else camara.global_position
-		var modelo: Transform3D = a.get_parent().global_transform
-		var inv := modelo.affine_inverse()
-		var aqui := inv * desde
-		for k: int in a._huecos:
-			var caja: AABB = a._huecos[k].caja
-			var cerca := aqui.clamp(caja.position, caja.end)
-			var d: float = (modelo * cerca).distance_to(desde)
-			if d > a.distancia: continue
-			# el punto del hueco que queda más a la vista: vale para una puerta grande y para un cajón
-			var ojo := inv * camara.global_position
-			var rumbo := (inv.basis * mira).normalized()
-			var punto := (ojo + rumbo * maxf(0.0, (caja.get_center() - ojo).dot(rumbo))).clamp(caja.position, caja.end)
-			var giro := rumbo.angle_to(punto - ojo) if punto.distance_to(ojo) > 0.05 else 0.0
-			var n := d * 0.5 + giro * 2.0 + rumbo.angle_to(caja.get_center() - ojo) * 0.5
-			if giro < 0.9 and n < nota:
-				nota = n
-				mejor = { "nodo": a, "hueco": k }
+	var nota := 1.0
+	for q: Array in _cerca:
+		var a: Variant = q[0]
+		if not is_instance_valid(a) or not is_instance_valid(q[2]) or not a.is_inside_tree() or not a._huecos.has(q[1]): continue
+		for g: Array in a._agarres(q[1]):
+			var par: PackedVector3Array = Geometry3D.get_closest_points_between_segments(ojo, fin, g[0], g[1])
+			var lejos := ojo.distance_to(par[1])
+			var n: float = par[0].distance_to(par[1]) / (a.punteria + g[2] + lejos * 0.03)
+			if n >= nota or par[1].distance_to(_pecho(q[2], camara)) > a.distancia + g[2] + (1.0 if a.es_luz(q[1]) else 0.0): continue
+			if _tapado(ojo, par[1], q[2], a, q[1]): continue
+			nota = n
+			mejor = { "nodo": a, "hueco": q[1], "punto": par[1] }
 	return mejor
+
+## ¿Hay una pared u otro mueble entre los ojos y la perilla?
+func _tapado(ojo: Vector3, punto: Vector3, quien: Node3D, a: Node, k: int) -> bool:
+	var mundo := (a.get_parent() as Node3D).get_world_3d()
+	if not mundo: return false
+	var rayo := PhysicsRayQueryParameters3D.create(ojo, punto)
+	var sin: Array[RID] = []
+	if quien is CollisionObject3D: sin.append(quien.get_rid())
+	for q: Dictionary in a._huecos[k].piezas: if is_instance_valid(q.forma): sin.append((q.forma.get_parent() as CollisionObject3D).get_rid())
+	rayo.exclude = sin
+	var da := mundo.direct_space_state.intersect_ray(rayo)
+	return not da.is_empty() and (da.position as Vector3).distance_to(punto) > (0.35 if a.es_luz(k) else 0.14)
 
 func _personaje(camara: Camera3D) -> Node3D:
 	if is_instance_valid(_cuerpo) and _cuerpo.is_inside_tree(): return _cuerpo
@@ -389,7 +510,7 @@ func _hasta(n: Node3D, tope: Node) -> Transform3D:
 `;
 /** Lo que se explica en el LEEME. */
 export const GUIA_ABRIR = {
-  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, mira y pulsa E. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
+  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, apunta a la perilla o al tirador y mantén E hasta que se llene la barra; si sueltas antes, no se abre. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, el tiempo de espera («Espera»; en 0 abre al instante), lo fino que hay que apuntar («Punteria»), el punto de mira, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
   Unity: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material desde un script. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
   'Unreal Engine': 'Lo que se enciende va en mallas llamadas Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material. Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
   Otro: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',

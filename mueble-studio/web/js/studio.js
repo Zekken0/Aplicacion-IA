@@ -5,6 +5,7 @@ import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
 import { dibujo } from './materials.js';
 import { ponAspecto, aspecto, variante, tono, plano } from './aspecto.js';
+import { asa, apunta, NOMBRES } from './asas.js';
 import { Lente, sombreado, penumbra } from './lente.js';
 import { renovar } from './meshes.js';
 import { TILE as LADO } from './superficies.js';
@@ -132,15 +133,18 @@ export class Studio {
   }
   /** Lo que se puede abrir en la vista actual: ids de objetos y '*' si hay puertas o ventanas. */
   abribles() { const L = this.shown().filter(i => this.items.get(i.id)?.userData.abre && this.items.get(i.id).visible).map(i => i.id); if ((this.scope === 'yard' || this.scope === 'room') && this.casaAbre) L.push('*'); return L; }
-  /** En el paseo: abre lo que se tiene delante, a menos de dos metros y medio. */
-  usa() {
-    const ojo = this.camera.position, mira = this.camera.getWorldDirection(new V3()), c = new V3(); let best = null;
+  /** En el paseo: la perilla, el tirador o la lámpara a la que apunta el centro de la vista: { texto, en, clave, luz, hacer }, o null. */
+  apuntado() {
+    const ojo = this.camera.position, u = this.camera.getWorldDirection(new V3()), o = ojo.toArray(), dir = u.toArray(), v = new V3(), q4 = new THREE.Quaternion(); let best = null;
+    const prueba = (seg, margen, lejos, da) => { const [s, p, t] = apunta(o, dir, seg), n = s / (.1 + margen + t * .03); if (n >= 1 || t > lejos || best && n >= best.n) return; const h = this.paseo.hit(ojo, v.fromArray(p).sub(ojo).normalize().clone(), t + .01); if (h && h.point.distanceTo(v.fromArray(p)) > (margen ? .35 : .14)) return; best = { n, en: new V3(...p), ...da() }; };
     for (const [id, g] of this.items) {
-      if (!g.visible || !g.userData.abre) continue; if (!g.userData.huecos) { const it = this.shown().find(i => i.id === id), M = new Map(); for (const m of itemMeshes(buildItem(it), it, null, true)) { const mv = m.userData.mv; if (mv) { m.geometry.computeBoundingBox(); const k = grupoMv(mv), q = mv.c || m.geometry.boundingBox.getCenter(new V3()).add(mv.p); if (!M.has(k)) M.set(k, q.clone()); } m.geometry.dispose(); } g.userData.huecos = M; }
-      for (const [k, q] of g.userData.huecos) { c.copy(q); g.localToWorld(c).sub(ojo); const d = c.length(), a = c.angleTo(mira); if (d < 2.6 && a < 1) { const n = d + a * 2; if (!best || n < best[0]) best = [n, id, k]; } }
+      if (!g.visible || !g.userData.abre || g.position.distanceTo(ojo) > 30) continue;
+      if (!g.userData.asas) { const it = this.shown().find(i => i.id === id), M = new Map(); for (const m of itemMeshes(buildItem(it), it, null, true)) { const mv = m.userData.mv; if (mv) { M.has(mv.k) || M.set(mv.k, { mv, L: [] }); M.get(mv.k).L.push({ n: m.name, P: m.geometry.attributes.position.array.slice() }); } m.geometry.dispose(); } g.userData.asas = [...M.values()].map(({ mv, L }) => ({ mv, seg: asa(L, { e: mv.e?.toArray(), d: mv.d?.toArray(), paso: mv.paso }).map(p => new V3(...p)) })); }
+      const e = this.abiertos.get(id);
+      for (const { mv, seg } of g.userData.asas) { const k = grupoMv(mv), p = e && (e.partes.get(k) || e.todo), t = p ? p.t * p.t * (3 - 2 * p.t) : 0, S = seg.map(a => { const w = a.clone(); if (mv.e) w.applyQuaternion(q4.setFromAxisAngle(mv.e, mv.a * t * Math.PI / 180)); w.add(mv.p); if (mv.d) w.addScaledVector(mv.d, t); return g.localToWorld(w).toArray(); }); prueba(S, 0, 2.4, () => ({ clave: `${id}|${k}`, texto: `${(p ? p.meta : 0) > .5 !== mv.ab ? 'Cerrar' : 'Abrir'} ${NOMBRES[mv.s] || ''}`.trim(), hacer: () => this.alterna(id, k) })); }
     }
-    for (const it of this.shown()) if (seEnciende(it) && this.items.get(it.id)?.visible) for (const q of focos(it, DEF)) { c.set(q.x, q.z, -q.y).sub(ojo); const d = c.length(), a = c.angleTo(mira); if (d < 4 && a < .6) { const n = d + a * 2; if (!best || n < best[0]) best = [n, it]; } } // las lámparas del techo quedan más lejos que una puerta
-    if (best?.length === 2) { this.enciende([best[1]], !encendido(best[1])); this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); this.on.commit?.(); } else if (best) this.alterna(best[1], best[2]); return !!best;
+    for (const it of this.shown()) if (seEnciende(it) && this.items.get(it.id)?.visible) for (const q of focos(it, DEF)) prueba([[q.x, q.z, -q.y], [q.x, q.z, -q.y]], .15, 3.6, () => ({ clave: `luz${it.id}`, luz: true, texto: encendido(it) ? 'Apagar' : 'Encender', hacer: () => { this.enciende([it], !encendido(it)); this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); this.on.commit?.(); } }));
+    return best;
   }
   syncHouse() {
     const p = this.project, h = p.house, suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
@@ -255,13 +259,18 @@ export class Studio {
     const L = this.project.castle.items, p = this.camera.position, on = this.paseo?.on || this.level !== null, lit = on ? alumbran(L.filter(i => this.paseo?.on || this.items.get(i.id)?.visible), DEF).map(q => [Math.hypot(q.x - p.x, -q.y - p.z, (q.z - p.y) * 2), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]) : [];
     this.alumbra(lit, 5, 9);
   }
+  /** Enseña qué se puede usar, junto a la perilla, y cuánto falta. */
+  avisaUso(q, k = 0) {
+    const a = this.canvas.parentElement.querySelector('#apunta'), m = this.canvas.parentElement.querySelector('#mira'); m.hidden = !this.paseo?.on; m.classList.toggle('si', !!q); a.hidden = !q; if (!q) return;
+    const p = q.en.clone().project(this.camera), W = this.canvas.clientWidth, H = this.canvas.clientHeight; a.firstElementChild.textContent = `E · ${q.texto}`; a.lastElementChild.style.visibility = q.luz ? 'hidden' : ''; a.lastElementChild.firstElementChild.style.width = `${Math.round(k * 100)}%`; a.style.left = `${Math.max(90, Math.min(W - 90, (p.x + 1) / 2 * W))}px`; a.style.top = `${Math.max(10, Math.min(H - 60, (1 - p.y) / 2 * H + 26))}px`;
+  }
   /** Entra a pie en un punto del castillo. */
   walk(x, y, z, rumbo) {
-    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), usa: () => this.usa(), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
+    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), apunta: () => this.apuntado(), avisa: (q, k) => this.avisaUso(q, k), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
     this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
     this.paseo.on = true; this.refresh(); this.stuff.updateMatrixWorld(true); this.paseo.start(x, y, z, rumbo); this.on.walk?.(true);
   }
-  endWalk() { const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }
+  endWalk() { this.avisaUso(null); const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }
   /** ¿Se ve una pieza con la planta elegida? El tejado de esa planta no, para poder trabajar dentro. */
   visibleKit(i) { return this.level === null || i.n <= this.level && !(i.n === this.level && this.level && MODULO[i.type].modulo.tejado); }
   refreshKit() {

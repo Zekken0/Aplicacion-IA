@@ -159,3 +159,11 @@ header h1{font-size:16px}#nuevo{display:flex;align-items:center;gap:6px;padding:
 .faz{display:block;width:54px;aspect-ratio:3/2;border-radius:7px;background:#cfe0e4 url(../img/aspectos.webp) 0 0/500% auto;flex:none}#aspectos{position:absolute;right:12px;top:112px;z-index:6;width:310px;max-width:calc(100% - 24px);display:grid;gap:4px;background:var(--bg);border-radius:13px;padding:8px;box-shadow:0 8px 34px #0005;max-height:calc(100% - 124px);overflow:auto}#aspectos[hidden]{display:none}[data-modo=item] #aspectos{top:62px}
 #aspectos button{display:flex;align-items:center;gap:11px;padding:5px;background:none;text-align:left;min-height:0}#aspectos button:hover{background:var(--soft)}#aspectos button[aria-pressed=true]{background:var(--soft);outline:2px solid var(--accbg);outline-offset:-2px}#aspectos .faz{width:96px}
 @media(max-width:1600px){#aspecto{top:106px}#aspectos{top:156px;max-height:calc(100% - 168px)}[data-modo=item] #aspecto{top:58px}[data-modo=item] #aspectos{top:108px}}
+
+/* Paseo: punto de mira y aviso junto a la perilla */
+#mira { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; opacity: .5; box-shadow: 0 0 0 2px rgb(0 0 0 / .45); pointer-events: none; }
+#mira.si { opacity: 1; background: #ffd15c; }
+#apunta { position: absolute; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 16px; }
+#apunta[hidden], #mira[hidden] { display: none; }
+#apunta i { display: block; width: 130px; height: 7px; border-radius: 4px; background: rgb(0 0 0 / .55); overflow: hidden; }
+#apunta u { display: block; height: 100%; width: 0; background: #ffd15c; }

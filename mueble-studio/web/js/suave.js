@@ -7,7 +7,7 @@ import { audios } from './sonidos.js';
 
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
-export const escena = (name, levels, hojas = [], carga = null) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${carga ? `[ext_resource type="Script" path="${GUION_CERCA}" id="c"]\n${carga.fotos ? `[ext_resource type="Texture2D" path="${carga.fotos.archivo}" id="fotos"]\n` : ''}` : ''}${niveles(levels, carga).map(l => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${carga ? `caja = AABB(${carga.caja.join(', ')})\n` : ''}${niveles(levels, carga).map(l => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}${carga ? `\n[node name="Carga" type="Node" parent="."]\nscript = ExtResource("c")\n${datosGodot(carga)}` : ''}`;
+export const escena = (name, levels, hojas = [], carga = null, vario = [0, 0]) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${carga ? `[ext_resource type="Script" path="${GUION_CERCA}" id="c"]\n${carga.fotos ? `[ext_resource type="Texture2D" path="${carga.fotos.archivo}" id="fotos"]\n` : ''}` : ''}${niveles(levels, carga).map(l => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${vario[0] || vario[1] ? `variacion = Vector2(${vario.join(', ')})\n` : ''}${carga ? `caja = AABB(${carga.caja.join(', ')})\n` : ''}${niveles(levels, carga).map(l => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}${carga ? `\n[node name="Carga" type="Node" parent="."]\nscript = ExtResource("c")\n${datosGodot(carga)}` : ''}`;
 /** Los niveles que la escena trae puestos; con carga, solo el más lejano. */
 const niveles = (n, carga) => carga ? [n - 1] : Array.from({ length: n }, (_, l) => l);
 export const guion = `@tool
@@ -26,6 +26,11 @@ extends Node3D
 		fundido = v
 		if is_node_ready(): _preparar()
 
+## Ruido que varía el color (x) y el brillo (y) por zonas, para que las texturas no se vean repetidas. En cero se apaga.
+@export var variacion := Vector2.ZERO:
+	set(v):
+		variacion = v
+		if is_node_ready(): _preparar()
 ## Lo que ocupa el modelo. Vacío: se mide solo.
 @export var caja := AABB()
 
@@ -49,11 +54,32 @@ uniform vec3 uv_escala = vec3(1.0);
 uniform vec3 uv_salto = vec3(0.0);
 uniform vec3 centro = vec3(0.0); // el del modelo entero, visto desde esta malla
 uniform vec4 distancias = vec4(-2.0, -1.0, 100000.0, 100001.0); // empieza a verse, entera, empieza a irse, ya no está
+uniform sampler2D mapa_ao : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec2 variacion = vec2(0.0); // color y brillo
 varying flat vec2 mezcla;
+varying flat float cuanto_lejos;
+varying vec3 mundo;
+
+// Ruido suave en el mundo: ninguna zona es igual que la de al lado y la textura no se ve repetida.
+float dado(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yzx + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+float ruido(vec3 p) {
+	vec3 c = floor(p);
+	vec3 f = p - c;
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 a = mix(vec4(dado(c), dado(c + vec3(0, 1, 0)), dado(c + vec3(0, 0, 1)), dado(c + vec3(0, 1, 1))), vec4(dado(c + vec3(1, 0, 0)), dado(c + vec3(1, 1, 0)), dado(c + vec3(1, 0, 1)), dado(c + vec3(1, 1, 1))), f.x);
+	vec2 b = mix(a.xz, a.yw, f.y);
+	return mix(b.x, b.y, f.z);
+}
 
 void vertex() {
 	float lejos = distance(MAIN_CAM_INV_VIEW_MATRIX[3].xyz, (MODEL_MATRIX * vec4(centro, 1.0)).xyz);
 	mezcla = clamp(vec2((lejos - distancias.x) / (distancias.y - distancias.x), (distancias.w - lejos) / (distancias.w - distancias.z)), 0.0, 1.0);
+	cuanto_lejos = lejos;
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	UV = UV * uv_escala.xy + uv_salto.xy;
 }
 
@@ -62,8 +88,12 @@ void fragment() {
 	float punto = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	if (punto >= mezcla.y || 1.0 - punto > mezcla.x) discard;
 	vec4 c = texture(dibujo, UV) * color;
-	ALBEDO = c.rgb * mix(vec3(1.0), COLOR.rgb, usa_vertices);
-	ROUGHNESS = rugosidad * texture(mapa_rugosidad, UV).g;
+	float zona = 0.0;
+	if (variacion.x + variacion.y > 0.0 && cuanto_lejos < 60.0) zona = (ruido(mundo * 0.55) * 0.65 + ruido(mundo * 1.5 + 7.0) * 0.35 - 0.5) * (1.0 - smoothstep(40.0, 60.0, cuanto_lejos));
+	ALBEDO = c.rgb * mix(vec3(1.0), COLOR.rgb, usa_vertices) * (1.0 + variacion.x * zona);
+	ROUGHNESS = clamp(rugosidad * texture(mapa_rugosidad, UV).g + variacion.y * zona, 0.04, 1.0);
+	AO = texture(mapa_ao, UV).r;
+	AO_LIGHT_AFFECT = 0.45;
 	METALLIC = metal * texture(mapa_metal, UV).b;
 	NORMAL_MAP = texture(relieve, UV).rgb;
 	NORMAL_MAP_DEPTH = fuerza_relieve;
@@ -125,7 +155,7 @@ func _preparar() -> void:
 			for s in m.mesh.get_surface_count():
 				var base := m.mesh.surface_get_material(s) as BaseMaterial3D
 				if m.has_meta("luz_%d" % s): m.remove_meta("luz_%d" % s)
-				if base: m.set_surface_override_material(s, _suave(base, d, aqui.affine_inverse() * medio))
+				if base: m.set_surface_override_material(s, _suave(base, d, aqui.affine_inverse() * medio, variacion))
 
 ## Una puerta o un cajón se ha movido: el fundido se sigue midiendo hasta el centro del modelo.
 func recolocar(n: Node3D) -> void:
@@ -173,8 +203,8 @@ func _dentro(n: Node3D) -> Transform3D:
 		p = p.get_parent()
 	return t
 
-static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMaterial:
-	var clave := [b.get_instance_id(), d, centro]
+static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3, vario: Vector2) -> ShaderMaterial:
+	var clave := [b.get_instance_id(), d, centro, vario]
 	var hecho: ShaderMaterial = _hechos[clave].get_ref() if _hechos.has(clave) else null
 	if hecho: return hecho
 	# Godot importa los cristales de un GLB como ALPHA_DEPTH_PRE_PASS
@@ -198,6 +228,8 @@ static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMate
 	m.set_shader_parameter("mapa_rugosidad", b.roughness_texture)
 	m.set_shader_parameter("mapa_metal", b.metallic_texture)
 	m.set_shader_parameter("rugosidad", b.roughness)
+	if b.ao_enabled: m.set_shader_parameter("mapa_ao", b.ao_texture)
+	m.set_shader_parameter("variacion", vario if b.albedo_texture else Vector2.ZERO)
 	m.set_shader_parameter("metal", b.metallic)
 	m.set_shader_parameter("usa_vertices", 1.0 if b.vertex_color_use_as_albedo else 0.0)
 	if b.emission_enabled:
@@ -212,4 +244,4 @@ static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3) -> ShaderMate
 	return m
 `;
 /** Lo que se añade al paquete de Godot para un modelo: { archivo: texto }. */
-export const conFundido = (folder, name, levels, hojas = [], carga = null) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas, carga), ...(carga && { [folder + GUION_CERCA]: guionCerca }), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });
+export const conFundido = (folder, name, levels, hojas = [], carga = null, vario) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas, carga, vario), ...(carga && { [folder + GUION_CERCA]: guionCerca }), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });

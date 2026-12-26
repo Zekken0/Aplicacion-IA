@@ -4,7 +4,7 @@ import { TILE, surface, prepara, basico } from './superficies.js';
 
 export { TILE };
 const OWN = new Set(['brick', 'rubble', 'ashlar', 'tiles']); // llevan mortero: el color va dentro de la textura
-const LIMIT = 40; // texturas guardadas antes de soltar las que no se ven
+const LIMIT = 60; // texturas guardadas antes de soltar las que no se ven
 const maps = new Map(), mats = new Map(), last = new Map(), queue = [], waiting = [], jobs = new Map();
 let workers = null, holds = 0, serial = 0, redraw = () => {}, scene = null;
 /** f redibuja; used() da los materiales que están en la escena. */
@@ -32,6 +32,12 @@ const reales = new Map();
 /** Material con foto y relieve; el color la tiñe. */
 export function realMaterial(d, color) {
   const key = d.id + color; if (!reales.has(key)) { if (reales.size > 200) { for (const m of reales.values()) m.dispose(); reales.clear(); } reales.set(key, new THREE.MeshStandardMaterial({ color, map: real(d.foto.archivo, true), normalMap: real(d.foto.archivo + '_n'), roughness: d.rough, metalness: 0, name: d.name })); }
+  return reales.get(key);
+}
+
+/** Material con las texturas del propio objeto (web/objetos): color, relieve y oclusión, rugosidad y metal. */
+export function propioMaterial(foto, color, liso) {
+  const key = `propio|${foto}|${color}|${liso}`; if (!reales.has(key)) { const m = new THREE.MeshStandardMaterial({ color, map: real(`../objetos/${foto}`, true), name: foto }); if (liso) m.roughness = 1; else { const o = real(`../objetos/${foto}_m`); Object.assign(m, { normalMap: real(`../objetos/${foto}_n`), roughnessMap: o, metalnessMap: o, aoMap: o, roughness: 1, metalness: 1 }); } reales.set(key, m); }
   return reales.get(key);
 }
 
@@ -72,12 +78,12 @@ function flat(rgba, srgb) { const t = new THREE.DataTexture(new Uint8Array(rgba)
 
 /** Material para { kind, color, e, m, rough, metal, cu, name }. */
 export function finishMaterial(s) {
-  const worn = !!(s.e || s.m), own = worn || OWN.has(basico(s.kind)) || s.kind.startsWith('f_'), shape = [s.kind, s.e, s.m, s.cu || ''].join(), key = [shape, s.color, s.rough, s.metal].join('|'); if (mats.has(key)) return mats.get(key);
+  const worn = !!(s.e || s.m), det = !s.kind.startsWith('c_'), own = worn || OWN.has(basico(s.kind)) || s.kind.startsWith('f_'), shape = [s.kind, s.e, s.m, s.cu || ''].join(), key = [shape, s.color, s.rough, s.metal].join('|'); if (mats.has(key)) return mats.get(key);
   if (!holds && scene && maps.size > LIMIT) release(new Set([...inScene(), ...busy()]));
   const want = {}, get = (k, part, make) => { let t = maps.get(k); if (!t) maps.set(k, want[part] = t = make()); return t; };
   const map = get(`c${shape}|${own ? s.color : ''}`, 'color', () => { const t = flat(own ? [1, 3, 5].map(i => parseInt(s.color.slice(i, i + 2), 16)).concat(255) : [255, 255, 255, 255], true), old = last.get(shape); if (old) fill(t, old); return t; });
-  const normal = !s.kind.startsWith('c_') && (basico(s.kind) !== 'marble' || worn) ? get(`n${shape}`, 'normal', () => flat([128, 128, 255, 255])) : null, orm = worn ? get(`o${shape}|${s.rough}|${s.metal}`, 'orm', () => flat([255, s.rough * 255, s.metal * 255, 255])) : null;
-  const m = new THREE.MeshStandardMaterial({ color: own ? '#ffffff' : s.color, map, normalMap: normal, roughnessMap: orm, metalnessMap: orm, roughness: orm ? 1 : s.rough, metalness: orm ? 1 : s.metal, name: s.name }); m.userData.surface = true; mats.set(key, m);
-  if (Object.keys(want).length) { queue.push({ n: ++serial, spec: s, shape, want }); setTimeout(next); }
+  const normal = !s.kind.startsWith('c_') && (basico(s.kind) !== 'marble' || worn) ? get(`n${shape}`, 'normal', () => flat([128, 128, 255, 255])) : null, orm = worn || det ? get(`o${shape}|${s.rough}|${s.metal}`, 'orm', () => flat([255, s.rough * 255, s.metal * 255, 255])) : null;
+  const m = new THREE.MeshStandardMaterial({ color: own ? '#ffffff' : s.color, map, normalMap: normal, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: orm ? 1 : s.rough, metalness: orm ? 1 : s.metal, name: s.name }); m.userData.surface = true; mats.set(key, m);
+  if (Object.keys(want).length) { queue.push({ n: ++serial, spec: det ? { ...s, det } : s, shape, want }); setTimeout(next); }
   return m;
 }

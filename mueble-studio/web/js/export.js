@@ -42,8 +42,8 @@ export async function glb(root, max = 1024, seen = null, jpeg = false, animation
     if (!o.isMesh || !o.geometry.attributes.uv) return; const m = o.material, t = m.map, uv = o.geometry.attributes.uv.clone(); if (t && !t.matrixAutoUpdate) uv.applyMatrix3(t.matrix); for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
     const g = new THREE.BufferGeometry(); for (const k in o.geometry.attributes) g.setAttribute(k, k === 'uv' ? uv : o.geometry.attributes[k]); g.setIndex(o.geometry.index); o.geometry = g; if (!t) { if (m.emissiveMap) { if (!done.has(m)) { const c = m.clone(); c.userData = {}; c.emissiveMap = turn(m.emissiveMap, max); done.set(m, c); } o.material = done.get(m); } return; }
     if (!done.has(m)) {
-      const c = m.clone(); done.set(m, c); c.userData = {}; if (seen) { c.userData.ref = m.uuid; if (seen.has(m.uuid)) { c.map = c.normalMap = c.roughnessMap = c.metalnessMap = c.bumpMap = c.emissiveMap = null; o.material = c; return; } seen.add(m.uuid); }
-      const k = amplio(t) * max; c.map = turn(t, k); c.normalMap = turn(m.normalMap, k / 2); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap, k / 2); if (c.emissiveMap) c.emissiveMap = c.map;
+      const c = m.clone(); done.set(m, c); c.userData = {}; if (seen) { c.userData.ref = m.uuid; if (seen.has(m.uuid)) { c.map = c.normalMap = c.roughnessMap = c.metalnessMap = c.aoMap = c.bumpMap = c.emissiveMap = null; o.material = c; return; } seen.add(m.uuid); }
+      const k = amplio(t) * max; c.map = turn(t, k); c.normalMap = turn(m.normalMap, k / 2); c.roughnessMap = c.metalnessMap = turn(m.roughnessMap, k / 2); c.aoMap = m.aoMap ? c.roughnessMap : null; if (c.emissiveMap) c.emissiveMap = c.map;
       if (jpeg && !c.transparent && m.name.slice(0, 6) !== 'Paleta') for (const q of [c.map, c.normalMap, c.roughnessMap]) if (q) q.userData = { mimeType: 'image/jpeg' };
       if (!t.matrixAutoUpdate) { Object.assign(c.map, { matrixAutoUpdate: true }); c.map.repeat.set(1, 1); c.map.rotation = 0; } if (m.bumpMap) { c.normalMap = relief(t, m.bumpScale, m.userData.size || .6); if (jpeg) c.normalMap.userData = { mimeType: 'image/jpeg' }; c.bumpMap = null; }
     }

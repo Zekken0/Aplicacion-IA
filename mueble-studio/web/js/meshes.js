@@ -7,9 +7,10 @@ import { porLuz, JUEGO } from './luces.js';
 import { basico } from './superficies.js';
 import { aspecto, variante, tono, plano } from './aspecto.js';
 import { MATERIAL, FLOOR, surfaceOf, dibujo, vestido, wallSurface, paredKind, floorSurface } from './materials.js';
-import { finishMaterial, realMaterial, lamina, renueva, TILE } from './acabados.js';
+import { finishMaterial, realMaterial, lamina, propioMaterial, renueva, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
 import { DEF } from './catalog.js';
+import { triangulos } from './objetos.js';
 
 // ------------------------------------------------------------ geometría
 const D = Math.PI / 180, euler = new THREE.Euler(), mtx = new THREE.Matrix4(), nmt = new THREE.Matrix3(), v = new THREE.Vector3(), nv = new THREE.Vector3();
@@ -17,7 +18,7 @@ const COS = Math.cos(38 * D);
 
 function boxGeo(o) {
   const [x, y, z] = o.s, r = Math.min(o.r, x / 2.1, y / 2.1, z / 2.1);
-  const g = r > .0005 ? new RoundedBoxGeometry(x, y, z, 2, r) : new THREE.BoxGeometry(x, y, z).toNonIndexed();
+  const g = r > .0005 ? new RoundedBoxGeometry(x, y, z, o.seg || 2, r) : new THREE.BoxGeometry(x, y, z).toNonIndexed();
   return { pos: g.attributes.position.array, nor: g.attributes.normal.array };
 }
 /** Piel entre secciones con normales suaves salvo en aristas vivas. */
@@ -66,7 +67,13 @@ function fitUV(pos, [a, b]) {
   for (let q = 0; q < pos.length; q += 3) { a0 = Math.min(a0, pos[q + a]); a1 = Math.max(a1, pos[q + a]); b0 = Math.min(b0, pos[q + b]); b1 = Math.max(b1, pos[q + b]); }
   return q => [(pos[q + a] - a0) / (a1 - a0), (pos[q + b] - b0) / (b1 - b0)];
 }
+/** Modelo ya hecho, estirado a su medida. */
+function mallaGeo(o) {
+  const q = triangulos(o.id, o.parte, o.lod), [a, b, c] = o.esc, pos = new Float32Array(q.pos.length), nor = new Float32Array(q.nor.length); for (let i = 0; i < pos.length; i += 3) { pos[i] = q.pos[i] * a; pos[i + 1] = q.pos[i + 1] * b; pos[i + 2] = q.pos[i + 2] * c; const x = q.nor[i] / a, y = q.nor[i + 1] / b, z = q.nor[i + 2] / c, l = Math.hypot(x, y, z) || 1; nor[i] = x / l; nor[i + 1] = y / l; nor[i + 2] = z / l; }
+  return { pos, nor, uvm: q.uv };
+}
 function dims(o) {
+  if (o.t === 'malla3') return [1, 1, 2];
   if (o.t === 'poly') return [1, 1, o.depth];
   if (o.t === 'box') return o.s;
   if (o.skin) return [1, 1, 0];
@@ -78,13 +85,13 @@ function dims(o) {
 export const HILADAS = new Set(['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr']);
 /** Une sólidos en una geometría; las UV se proyectan por caras con la veta a lo largo de la pieza. */
 export function mergeSolids(solids, tex, tile = null) {
-  const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
+  const parts = solids.map(o => o.t === 'box' ? boxGeo(o) : o.t === 'malla3' ? mallaGeo(o) : o.t === 'poly' ? polyGeo(o) : loftGeo(o));
   const total = parts.reduce((s, p) => s + p.pos.length, 0);
   const P = new Float32Array(total), N = new Float32Array(total), UV = new Float32Array(total / 3 * 2); const real = tex?.startsWith('foto:') && MATERIAL[tex.slice(5)].foto; let [tu, tv] = real ? [real.size, real.size] : TILE[tex] || [1, 1];
   if (tile && tex) { const a = tile[0] / Math.max(1, Math.round(tile[0] / tu)), b = tv * a / tu; tu = a; tv = tile[1] / Math.max(1, Math.round(tile[1] / b)); } // entre piezas modulares el dibujo sigue sin corte
   let w = 0;
   parts.forEach(({ pos, nor, uvm }, i) => {
-    const o = solids[i]; if (o.uv && tex !== 'atlas') uvm = null; const s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
+    const o = solids[i]; if (o.uv && tex !== 'atlas' || o.t === 'malla3' && tex !== 'propio') uvm = null; const s = dims(o), long = s.indexOf(Math.max(...s)), shift = tex === 'wood' ? (i * .37) % 1 : 0;
     const r = o.rot || [0, 0, 0], uv = o.fit && fitUV(pos, o.fit);
     mtx.makeRotationFromEuler(euler.set(r[0] * D, r[1] * D, r[2] * D, 'ZYX')).setPosition(...o.at); nmt.setFromMatrix4(mtx);
     let gu = 0, gv = 1, up = -1; if (HILADAS.has(tex && basico(tex)) || real?.hiladas) { const e = mtx.elements, U = [2, 6, 10].map(j => Math.abs(e[j])); up = U.indexOf(Math.max(...U)); }
@@ -208,8 +215,9 @@ function encendidas(solids, lz, separa, k, mat, tex, tile) {
 /** w: desgaste { e, m } que le toca al objeto. */
 export function itemMeshes(groups, item, w = null, separa = false) {
   const tile = item.tile || DEF[item.type].fitTile?.(item.p);
-  return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, lista]) => porLuz(lista).flatMap(([todos, lz]) => lz ? encendidas(todos, lz, separa, k, o => material(k.startsWith('imagen') ? { foto: k.slice(7) || item.img, o } : { ...item.m[k], o, lz: lz.t, ...(!item.m[k].t && lz.v && { v: lz.v }) }), null, tile) : partes(todos, separa).map(([solids, mv]) => {
-    if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return suelta(mesh, mv); }
+  return Object.entries(groups).filter(([, L]) => L.length).flatMap(([k, lista]) => porLuz(lista).flatMap(([todos, lz]) => lz ? encendidas(todos, lz, separa, k, o => material(k.startsWith('imagen') ? { foto: k.slice(7) || item.img, o } : { ...item.m[k], o, lz: lz.t, ...(!item.m[k].t && lz.v && { v: lz.v }) }), null, tile) : partes(todos, separa).flatMap(([solids, mv]) => {
+    if (k.startsWith('imagen')) { const mesh = new THREE.Mesh(mergeSolids(solids, solids[0].uv && 'atlas'), photo(k.slice(7) || item.img)); mesh.name = k; mesh.castShadow = mesh.receiveShadow = true; return suelta(mesh, mv); }
+    if (MATERIAL[item.m[k].id].propio && !item.m[k].t && solids[0].foto) { const by = new Map(); for (const s of solids) by.set(s.foto, [...(by.get(s.foto) || []), s]); return [...by].map(([f, L]) => { const m = new THREE.Mesh(mergeSolids(L, 'propio'), propioMaterial(f, tono(item.m[k].color), plano())); m.name = k; m.castShadow = m.receiveShadow = true; return suelta(m, mv); }); }
     const sel = w ? { ...item.m[k], w } : item.m[k], d = MATERIAL[sel.id], mesh = new THREE.Mesh(mergeSolids(solids, d.atlas && !sel.t ? 'atlas' : dibujo(sel), tile), material(sel));
     mesh.name = k; mesh.castShadow = !d.glass; mesh.receiveShadow = !d.glow; return suelta(mesh, mv);
   })));

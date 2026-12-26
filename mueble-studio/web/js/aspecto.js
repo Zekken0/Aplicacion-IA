@@ -3,6 +3,8 @@ import { TILE } from './superficies.js';
 
 export const ASPECTOS = ['Ilustrado', 'Realista', 'Estilizado', 'Toon', 'Cartoon'];
 export const NOTAS = { Ilustrado: 'El de siempre: limpio y con relieve', Realista: 'Fotos de materiales, cielo real y sombras de contacto', Estilizado: 'Pintado a mano: piezas grandes y colores cálidos', Toon: 'Sombras planas y contorno fino, como un anime', Cartoon: 'Colores vivos, contorno grueso y formas rechonchas' };
+/** Cuánto varían color y brillo por zonas en cada aspecto; también para el paquete de Godot. */
+export const VARIACION = { Ilustrado: [.16, .12], Realista: [.4, .3], Estilizado: [.24, .12], Toon: [0, 0], Cartoon: [0, 0] };
 const VAR = { Realista: 'f_', Estilizado: 'e_', Toon: 'c_', Cartoon: 'c_' };
 let actual = 'Ilustrado';
 export const ponAspecto = a => { actual = ASPECTOS.includes(a) ? a : ASPECTOS[0]; };

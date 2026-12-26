@@ -4,7 +4,7 @@
 /** Lado de una repetición, en metros. */
 export const TILE = { wood: [1.2, .5], fabric: [.16, .16], leather: [.5, .5], marble: [1.6, 1.6], stone: [2.8, 2.8], planks: [1.92, 1.92], tiles: [2.4, 2.4], brick: [1.92, 1.92], rubble: [3.6, 3.6], ashlar: [4.8, 4.8], siding: [4, 1.92], batten: [1.92, 4], corr: [1.52, 3], rooftile: [2.4, 2.4], slate: [3, 3.2], leaves: [1, 1], grass: [5, 5], thatch: [2, 2], panel: [3.2, 3.2], plaster: [3.6, 3.6], paint: [1.4, 1.4], metal: [1.4, 1.4] };
 /** Fotos con las que se calcula el aspecto realista: archivo y lado en metros. */
-export const FOTO = { brick: ['foto/brick', 1], plaster: ['foto/plaster', 2.2, 1.6, 2.5], siding: ['foto/siding', 2.4, 4, 4], batten: ['foto/batten', 2.4, 3.4, 3.4], wood: ['foto/wood', 1.4, 1.3, 2], planks: ['foto/planks', 1.7], stone: ['foto/stone', 2.5], rooftile: ['foto/rooftile', 2.5], thatch: ['foto/thatch', 1.1], grass: ['foto/grass', 2.4], corr: ['foto/corr', 2, 1.4, 1.6], fabric: ['foto/fabric', .3], rubble: ['realista/old_stone_wall', 2], ashlar: ['realista/medieval_blocks_03', 2], slate: ['realista/grey_roof_tiles_02', 1.5] };
+export const FOTO = { brick: ['foto/brick', 1], plaster: ['foto/plaster', 2.2, 1.6, 2.5], siding: ['foto/siding', 2.4, 4, 4], batten: ['foto/batten', 2.4, 3.4, 3.4], wood: ['foto/wood', 1.4, 1.3, 2], planks: ['foto/planks', 1.7], stone: ['foto/stone', 2.5], rooftile: ['foto/rooftile', 2.5], thatch: ['foto/thatch', 1.1], grass: ['foto/grass', 2.4], corr: ['foto/corr', 2, 1.4, 1.6], fabric: ['foto/fabric', .3], leather: ['foto/leather', .4], rubble: ['realista/old_stone_wall', 2], ashlar: ['realista/medieval_blocks_03', 2], slate: ['realista/grey_roof_tiles_02', 1.5] };
 // Variantes por aspecto: f_ foto, e_ pintado a mano, c_ plano. En las dibujadas las piezas son más grandes.
 const GRANDE = { e_: 1.5, c_: 1.8 }, FIJO = new Set(['paint', 'metal', 'panel', 'tiles', 'plaster', 'grass']);
 for (const k of Object.keys(TILE)) { for (const p in GRANDE) TILE[p + k] = TILE[k].map(v => v * (FIJO.has(k) ? 1 : GRANDE[p])); if (FOTO[k]) TILE['f_' + k] = [FOTO[k][1], FOTO[k][1]]; }
@@ -188,6 +188,17 @@ function liso(S, q) {
   const r = Math.max(1, S >> 8); suave(q.L, S, r); suave(q.L, S, r); const [m, d] = reparto(q.L), k = d < .02 ? .25 : 1; for (let o = 0; o < S * S; o++) { const v = (q.L[o] - m) / d; q.L[o] = .93 + k * (.07 * step(.75, .95, v) - .13 * (1 - step(-1.15, -.9, v)) - .16 * step(.62, .74, q.J[o])); q.T[o] = q.T[o] > .35 ? .5 : 0; } q.plano = true;
 }
 
+/** Cuánto queda hundido cada punto respecto a lo que lo rodea, de 0 a 1: ahí llega menos luz. */
+function cavidades(H, S, lado) {
+  const a = Float32Array.from(H), b = Float32Array.from(H), n = S * S, W = new Float32Array(n); suave(a, S, Math.max(1, S >> 7)); suave(b, S, Math.max(2, S >> 5)); const k = 1 / (lado * .0042); for (let o = 0; o < n; o++) W[o] = clamp(Math.max(a[o] - H[o], (b[o] - H[o]) * .8) * k); return W;
+}
+const pulido = new Map();
+/** Ruido suave que se repite en los bordes: unas zonas más pulidas y otras más mates. */
+function manchas(S) {
+  if (pulido.has(S)) return pulido.get(S); const R = new Float32Array(S * S), v = (n, x, y) => { const s = Math.sin((((x % n) + n) % n) * 127.1 + (((y % n) + n) % n) * 311.7 + n * 7.3) * 43758.5453; return s - Math.floor(s); }, e = t => t * t * (3 - 2 * t);
+  for (const [n, k] of [[3, .5], [7, .3], [19, .2]]) for (let y = 0; y < S; y++) { const fy = y / S * n, j = Math.floor(fy), b = e(fy - j); for (let x = 0; x < S; x++) { const fx = x / S * n, i = Math.floor(fx), a = e(fx - i); R[y * S + x] += k * ((v(n, i, j) * (1 - a) + v(n, i + 1, j) * a) * (1 - b) + (v(n, i, j + 1) * (1 - a) + v(n, i + 1, j + 1) * a) * b); } }
+  pulido.set(S, R); return R;
+}
 /** Lo que no depende del color; se guarda el último, porque los tintes suelen venir seguidos. */
 const shapes = new Map();
 function shape(s, S) {
@@ -214,9 +225,9 @@ export function surface(s, S = pixels(s.kind), only = null) {
     normal = new Uint8Array(n * 4); const kx = S / tw / 2, ky = S / th / 2, H = q.H, M = S - 1;
     for (let y = 0, i = 0; y < S; y++) { const a = y * S, u = (y + 1 & M) * S, d = (y - 1 & M) * S; for (let x = 0; x < S; x++, i += 4) { let dx = (H[a + (x - 1 & M)] - H[a + (x + 1 & M)]) * kx, dy = (H[d + x] - H[u + x]) * ky; if (q.N) { dx += q.N[(a + x) * 2]; dy += q.N[(a + x) * 2 + 1]; } const l = 1 / Math.sqrt(dx * dx + dy * dy + 1); normal[i] = 127.5 + 127.5 * dx * l; normal[i + 1] = 127.5 + 127.5 * dy * l; normal[i + 2] = 127.5 + 127.5 * l; normal[i + 3] = 255; } }
   }
-  if (worn && need('orm')) {
-    orm = new Uint8Array(n * 4);
-    for (let o = 0, i = 0; o < n; o++, i += 4) { let r = s.rough + q.R[o], m = s.metal; for (const y of over) { const a = y.a[o]; if (y.rough !== undefined) r += (y.rough - r) * a; else if (!y.v) r += (Math.max(r, .85) - r) * a * .7; if (y.metal !== undefined) m += (y.metal - m) * a; } orm[i] = 255; orm[i + 1] = clamp(r) * 255; orm[i + 2] = clamp(m) * 255; orm[i + 3] = 255; }
+  if ((worn || s.det) && need('orm')) {
+    orm = new Uint8Array(n * 4); const hueco = s.det && !q.plano ? cavidades(q.N ? q.J.map(v => -v * Math.min(tw, th) * .006) : q.H, S, Math.min(tw, th)) : null, liso = s.det && !q.plano ? manchas(S) : null;
+    for (let o = 0, i = 0; o < n; o++, i += 4) { let r = s.rough + q.R[o], m = s.metal; for (const y of over) { const a = y.a[o]; if (y.rough !== undefined) r += (y.rough - r) * a; else if (!y.v) r += (Math.max(r, .85) - r) * a * .7; if (y.metal !== undefined) m += (y.metal - m) * a; } const w = hueco ? hueco[o] : 0; if (liso) r += .16 * (liso[o] - .5) + .12 * w; orm[i] = 255 * (1 - .72 * w); orm[i + 1] = clamp(r) * 255; orm[i + 2] = clamp(m) * 255; orm[i + 3] = 255; }
   }
   return { S, tint, color, normal, orm };
 }

@@ -1,21 +1,40 @@
 // Sombreado y acabado de imagen de cada aspecto: escalones de luz, contorno, sombras de contacto y cielo real.
 import * as THREE from 'three';
-import { aspecto, plano } from './aspecto.js';
+import { aspecto, plano, VARIACION } from './aspecto.js';
 
-const C = THREE.ShaderChunk, LUZ = C.lights_physical_pars_fragment, MAPA = C.map_fragment;
+const C = THREE.ShaderChunk, LUZ = C.lights_physical_pars_fragment, MAPA = C.map_fragment, RUGOSO = C.roughnessmap_fragment, SOMBRA = C.shadowmap_pars_fragment, MAPA_PARS = C.map_pars_fragment;
 // Sin repeticiones a la vista: un ruido suave en coordenadas del mundo aclara y oscurece zonas de medio metro a tres.
-const VARIA = `
-#if defined( STANDARD ) && defined( USE_MAP )
-{ vec3 pm = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition; float q = 0.0, a = 0.6; vec3 p = pm * 0.55;
+// Va en el color y en el brillo, como en una pared de verdad: ninguna zona refleja igual que la de al lado.
+const RUIDO = `
+#if defined( STANDARD )
+float variacion() { vec3 pm = ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz + cameraPosition; float q = 0.0, a = 0.6; vec3 p = pm * 0.55;
   for ( int i = 0; i < 3; i ++ ) { vec3 c = floor( p ), f = p - c; f = f * f * ( 3.0 - 2.0 * f ); float r = 0.0; for ( int k = 0; k < 8; k ++ ) { vec3 e = vec3( k & 1, ( k >> 1 ) & 1, k >> 2 ), g = fract( ( c + e ) * vec3( .1031, .1030, .0973 ) ); g += dot( g, g.yzx + 33.33 ); vec3 w = mix( 1.0 - f, f, e ); r += fract( ( g.x + g.y ) * g.z ) * w.x * w.y * w.z; } q += a * r; a *= 0.5; p = p * 2.7 + 7.0; }
-  diffuseColor.rgb *= 0.8 + 0.4 * q; }
+  return q; }
+#endif
+`;
+const VARIA = k => `
+#if defined( STANDARD ) && defined( USE_MAP )
+diffuseColor.rgb *= ${(1 - k / 2).toFixed(3)} + ${k.toFixed(3)} * variacion();
+#endif`, BRILLO = k => `
+#if defined( STANDARD ) && defined( USE_MAP )
+roughnessFactor = clamp( roughnessFactor + ${k.toFixed(3)} * ( variacion() - 0.5 ), 0.04, 1.0 );
 #endif`;
-const clave = () => plano() ? 'plano' : aspecto() === 'Realista' ? 'real' : '';
+// Sombra del sol con penumbra: nítida donde el objeto toca el suelo y cada vez más difusa cuanto más lejos cae.
+const PENUMBRA = `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+  { vec2 uv = shadowCoord.xy, tx = 1.0 / shadowMapSize; vec3 gx = dFdx( shadowCoord.xyz ), gy = dFdy( shadowCoord.xyz ); float det = gx.x * gy.y - gx.y * gy.x; vec2 pl = abs( det ) > 1e-12 ? vec2( gy.y * gx.z - gx.y * gy.z, gx.x * gy.z - gy.x * gx.z ) / det : vec2( 0.0 ); pl = clamp( pl, vec2( - 3.0 ), vec2( 3.0 ) );
+    float giro = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2832, busca = clamp( shadowRadius * 0.22, tx.x * 2.0, 0.03 ), suma = 0.0, n = 0.0;
+    for ( int i = 0; i < 12; i ++ ) { float a = giro + float( i ) * 2.39996; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( float( i ) + 0.5 ) / 12.0 ) * busca; float z = unpackRGBAToDepth( texture2D( shadowMap, uv + o ) ), lim = shadowCoord.z + dot( o, pl ) - 0.0004; if ( z < lim ) { suma += z; n += 1.0; } }
+    if ( n > 0.5 ) { float ancho = clamp( ( shadowCoord.z - suma / n ) * shadowRadius, tx.x * 1.2, busca ), luz = 0.0; for ( int i = 0; i < 20; i ++ ) { float a = giro + float( i ) * 2.39996; vec2 o = vec2( cos( a ), sin( a ) ) * sqrt( ( float( i ) + 0.5 ) / 20.0 ) * ancho; luz += step( shadowCoord.z + dot( o, pl ) - 0.0004, unpackRGBAToDepth( texture2D( shadowMap, uv + o ) ) ); } shadow = luz / 20.0; } }
+  `;
+const SUAVE = (() => { const i = SOMBRA.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', SOMBRA.indexOf('float getShadow(')), j = SOMBRA.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', i); return i > 0 && j > 0 ? SOMBRA.slice(0, i) + PENUMBRA + SOMBRA.slice(j) : null; })();
+/** ¿El sol hace sombras con penumbra? */
+export const penumbra = () => !plano() && !!SUAVE;
+const clave = () => plano() ? 'plano' : aspecto();
 const antes = THREE.Material.prototype.customProgramCacheKey; THREE.Material.prototype.customProgramCacheKey = function () { return antes.call(this) + clave(); };
 /** Prepara el sombreado del aspecto actual; después hay que renovar los materiales. */
 export function sombreado() {
   C.lights_physical_pars_fragment = plano() ? LUZ.replaceAll('vec3 irradiance = dotNL * directLight.color;', 'dotNL = 0.62 * smoothstep( 0.03, 0.07, dotNL ) + 0.3 * smoothstep( 0.42, 0.46, dotNL );\n\tvec3 irradiance = dotNL * directLight.color;') : LUZ;
-  C.map_fragment = clave() === 'real' ? MAPA + VARIA : MAPA;
+  const [k, b] = VARIACION[aspecto()] || [0, 0]; C.map_fragment = k ? MAPA + VARIA(k) : MAPA; C.roughnessmap_fragment = b ? RUGOSO + BRILLO(b) : RUGOSO; C.map_pars_fragment = MAPA_PARS + (k ? RUIDO : ''); C.shadowmap_pars_fragment = penumbra() ? SUAVE : SOMBRA;
 }
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';

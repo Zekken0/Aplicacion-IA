@@ -5,7 +5,7 @@ import { RoomEnvironment } from '../vendor/jsm/environments/RoomEnvironment.js';
 import { buildItem, itemSize, DEF } from './catalog.js';
 import { dibujo } from './materials.js';
 import { ponAspecto, aspecto, variante, tono, plano } from './aspecto.js';
-import { Lente, sombreado } from './lente.js';
+import { Lente, sombreado, penumbra } from './lente.js';
 import { renovar } from './meshes.js';
 import { TILE as LADO } from './superficies.js';
 import { onSurface, TILE } from './acabados.js';
@@ -70,6 +70,8 @@ export class Studio {
     r.setAnimationLoop(null); this.resize();
   }
 
+  /** El sol mide medio grado; aquí algo más, para que la sombra se difumine a la vista. */
+  penumbra() { const s = this.sun.shadow, c = s.camera; s.radius = penumbra() ? (c.far - c.near) * .045 / (c.right - c.left) : plano() ? 1 : 5; }
   invalidate(shadows = false) {
     if (shadows) this.renderer.shadowMap.needsUpdate = true;
     if (!this.raf) this.raf = requestAnimationFrame(() => this.frame());
@@ -78,7 +80,7 @@ export class Studio {
     this.raf = 0;
     if (this.tween) this.stepTween(); if (this.enMarcha) this.mueveHojas();
     if (!this.paseo?.on) this.controls.update(); // con inercia: vuelve a pedir fotograma mientras se mueva
-    this.cullWalls(); this.lente.render(this.scene, this.camera); this.placeLabels();
+    this.cullWalls(); this.penumbra(); this.lente.render(this.scene, this.camera); this.placeLabels();
   }
   resize() {
     const e = this.canvas.parentElement, w = e.clientWidth, h = e.clientHeight; if (!w || !h) return;
@@ -91,7 +93,7 @@ export class Studio {
   /** Cambia el sombreado y rehace todo con los materiales del aspecto del proyecto. */
   aspecto(a) {
     ponAspecto(a); if (this.visto === aspecto()) return; this.visto = aspecto(); sombreado(); renovar(); this.scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); this.nightGlass.needsUpdate = true;
-    for (const g of this.items.values()) this.drop(g); this.items.clear(); for (const G of [this.house, this.plot, this.room]) for (const c of [...G.children]) this.drop(c); this.houseKey = this.plotKey = this.roomKey = null; this.sun.shadow.radius = plano() ? 1 : 5;
+    for (const g of this.items.values()) this.drop(g); this.items.clear(); for (const G of [this.house, this.plot, this.room]) for (const c of [...G.children]) this.drop(c); this.houseKey = this.plotKey = this.roomKey = null;
   }
   setProject(p, reframe) {
     this.project = p; this.aspecto(p.aspecto); if (this.level !== null) this.level = Math.min(this.level, this.scope === 'kit' ? PLANTAS : this.scope === 'castle' ? Math.max(0, plantas(p.castle.items) - 1) : levels(p) - 1); this.lost = null;
@@ -529,7 +531,7 @@ export class Studio {
   /** Foto de la vista; `ancho` en píxeles, si no es el del lienzo. */
   async snapshot(ancho) { this.pulePatina(true);
     if (ancho) { this.renderer.setPixelRatio(1); this.renderer.setSize(ancho, Math.round(ancho / this.camera.aspect), false); }
-    const h = this.helpers.visible; this.helpers.visible = false; this.cullWalls(); this.lente.render(this.scene, this.camera);
+    const h = this.helpers.visible; this.helpers.visible = false; this.cullWalls(); this.penumbra(); this.lente.render(this.scene, this.camera);
     const b = new Promise(r => this.canvas.toBlob(r, 'image/png')); this.helpers.visible = h; if (ancho) this.resize(); this.invalidate(); return this.onStage(await b);
   }
   /** Miniaturas del catálogo con el mismo motor, una sola vez al arrancar. */

@@ -174,17 +174,17 @@ export const EPOCAS = {
 };
 /** Lo que se cuelga y se pone encima según el estilo: { pared, encima, suelo }. */
 const ADORNOS = {
-  rustico: { pared: [['pintura', { tipo: 'Rústico' }], ['macrame'], ['platos'], ['pintura', { tipo: 'Con paspartú' }]], encima: [['ramas'], ['animal'], ['relojmesa'], ['velero'], ['cuenco'], ['retratos']], suelo: [] },
-  moderno: { pared: [['triptico'], ['lienzo'], ['galeria', { reparto: 'Cuadrícula', tipo: 'Moderno' }], ['pintura', { tipo: 'Flotante' }]], encima: [['escultura'], ['cuenco'], ['ramas'], ['geoda'], ['sujetalibros'], ['pareja']], suelo: [] },
-  clasico: { pared: [['pintura', { tipo: 'Clásico dorado' }], ['galeria'], ['espejosol'], ['pintura', { tipo: 'Ovalado', w: .6, h: .75 }]], encima: [['busto'], ['globo'], ['relojmesa'], ['retratos'], ['bailarina'], ['ajedrez'], ['sujetalibros']], suelo: [['relojpie']] },
+  rustico: { pared: [['pintura', { tipo: 'Rústico' }], ['macrame'], ['platos'], ['pintura', { tipo: 'Con paspartú' }]], encima: [['ramas'], ['farolmadera'], ['relojantiguo'], ['velero'], ['elefantemadera'], ['retratos'], ['quinque'], ['jarra'], ['candelero'], ['cestamimbre'], ['gatopiedra'], ['enciclopedia']], suelo: [] },
+  moderno: { pared: [['triptico'], ['lienzo'], ['galeria', { reparto: 'Cuadrícula', tipo: 'Moderno' }], ['pintura', { tipo: 'Flotante' }]], encima: [['escultura'], ['cuenco'], ['ramas'], ['geoda'], ['sujetalibros'], ['pareja'], ['jarronbotella'], ['ballenabronce'], ['mantabronce'], ['camara']], suelo: [] },
+  clasico: { pared: [['pintura', { tipo: 'Clásico dorado' }], ['galeria'], ['espejosol'], ['espejoantiguo'], ['pintura', { tipo: 'Ovalado', w: .6, h: .75 }]], encima: [['busto'], ['globo'], ['relojantiguo'], ['retratos'], ['bailarina'], ['ajedrez'], ['caballobronce'], ['jarronantiguo'], ['jarronlaton'], ['candeleros'], ['juegote']], suelo: [['relojpie']] },
 };
-const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'], FAUNA = ['Elefante', 'Gato', 'Búho', 'Caballo', 'Ciervo', 'Conejo', 'Pájaro', 'Ballena'];
+const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'];
 /** Cuadros, figuras y recuerdos en salones, dormitorios y pasillos. Lleva su propio azar: no cambia el resto de la casa. */
 function decora(p, estilo, E, semilla, nuevo) {
   const R = random(semilla * 7919 + 17), A = ADORNOS[/Moderno|Futurista|moderna|negra/i.test(estilo) ? 'moderno' : /campo|roja|chalet/i.test(estilo) ? 'clasico' : 'rustico'], uno = L => L[Math.floor(R() * L.length)];
   for (const r of p.rooms) {
-    if (/Baño|Garaje/.test(r.name)) continue; const grande = /Salón/.test(r.name), view = viewRoom(p, r), pon = ([type, q = {}]) => { const x = { ...q }; if (type === 'escultura') x.forma = uno(FORMA_ARTE); if (type === 'animal') x.animal = uno(FAUNA); if (DEF[type].params.some(v => v.k === 'obra')) x.obra = uno(TITULOS_ARTE); if (type === 'galeria') x.serie = 1 + Math.floor(R() * 16); if (['galeria', 'triptico'].includes(type)) x.w = 1.5;
-      const v = VISTE_MARCO[x.tipo], it = normalizeItem({ type, p: x, ...(v ? { m: { marco: { id: v[0], color: v[1] } } } : {}) }, 0); if (!findSpot(it, r.items, view)) return false; it.id = nuevo(); r.items.push(it); settle(r); if (DEF[type].mount === 'encima' && it.z < .05 || collisions(r.items).has(it.id) || !transitable(p, r)) { r.items.pop(); return false; } return true; };
+    if (/Baño|Garaje/.test(r.name)) continue; const grande = /Salón/.test(r.name), view = viewRoom(p, r), pon = ([type, q = {}]) => { const x = { ...q }; if (type === 'escultura') x.forma = uno(FORMA_ARTE); if (DEF[type].params.some(v => v.k === 'obra')) x.obra = uno(TITULOS_ARTE); if (type === 'galeria') x.serie = 1 + Math.floor(R() * 16); if (['galeria', 'triptico'].includes(type)) x.w = 1.5;
+      const v = VISTE_MARCO[x.tipo], it = normalizeItem({ type, p: x, ...(v ? { m: { marco: { id: v[0], color: v[1] } } } : {}) }, 0); if (DEF[type].mount === 'suelo') { const q = place(r, view, type, 0, R); if (!q) return false; Object.assign(it, { x: q.x, y: q.y, rot: q.rot }); } else if (!findSpot(it, r.items, view)) return false; it.id = nuevo(); r.items.push(it); settle(r); if (DEF[type].mount === 'encima' && it.z < .05 || collisions(r.items).has(it.id) || !transitable(p, r)) { r.items.pop(); return false; } return true; };
     for (let k = 0, n = grande ? 2 : 1; k < n; k++) pon(uno(A.pared)); const apoyos = r.items.filter(i => DEF[i.type].top && DEF[i.type].mount === 'suelo').length; for (let k = 0; k < Math.min(apoyos, grande ? 3 : 1); k++) pon(uno(A.encima)); if (grande && A.suelo.length && R() > .5) pon(uno(A.suelo));
   }
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * lejos: materiales que conservan su textura en el último nivel de una casa o un castillo. */
 export const PESOS = {
   Detallado: { k: [1, .5, .28], max: 1024, paleta: [], nota: 'Todo el detalle, para objetos que se ven muy de cerca' },
-  Equilibrado: { k: [1, .5, .28], max: 1024, ocultas: true, jpeg: true, tope: 12, lejos: 4, paleta: [2], nota: 'Texturas en lo grande y color liso en los detalles pequeños' },
+  Equilibrado: { k: [.75, .5, .28], max: 1024, ocultas: true, jpeg: true, tope: 12, lejos: 4, paleta: [2], nota: 'Texturas en lo grande y color liso en los detalles pequeños' },
   Ligero: { k: [.6, .4, .25], max: 512, ocultas: true, jpeg: true, tope: 7, lejos: 3, paleta: [2], nota: 'Cantos rectos, pocas texturas y a la mitad de tamaño' },
   Mínimo: { k: [.45, .3, .2], max: 256, ocultas: true, jpeg: true, paleta: [0, 1, 2], nota: 'Colores planos y un solo material, para móviles o cientos de copias' },
 };

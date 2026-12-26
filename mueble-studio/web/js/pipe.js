@@ -9,6 +9,7 @@ import { wallSolids, wallOf, THICK } from './room.js';
 import { buildHouse, buildPlot, buildFence, floorPlate, viewRoom, base, itemWear, wearIn } from './house.js';
 import { bobWorld, light, HORA } from './luz.js';
 import { IMAGES } from './images.js';
+import { medida, triangulos } from './objetos.js';
 import { bobTexture, bobSurface, meanColor, fotoTexture } from './textures.js';
 
 const f = v => { const s = (Math.round(v * 1e5) / 1e5).toString(); return s === '-0' ? '0' : s; };
@@ -20,6 +21,7 @@ def R(n, x, y, z, w, d, p) = [(x + w * q(cos(radians(360 * i / n)), p), y + d * 
 `;
 
 function solid(o) {
+  if (o.t === 'malla3') return mallaObj(o);
   if (o.bob) return `cut(${solid(o.bob.base)}, ${o.bob.quita.map(solid).join(', ')})`;
   let s = o.strips ? `join([${o.strips.map(([a, b, c, d]) => `box(${f(c - a + .002)},${f(d - b + .002)},${f(o.depth)},at=${vec([(a + c) / 2, (b + d) / 2, o.depth / 2])})`).join(',')}])` : o.skin ? `loft([${o.skin.map(r => `[${r.map(vec).join(',')}]`).join(', ')}])` : o.t === 'poly' ? `extrude2d([${o.pts.map(vec).join(',')}], 0, ${f(o.depth)})` : o.t === 'box'
     ? `box(${o.s.map(f).join(',')})` + (o.r > 0 ? ` | bevel(all, ${f(o.r)}, segs=2)` : '')
@@ -49,8 +51,9 @@ const plainMat = (mat, color) => `mat(${mat.bob}, color="${color}"${mat.tex === 
 
 /** bob no admite UV: la imagen se dibuja como un mosaico de teselas, una pieza por color. */
 function mosaic(o, img, name, tail) {
+  if (o.plana) { const { w, h, at: [x, y, z] } = o.plana; o = { t: 'box', s: [w, .006, h], r: 0, at: [x, y + .003, z + h / 2], rot: null, fit: [0, 2] }; }
   const q = img.mosaic, out = [], base = q ? q.palette[q.cells.find(c => c >= 0) ?? 0] : '#c8c4ba', mat = c => ` | mat("imagen", color="${c}", roughness=0.6)`;
-  if (!q) return [`${name} = ${solid(o)}${tail}${mat(base)}`];
+  if (!q || o.skin) return [`${name} = ${solid(o)}${tail}${mat(base)}`];
   if (o.t === 'loft') { // torneado: anillos con el color medio de su franja
     const R = o.rings, n = R.length - 1;
     for (let i = 0; i < n; i++) {
@@ -75,6 +78,12 @@ function mosaic(o, img, name, tail) {
 }
 
 const HDR = l => `t${l || 'hojas'}.hdr`, tint = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * parseInt(b.slice(i, i + 2), 16) / 255).toString(16).padStart(2, '0')).join('');
+/** Modelo ya hecho: va como archivo OBJ. En un script suelto, sin archivos, queda la caja que ocupa. */
+function mallaObj(o) {
+  const place = `${o.rot ? ` | rot(${o.rot.map(f).join(',')})` : ''} | move(${o.at.map(f).join(',')})`, m = medida(o.id); if (!files) return `box(${m.map((v, i) => f(v * o.esc[i])).join(',')},at=(0,0,${f(m[2] * o.esc[2] / 2)}))${place}`;
+  const file = `m${o.id.replace(/[^a-z0-9]/gi, '').toLowerCase()}${o.parte}${o.esc.map(v => Math.round(v * 1e3)).join('')}.obj`; if (!files.has(file)) { const q = triangulos(o.id, o.parte, 0), V = [], T = [], F = []; for (let i = 0; i < q.pos.length / 3; i++) { V.push(`v ${[0, 1, 2].map(j => f(q.pos[i * 3 + j] * o.esc[j])).join(' ')}`); T.push(`vt ${f(q.uv[i * 2])} ${f(q.uv[i * 2 + 1])}`); if (i % 3 === 2) F.push(`f ${[i - 1, i, i + 1].map(j => `${j}/${j}`).join(' ')}`); } files.set(file, { obj: [...V, ...T, ...F].join('\n') + '\n' }); }
+  return `load("${file}")${place}`;
+}
 /** Hojas con su foto: se envían como malla OBJ, que lleva las coordenadas de la textura. */
 function leaves(solids, name, lam) {
   const V = [], T = [], F = []; let v = 0;
@@ -98,6 +107,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     const k = clave.split('~')[0], suf = clave === k ? '' : '_' + clave.split('~')[1], lz = luces[clave];
     const tail = place ? ` | rot(0,0,${f(it.rot)}) | move(${f(it.x)},${f(it.y)},${f(it.z)})` : '';
     if (k.startsWith('imagen') && !union) { g[clave].forEach((o, i) => out.push(...mosaic(o, IMAGES.get(k.slice(7) || it.img), `${prefix}_imagen${k.slice(7)}${suf}${it.parts ? `_${i}` : ''}`, tail).map(q => lz?.on ? q.replace(/color="(#\w+)", roughness=0\.6/g, 'color="$1", roughness=0.6, emissive="$1", emission=1.4') : q))); continue; }
+    const suyo = MATERIAL[it.m[k]?.id]?.propio && !it.m[k].t && g[clave][0].foto; if (suyo) { const hd = files && !union && files.size < 60, F = `t${suyo.replace(/[^a-z0-9]/gi, '').toLowerCase()}.hdr`; if (hd) files.set(F, { src: new URL(`../objetos/${suyo}.webp`, import.meta.url).href, ar: 1, size: 1, rot: 0 }); out.push(`${prefix}_${k}${suf} = ${joined(g[clave])}${place ? '\n ' + tail : ''}${unit !== 1 ? ` | scale(${unit})` : ''}\n  | ${hd ? `mat("foto", texture="${F}", color="${it.m[k].color}", roughness=0.5)` : `mat("yeso", color="${it.m[k].color}", roughness=0.6)`}`); continue; }
     const natural = MATERIAL[it.m[k]?.id]?.atlas && !it.m[k].t && g[clave][0].uv, foto = natural && files && !union && files.size < 50, sel = natural ? { id: 'hoja', color: tint(g[clave][0].tono, it.m[k].color) } : it.m[k];
     // Unión booleana para archivos (un sólido limpio); mallas unidas sin más para el render.
     let body = foto ? leaves(g[clave], `${prefix}${k}`, MATERIAL[it.m[k].id].lamina) : union && g[clave].length > 1 && !g[clave][0].uv && g[clave].length < 40 && g[clave].reduce((s, o) => s + (o.skin ? o.skin.length * o.skin[0].length : 0), 0) < 1200 ? `(${solid(g[clave][0])})` + g[clave].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[clave]);

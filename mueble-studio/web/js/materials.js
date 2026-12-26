@@ -60,6 +60,7 @@ export const MATERIALS = [
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('hojareal', 'Hoja natural', '', '#ffffff', .55, 0, null, '"hoja", roughness=0.55', { atlas: true }), // la foto de img/hojas.jpg; el color la tiñe
   m('arte', 'Obra', '', '#ffffff', .62, 0, null, '"hoja", roughness=0.6', { atlas: true, lamina: 'arte' }), // las obras de img/arte.jpg
+  m('propio', 'Original', '', '#ffffff', .6, 0, null, '"yeso", roughness=0.6', { propio: true }), // las texturas del propio objeto; el color las tiñe
   m('luz', 'Pantalla', '', '#fff1d6', .9, 0, null, '"pantalla", roughness=0.9, emission=3', { glow: true }),
 ];
 export const MATERIAL = Object.fromEntries(MATERIALS.map(x => [x.id, x]));
@@ -83,5 +84,5 @@ export const vestido = sel => vestir(sel, MATERIAL[sel.id].foto?.medio);
 export const dibujo = raw => { const sel = vestido(raw); return surfaceOf(sel)?.kind || (!sel.t && MATERIAL[sel.id].foto ? 'foto:' + sel.id : null); };
 export const floorSurface = (r, w) => r.floorT ? null : { kind: variante(FLOOR[r.floor].tex), color: tono(r.floorColor), e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
 /** Las paredes de dentro van lisas en Realista: el estuco de la foto es de fachada. */
-export const paredKind = () => aspecto() === 'Realista' ? 'paint' : 'plaster';
+export const paredKind = () => ['Realista', 'Estilizado'].includes(aspecto()) ? 'paint' : 'plaster';
 export const wallSurface = (r, w) => r.wallT ? null : { kind: variante(paredKind()), color: tono(r.wall), e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };

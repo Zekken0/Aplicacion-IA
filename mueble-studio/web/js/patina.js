@@ -49,8 +49,10 @@ class Rejilla {
 const RAYOS = Array.from({ length: 18 }, (_, i) => { const r = Math.sqrt((i + .5) / 18), a = i * 2.39996; return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - r * r)]; }), LEJOS = 4;
 
 const variantes = new WeakMap(), pintado = m => { let c = variantes.get(m); if (!c || c.color.getHex() !== m.color.getHex()) { c = m.clone(); c.vertexColors = true; variantes.set(m, c); } return c; };
+/** Para casas: solo la sombra de los rincones y algo de polvo al pie. */
+export const DE_CASA = { humedo: .22, mancha: .1, base: .3, luces: 1.12 };
 /** Aplica la pátina a las mallas opacas de un grupo, sin mover ni un vértice de sitio. `max`: tamaño de los trozos; `pie`: altura del suelo. */
-export function patina(root, max = 1.8, pie = 0) {
+export function patina(root, max = 1.8, pie = 0, { humedo = 1, mancha = .26, base = .2, luces = 1.3 } = {}) {
   root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), M = [], q = new THREE.Matrix4();
   root.traverse(o => { if (!o.isMesh || o.material.transparent || !o.geometry.attributes.uv || o.material.isMeshBasicMaterial || o.material.emissive?.getHex() || o.name.startsWith('imagen')) return; const g = une(trocea(o.geometry, max)), W = g.clone().applyMatrix4(q.multiplyMatrices(inv, o.matrixWorld)); M.push([o, g, W]); });
   if (!M.length) return root; const R = new Rejilla(M.map(m => m[2]));
@@ -61,8 +63,8 @@ export function patina(root, max = 1.8, pie = 0) {
       const s = c < 0 ? -1 : 1, d = -1 / (s + c), e = a * b * d, t = [1 + s * a * a * d, s * e, -s * a], f = [e, s + b * b * d, -b];
       for (const [u, v, w] of RAYOS) { const dx = t[0] * u + f[0] * v + a * w, dy = t[1] * u + f[1] * v + b * w, dz = t[2] * u + f[2] * v + c * w; let l = R.mira(x, y, z, dx, dy, dz, LEJOS); if (dy < -.05) l = Math.min(l, Math.max(.4, alto / -dy)); luz += Math.min(1, l / LEJOS) ** .7; }
       luz = clamp(luz / RAYOS.length * 1.12); const m = ruido(x / 6, y / 6, z / 6), n = ruido(x * .9, y * .55, z * .9), h = ruido(x * 1.3, y * .12 + 9, z * 1.3), pared = 1 - Math.abs(b);
-      const humedad = pared * (1 - step(.2, 1.3 + 1.9 * n, alto)), techo = R.mira(x + a * .35, y, z + c * .35, 0, 1, 0, 5), chorro = pared * step(.42, .72, h) * (1 - step(1, 5, techo)) * .8, v = .74 + .26 * step(.2, .8, m);
-      const ao = .2 + .8 * luz, r = 1.3 * ao * v * (1 - .62 * humedad) * (1 - .5 * chorro); C[k] = 255 * clamp(r); C[k + 1] = 255 * clamp(r * (1 + .07 * humedad)); C[k + 2] = 255 * clamp(r * (1 - .14 * humedad - .06 * (1 - m)) * (1 + .05 * (1 - luz))); C[k + 3] = 255;
+      const humedad = humedo * pared * (1 - step(.2, 1.3 + 1.9 * n, alto)), techo = R.mira(x + a * .35, y, z + c * .35, 0, 1, 0, 5), chorro = humedo * pared * step(.42, .72, h) * (1 - step(1, 5, techo)) * .8, v = 1 - mancha + mancha * step(.2, .8, m);
+      const ao = base + (1 - base) * luz, r = luces * ao * v * (1 - .62 * humedad) * (1 - .5 * chorro); C[k] = 255 * clamp(r); C[k + 1] = 255 * clamp(r * (1 + .07 * humedad)); C[k + 2] = 255 * clamp(r * (1 - .14 * humedad - .06 * (1 - m)) * (1 + .05 * (1 - luz))); C[k + 3] = 255;
     }
     g.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); o.geometry = g; o.material = pintado(o.material);
   }

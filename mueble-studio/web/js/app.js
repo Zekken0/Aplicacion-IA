@@ -174,7 +174,7 @@ function drawItem() {
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => { i.p[q.k] = v; if (q.k === 'obra' && i.type === 'escaleracasa') i.m = { ...i.m, ...vestida(v) }; if (q.k === 'tipo' && i.m.obra && VISTE_MARCO[v]) i.m = { ...i.m, marco: { id: VISTE_MARCO[v][0], color: VISTE_MARCO[v][1] } }; }); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
     ...(it.pts ? free.fields(it) : []),
     el('h2', {}, 'Materiales'),
-    ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, s.natural ? [['Plantas', [MATERIAL.hojareal]], ...matGroups] : matGroups, it.m[s.k].id, it.m[s.k].color,
+    ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, s.natural ? [[s.def === 'hojareal' ? 'Plantas' : 'El suyo', [MATERIAL[s.def]]], ...matGroups] : matGroups, it.m[s.k].id, it.m[s.k].color,
       v => { editItem(i => { const q = i.m[s.k]; i.m[s.k] = q.t ? { ...q, id: v } : { id: v, color: MATERIAL[v].color }; }); return studio.selected().m[s.k].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }), {
         get: () => studio.selected()?.m[s.k].t, redraw: drawItem, kind: s.natural ? 'planta' : KIND[MATERIAL[it.m[s.k].id].group], size: Math.min(.6, Math.max(.05, Math.max(...itemSize(it)) * .6)),
         set: t => editItem(i => { const q = i.m[s.k]; i.m[s.k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }),

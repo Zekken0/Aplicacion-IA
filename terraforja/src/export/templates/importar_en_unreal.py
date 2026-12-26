@@ -186,6 +186,58 @@ def objetos(paso):
                 crear(recursos[r], t.translation, t.rotation.rotator(), etiqueta, "Vegetacion", t.scale3d)
 
 
+def efectos():
+    """Environment Settings: luz, sombras, niebla con volumen, nubes y efectos de imagen."""
+    e = MAPA["efectos"]
+
+    def poner(objeto, **valores):
+        for k, v in valores.items():
+            try:
+                objeto.set_editor_property(k, v)
+            except Exception as x:
+                unreal.log_warning("TerraForja: no se pudo ajustar {} ({}).".format(k, x))
+
+    for actor in actores.get_all_level_actors():
+        etiqueta = actor.get_actor_label()
+        if etiqueta == "Sol":
+            luz = actor.get_component_by_class(unreal.DirectionalLightComponent)
+            poner(luz, cast_shadows=e["shadows"]["on"], light_source_angle=0.5 * e["shadows"]["suavidad"], dynamic_shadow_distance_movable_light=20000.0 * e["shadows"]["distancia"], cast_cloud_shadows=e["clouds"]["on"], volumetric_scattering_intensity=1.0 + e["volfog"]["rayos"])
+        elif etiqueta == "LuzCielo":
+            poner(actor.get_component_by_class(unreal.SkyLightComponent), intensity=1.0 if e["ambient"]["on"] else 0.0)
+    if e["volfog"]["on"]:
+        v = e["volfog"]
+        bruma = crear(unreal.ExponentialHeightFog, unreal.Vector(0, 0, v["altura"] * 100), unreal.Rotator(0, 0, 0), "Bruma", "Ambiente")
+        poner(bruma.get_component_by_class(unreal.ExponentialHeightFogComponent), fog_density=0.12 * v["densidad"], fog_height_falloff=min(2.0, 4.0 / v["caida"]), enable_volumetric_fog=True, volumetric_fog_scattering_distribution=min(0.85, 0.3 + 0.3 * v["rayos"]))
+    if e["clouds"]["on"]:
+        nubes = crear(unreal.VolumetricCloud, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0), "Nubes", "Ambiente")
+        poner(nubes.get_component_by_class(unreal.VolumetricCloudComponent), layer_bottom_altitude=max(0.5, e["clouds"]["altura"] / 250.0))
+    if any(e[k]["on"] for k in ("bloom", "grading", "dof", "motion", "vignette", "exposure", "gi")):
+        volumen = crear(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0), "EfectosDeImagen", "Ambiente")
+        poner(volumen, unbound=True)
+        s = volumen.get_editor_property("settings")
+
+        def ajuste(**valores):
+            for k, v in valores.items():
+                poner(s, **{"override_" + k: True, k: v})
+
+        if e["bloom"]["on"]:
+            ajuste(bloom_intensity=e["bloom"]["intensidad"] * 1.5, bloom_threshold=e["bloom"]["umbral"])
+        if e["vignette"]["on"]:
+            ajuste(vignette_intensity=e["vignette"]["fuerza"])
+        if e["motion"]["on"]:
+            ajuste(motion_blur_amount=min(1.0, e["motion"]["fuerza"]))
+        if e["exposure"]["on"]:
+            ajuste(auto_exposure_bias=e["exposure"]["valor"])
+        if e["dof"]["on"]:
+            ajuste(depth_of_field_focal_distance=e["dof"]["enfoque"] * 100, depth_of_field_fstop=max(1.0, 6.0 / max(0.2, e["dof"]["desenfoque"])))
+        if e["gi"]["on"]:
+            ajuste(ambient_occlusion_intensity=min(1.0, e["gi"]["oclusion"] * 0.5), ambient_occlusion_radius=e["gi"]["radio"] * 100, indirect_lighting_intensity=e["gi"]["rebote"] + 0.4)
+        if e["grading"]["on"]:
+            g = e["grading"]
+            ajuste(color_saturation=unreal.Vector4(1, 1, 1, g["saturacion"]), color_contrast=unreal.Vector4(1, 1, 1, g["contraste"]), color_gain=unreal.Vector4(1, 1, 1, g["brillo"]), white_temp=6500.0 + 2000.0 * g["temperatura"], white_tint=0.4 * g["matiz"])
+        poner(volumen, settings=s)
+
+
 def limites():
     """Paredes invisibles en los cuatro bordes del mapa."""
     lim = MAPA["limite"]
@@ -224,6 +276,7 @@ def main():
         ambiente()
         horizonte()
         limites()
+        efectos()
         objetos(lambda: tarea.enter_progress_frame(1, "Objetos"))
         tarea.enter_progress_frame(1, "Pasto")
         pasto()

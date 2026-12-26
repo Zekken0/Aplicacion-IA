@@ -17,6 +17,8 @@ extends Node3D
 const LADO := 64
 const BALDOSA := 16.0
 
+## Rugosidad, metal, relieve, agua y nieve del suelo.
+@export var superficie := {}
 var _alturas: PackedFloat32Array
 
 func _set_datos(v: Resource) -> void:
@@ -70,6 +72,8 @@ func _malla() -> void:
 	for i in 8:
 		mat.set_shader_parameter("capa%d" % i, texturas[i] if i < texturas.size() else null)
 	mat.set_shader_parameter("escalas", escalas)
+	for k: String in superficie:
+		mat.set_shader_parameter(k, superficie[k])
 	var bloques := (n - 1) / LADO
 	var lado: float = datos.tamano / bloques
 	for z in bloques:

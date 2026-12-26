@@ -15,6 +15,7 @@ import { ENV_DEFAULT, upgradeEnv, cycleAt } from '../src/core/moments.js';
 import { horizonPlaces, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/horizon.js';
 import { fillZone, lowestNear, insidePoly, zoneMesh, zoneRects, softMask, seaMesh } from '../src/core/waterZones.js';
 import { surround, SURROUND_TYPES, SURROUND_DEFAULT } from '../src/core/surround.js';
+import { TABS, PRESETS as MOODS, readEffects, needsPost, moves, presetEffects, effect, tuneWaterBy } from '../src/core/effects.js';
 import { Walker } from '../src/core/walker.js';
 import { waveHeight, nearLine } from '../src/core/waves.js';
 import { ribbon } from '../src/core/path.js';
@@ -149,4 +150,12 @@ describe('alrededores', () => {
     if (tipo !== 'mar') for (let i = 0; i < m.position.length; i += 3) expect(m.position[i + 1]).toBeGreaterThan(low - 5);
     for (let i = 0; i < m.weight.length; i += 4) expect(m.weight[i] + m.weight[i + 1] + m.weight[i + 2] + m.weight[i + 3]).toBeCloseTo(1, 3);
   });
+});
+describe('Environment Settings', () => {
+  it('tiene los 26 efectos pedidos y arranca sin coste', () => { expect(TABS.map((t) => t.effects.length)).toEqual([4, 5, 6, 5, 6]); const f = readEffects(ENV_DEFAULT()); expect([needsPost(f), moves(f)]).toEqual([false, false]); });
+  it('los ocho ambientes solo usan efectos y valores que existen', () => {
+    expect(MOODS.length).toBe(8);
+    for (const p of MOODS) { const fx = presetEffects(p, 10, { water: { on: true, olas: 2 } }); expect(fx.water.olas).toBe(2); for (const [id, v] of Object.entries(p.fx)) { expect(effect(id), id).toBeTruthy(); expect(fx[id].on).toBe(true); for (const [k, x] of Object.entries(v)) if (k !== 'on') { const d = effect(id).fields.find((q) => q.k === k); expect(d, `${id}.${k}`).toBeTruthy(); if (d.t === 'n') { expect(x).toBeGreaterThanOrEqual(d.a); expect(x).toBeLessThanOrEqual(d.b); } } } }
+  });
+  it('el movimiento del agua multiplica y se puede parar', () => { const v = { wave_height: 1, wave_speed: 1, flow_speed: 2, shore_foam: 1 }; expect(tuneWaterBy(v, { on: true, velocidad: 1, olas: 1, corriente: 1, espuma: 1 })).toBe(v); expect(tuneWaterBy(v, { on: true, velocidad: 1, olas: 2, corriente: 3, espuma: 1 })).toMatchObject({ wave_height: 2, flow_speed: 6 }); expect(tuneWaterBy(v, { on: false, espuma: 1 })).toMatchObject({ wave_height: 0, flow_speed: 0 }); });
 });

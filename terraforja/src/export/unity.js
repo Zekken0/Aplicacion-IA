@@ -1,6 +1,7 @@
 import { flattenItems, trs, round, uniqueNamer } from './common.js';
 import { toUnity } from '../core/coords.js';
 import cycleCs from './templates/CicloAmbiente.cs?raw';
+import followCs from './templates/SeguirCamara.cs?raw';
 import importer from './templates/TerraForjaImporter.cs?raw';
 
 const r = (a) => a.map((v) => round(v));
@@ -14,6 +15,8 @@ export function waterShader(bytes, values) {
 
 // Valores del agua para su material. Unity tiene la X al revés: el rumbo se refleja.
 export const waterProps = (v) => Object.entries({ ...v, flow_direction: -v.flow_direction, wave_direction: -v.wave_direction }).map(([k, x]) => (Array.isArray(x) ? { nombre: k, color: true, v: [...x.slice(1).map((c) => round(c, 5)), 1] } : { nombre: k, color: false, v: [round(x, 6)] }));
+
+const waterPropsRaw = (v) => Object.entries(v).filter(([, x]) => typeof x === 'number' || /^#/.test(x)).map(([k, x]) => (typeof x === 'number' ? { nombre: k, color: false, v: [round(x, 5)] } : { nombre: k, color: true, v: [1, 3, 5].map((i) => round(parseInt(x.slice(i, i + 2), 16) / 255, 4)).concat(1) }));
 
 export function buildUnity(ctx) {
   const { doc, models, layers } = ctx, t = doc.terrain, env = doc.env, n = t.res, files = new Map(), warnings = [];
@@ -57,7 +60,7 @@ export function buildUnity(ctx) {
   const skyProps = (e) => [...new TextDecoder().decode(e.get('unity/Entorno/Cielo.shader') || new Uint8Array()).matchAll(/^\s*(\w+) \("[^"]*", (Range\([^)]*\)|Float|Color)\) = (\([^)]*\)|-?[\d.]+)/gm)].map((m) => ({ nombre: m[1], color: m[2] === 'Color', v: m[3].replace(/[()]/g, '').split(',').map(Number) }));
   const cycle = env.ciclo.on ? ctx.looks.map((l) => ({ ...light(l), cielo: skyProps(ctx.moments.find((x) => x.moment.id === l.id).files) })) : [];
   files.set('mapa.json', JSON.stringify({
-    nombre: doc.name, tamano: t.size, limite: round(ctx.limits), resolucion: n, minimo: round(min), rango: round(range),
+    nombre: doc.name, tamano: t.size, limite: round(ctx.limits), efectos: Object.entries(ctx.fx).map(([nombre, { on, ...v }]) => ({ nombre, activo: !!on, texto: v.tipo || v.donde || '', valores: waterPropsRaw(v) })), resolucion: n, minimo: round(min), rango: round(range),
     capas: layers.map((l, i) => ({ nombre: l.name, textura: `texturas/${i}_${l.slug}.jpg`, escala: l.tile })),
     pasto: { activo: !!ctx.grassObj, porMetro: round(Math.min(12, (2.4 * doc.grass.cover) / (Math.PI * (doc.grass.extent * 0.2 * doc.grass.scale) ** 2))), escala: doc.grass.scale, ...(ctx.grassObj ? addModel('pasto_del_mapa', ctx.grassObj) : { modelo: '', materiales: [] }) },
     luz: light(ctx.look), agua: { activa: env.water, nivel: env.waterLevel }, ciclo: { activo: cycle.length > 1, segundos: env.ciclo.segundos, cambio: env.ciclo.cambio, inicial: Math.max(0, ctx.looks.findIndex((l) => l.id === ctx.look.id)), momentos: cycle },
@@ -66,6 +69,8 @@ export function buildUnity(ctx) {
   const tuned = (f, b) => (f.endsWith('/Agua.shader') ? waterShader(b, ctx.water) : b);
   for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unity/Entorno/')) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), tuned(f, b));
   if (env.momentos.some((m) => m.values.clima)) warnings.push('En Unity el clima solo cambia los colores del cielo: lluvia, nieve y rayos son de la versión de Godot.');
-  files.set('../Editor/TerraForjaImporter.cs', importer).set('../CicloAmbiente.cs', cycleCs);
+  files.set('../Editor/TerraForjaImporter.cs', importer).set('../CicloAmbiente.cs', cycleCs).set('../SeguirCamara.cs', followCs);
+  if (['gi', 'volfog', 'aerial', 'clouds', 'reflections', 'normal'].some((k) => ctx.fx[k].on)) warnings.push('Unity no recibe Global Illumination, Volumetric Fog, Aerial Perspective, Clouds, Reflections ni Normal Mapping: enciéndelos en tu proyecto.');
+  if (['bloom', 'grading', 'dof', 'motion', 'vignette', 'exposure'].some((k) => ctx.fx[k].on)) warnings.push('Los efectos de Post Processing necesitan que el proyecto de Unity use URP y que la cámara tenga marcado Post Processing.');
   return { files, warnings };
 }

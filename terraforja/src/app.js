@@ -10,6 +10,7 @@ import { ScatterGrid, scatterPoints } from './core/scatter.js';
 import { sampleCurve, carvePath, ribbon } from './core/path.js';
 import { GRASS_DEFAULT } from './core/grass.js';
 import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
+import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
 import { HORIZON_DEFAULT } from './core/horizon.js';
 import { replacement } from './core/species.js';
 import { loadSky } from './view/skyView.js';
@@ -57,7 +58,7 @@ export class App extends EventTarget {
     this.stopCycle(); this.view.water.clearBodies(); this.loading = doc.assets; this.retire(doc); this.bodies = []; this.water = 'mar'; this.zoneDraw = null; this.farTrees = []; clearTimeout(this.aroundTimer);
     for (const a of doc.assets.values()) await this.hydrate(a).catch((e) => { console.error(e); a.parts = placeholderParts([2, 4, 2]); a.box = partsBox(a.parts); a.thumb ||= thumbnail(partsGroup(a.parts)); this.toast(`No se pudo preparar «${a.name}»: ${e.message}`, 'error'); });
     this.doc = doc; this.file = file; this.history.clear(); this.selection.clear(); this.placing = null; this.view.setGhost(null); this.path.points = [];
-    this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
+    this.applyEffects(); this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
     this.view.setTerrain(doc.terrain, doc.grass); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
     await Promise.all([...doc.layers.map((_, i) => this.loadLayer(i)), this.loadGrass(), this.applyEnv()]); this.refreshWaters(); await this.applyHorizon(); this.applySurround();
     this.view.updateLamps(doc.objects, doc.assets);
@@ -314,9 +315,31 @@ export class App extends EventTarget {
     } catch (e) { console.error(e); this.toast(`No se pudo preparar el cielo «${v.cielo}»: ${e.message}`, 'error'); return null; }
   }
   lookOf(v, s) {
+    const f = this.fx, tint = new THREE.Color(f.ambient.color);
     const el = THREE.MathUtils.degToRad(v.sunElevation ?? s?.elevation ?? 45), az = THREE.MathUtils.degToRad(v.sunAzimuth ?? s?.azimuth ?? 135), power = Math.min(1.25, (s?.energy ?? 2.3) / 2.3), light = Math.min(1, 0.55 + (s?.sky.mean ?? 0.35) * 1.5);
     const haze = v.fogColor ? new THREE.Color(v.fogColor) : s?.sky.horizon.clone() || new THREE.Color('#c6d8e2');
-    return { dir: new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)), sun: v.sunColor ? new THREE.Color(v.sunColor) : s?.color.clone() || new THREE.Color('#fff3dd'), power: 2.6 * power * v.sunIntensity, up: haze.clone().lerp(new THREE.Color('#ffffff'), 0.45), down: new THREE.Color('#8a8272'), ambient: 1.6 * light * v.ambient, haze, fog: v.fog * 1e-4 };
+    return { dir: new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)), sun: v.sunColor ? new THREE.Color(v.sunColor) : s?.color.clone() || new THREE.Color('#fff3dd'), power: f.directional.on ? 2.6 * power * v.sunIntensity : 0, up: haze.clone().lerp(new THREE.Color('#ffffff'), 0.45).multiply(tint), down: new THREE.Color(f.ambient.suelo), ambient: f.ambient.on ? 1.6 * light * v.ambient : 0, haze, fog: f.fog.on ? v.fog * 1e-4 : 0 };
+  }
+  // ---------- Environment Settings ----------
+  get fx() { return (this.fxCache ||= readEffects(this.doc.env)); }
+  applyEffects() { this.fxCache = null; this.view.setEffects(this.fx); }
+  // Valor de un campo: los marcados con `m` viven en el momento del día activo.
+  fxValue(id, f) { if (!f.m) return this.fx[id][f.k]; const v = this.moment.values, s = this.skies.get(skyKey(v)); return v[f.m] ?? { sunElevation: s?.elevation, sunAzimuth: s?.azimuth, sunColor: s && `#${s.color.getHexString()}`, fogColor: s && `#${s.sky.horizon.getHexString()}` }[f.m] ?? f.v; }
+  async setEffect(id, patch) {
+    const e = this.doc.env, own = {}, mom = {};
+    for (const [k, v] of Object.entries(patch)) { const f = effect(id).fields.find((x) => x.k === k); if (f?.m) mom[f.m] = v; else own[k] = v; }
+    if (id === 'cycle') { Object.assign(e.ciclo, own); this.fxCache = null; } else if (Object.keys(own).length) { e.efectos ||= {}; e.efectos[id] = { ...e.efectos[id], ...own }; }
+    // Rugosidad, metal y reflejos solo se notan con PBR en el terreno: se enciende con ellos.
+    if (own.on && ['roughness', 'metallic', 'reflections'].includes(id) && !this.fx.pbr.on) e.efectos.pbr = { ...e.efectos.pbr, on: true };
+    Object.assign(this.moment.values, mom); this.setDirty(); this.applyEffects(); await this.applyEnv(); if (id === 'water') this.restyleWaters();
+  }
+  async resetEffect(id) { const e = this.doc.env, f = effect(id); delete e.efectos?.[id]; for (const x of f.fields) if (x.m) this.moment.values[x.m] = VALUES[x.m]; if (id === 'cycle') Object.assign(e.ciclo, { segundos: 60, cambio: 0.3 }); this.setDirty(); this.applyEffects(); await this.applyEnv(); this.restyleWaters(); }
+  // Ambiente completo de un clic, sobre el momento activo. Se puede deshacer.
+  async applyPreset(p) {
+    this.stopCycle(); const e = this.doc.env, id = e.momento, m = this.moment, hs = Float32Array.from({ length: 400 }, (_, i) => this.doc.terrain.heights[Math.floor((i / 400) * this.doc.terrain.heights.length)]).sort(), low = hs[80], ground = e.water ? Math.max(low, e.waterLevel) : low;
+    const a = { fx: e.efectos || {}, v: m.values, name: e.ambiente }, b = { fx: presetEffects(p, ground, e.efectos), v: { ...m.values, ...p.dia }, name: p.id };
+    const go = async (s) => { e.efectos = structuredClone(s.fx); e.ambiente = s.name; const t = e.momentos.find((x) => x.id === id); if (t) t.values = { ...s.v }; this.applyEffects(); await this.applyEnv(); this.restyleWaters(); this.emit('env'); };
+    await go(b); this.record({ label: `ambiente ${p.name}`, undo: () => go(a), redo: () => go(b) });
   }
   async exportLook(m) { const l = this.lookOf(m.values, await this.getSky(m.values)), hex = (c) => `#${c.getHexString()}`; return { nombre: m.name, id: m.id, dir: l.dir.toArray(), sun: hex(l.sun), power: l.power, haze: hex(l.haze), fog: l.fog }; }
   mixLook(a, b, k) { const c = (n) => a[n].clone().lerp(b[n], k), f = (n) => a[n] + (b[n] - a[n]) * k; return { dir: c('dir').normalize(), sun: c('sun'), power: f('power'), up: c('up'), down: c('down'), ambient: f('ambient'), haze: c('haze'), fog: f('fog') }; }
@@ -327,7 +350,9 @@ export class App extends EventTarget {
   }
   // ---------- aguas ----------
   // El mar general y cada zona, lago o río tienen su propio estilo y sus propios ajustes.
-  valuesOf(w) { const n = this.waters[w.estilo] ? w.estilo : 'Lago'; return { ...this.waters[n], ...w.propia?.[n] }; }
+  valuesOf(w) { const n = this.waters[w.estilo] ? w.estilo : 'Lago'; return tuneWaterBy({ ...this.waters[n], ...w.propia?.[n] }, this.fx.water); }
+  // Los mismos sin el movimiento general, para los controles de cada agua.
+  plainValues(w) { const n = this.waters[w.estilo] ? w.estilo : 'Lago'; return { ...this.waters[n], ...w.propia?.[n] }; }
   get seaLook() { const e = this.doc.env; e.aguaPropia ||= {}; return { estilo: e.waterStyle, propia: e.aguaPropia }; }
   applyWater() { const e = this.doc.env; this.seaValues = this.valuesOf(this.seaLook); this.view.setWater(e.water, e.waterLevel, this.seaValues); }
   // Rehace la forma de las zonas según el terreno y pone a cada agua sus valores.

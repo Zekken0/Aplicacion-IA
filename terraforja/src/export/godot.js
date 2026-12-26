@@ -1,11 +1,12 @@
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
 import { pitchOf, gameGrass } from '../core/grass.js';
 import { zoneMesh, zoneRects } from '../core/waterZones.js';
-import { momentScene, cycleData, waterFiles, riverShader } from './godotMoments.js';
+import { momentScene, cycleData, waterFiles, riverShader, groundParams } from './godotMoments.js';
 import terrenoGd from './templates/terreno.gd?raw';
 import datosGd from './templates/datos_terreno.gd?raw';
 import dispersionGd from './templates/dispersion.gd?raw';
 import cicloGd from './templates/ciclo_dia.gd?raw';
+import efectosGd from './templates/efectos.gd?raw';
 import aguaGd from './templates/superficie_agua.gd?raw';
 import mapaGd from './templates/mapa.gd?raw';
 import sueloShader from './templates/suelo.gdshader?raw';
@@ -19,6 +20,7 @@ const nodeName = (s) => s.replace(/[.:@/"%\\]/g, '_').trim() || 'Objeto';
 
 const TEX_IMPORT = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\nmipmaps/generate=true\n';
 
+const dict = (o) => `{${Object.entries(o).map(([k, v]) => `${JSON.stringify(k)}: ${v !== null && typeof v === 'object' ? dict(v) : typeof v === 'number' ? round(v, 5) : JSON.stringify(v)}`).join(', ')}}`;
 // ctx.base es la ruta res:// de la carpeta del mapa, sin barra final.
 export function buildGodot(ctx) {
   const { doc, base, models, layers } = ctx, t = doc.terrain, env = doc.env, files = new Map(), warnings = [];
@@ -61,17 +63,17 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
   const slugs = new Map(env.momentos.map((m, i) => [m.id, `${i + 1}_${slug(m.name).toLowerCase()}`])), shared = (f, b) => { if (!/\/(demo\.tscn|fondo_demo\.gd|camara_libre\.gd|objeto\.tscn)$/.test(f)) files.set(`raiz:${f}`, b); };
   for (const { files: e } of ctx.moments) for (const [f, b] of e) if (f.startsWith('godot/entorno/')) shared(f.slice(6), b);
   // Cada momento del día, en su propia escena.
-  for (const { moment, files: e } of ctx.moments) for (const [f, b] of momentScene(moment, e, `${base}/ambiente`, slugs.get(moment.id))) files.set(`ambiente/${f}`, b);
+  for (const { moment, files: e } of ctx.moments) for (const [f, b] of momentScene(moment, e, `${base}/ambiente`, slugs.get(moment.id), ctx.fx)) files.set(`ambiente/${f}`, b);
   const active = env.momentos.find((m) => m.id === env.momento) || env.momentos[0];
   nodes.push(`[node name=${quote(nodeName(doc.name))} type="Node3D"]\nscript = ${sMapa}\nlimite = ${round(ctx.limits)}`);
   if (ctx.moments.length) nodes.push(`[node name="Ambiente" parent="." instance=${addExt('PackedScene', `${base}/ambiente/${slugs.get(active.id)}.tscn`)}]`);
   if (env.ciclo.on && ctx.moments.length > 1) {
     files.set('ciclo_dia.gd', cicloGd);
-    nodes.push(`[node name="CicloDia" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/ciclo_dia.gd`)}\nsegundos = ${round(env.ciclo.segundos)}\ncambio = ${round(env.ciclo.cambio)}\ninicial = ${env.momentos.indexOf(active)}\nmomentos = Array[Dictionary]([${env.momentos.map((m) => ctx.moments.find((x) => x.moment === m)).map(({ moment, files: e }) => cycleData(moment, e, `${base}/ambiente/${slugs.get(moment.id)}_clima.tscn`)).join(', ')}])`);
+    nodes.push(`[node name="CicloDia" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/ciclo_dia.gd`)}\nsegundos = ${round(env.ciclo.segundos)}\ncambio = ${round(env.ciclo.cambio)}\ninicial = ${env.momentos.indexOf(active)}\nmomentos = Array[Dictionary]([${env.momentos.map((m) => ctx.moments.find((x) => x.moment === m)).map(({ moment, files: e }) => cycleData(moment, e, `${base}/ambiente/${slugs.get(moment.id)}_clima.tscn`, ctx.fx)).join(', ')}])`);
   }
   let grassScene = '';
   if (ctx.grassPack) { for (const [f, b] of ctx.grassPack.files) files.set(`plantas/${f}`, b); grassScene = `\nescena_pasto = ${addExt('PackedScene', `${base}/plantas/${ctx.grassPack.scene}`)}`; }
-  nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_lado = ${round(pitchOf(gameGrass(doc.grass)))}\npasto_medida = ${round(doc.grass.extent)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
+  nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nsuperficie = ${dict(groundParams(ctx.fx))}\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_lado = ${round(pitchOf(gameGrass(doc.grass)))}\npasto_medida = ${round(doc.grass.extent)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
   // Cada agua del mapa tiene su carpeta con sus materiales.
   const shared0 = ctx.moments.at(-1)?.files, waterScene = (key, values, river) => {
     const dir = `${base}/agua/${key}`;
@@ -115,6 +117,15 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
     nodes.push('[node name="Vegetacion" type="Node3D" parent="."]');
     for (const [a, list] of scattered) nodes.push(`[node name=${quote(uniq(nodeName(a.name)))} type="Node3D" parent="Vegetacion"]\nscript = ${sDis}\nescena = ${scene(a).ext}\ncolision = ${!!a.collision}\ntransformaciones = PackedFloat32Array(${list.flatMap(({ m: { elements: e } }) => [...row(e), e[12], e[13], e[14]].map((v) => round(v, 4))).join(', ')})`);
   }
+  const V = ctx.fx.volfog;
+  if (V.on) {
+    const deep = Math.max(V.altura - min, 1), tall = deep + V.caida * 2; sub.push(`[sub_resource type="FogMaterial" id="bruma"]\ndensity = ${round(V.densidad * 0.06, 5)}\nalbedo = ${color(V.color)}\nheight_falloff = ${round(Math.min(1, 1 / V.caida), 4)}\nedge_fade = 0.1`);
+    nodes.push(`[node name="Bruma" type="FogVolume" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(min + tall / 2)}, 0)\nsize = Vector3(${round(t.size * 1.5)}, ${round(tall)}, ${round(t.size * 1.5)})\nmaterial = SubResource("bruma")`);
+  }
+  // Al final, para que ya existan el cielo, el terreno y las plantas.
+  const live = Object.fromEntries(['rain', 'snow', 'wind', 'particles', 'vignette', 'motion', 'dof', 'grading', 'roughness', 'metallic'].map((k) => [k, ctx.fx[k]]));
+  if (Object.values(live).some((x) => x.on)) { files.set('efectos.gd', efectosGd); nodes.push(`[node name="Efectos" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/efectos.gd`)}\nvalores = ${dict(live)}`); }
+  if (['gi', 'volfog', 'reflections', 'dof'].some((k) => ctx.fx[k].on)) warnings.push('Iluminación global, niebla volumétrica, reflejos y profundidad de campo necesitan el modo Forward+ de Godot.');
   files.set('mapa.tscn', `[gd_scene load_steps=${ext.length + sub.length + 1} format=3]\n\n${ext.join('\n')}\n\n${sub.join('\n\n')}\n\n${nodes.join('\n\n')}\n`);
   return { files, warnings };
 }

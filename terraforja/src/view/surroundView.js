@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hookWith } from './surfaceFx.js';
 
 // Dibuja el terreno lejano con las mismas texturas del mapa, mezcladas por vértice.
 export class SurroundView {
@@ -6,7 +7,7 @@ export class SurroundView {
     this.group = new THREE.Group(); this.uniforms = { uLayers: terrainView.uniforms.uLayers, uTile: terrainView.uniforms.uTile, uCapas: { value: new THREE.Vector4() } };
     this.material = new THREE.MeshLambertMaterial();
     this.material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uniforms);
+      Object.assign(s.uniforms, this.uniforms); hookWith(s, 'suelo');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pesos; varying vec4 vPesos; varying vec3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position; vPesos = pesos;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
         precision highp sampler2DArray; varying vec4 vPesos; varying vec3 vT; uniform sampler2DArray uLayers; uniform float uTile[8]; uniform vec4 uCapas;

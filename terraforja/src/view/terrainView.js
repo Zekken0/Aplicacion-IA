@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hookWith } from './surfaceFx.js';
 import { LAYERS } from '../core/terrain.js';
 
 const Q = 64, V = Q + 1, STEPS = [1, 2, 4, 8, 16];
@@ -37,7 +38,7 @@ export class TerrainView {
     };
     this.material = new THREE.MeshLambertMaterial();
     this.material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uniforms);
+      Object.assign(s.uniforms, this.uniforms); hookWith(s, 'suelo');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = position;');
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>

@@ -47,7 +47,7 @@ export function buildUnreal(ctx) {
   for (const p of ctx.places) { const h = p.yaw / 2; far.push([`modelos/horizonte_${p.model}.glb`, ...r(toUnreal.pos(p.p)), ...r(toUnreal.quat([0, Math.sin(h), 0, Math.cos(h)])), p.s]); }
   if (ctx.groundGlb) { files.set('modelos/alrededores.glb', ctx.groundGlb); far.push(['modelos/alrededores.glb', 0, 0, 0, 0, 0, 0, 1, 1]); }
   files.set('mapa.json', JSON.stringify({
-    limite: ctx.limits * 100, nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
+    limite: ctx.limits * 100, efectos: ctx.fx, nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
     landscape: { resolucion: n, posicion: loc, escala: scale },
     sol: { direccion: r(toUnreal.pos(ctx.look.dir).map((v) => v / 100)), color: ctx.look.sun, intensidad: round(ctx.look.power * 3) }, horizonte: far,
     niebla: round(ctx.look.fog * 10, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: ctx.waterColor, opacidad: 0.85 },
@@ -55,6 +55,7 @@ export function buildUnreal(ctx) {
   for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unreal/')) files.set(`entorno/${f.slice(7)}`, b);
   if (ctx.waters.size) warnings.push('En Unreal cada zona de agua conserva su forma, su altura y su color, pero no su corriente.');
   warnings.push('Unreal no lee los shaders de Entorno Studio: el agua sale con un material sencillo del mismo color, y el cielo exacto está en entorno/LEEME.txt.');
+  if (['rain', 'snow', 'particles', 'wind', 'reflections', 'normal', 'aerial'].some((k) => ctx.fx[k].on)) warnings.push('Unreal no recibe lluvia, nieve, partículas, viento, reflejos, relieve ni Aerial Perspective. Sí la luz, las sombras, la niebla, las nubes y los efectos de imagen.');
   if (env.ciclo.on) warnings.push('El ciclo de momentos solo se exporta a Godot y Unity. A Unreal va el momento activo.');
   files.set('importar_en_unreal.py', script);
   files.set('LEEME.txt', `Mapa «${doc.name}» para Unreal Engine 5

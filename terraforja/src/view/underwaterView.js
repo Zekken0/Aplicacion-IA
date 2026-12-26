@@ -36,12 +36,12 @@ export class UnderwaterView {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: this.uniforms, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG }));
     quad.frustumCulled = false; this.scene.add(quad);
   }
-  render(renderer, scene, camera, level, values) {
+  render(renderer, scene, camera, level, values, out = null) {
     if (values !== this.values) { this.values = values; applyStyle(this.uniforms, values, 300); }
     const s = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (!this.target) { this.target = new THREE.WebGLRenderTarget(s.x, s.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(s.x, s.y, THREE.FloatType) }); this.uniforms.uEscena.value = this.target.texture; this.uniforms.uFondo.value = this.target.depthTexture; }
     else if (this.target.width !== s.x || this.target.height !== s.y) this.target.setSize(s.x, s.y);
     this.uniforms.uNivel.value = level; this.uniforms.uInvProy.value.copy(camera.projectionMatrixInverse); this.uniforms.uInvVista.value.copy(camera.matrixWorld);
-    renderer.setRenderTarget(this.target); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(this.scene, this.camera);
+    renderer.setRenderTarget(this.target); renderer.render(scene, camera); renderer.setRenderTarget(out); renderer.render(this.scene, this.camera); return this.target.depthTexture;
   }
 }

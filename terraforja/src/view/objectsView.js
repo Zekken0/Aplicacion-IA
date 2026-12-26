@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { dress } from './surfaceFx.js';
 
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 export const objMatrix = (o, out = new THREE.Matrix4()) => out.compose(P.fromArray(o.p), Q.fromArray(o.q), S.fromArray(o.s));
@@ -42,7 +43,7 @@ export class ObjectsView {
       const e = this.eye; lists[asset.far && (o.p[0] - e.x) ** 2 + (o.p[1] - e.y) ** 2 + (o.p[2] - e.z) ** 2 > NEAR * NEAR ? 1 : 0].push(oid);
     }
     let set = this.sets.get(id);
-    if (!set || set.parts !== asset.parts || set.far !== asset.far) { this.drop(id); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, levels: lists.map((_, i) => ({ parts: i ? asset.far : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
+    if (!set || set.parts !== asset.parts || set.far !== asset.far) { this.drop(id); for (const p of [...asset.parts, ...(asset.far || [])]) dress(p.material, !!(asset.plant || asset.pack || asset.packScene || /árbol|planta|natural/i.test(asset.cat || ''))); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, levels: lists.map((_, i) => ({ parts: i ? asset.far : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
     set.hasScatter = hasScatter;
     set.levels.forEach((l, i) => {
       const shown = lists[i];

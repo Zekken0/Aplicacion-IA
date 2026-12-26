@@ -4,6 +4,7 @@ import { QUALITY } from './view/viewport.js';
 import { SCULPT_TOOLS, STAMPS } from './core/brushes.js';
 import { SETS } from './core/species.js';
 import { HORIZON_MODELS, HORIZON_DEFAULT } from './core/horizon.js';
+import { TABS, PRESETS as MOODS } from './core/effects.js';
 import { SURROUND_TYPES } from './core/surround.js';
 import { TYPES, PRESETS, buildPreset, generate, autoPaint, erode, coverGrass } from './core/generate.js';
 import { Terrain } from './core/terrain.js';
@@ -15,7 +16,7 @@ import { slug } from './export/common.js';
 import { presetThumb, toolThumb } from './previews.js';
 import * as THREE from 'three';
 
-const MODES = [['select', 'Objetos', '1'], ['sculpt', 'Esculpir', '2'], ['paint', 'Texturas', '3'], ['grass', 'Pasto', '4'], ['scatter', 'Sembrar', '5'], ['path', 'Caminos', '6'], ['terrain', 'Terreno', '7'], ['water', 'Agua', '8'], ['env', 'Ambiente', '9'], ['horizon', 'Bordes', '0']];
+const MODES = [['select', 'Objetos', '1'], ['sculpt', 'Esculpir', '2'], ['paint', 'Texturas', '3'], ['grass', 'Pasto', '4'], ['scatter', 'Sembrar', '5'], ['path', 'Caminos', '6'], ['terrain', 'Terreno', '7'], ['water', 'Agua', '8'], ['env', 'Ambiente', '9'], ['fx', 'Entorno', ''], ['horizon', 'Bordes', '0']];
 const SIZES = { 128: '128 m, muy pequeño', 256: '256 m, pequeño', 512: '512 m, mediano', 1024: '1 km, grande', 2048: '2 km, muy grande', 4096: '4 km, enorme' };
 const DETAIL = { 257: 'Ligero (257)', 513: 'Normal (513)', 1025: 'Alto (1025)' };
 const lazyThumb = (make) => { const i = h('img', { alt: '' }); setTimeout(() => { try { i.src = make(); } catch (e) { console.error(e); } }, 30); return i; };
@@ -37,7 +38,7 @@ export function buildUI(app) {
   const viewBox = canvas.parentElement; viewBox.append(hud, tip); top.insertBefore(quality, top.children[9]);
   status.append(sHelp, h('.gap'), sPos, sObj); root.append(top, rail, panel, viewBox, side, lib, status); document.body.append(toasts);
 
-  for (const [m, label, key] of MODES) rail.append(h('button', { 'data-m': m, title: `${label} (${key})`, onclick: () => app.setMode(m) }, icon(m, ''), label));
+  for (const [m, label, key] of MODES) rail.append(h('button', { 'data-m': m, title: m === 'fx' ? 'Environment Settings' : `${label} (${key})`, onclick: () => app.setMode(m) }, icon(m, ''), label));
 
   const run = (text, fn) => busy(text, fn).catch((e) => { console.error(e); app.toast(e.message, 'error'); });
   const save = (as) => busy('Guardando el mapa…', () => app.save(as)).catch((e) => { app.toast(`No se pudo guardar: ${e.message}`, 'error'); return false; });
@@ -47,7 +48,7 @@ export function buildUI(app) {
   // ---------- paneles de cada herramienta ----------
   const brushFields = (b) => [slider('Tamaño', b.radius, { min: 1, max: Math.max(60, app.doc.terrain.size / 4), step: 0.5, curve: 2, unit: 'm' }, (v) => (b.radius = v)), slider('Fuerza', b.strength, { min: 0.02, max: 1 }, (v) => (b.strength = v)), slider('Suavidad del borde', b.softness, { min: 0, max: 1 }, (v) => (b.softness = v))];
   const sprite = (sheet, i, total, ratio) => { const rows = Math.ceil(total / 8); return h('.sprite', { style: `aspect-ratio:${ratio};background-image:url(herramientas/${sheet}.webp);background-size:800% ${rows * 100}%;background-position:${((i % 8) / 7) * 100}% ${rows > 1 ? (Math.floor(i / 8) / (rows - 1)) * 100 : 0}%` }); };
-  const ui = { grassGroup: 'Césped', sowKind: 'modelo', sowGroup: 'Todos', sowText: '', open: new Set(['modelo/General']) };
+  const ui = { grassGroup: 'Césped', sowKind: 'modelo', sowGroup: 'Todos', sowText: '', fxTab: 'lighting', fxOpen: new Set(), open: new Set(['modelo/General']) };
   // Espera a que se suelte el control antes de hacer el trabajo pesado.
   const later = (f, ms = 250) => { let t; return (v) => { clearTimeout(t); t = setTimeout(() => f(v), ms); }; };
   const sprite2 = (sheet, i) => { const e = sprite(sheet, Math.max(0, i), app.lists[sheet].length, '208/132'); e.style.width = '96px'; e.style.flex = 'none'; e.style.borderRadius = '6px'; return e; };
@@ -132,7 +133,7 @@ export function buildUI(app) {
         sect(b ? b.name : 'Mar general', !b && check('Poner agua en todo el mapa', e.water, (x) => { app.setWaterOptions({ water: x }); render(); }), own && slider(b?.river ? 'Subir o bajar' : 'Nivel', level, b?.river ? { min: -5, max: 5, step: 0.05, unit: 'm' } : { min: Math.min(-50, level), max: Math.max(200, level), step: 0.1, unit: 'm' }, slide), warn && h('p', { style: 'color:var(--warn)' }, warn), b?.river && h('p.note', {}, 'La corriente sigue el cauce, siempre hacia abajo.'),
           h('.row', {}, own && h('button', { onclick: () => app.lookWater() }, 'Verla'), own && h('button', { onclick: () => app.lookUnderwater() }, 'Ver por dentro'), h('button', { class: app.preview ? 'on' : '', onclick: async () => { app.preview = !app.preview; if (app.preview) await app.sound.start(); else app.sound.stop(); render(); } }, app.preview ? 'Parar sonido' : 'Oírla')), b && h('.row', {}, h('button', { onclick: () => askName('Cambiar nombre', b.name, (n) => app.renameWater(n)) }, 'Renombrar…'), h('button', { onclick: () => app.removeWater() }, 'Eliminar'))),
         own && sect('Tipo de agua', h('.grid', { style: '--cell:92px;max-height:300px;overflow-y:auto' }, waters.map(([n], i) => h('button.card', { title: n, class: look.estilo === n ? 'on' : '', onclick: () => { app.setWaterStyle(n); render(); } }, sprite('agua', i, waters.length, '208/132'), h('span', {}, n))))),
-        own && sect('Ajustes de esta agua', h('p.note', {}, 'Corriente, olas, espuma, burbujas y todo lo demás. Solo cambian esta agua.'), look.propia?.[look.estilo] && h('button', { onclick: () => { app.resetWater(); render(); } }, 'Restablecer'), controls('agua', app.waterControls, { ...app.waterValues }, (_, p) => app.tuneWater(p), { hex: (v, k) => toHex(v[k].slice(1)), rgb: (k, c) => ({ [k]: ['c', ...c] }) }))];
+        own && sect('Ajustes de esta agua', h('p.note', {}, 'Corriente, olas, espuma, burbujas y todo lo demás. Solo cambian esta agua.'), look.propia?.[look.estilo] && h('button', { onclick: () => { app.resetWater(); render(); } }, 'Restablecer'), controls('agua', app.waterControls, { ...app.plainValues(app.waterLook) }, (_, p) => app.tuneWater(p), { hex: (v, k) => toHex(v[k].slice(1)), rgb: (k, c) => ({ [k]: ['c', ...c] }) }))];
     },
     env() {
       const e = app.doc.env, m = app.moment, v = m.values, s = app.skies.get(`${v.cielo}|${v.clima || ''}`), set = (p) => app.setMoment(p), playing = !!app.cycle;
@@ -143,6 +144,21 @@ export function buildUI(app) {
         sect(`Cielo de «${m.name}»`, h('.row', {}, sprite2('cielo', app.lists.cielo.findIndex(([n]) => n === v.cielo)), h('p', {}, v.cielo, h('br'), h('span.note', {}, `Clima: ${v.clima || 'ninguno'}`))), h('button', { onclick: () => skyDialog() }, 'Cambiar cielo y clima…'),
           slider('Altura del sol', v.sunElevation ?? s?.elevation ?? 45, { min: -5, max: 90, step: 1, unit: 'grados' }, (x) => set({ sunElevation: x })), slider('Dirección del sol', v.sunAzimuth ?? s?.azimuth ?? 135, { min: 0, max: 360, step: 1, unit: 'grados' }, (x) => set({ sunAzimuth: x })), slider('Fuerza del sol', v.sunIntensity, { min: 0, max: 3 }, (x) => set({ sunIntensity: x })), slider('Luz ambiente', v.ambient, { min: 0, max: 3 }, (x) => set({ ambient: x })), slider('Niebla', v.fog, { min: 0, max: 200, step: 1, curve: 2 }, (x) => set({ fog: x })), color('Color del sol', v.sunColor || `#${(s?.color || new THREE.Color('#fff3dd')).getHexString()}`, (x) => set({ sunColor: x })), color('Color de la niebla', v.fogColor || `#${(s?.sky.horizon || new THREE.Color('#c6d8e2')).getHexString()}`, (x) => set({ fogColor: x })), h('button', { onclick: async () => { await set({ cielo: v.cielo }); render(); } }, 'Volver a la luz del cielo')),
         h('button', { onclick: () => window.api?.openTool('entorno').catch((x) => app.toast(x.message, 'error')) }, 'Abrir Entorno Studio completo')];
+    },
+    fx() {
+      const tab = TABS.find((t) => t.id === ui.fxTab), e = app.doc.env, fail = (x) => { console.error(x); app.toast(x.message, 'error'); };
+      const field = (id, f) => {
+        const v = app.fxValue(id, f), put = (x) => app.setEffect(id, { [f.k]: x }).catch(fail);
+        return f.t === 'n' ? slider(f.n, v, { min: f.a, max: f.b, step: f.s || 0.01, curve: f.q || 1, unit: f.u || '' }, put) : f.t === 'c' ? color(f.n, v, put) : f.t === 'b' ? check(f.n, !!v, (x) => put(x ? 1 : 0)) : h('.field', {}, h('span', {}, f.n), select(f.o, v, put));
+      };
+      const row = (x) => {
+        const on = app.fx[x.id].on, open = ui.fxOpen.has(x.id), sw = h('button.switch', { role: 'switch', 'aria-checked': String(on), 'aria-label': `${x.name}: ${on ? 'encendido' : 'apagado'}`, title: on ? 'Apagar' : 'Encender', onclick: async () => { if (!on) ui.fxOpen.add(x.id); await app.setEffect(x.id, { on: !on }).catch(fail); render(); } });
+        return h('.fx', {}, h('.fx-head', {}, h('span', {}, x.name), h('button.pill', { 'aria-expanded': String(open), onclick: () => { if (open) ui.fxOpen.delete(x.id); else ui.fxOpen.add(x.id); render(); } }, open ? 'Cerrar' : 'Configurar'), sw),
+          open && h('.stack', { class: on ? '' : 'dimmed' }, h('p.note', {}, x.note), x.id === 'sky' && h('button', { onclick: () => skyDialog() }, `Cambiar cielo: ${app.moment.values.cielo}…`), x.fields.map((f) => field(x.id, f)), x.id === 'cycle' && h('button', { class: app.cycle ? 'on' : '', onclick: () => (app.cycle ? app.stopCycle() : run('Preparando los cielos…', () => { e.ciclo.rapido = Math.max(1, e.ciclo.segundos / 6); return app.playCycle(); })) }, app.cycle ? 'Parar la muestra' : 'Ver una muestra rápida'), h('button', { onclick: async () => { await app.resetEffect(x.id).catch(fail); render(); } }, 'Volver a los valores de partida')));
+      };
+      return [h('h2', {}, 'Environment Settings'), h('p.note', {}, `Elige un ambiente y cambia después lo que quieras. Se aplica al momento «${app.moment.name}».`),
+        h('.grid', { style: '--cell:92px' }, MOODS.map((p) => h('button.card', { title: p.note, class: e.ambiente === p.id ? 'on' : '', onclick: () => run(`Preparando ${p.note.toLowerCase()}…`, async () => { await app.applyPreset(p); render(); }) }, sprite('cielo', app.lists.cielo.findIndex(([n]) => n === p.dia.cielo), app.lists.cielo.length, '208/132'), h('span', {}, p.name)))),
+        h('.tabs-fx', { role: 'tablist' }, TABS.map((t) => h('button', { role: 'tab', 'aria-selected': String(t === tab), class: t === tab ? 'on' : '', onclick: () => { ui.fxTab = t.id; render(); } }, t.name))), h('h2', {}, tab.name), h('p.note', {}, tab.note), h('.stack', { style: 'gap:0' }, tab.effects.map(row))];
     },
     horizon() {
       const z = app.doc.env.horizonte, c = z || HORIZON_DEFAULT, set = (p) => run('Colocando el horizonte…', async () => { await app.setHorizon(p); render(); }), slide = later((p) => app.setHorizon(p), 60);

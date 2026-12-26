@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { blades, grassCell, pitchOf } from '../core/grass.js';
+import { hookWith } from './surfaceFx.js';
 import { mulberry32 } from '../core/noise.js';
 
 const MAX = 40000;
@@ -12,7 +13,7 @@ export class GrassView {
     this.uniforms = { uFar: { value: 60 }, uCam: { value: new THREE.Vector3() }, uHierba: { value: null }, uAlturas: ground.uAlturas, uTam: ground.uTam, uRes: ground.uRes };
     this.material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true });
     this.material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.uniforms);
+      Object.assign(s.uniforms, this.uniforms); hookWith(s, 'suelo');
       // Cada brizna mira si su sitio está pintado y se apoya en el suelo que tiene debajo.
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
           attribute vec4 iPos; attribute vec2 iRot; attribute vec2 raiz; uniform float uFar, uTam, uRes; uniform vec3 uCam; uniform sampler2D uHierba; uniform highp sampler2D uAlturas;
@@ -27,7 +28,7 @@ export class GrassView {
           vec2 uvp = pie / uTam + 0.5; float hay = texture2D(uHierba, (uvp * (uRes - 1.0) + 0.5) / uRes).r;
           float queda = (1.0 - smoothstep(uFar * 0.8, uFar, distance(uCam.xz, pie))) * step(azar(floor(pie * 9.0)) * 0.99 + 0.005, hay) * step(abs(uvp.x - 0.5), 0.5) * step(abs(uvp.y - 0.5), 0.5);
           vec2 g = giro * ((position.xz - raiz) * iRot.y) * iPos.w * queda; vec3 up = objectNormal;
-          vec3 transformed = vec3(pie.x + g.x, mix(mix(h00, h10, fp.x), mix(h01, h11, fp.x), fp.y), pie.y + g.y) + vec3(up.x * 0.4, 1.0, up.z * 0.4) * position.y * iPos.w * queda;`);
+          vec3 transformed = vec3(pie.x + g.x, mix(mix(h00, h10, fp.x), mix(h01, h11, fp.x), fp.y), pie.y + g.y) + vec3(up.x * 0.4, 1.0, up.z * 0.4) * position.y * iPos.w * queda; transformed += fxViento(transformed, position.y * iPos.w * queda * (0.5 + position.y * iPos.w));`);
       // Las hojas se iluminan como el suelo por las dos caras; si no, la de atrás sale negra.
       s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };

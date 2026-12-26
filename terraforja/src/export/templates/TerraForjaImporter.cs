@@ -16,11 +16,17 @@ public static class TerraForjaImporter
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
     [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
     [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; }
+    [Serializable] class Efecto
+    {
+        public string nombre, texto; public bool activo; public CicloAmbiente.Propiedad[] valores;
+        public float N(string k) { foreach (var p in valores) if (p.nombre == k) return p.v[0]; return 0; }
+        public Color C(string k) { foreach (var p in valores) if (p.nombre == k) return new Color(p.v[0], p.v[1], p.v[2]); return Color.white; }
+    }
     [Serializable] class Mapa
     {
         public string nombre; public float tamano, minimo, rango, limite; public int resolucion;
         public Capa[] capas; public Pasto pasto; public CicloAmbiente.Momento luz; public Agua agua; public Ciclo ciclo;
-        public Recurso[] recursos; public Objeto[] objetos;
+        public Efecto[] efectos; public Recurso[] recursos; public Objeto[] objetos;
     }
 
     [MenuItem("TerraForja/Importar mapa...")]
@@ -47,6 +53,7 @@ public static class TerraForjaImporter
         CrearTerreno(mapa, dir, gen, raiz.transform);
         MontarEntorno(mapa, raiz.transform);
         ColocarObjetos(mapa, dir, gen, raiz.transform);
+        AplicarEfectos(mapa, gen, raiz.transform);
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(raiz.scene);
@@ -155,6 +162,143 @@ public static class TerraForjaImporter
         ciclo.cambio = m.ciclo.cambio;
         ciclo.inicial = m.ciclo.inicial;
         ciclo.momentos = m.ciclo.momentos;
+    }
+
+    // ---------- Environment Settings ----------
+    static void AplicarEfectos(Mapa m, string gen, Transform raiz)
+    {
+        if (m.efectos == null) return;
+        var e = new Dictionary<string, Efecto>();
+        foreach (var x in m.efectos) e[x.nombre] = x;
+        var sol = RenderSettings.sun;
+        if (sol != null)
+        {
+            sol.shadows = e["shadows"].activo ? (e["shadows"].N("suavidad") < 0.2f ? LightShadows.Hard : LightShadows.Soft) : LightShadows.None;
+            sol.shadowStrength = e["shadows"].N("fuerza");
+        }
+        if (!e["ambient"].activo) { RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; }
+        else if (e["ambient"].C("color") != Color.white)
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = e["ambient"].C("color");
+            RenderSettings.ambientEquatorColor = e["ambient"].C("color") * 0.8f;
+            RenderSettings.ambientGroundColor = e["ambient"].C("suelo");
+        }
+        Vector3 aire = Vector3.zero;
+        if (e["wind"].activo)
+        {
+            float a = -e["wind"].N("direccion") * Mathf.Deg2Rad, k = e["wind"].N("fuerza");
+            aire = new Vector3(Mathf.Sin(a), 0, -Mathf.Cos(a)) * k;
+            var zona = new GameObject("Viento").AddComponent<WindZone>();
+            zona.transform.SetParent(raiz, false);
+            if (k > 0) zona.transform.rotation = Quaternion.LookRotation(aire);
+            zona.windMain = k;
+            zona.windTurbulence = e["wind"].N("rachas");
+        }
+        if (e["rain"].activo) Particulas("Lluvia", e["rain"], raiz, gen, aire * 7 + Vector3.down * 17 * e["rain"].N("velocidad"), 0.03f, new Color(0.81f, 0.87f, 0.91f, 0.45f), new Vector3(60, 1, 60), 17, 2, 14000, true);
+        if (e["snow"].activo) Particulas("Nieve", e["snow"], raiz, gen, aire * 3 + Vector3.down * 1.7f * e["snow"].N("velocidad"), 0.07f, Color.white, new Vector3(44, 1, 44), 13, 14, 14000, false);
+        if (e["particles"].activo)
+        {
+            string t = e["particles"].texto;
+            float baja = t == "hojas" ? -0.9f : t == "ceniza" ? -0.45f : 0.03f;
+            Particulas("Particulas", e["particles"], raiz, gen, (aire * 2.5f + Vector3.up * baja) * e["particles"].N("velocidad"), t == "hojas" ? 0.2f : t == "luciernagas" ? 0.12f : 0.05f, e["particles"].C("color"), new Vector3(40, t == "luciernagas" ? 8 : 18, 40), 0, 10, 2500, false);
+        }
+        Postproceso(e, gen, raiz);
+    }
+
+    static void Particulas(string nombre, Efecto f, Transform raiz, string gen, Vector3 vel, float tam, Color color, Vector3 caja, float arriba, float vida, int maximo, bool rayas)
+    {
+        var go = new GameObject(nombre);
+        go.transform.SetParent(raiz, false);
+        go.AddComponent<SeguirCamara>().arriba = arriba;
+        var ps = go.AddComponent<ParticleSystem>();
+        var main = ps.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.startLifetime = vida;
+        main.startSpeed = 0;
+        main.startSize = tam * f.N("tamano");
+        main.startColor = color;
+        main.maxParticles = Mathf.Max(1, (int)(maximo * f.N("cantidad")));
+        main.prewarm = true;
+        var emision = ps.emission;
+        emision.rateOverTime = main.maxParticles / vida;
+        var forma = ps.shape;
+        forma.shapeType = ParticleSystemShapeType.Box;
+        forma.scale = caja;
+        var v = ps.velocityOverLifetime;
+        v.enabled = true;
+        v.space = ParticleSystemSimulationSpace.World;
+        v.x = vel.x; v.y = vel.y; v.z = vel.z;
+        if (!rayas)
+        {
+            var ruido = ps.noise;
+            ruido.enabled = true;
+            ruido.strength = 0.5f;
+        }
+        var r = go.GetComponent<ParticleSystemRenderer>();
+        var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (sh == null || GraphicsSettings.defaultRenderPipeline == null) sh = Shader.Find("Sprites/Default");
+        var mat = new Material(sh);
+        AssetDatabase.CreateAsset(mat, gen + "/" + nombre + ".mat");
+        r.sharedMaterial = mat;
+        if (rayas) { r.renderMode = ParticleSystemRenderMode.Stretch; r.lengthScale = 1; r.velocityScale = 0.04f; }
+    }
+
+    // URP se usa por su nombre: así el importador compila también en proyectos que no lo tienen.
+    static Type Tipo(string nombre)
+    {
+        foreach (var a in AppDomain.CurrentDomain.GetAssemblies()) { var t = a.GetType(nombre); if (t != null) return t; }
+        return null;
+    }
+
+    static void Postproceso(Dictionary<string, Efecto> e, string gen, Transform raiz)
+    {
+        bool algo = false;
+        foreach (var k in new[] { "bloom", "grading", "dof", "motion", "vignette", "exposure" }) algo |= e[k].activo;
+        if (!algo) return;
+        const string URP = "UnityEngine.Rendering.Universal.";
+        Type tVolumen = Tipo("UnityEngine.Rendering.Volume"), tPerfil = Tipo("UnityEngine.Rendering.VolumeProfile");
+        if (tVolumen == null || tPerfil == null || Tipo(URP + "Bloom") == null)
+        {
+            Debug.LogWarning("TerraForja: los efectos de imagen necesitan URP. Instálalo y vuelve a importar el mapa.");
+            return;
+        }
+        var perfil = ScriptableObject.CreateInstance(tPerfil);
+        AssetDatabase.CreateAsset(perfil, gen + "/Efectos.asset");
+        Action<string, object[]> poner = (tipo, pares) =>
+        {
+            var t = Tipo(URP + tipo);
+            if (t == null) return;
+            var c = (UnityEngine.Object)tPerfil.GetMethod("Add", new[] { typeof(Type), typeof(bool) }).Invoke(perfil, new object[] { t, false });
+            for (int i = 0; i < pares.Length; i += 2)
+            {
+                var campo = t.GetField((string)pares[i]);
+                if (campo == null) continue;
+                var p = campo.GetValue(c);
+                var valor = p.GetType().GetProperty("value");
+                object x = pares[i + 1];
+                if (valor.PropertyType.IsEnum) x = Enum.ToObject(valor.PropertyType, x);
+                valor.SetValue(p, x, null);
+                p.GetType().GetProperty("overrideState").SetValue(p, true, null);
+            }
+            AssetDatabase.AddObjectToAsset(c, perfil);
+        };
+        if (e["bloom"].activo) poner("Bloom", new object[] { "intensity", e["bloom"].N("intensidad") * 1.5f, "threshold", e["bloom"].N("umbral"), "scatter", e["bloom"].N("radio") });
+        if (e["vignette"].activo) poner("Vignette", new object[] { "intensity", e["vignette"].N("fuerza"), "smoothness", e["vignette"].N("suavidad"), "color", e["vignette"].C("color") });
+        if (e["motion"].activo) poner("MotionBlur", new object[] { "intensity", Mathf.Clamp01(e["motion"].N("fuerza")) });
+        if (e["dof"].activo) poner("DepthOfField", new object[] { "mode", 1, "gaussianStart", e["dof"].N("enfoque") + e["dof"].N("rango") / 2, "gaussianEnd", e["dof"].N("enfoque") * 1.5f + e["dof"].N("rango"), "gaussianMaxRadius", Mathf.Clamp(e["dof"].N("desenfoque"), 0.5f, 1.5f) });
+        if (e["grading"].activo || e["exposure"].activo)
+        {
+            var g = e["grading"];
+            float ev = (e["exposure"].activo ? e["exposure"].N("valor") : 0) + (g.activo ? Mathf.Log(g.N("brillo"), 2) : 0);
+            poner("ColorAdjustments", new object[] { "postExposure", ev, "contrast", g.activo ? (g.N("contraste") - 1) * 100 : 0f, "saturation", g.activo ? (g.N("saturacion") - 1) * 100 : 0f });
+            if (g.activo) poner("WhiteBalance", new object[] { "temperature", g.N("temperatura") * 60, "tint", g.N("matiz") * 60 });
+        }
+        var vol = new GameObject("Efectos").AddComponent(tVolumen);
+        vol.transform.SetParent(raiz, false);
+        tVolumen.GetProperty("isGlobal").SetValue(vol, true, null);
+        tVolumen.GetField("sharedProfile").SetValue(vol, perfil);
+        EditorUtility.SetDirty(perfil);
     }
 
     static void PonerMateriales(GameObject go, Dictionary<string, Material> mats)

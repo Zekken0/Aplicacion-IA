@@ -7,7 +7,7 @@ import { porLuz, JUEGO } from './luces.js';
 import { basico } from './superficies.js';
 import { aspecto, variante, tono, plano } from './aspecto.js';
 import { MATERIAL, FLOOR, surfaceOf, dibujo, vestido, wallSurface, paredKind, floorSurface } from './materials.js';
-import { finishMaterial, realMaterial, leafTexture, renueva, TILE } from './acabados.js';
+import { finishMaterial, realMaterial, lamina, renueva, TILE } from './acabados.js';
 import { IMAGES } from './images.js';
 import { DEF } from './catalog.js';
 
@@ -130,7 +130,7 @@ export function material(raw) {
   const { id, color, t } = sel, d = MATERIAL[id]; if (t) return skin(t, color, d); const s = surfaceOf(sel); if (s) return finishMaterial(s); if (d.foto) return realMaterial(d, color);
   const key = id + color + aspecto(); if (matCache.has(key)) return matCache.get(key);
   const m = new THREE.MeshStandardMaterial({ color, roughness: plano() ? 1 : d.rough, metalness: plano() ? 0 : d.metal, name: d.name });
-  if (d.atlas) m.map = leafTexture();
+  if (d.atlas) m.map = lamina(d.lamina || 'hojas');
   if (d.glass) Object.assign(m, { transparent: true, opacity: .22, depthWrite: false });
   if (d.glow) { m.emissive.set(color); m.emissiveIntensity = .55; }
   if (matCache.size > 300) matCache.clear();

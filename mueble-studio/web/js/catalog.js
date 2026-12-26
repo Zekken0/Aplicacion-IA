@@ -7,6 +7,7 @@ import { conSonido } from './sonidos.js';
 import { conLuz, normalizaLuz } from './luces.js';
 import './camas.js';
 import './exterior.js';
+import './arte.js';
 import './epocas.js';
 import './modular.js';
 import './trazo.js';
@@ -373,7 +374,7 @@ const MORE = [
 ];
 /** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
 export const CATALOG = [...BASE, ...MORE, ...PLANTAS, ...CASA, ...PIEZAS, CONJUNTO];
-export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Castillo', 'Modular'];
+export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Figuras', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Castillo', 'Modular'];
 export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 

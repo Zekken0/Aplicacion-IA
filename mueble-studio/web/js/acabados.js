@@ -12,12 +12,12 @@ export const onSurface = (f, used) => { redraw = f; scene = used; };
 /** Mientras se exporta no se descarta nada, aunque no esté en la escena. */
 export async function holding(job) { holds++; try { return await job(); } finally { holds--; } }
 /** Espera a que estén todas las superficies pedidas. */
-export const surfacesReady = () => Promise.all([leaves?.ready, ...cargas, jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : null]);
-let leaves = null;
-/** Textura que comparten todas las plantas; se carga con la primera. */
-export function leafTexture() {
-  if (leaves) return leaves.tex; leaves = {}; leaves.ready = new Promise(ok => { leaves.tex = new THREE.TextureLoader().load(new URL('../img/hojas.jpg', import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); });
-  leaves.tex.colorSpace = THREE.SRGBColorSpace; leaves.tex.anisotropy = 4; leaves.tex.name = 'Hojas'; return leaves.tex;
+export const surfacesReady = () => Promise.all([...[...laminas.values()].map(l => l.ready), ...cargas, jobs.size || queue.length ? new Promise(ok => waiting.push(ok)) : null]);
+const laminas = new Map();
+/** Lámina que comparten muchos objetos: las hojas de las plantas o las obras de los cuadros. Se carga con el primero que la usa. */
+export function lamina(nombre) {
+  if (laminas.has(nombre)) return laminas.get(nombre).tex; const l = {}; laminas.set(nombre, l); l.ready = new Promise(ok => { l.tex = new THREE.TextureLoader().load(new URL(`../img/${nombre}.jpg`, import.meta.url).href, () => { redraw(); ok(); }, undefined, ok); });
+  l.tex.colorSpace = THREE.SRGBColorSpace; l.tex.anisotropy = nombre === 'arte' ? 8 : 4; l.tex.name = nombre[0].toUpperCase() + nombre.slice(1); return l.tex;
 }
 
 const cargas = new Set(), fotos = new Map();

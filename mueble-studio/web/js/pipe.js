@@ -74,9 +74,9 @@ function mosaic(o, img, name, tail) {
   return out;
 }
 
-const HOJAS_HDR = 'thojas.hdr', tint = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * parseInt(b.slice(i, i + 2), 16) / 255).toString(16).padStart(2, '0')).join('');
+const HDR = l => `t${l || 'hojas'}.hdr`, tint = (a, b) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * parseInt(b.slice(i, i + 2), 16) / 255).toString(16).padStart(2, '0')).join('');
 /** Hojas con su foto: se envían como malla OBJ, que lleva las coordenadas de la textura. */
-function leaves(solids, name) {
+function leaves(solids, name, lam) {
   const V = [], T = [], F = []; let v = 0;
   for (const o of solids) {
     const a = (o.rot?.[2] || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), n = o.skin[0].length, m = o.skin.length, q = (i, j) => { const k = v + i * n + j % n + 1; return `${k}/${k}`; };
@@ -84,7 +84,7 @@ function leaves(solids, name) {
     for (let i = 0; i + 1 < m; i++) for (let j = 0; j < n; j++) F.push(`f ${q(i, j)} ${q(i, j + 1)} ${q(i + 1, j + 1)}`, `f ${q(i, j)} ${q(i + 1, j + 1)} ${q(i + 1, j)}`);
     for (let j = 1; j + 1 < n; j++) F.push(`f ${q(0, 0)} ${q(0, j + 1)} ${q(0, j)}`, `f ${q(m - 1, 0)} ${q(m - 1, j)} ${q(m - 1, j + 1)}`); v += n * m;
   }
-  const file = `t${name.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 36)}.obj`; files.set(HOJAS_HDR, { hojas: true }); files.set(file, { obj: [...V, ...T, ...F].join('\n') + '\n' }); return `load("${file}")`;
+  const file = `t${name.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 36)}.obj`; files.set(HDR(lam), { lamina: lam || 'hojas' }); files.set(file, { obj: [...V, ...T, ...F].join('\n') + '\n' }); return `load("${file}")`;
 }
 
 /** Acabado de lo que brilla cuando no está como lo pinta su material: lámparas apagadas y pantallas encendidas. */
@@ -100,10 +100,10 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
     if (k.startsWith('imagen') && !union) { g[clave].forEach((o, i) => out.push(...mosaic(o, IMAGES.get(k.slice(7) || it.img), `${prefix}_imagen${k.slice(7)}${suf}${it.parts ? `_${i}` : ''}`, tail).map(q => lz?.on ? q.replace(/color="(#\w+)", roughness=0\.6/g, 'color="$1", roughness=0.6, emissive="$1", emission=1.4') : q))); continue; }
     const natural = MATERIAL[it.m[k]?.id]?.atlas && !it.m[k].t && g[clave][0].uv, foto = natural && files && !union && files.size < 50, sel = natural ? { id: 'hoja', color: tint(g[clave][0].tono, it.m[k].color) } : it.m[k];
     // Unión booleana para archivos (un sólido limpio); mallas unidas sin más para el render.
-    let body = foto ? leaves(g[clave], `${prefix}${k}`) : union && g[clave].length > 1 && !g[clave][0].uv && g[clave].length < 40 ? `(${solid(g[clave][0])})` + g[clave].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[clave]);
+    let body = foto ? leaves(g[clave], `${prefix}${k}`, MATERIAL[it.m[k].id].lamina) : union && g[clave].length > 1 && !g[clave][0].uv && g[clave].length < 40 && g[clave].reduce((s, o) => s + (o.skin ? o.skin.length * o.skin[0].length : 0), 0) < 1200 ? `(${solid(g[clave][0])})` + g[clave].slice(1).map(o => `\n  | add(${solid(o)})`).join('') : joined(g[clave]);
     if (place) body += '\n ' + tail;
     if (unit !== 1) body += ` | scale(${unit})`;
-    out.push(`${prefix}_${k.replace(':', '')}${suf} = ${body}\n  | ${lz && !k.startsWith('imagen') && brillo(it.m[k], lz) || (k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HOJAS_HDR}", color="${it.m[k].color}", roughness=0.55)` : (g[clave].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr'].includes(basico(surfaceOf(sel)?.kind || '')) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[clave], place ? it.rot : 0))))}`);
+    out.push(`${prefix}_${k.replace(':', '')}${suf} = ${body}\n  | ${lz && !k.startsWith('imagen') && brillo(it.m[k], lz) || (k.startsWith('imagen') ? 'mat("imagen", color="#c8c4ba")' : foto ? `mat("foto", texture="${HDR(MATERIAL[it.m[k].id].lamina)}", color="${it.m[k].color}", roughness=0.55)` : (g[clave].some(s => s.strips || s.skin) ? even : m => m)(finish(w ? { ...sel, w } : sel, ['ashlar', 'brick', 'rubble', 'slate', 'rooftile', 'batten', 'corr'].includes(basico(surfaceOf(sel)?.kind || '')) || MATERIAL[sel.id].foto?.hiladas && !sel.t ? 0 : grain(g[clave], place ? it.rot : 0))))}`);
   }
   return out.join('\n');
 }

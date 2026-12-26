@@ -59,6 +59,7 @@ export const MATERIALS = [
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('hojareal', 'Hoja natural', '', '#ffffff', .55, 0, null, '"hoja", roughness=0.55', { atlas: true }), // la foto de img/hojas.jpg; el color la tiñe
+  m('arte', 'Obra', '', '#ffffff', .62, 0, null, '"hoja", roughness=0.6', { atlas: true, lamina: 'arte' }), // las obras de img/arte.jpg
   m('luz', 'Pantalla', '', '#fff1d6', .9, 0, null, '"pantalla", roughness=0.9, emission=3', { glow: true }),
 ];
 export const MATERIAL = Object.fromEntries(MATERIALS.map(x => [x.id, x]));

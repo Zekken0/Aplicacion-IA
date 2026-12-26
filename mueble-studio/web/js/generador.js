@@ -1,4 +1,5 @@
 // Generador de casas: la misma semilla y las mismas opciones dan siempre la misma casa.
+import { OBRAS as OBRAS_ARTE, VISTE_MARCO } from './arte.js';
 import { esLampara } from './luces.js';
 import { shape, terrain } from './relieve.js';
 import { DEF, normalizeItem, itemSize } from './catalog.js';
@@ -8,6 +9,7 @@ import { ponEscalera, transitable } from './paso.js';
 import { vestida } from './escaleras.js';
 import { connect, neighbours, yardSpot, viewRoom, hitsHouse, normalizeHouse, fitPlot, levels, despeja, DECOS, ZONES } from './house.js';
 
+const TITULOS_ARTE = OBRAS_ARTE.map(o => o[0]);
 const c = (id, color) => color ? { id, color } : { id }, V = '#6b4a32';
 const ROPA = { Salón: ['hogar', 'sofa', 'mesacentro+', 'estanteria', 'lampara', 'planta'], Cocina: ['nevera', 'cocina', 'fregadero', 'mesa+'], Dormitorio: ['cama', 'mesilla', 'armario', 'alfombra+'], Taller: ['escritorio', 'sillaoficina', 'estanteria'], Baño: ['banera', 'inodoro', 'lavabo'], Vestíbulo: ['zapatero', 'planta'], Garaje: ['estanteria', 'cajon'] };
 const SUELO = c('cesped', '#77773f'), POCO = { Salón: ['hogar', 'silla', 'cajon'], Cocina: ['cocina', 'mesalarga+', 'barril'], Dormitorio: ['cama', 'cofre'], Taller: ['cajon', 'estanteria'], Baño: ['banera', 'inodoro'], Vestíbulo: ['cajon'] }, OBRA = { Salón: ['ladrillos', 'escaleramano'], Cocina: ['sacos'], Dormitorio: ['sacos'], Taller: ['ladrillos', 'sacos'], Baño: ['sacos'] };
@@ -170,6 +172,22 @@ export const EPOCAS = {
     alt: [{}, { bajo: c('ladrillo', '#8f5a48') }], win: ['Ventanal'], door: ['Doble', 1.5], inner: 'Hueco sin puerta', ww: 2, h: 2.7, wall: ['#9d9a92'], floor: ['hormigon'], rooms: { Salón: ['cajon'], Cocina: ['sacos'], Taller: ['cajon'] }, yard: ['ladrillos', 'arena', 'rocas', 'cercarota', 'troncocaido', 'andamio'], path: c('hormigon', '#7d766a'),
   },
 };
+/** Lo que se cuelga y se pone encima según el estilo: { pared, encima, suelo }. */
+const ADORNOS = {
+  rustico: { pared: [['pintura', { tipo: 'Rústico' }], ['macrame'], ['platos'], ['pintura', { tipo: 'Con paspartú' }]], encima: [['ramas'], ['animal'], ['relojmesa'], ['velero'], ['cuenco'], ['retratos']], suelo: [] },
+  moderno: { pared: [['triptico'], ['lienzo'], ['galeria', { reparto: 'Cuadrícula', tipo: 'Moderno' }], ['pintura', { tipo: 'Flotante' }]], encima: [['escultura'], ['cuenco'], ['ramas'], ['geoda'], ['sujetalibros'], ['pareja']], suelo: [] },
+  clasico: { pared: [['pintura', { tipo: 'Clásico dorado' }], ['galeria'], ['espejosol'], ['pintura', { tipo: 'Ovalado', w: .6, h: .75 }]], encima: [['busto'], ['globo'], ['relojmesa'], ['retratos'], ['bailarina'], ['ajedrez'], ['sujetalibros']], suelo: [['relojpie']] },
+};
+const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'], FAUNA = ['Elefante', 'Gato', 'Búho', 'Caballo', 'Ciervo', 'Conejo', 'Pájaro', 'Ballena'];
+/** Cuadros, figuras y recuerdos en salones, dormitorios y pasillos. Lleva su propio azar: no cambia el resto de la casa. */
+function decora(p, estilo, E, semilla, nuevo) {
+  const R = random(semilla * 7919 + 17), A = ADORNOS[/Moderno|Futurista|moderna|negra/i.test(estilo) ? 'moderno' : /campo|roja|chalet/i.test(estilo) ? 'clasico' : 'rustico'], uno = L => L[Math.floor(R() * L.length)];
+  for (const r of p.rooms) {
+    if (/Baño|Garaje/.test(r.name)) continue; const grande = /Salón/.test(r.name), view = viewRoom(p, r), pon = ([type, q = {}]) => { const x = { ...q }; if (type === 'escultura') x.forma = uno(FORMA_ARTE); if (type === 'animal') x.animal = uno(FAUNA); if (DEF[type].params.some(v => v.k === 'obra')) x.obra = uno(TITULOS_ARTE); if (type === 'galeria') x.serie = 1 + Math.floor(R() * 16); if (['galeria', 'triptico'].includes(type)) x.w = 1.5;
+      const v = VISTE_MARCO[x.tipo], it = normalizeItem({ type, p: x, ...(v ? { m: { marco: { id: v[0], color: v[1] } } } : {}) }, 0); if (!findSpot(it, r.items, view)) return false; it.id = nuevo(); r.items.push(it); settle(r); if (DEF[type].mount === 'encima' && it.z < .05 || collisions(r.items).has(it.id) || !transitable(p, r)) { r.items.pop(); return false; } return true; };
+    for (let k = 0, n = grande ? 2 : 1; k < n; k++) pon(uno(A.pared)); const apoyos = r.items.filter(i => DEF[i.type].top && DEF[i.type].mount === 'suelo').length; for (let k = 0; k < Math.min(apoyos, grande ? 3 : 1); k++) pon(uno(A.encima)); if (grande && A.suelo.length && R() > .5) pon(uno(A.suelo));
+  }
+}
 const OBRA_ESCALERA = (estilo, E) => /Medieval|cuento|guardabosques|troncos|Rústico|abandonad|musgo|Caserón/i.test(estilo) ? ['Rústica'] : /obra/i.test(estilo) ? ['Industrial'] : /piedra|derrumbada|quemada/i.test(estilo) ? ['Piedra', 'Rústica'] : /Moderno|moderna|negra/i.test(estilo) ? ['Moderna', 'Flotante', 'Industrial'] : estilo === 'Futurista' ? ['Flotante', 'Moderna'] : ['Clásica', 'Clásica', 'Rústica'];
 /** El estilo en femenino, para «casa …». */
 export const nombre = e => EPOCAS[e]?.titulo || e.toLowerCase().replace(/o$/, 'a');
@@ -246,6 +264,7 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   if (E.chimney) { const it = put({ type: E.chimney[0], ...(E.chimney[1] ? { m: E.chimney[1] } : {}), ...(E.chimney[0] === 'chimeneatejado' ? { p: { h: 2.2 } } : {}) }); if (it && yardSpot(p, it, clash)) p.yard.push(it); }
   const { w: pw, d: pd } = p.house.plot; for (const t of E.yard) { if (t === 'tarima' && hondo) continue; const it = put({ type: t, rot: ['barril'].includes(t) ? Math.floor(R() * 360) : pick([0, 90, 180, 270]) }); if (!it) continue; let ok = false; const [ex, ey] = halfExtent(it); for (let k = 0; k < 60 && !ok; k++) { it.x = (R() - .5) * (pw - 2 * ex - 1.2); it.y = (R() - .5) * (pd - 2 * ey - 1.2); ok = pw > 2 * ex + 1.2 && Math.abs(it.x) + 0 > ex + .8 | it.y > 0 && !hitsAny(p, it, ex, ey) && !clash(it); } if (ok) p.yard.push(it); }
   if (E.ruina) { despeja(p); for (const r of p.rooms) for (const i of r.items) if (E.ruina[0] !== 'Sin terminar') i.w = E.wear.edad; }
+  if (muebles && !E.ruina && estilo !== 'Medieval') decora(p, estilo, E, semilla, () => id++);
   // una luz en cada habitación que no tenga
   if (muebles && !E.ruina) for (const r of p.rooms) if (!r.items.some(i => esLampara(i))) {
     const s = Math.min(r.room.w, r.room.d), t = estilo === 'Medieval' ? 'candelabro' : s < 2.4 || E.h < 2.4 || r.name === 'Baño' || estilo === 'Futurista' ? 'plafon' : 'colgante';

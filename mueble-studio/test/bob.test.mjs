@@ -19,7 +19,7 @@ import { collisions } from '../web/js/room.js';
 const BOB = fileURLToPath(new URL('../motor/bob-linux-x86_64', import.meta.url));
 chmodSync(BOB, 0o755);
 // Formas radiales o inclinadas: ocupan algo menos que la caja que anuncian, nunca más.
-const SUELTOS = new Set([...PIEZAS.map(d => d.id), ...PLANTAS.map(d => d.id), 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie', 'estanque', 'trazo', 'hoguera', 'tocon', 'troncocaido', 'setas', 'cercarota', 'hormigonera', 'arena']);
+const SUELTOS = new Set([...PIEZAS.map(d => d.id), ...PLANTAS.map(d => d.id), 'ventiladortecho', 'aranalamp', 'perchero', 'sillaoficina', 'espejopie', 'estanque', 'trazo', 'hoguera', 'tocon', 'troncocaido', 'setas', 'cercarota', 'hormigonera', 'arena', ...CATALOG.filter(d => d.cat === 'Figuras').map(d => d.id), 'platos', 'galeria', 'espejosol', 'retratos', 'estantedeco', 'biombo', 'relojpie']);
 // PARTE=0/4 comprueba solo una cuarta parte del catálogo, para repartir el trabajo entre procesos.
 const [PARTE, PARTES] = (process.env.PARTE || '0/1').split('/').map(Number);
 const run = promisify(execFile);

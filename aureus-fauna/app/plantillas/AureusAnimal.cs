@@ -44,7 +44,7 @@ namespace AureusFauna
         ResourceRequest carga;
         MaterialPropertyBlock bloque;
         float mezcla, factor = 99, espera, pendiente; // mezcla: 0 = versión mínima, 1 = modelo completo
-        bool quiereCerca, oculto, avisado;
+        bool quiereCerca, oculto, avisado, empezado;
 
         void Awake()
         {
@@ -64,7 +64,14 @@ namespace AureusFauna
             avisado = false;
             pendiente = 0;
             foreach (var c in new[] { capaLejos, capaCerca })
-                if (c != null) { c.animador.Play(estado, 0, 0); c.animador.Update(0); }
+                if (c != null)
+                {
+                    // Pasa de un movimiento a otro sin salto; si es el mismo, lo empieza otra vez.
+                    if (empezado && c.animador.GetCurrentAnimatorStateInfo(0).shortNameHash != estado) c.animador.CrossFadeInFixedTime(estado, 0.25f, 0, 0);
+                    else c.animador.Play(estado, 0, 0);
+                    c.animador.Update(0);
+                }
+            empezado = true;
             MovimientoIniciado?.Invoke(nombre);
         }
 
@@ -125,7 +132,7 @@ namespace AureusFauna
         static void CopiarPaso(Capa de, Capa a)
         {
             if (!a.objeto.activeInHierarchy) return;
-            var e = de.animador.GetCurrentAnimatorStateInfo(0);
+            var e = de.animador.IsInTransition(0) ? de.animador.GetNextAnimatorStateInfo(0) : de.animador.GetCurrentAnimatorStateInfo(0);
             a.animador.Play(e.shortNameHash, 0, e.normalizedTime);
             a.animador.Update(0);
         }
@@ -175,6 +182,7 @@ namespace AureusFauna
             pendiente = 0;
             var activa = capaCerca ?? capaLejos;
             if (avisado || !activa.objeto.activeInHierarchy) return;
+            if (activa.animador.IsInTransition(0)) return;
             var e = activa.animador.GetCurrentAnimatorStateInfo(0);
             if (e.loop || e.normalizedTime < 1) return;
             avisado = true;

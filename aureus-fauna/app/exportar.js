@@ -50,7 +50,7 @@ function vozDe(V, id, comercial) {
   const de = v => V.voces[v].filter(a => !comercial || !a.nc).map(a => a.f), otra = Object.values(f.mov).find(v => v !== f.voz), voces = de(f.voz);
   return voces.length ? { ...f, voces, accion: otra ? de(otra) : [], alActo: Object.keys(f.mov), conAccion: Object.keys(f.mov).filter(m => f.mov[m] !== f.voz) } : null;
 }
-const lista = l => `PackedStringArray(${l.map(x => `"${x}"`).join(', ')})`;
+const packed = l => `PackedStringArray(${l.map(x => `"${x}"`).join(', ')})`;
 const recursosVoz = (z, ruta) => !z ? '' : `[ext_resource type="Script" path="res://${ruta}/voz.gd" id="voz"]\n` + [...z.voces, ...z.accion].map(f => `[ext_resource type="AudioStream" path="res://${ruta}/sonidos/${f}.ogg" id="${f}"]\n`).join('');
 const nodoVoz = (z, x) => !z ? '' : `
 [node name="Voz" type="AudioStreamPlayer3D" parent="."]
@@ -60,35 +60,69 @@ max_distance = ${z.alcance.toFixed(1)}
 script = ExtResource("voz")
 voces = Array[AudioStream]([${z.voces.map(f => `ExtResource("${f}")`).join(', ')}])
 voces_accion = Array[AudioStream]([${z.accion.map(f => `ExtResource("${f}")`).join(', ')}])
-al_acto = ${lista(z.alActo)}
-con_accion = ${lista(z.conAccion)}
+al_acto = ${packed(z.alActo)}
+con_accion = ${packed(z.conAccion)}
 tono = ${z.tono}
 cada_minimo = ${z.cada[0].toFixed(1)}
 cada_maximo = ${z.cada[1].toFixed(1)}
 `;
-const pasos = (n, z) => n + (z ? 1 + z.voces.length + z.accion.length : 0);
+const recursosCerebro = (q, ruta) => !q ? '' : `[ext_resource type="Script" path="res://${ruta}/cerebro.gd" id="cerebro"]\n`;
+const TIPOS = ['tierra', 'salta', 'suelo', 'vuela', 'nada'], AGUAS = ['evita', 'vadea', 'flota', 'vive'], JUGADOR = ['huir', 'ignorar', 'defenderse'];
+// Comportamiento (plantillas/cerebro.gd), con la ficha de la especie (modelos/conducta.json).
+const nodoCerebro = (q, id) => !q ? '' : `
+[node name="Cerebro" type="Node3D" parent="."]
+script = ExtResource("cerebro")
+especie = "${id}"
+tipo = ${TIPOS.indexOf(q.tipo)}
+con_jugador = ${JUGADOR.indexOf(q.jugador)}
+miedo = ${q.miedo.toFixed(2)}
+territorio = ${q.terreno.toFixed(1)}
+agua = ${AGUAS.indexOf(q.agua)}
+andar = ${q.velocidad[0]}
+trotar = ${q.velocidad[1]}
+correr = ${q.velocidad[2]}
+pasos = Vector3(${q.paso.join(', ')})
+radio = ${q.radio}
+alto = ${q.alto}
+largo = ${q.largo}
+manada = ${q.manada}
+crucero = ${(q.crucero || 8).toFixed(1)}
+planea = ${!!q.planea}
+fondo = ${!!q.fondo}
+saltitos = ${!!q.saltitos}
+nado = ${q.nado || 0}
+calado = ${q.calado || 0}
+sigue_a = ${packed(q.sigue)}
+ganas_de_andar = ${q.anda}
+presas = ${packed(q.caza)}
+teme = ${packed(q.teme)}
+calma = {${Object.entries(q.calma).map(([c, v]) => `\n"${c}": Vector3(${v.join(', ')})`).join(',')}
+}
+una_vez = ${packed(q.una)}
+`;
+const pasos = (n, z, q) => n + (z ? 1 + z.voces.length + z.accion.length : 0) + (q ? 1 : 0);
 
 // Escena con el animal ya en movimiento. Godot repite solo las animaciones cuyo nombre acaba en "-loop",
 // y al importarlas les quita ese final.
-const escena = (id, ruta, x, z) => `[gd_scene load_steps=${pasos(2, z)} format=3]
+const escena = (id, ruta, x, z, q) => `[gd_scene load_steps=${pasos(2, z, q)} format=3]
 
 [ext_resource type="PackedScene" path="res://${ruta}/modelos/${id}.glb" id="1"]
-${recursosVoz(z, ruta)}
+${recursosVoz(z, ruta)}${recursosCerebro(q, ruta)}
 [node name="${nombre(id)}" instance=ExtResource("1")]
 
 [node name="AnimationPlayer" parent="." index="1"]
 autoplay = "${x.clips.at(-1)}"
-${nodoVoz(z, x)}`;
+${nodoVoz(z, x)}${nodoCerebro(q, x.id)}`;
 
 // Lo grande que es el animal en el juego decide desde donde se ve pequeno: a 12 veces su tamano mide unos 60 pixeles.
 const lado = x => Math.max(...x.caja), distancia = x => Math.max(3, Math.round(lado(x) * 12));
 
 // Escena que gasta poco de lejos: trae la version minima y carga el modelo completo al acercarse (plantillas/animal.gd).
-const escenaLejos = (id, ruta, x, z) => `[gd_scene load_steps=${pasos(3, z)} format=3]
+const escenaLejos = (id, ruta, x, z, q) => `[gd_scene load_steps=${pasos(3, z, q)} format=3]
 
 [ext_resource type="Script" path="res://${ruta}/animal.gd" id="1"]
 [ext_resource type="PackedScene" path="res://${ruta}/modelos/lejos/${id}.glb" id="2"]
-${recursosVoz(z, ruta)}
+${recursosVoz(z, ruta)}${recursosCerebro(q, ruta)}
 [node name="${nombre(id)}" type="Node3D"]
 script = ExtResource("1")
 modelo_completo = "res://${ruta}/modelos/${id}.glb"
@@ -97,11 +131,11 @@ distancia = ${distancia(x).toFixed(1)}
 tamano = ${lado(x).toFixed(3)}
 
 [node name="Lejos" parent="." instance=ExtResource("2")]
-${nodoVoz(z, x)}`;
+${nodoVoz(z, x)}${nodoCerebro(q, x.id)}`;
 
 // Una escena que el usuario no ha tocado se puede poner al dia; una con cambios suyos, no.
-function ponerEscena(f, hacer, z, variantes) {
-  const viejo = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; if (viejo === null || variantes.some(v => hacer(v) === viejo)) fs.writeFileSync(f, hacer(z));
+function ponerEscena(f, hacer, actual, variantes) {
+  const viejo = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; if (viejo === null || variantes.some(v => hacer(...v) === viejo)) fs.writeFileSync(f, hacer(...actual));
 }
 
 // Las licencias CC-BY y CC-BY-NC obligan a nombrar al autor. Se listan todos los modelos que haya en la carpeta.
@@ -117,7 +151,7 @@ function creditos(cat, dm, destino, V, ds) {
   return true;
 }
 
-async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, anime = false, lejos = true, sonido = true, comercial = false, avance = () => {} }) {
+async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera = false, anime = false, lejos = true, sonido = true, conducta = true, comercial = false, avance = () => {} }) {
   if (!['godot', 'unity'].includes(motor)) throw new Error('Elige Godot o Unity.');
   if (!carpeta || !fs.existsSync(carpeta)) throw new Error('Elige primero la carpeta del proyecto.');
   const otro = detectar(carpeta);
@@ -129,7 +163,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
   fs.mkdirSync(dm, { recursive: true });
   if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'importar.gd'), path.join(destino, 'importar.gd'));
   if (lejos) { fs.mkdirSync(path.join(dm, motor === 'godot' ? 'lejos' : 'Lejos'), { recursive: true }); if (motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'animal.gd'), path.join(destino, 'animal.gd')); }
-  const V = JSON.parse(fs.readFileSync(path.join(modelos, 'voces.json'), 'utf8')), ds = path.join(destino, motor === 'godot' ? 'sonidos' : 'Sonidos'), conVoz = {};
+  const V = JSON.parse(fs.readFileSync(path.join(modelos, 'voces.json'), 'utf8')), Q = JSON.parse(fs.readFileSync(path.join(modelos, 'conducta.json'), 'utf8')), ds = path.join(destino, motor === 'godot' ? 'sonidos' : 'Sonidos'), conVoz = {};
   let k = 0;
   for (const x of lista) {
     const id = x.id + (anime ? '_anime' : ''), origen = anime ? path.join(modelos, 'anime', x.id + '.glb') : ligera && hay(modelos, 'ligeros', x.id + '.glb') ? path.join(modelos, 'ligeros', x.id + '.glb') : path.join(modelos, x.id + '.glb');
@@ -138,25 +172,34 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
       j.asset.generator = 'Aureus Fauna';
     }), b = await listo(origen);
     await fs.promises.writeFile(path.join(dm, id + '.glb'), b);
-    const z = sonido ? vozDe(V, x.id, comercial) : null, todas = [null, vozDe(V, x.id, false), vozDe(V, x.id, true)];
+    const z = sonido ? vozDe(V, x.id, comercial) : null, q = conducta ? Q[x.id] : null, todas = [null, vozDe(V, x.id, false), vozDe(V, x.id, true)].flatMap(v => [[v, null], [v, Q[x.id]]]);
     if (z) { fs.mkdirSync(ds, { recursive: true }); conVoz[id] = z; for (const f of [...z.voces, ...z.accion]) if (!fs.existsSync(path.join(ds, f + '.ogg'))) await fs.promises.copyFile(path.join(modelos, 'voces', f + '.ogg'), path.join(ds, f + '.ogg')); }
-    if (motor === 'godot') { const im = path.join(dm, id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub, anime || (!x.eje && x.grupo !== 'Aves'))); ponerEscena(path.join(destino, id + '.tscn'), v => escena(id, sub, x, v), z, todas); }
+    if (motor === 'godot') { const im = path.join(dm, id + '.glb.import'); if (!fs.existsSync(im)) await fs.promises.writeFile(im, importacion(sub, anime || (!x.eje && x.grupo !== 'Aves'))); ponerEscena(path.join(destino, id + '.tscn'), (v, w) => escena(id, sub, x, v, w), [z, q], todas); }
     if (lejos) {
       const f = path.join(dm, motor === 'godot' ? 'lejos' : 'Lejos', id + '.glb'); await fs.promises.writeFile(f, await listo(path.join(modelos, 'lejos', anime ? 'anime' : '', x.id + '.glb')));
-      if (motor === 'godot') { if (!fs.existsSync(f + '.import')) await fs.promises.writeFile(f + '.import', importacion(sub, true)); ponerEscena(path.join(destino, id + '_lod.tscn'), v => escenaLejos(id, sub, x, v), z, todas); }
+      if (motor === 'godot') { if (!fs.existsSync(f + '.import')) await fs.promises.writeFile(f + '.import', importacion(sub, true)); ponerEscena(path.join(destino, id + '_lod.tscn'), (v, w) => escenaLejos(id, sub, x, v, w), [z, q], todas); }
     }
     avance({ hechos: ++k, total: lista.length });
   }
   const hablan = Object.keys(conVoz).length;
+  if (conducta && motor === 'godot') {
+    for (const f of ['cerebro.gd', 'demo.gd']) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
+    fs.writeFileSync(path.join(destino, 'DEMO.tscn'), `[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${sub}/demo.gd" id="1"]\n\n[node name="Demo" type="Node3D"]\nscript = ExtResource("1")\n`);
+  }
   if (hablan && motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'voz.gd'), path.join(destino, 'voz.gd'));
   if (motor === 'unity') {
+    if (conducta) {      // como las voces: una lista que lee el importador
+      const dc = path.join(destino, 'Conducta'), f = path.join(dc, 'conducta.json'), antes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).animales : [], vec = p => ({ x: p[0], y: p[1], z: p[2] });
+      const nuevos = lista.map(x => [x.id + (anime ? '_anime' : ''), x.id, Q[x.id]]).map(([id, especie, q]) => ({ id, especie, tipo: TIPOS.indexOf(q.tipo), agua: AGUAS.indexOf(q.agua), conJugador: JUGADOR.indexOf(q.jugador), miedo: q.miedo, territorio: q.terreno, andar: q.velocidad[0], trotar: q.velocidad[1], correr: q.velocidad[2], pasos: vec(q.paso), radio: q.radio, alto: q.alto, largo: q.largo, manada: q.manada, crucero: q.crucero || 8, nado: q.nado || 0, calado: q.calado || 0, ganasDeAndar: q.anda, planea: !!q.planea, fondo: !!q.fondo, saltitos: !!q.saltitos, sigueA: q.sigue, presas: q.caza, teme: q.teme, unaVez: q.una, calma: Object.entries(q.calma).map(([movimiento, v]) => ({ movimiento, ganas: v[0], minimo: v[1], maximo: v[2] })) }));
+      fs.mkdirSync(dc, { recursive: true }); fs.writeFileSync(f, JSON.stringify({ animales: [...antes.filter(a => !nuevos.some(b => b.id === a.id)), ...nuevos] }, null, 1));
+    }
     if (hablan) {      // el importador lee esta lista; se juntan los de exportaciones anteriores
       const f = path.join(ds, 'voces.json'), antes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).animales : [], nuevos = Object.entries(conVoz).map(([id, z]) => ({ id, voces: z.voces, accion: z.accion, alActo: z.alActo, conAccion: z.conAccion, tono: z.tono, alcance: z.alcance, minimo: z.cada[0], maximo: z.cada[1] }));
       fs.writeFileSync(f, JSON.stringify({ animales: [...antes.filter(a => !conVoz[a.id]), ...nuevos] }, null, 1));
     }
     fs.mkdirSync(path.join(destino, 'Editor'), { recursive: true });
     fs.copyFileSync(path.join(__dirname, 'plantillas', 'AureusFaunaImportador.cs'), path.join(destino, 'Editor', 'AureusFaunaImportador.cs'));
-    for (const f of [anime && 'AureusAnime.shader', lejos && !anime && 'AureusRealista.shader', (lejos || hablan) && 'AureusAnimal.cs', hablan && 'AureusVoz.cs']) if (f) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
+    for (const f of [anime && 'AureusAnime.shader', lejos && !anime && 'AureusRealista.shader', (lejos || hablan || conducta) && 'AureusAnimal.cs', hablan && 'AureusVoz.cs', conducta && 'AureusCerebro.cs', conducta && 'AureusSusto.cs']) if (f) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
     const man = path.join(carpeta, 'Packages', 'manifest.json');
     if (otro && fs.existsSync(man)) {
       const m = JSON.parse(fs.readFileSync(man, 'utf8').replace(/^\uFEFF/, ''));
@@ -167,6 +210,6 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
     } else notas.push('falta-gltfast');
   }
   const cr = creditos(cat, dm, destino, V, ds);
-  return { destino, creditos: cr, lejos, voces: hablan, motor, cuantos: lista.length, proyecto: !!otro, notas };
+  return { destino, creditos: cr, lejos, conducta, voces: hablan, motor, cuantos: lista.length, proyecto: !!otro, notas };
 }
 module.exports = { exportar, detectar, editarGLB };

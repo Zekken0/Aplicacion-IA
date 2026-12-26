@@ -45,7 +45,7 @@ namespace AureusFauna
         {
             if (animador != null && animador.runtimeAnimatorController != null)
             {
-                var e = animador.GetCurrentAnimatorStateInfo(0);
+                var e = animador.IsInTransition(0) ? animador.GetNextAnimatorStateInfo(0) : animador.GetCurrentAnimatorStateInfo(0);
                 if (e.shortNameHash != estado || e.normalizedTime < avance) Empezar(e.shortNameHash);
                 avance = e.normalizedTime;
             }

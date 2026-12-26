@@ -1,0 +1,4846 @@
+{
+"aguila": {
+"alto": 0.238,
+"radio": 0.411,
+"largo": 0.822,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+10.06,
+0,
+15.93
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 18.9,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"arpia": {
+"alto": 0.278,
+"radio": 0.525,
+"largo": 1.051,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+9.87,
+0,
+15.61
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 18.0,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"halcon_peregrino": {
+"alto": 0.143,
+"radio": 0.218,
+"largo": 0.437,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+7.75,
+0,
+12.08
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 9.2,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"condor_andino": {
+"alto": 0.399,
+"radio": 0.601,
+"largo": 1.201,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+11.62,
+0,
+18.53
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 22.0,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"buho_real": {
+"alto": 0.275,
+"radio": 0.414,
+"largo": 0.827,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+9.27,
+0,
+14.62
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 15.3,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"lechuza": {
+"alto": 0.133,
+"radio": 0.22,
+"largo": 0.441,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+7.44,
+0,
+11.57
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 8.1,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"albatros": {
+"alto": 0.365,
+"radio": 0.568,
+"largo": 1.135,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+11.78,
+0,
+18.8
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 22.0,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"gaviota": {
+"alto": 0.174,
+"radio": 0.309,
+"largo": 0.619,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+8.6,
+0,
+13.49
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 12.4,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pelicano": {
+"alto": 0.297,
+"radio": 0.554,
+"largo": 1.107,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+10.06,
+0,
+15.93
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 18.9,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"fragata": {
+"alto": 0.231,
+"radio": 0.573,
+"largo": 1.147,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+10.33,
+0,
+16.39
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 20.2,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"flamenco": {
+"alto": 0.218,
+"radio": 0.775,
+"largo": 1.589,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+8.96,
+0,
+14.11
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 14.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"garza_azulada": {
+"alto": 0.234,
+"radio": 0.571,
+"largo": 1.142,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+9.67,
+0,
+15.29
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 17.1,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"anade_real": {
+"alto": 0.149,
+"radio": 0.255,
+"largo": 0.509,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+7.44,
+0,
+11.57
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 8.1,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"cisne": {
+"alto": 0.341,
+"radio": 0.734,
+"largo": 1.469,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+10.33,
+0,
+16.39
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 20.2,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pinguino_rey": {
+"alto": 0.234,
+"radio": 0.259,
+"largo": 0.95,
+"caza": [],
+"teme": [
+"tiburon_blanco"
+],
+"manada": 0,
+"miedo": 3.44,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.473,
+0,
+1.892
+],
+"paso": [
+0.568,
+1,
+1
+],
+"terreno": 12.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"paloma": {
+"alto": 0.11,
+"radio": 0.179,
+"largo": 0.359,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+6.8,
+0,
+10.5
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 6.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"guacamayo": {
+"alto": 0.156,
+"radio": 0.483,
+"largo": 0.965,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+7.82,
+0,
+12.21
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 9.5,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tucan": {
+"alto": 0.113,
+"radio": 0.27,
+"largo": 0.541,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+6.59,
+0,
+10.15
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 5.4,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"ave_del_paraiso": {
+"alto": 0.157,
+"radio": 0.28,
+"largo": 0.574,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+6.47,
+0,
+9.94
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 5.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"colibri": {
+"alto": 0.019,
+"radio": 0.045,
+"largo": 0.091,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+4.59,
+0,
+6.81
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 3.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"vencejo": {
+"alto": 0.053,
+"radio": 0.115,
+"largo": 0.229,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+5.96,
+0,
+9.1
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 3.7,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"golondrina": {
+"alto": 0.047,
+"radio": 0.14,
+"largo": 0.281,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+5.66,
+0,
+8.6
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 3.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"cuervo": {
+"alto": 0.199,
+"radio": 0.35,
+"largo": 0.7,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+8.42,
+0,
+13.19
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 11.7,
+"planea": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"gorrion": {
+"alto": 0.045,
+"radio": 0.083,
+"largo": 0.167,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+5.24,
+0,
+7.9
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 3.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pavo_real": {
+"alto": 0.262,
+"radio": 0.725,
+"largo": 1.937,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+8.75,
+0,
+13.75
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 60,
+"crucero": 13.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"martin_pescador": {
+"alto": 0.048,
+"radio": 0.087,
+"largo": 0.175,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+5.33,
+0,
+8.05
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 3.0,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"picamaderos": {
+"alto": 0.117,
+"radio": 0.263,
+"largo": 0.527,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "vuela",
+"velocidad": [
+6.95,
+0,
+10.75
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 25,
+"crucero": 6.5,
+"planea": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"petirrojo": {
+"alto": 0.114,
+"radio": 0.036,
+"largo": 0.164,
+"caza": [],
+"teme": [
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 6,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.251,
+0,
+6.5
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 22,
+"crucero": 4,
+"calma": {
+"reposo": [
+2,
+1.5,
+5
+],
+"mirar": [
+3,
+0,
+0
+]
+},
+"anda": 0.6,
+"saltitos": true,
+"una": [
+"despegar",
+"aterrizar"
+]
+},
+"ganso": {
+"alto": 0.63,
+"radio": 0.149,
+"largo": 0.841,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.468,
+0,
+11
+],
+"paso": [
+0.468,
+1,
+1
+],
+"nado": 0.425,
+"calado": 0.2592,
+"terreno": 45,
+"crucero": 7,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"ganso_blanco": {
+"alto": 0.63,
+"radio": 0.149,
+"largo": 0.841,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.468,
+0,
+11
+],
+"paso": [
+0.468,
+1,
+1
+],
+"nado": 0.425,
+"calado": 0.2592,
+"terreno": 45,
+"crucero": 7,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"ganso_canada": {
+"alto": 0.725,
+"radio": 0.172,
+"largo": 0.967,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.538,
+0,
+11
+],
+"paso": [
+0.538,
+1,
+1
+],
+"nado": 0.456,
+"calado": 0.2981,
+"terreno": 45,
+"crucero": 7,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"azulejo": {
+"alto": 0.145,
+"radio": 0.044,
+"largo": 0.201,
+"caza": [],
+"teme": [
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 6,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.315,
+0,
+6.5
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 22,
+"crucero": 4,
+"calma": {
+"reposo": [
+2,
+1.5,
+5
+],
+"mirar": [
+3,
+0,
+0
+]
+},
+"anda": 0.6,
+"saltitos": true,
+"una": [
+"despegar",
+"aterrizar"
+]
+},
+"mirlo": {
+"alto": 0.197,
+"radio": 0.06,
+"largo": 0.274,
+"caza": [],
+"teme": [
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 6,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.429,
+0,
+6.5
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 22,
+"crucero": 4,
+"calma": {
+"reposo": [
+2,
+1.5,
+5
+],
+"mirar": [
+3,
+0,
+0
+]
+},
+"anda": 0.6,
+"saltitos": true,
+"una": [
+"despegar",
+"aterrizar"
+]
+},
+"canario": {
+"alto": 0.11,
+"radio": 0.034,
+"largo": 0.153,
+"caza": [],
+"teme": [
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 6,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.24,
+0,
+6.5
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 22,
+"crucero": 4,
+"calma": {
+"reposo": [
+2,
+1.5,
+5
+],
+"mirar": [
+3,
+0,
+0
+]
+},
+"anda": 0.6,
+"saltitos": true,
+"una": [
+"despegar",
+"aterrizar"
+]
+},
+"cisne_mudo": {
+"alto": 1.23,
+"radio": 0.231,
+"largo": 1.313,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.661,
+0,
+11
+],
+"paso": [
+0.661,
+1,
+1
+],
+"nado": 0.529,
+"calado": 0.3435,
+"terreno": 45,
+"crucero": 7,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"pato": {
+"alto": 0.351,
+"radio": 0.098,
+"largo": 0.553,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.312,
+0,
+8
+],
+"paso": [
+0.312,
+1,
+1
+],
+"nado": 0.345,
+"calado": 0.1707,
+"terreno": 30,
+"crucero": 5,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"pata": {
+"alto": 0.351,
+"radio": 0.098,
+"largo": 0.553,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 3,
+"miedo": 5,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [],
+"tipo": "suelo",
+"velocidad": [
+0.312,
+0,
+8
+],
+"paso": [
+0.312,
+1,
+1
+],
+"nado": 0.345,
+"calado": 0.1707,
+"terreno": 30,
+"crucero": 5,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"patito": {
+"alto": 0.146,
+"radio": 0.043,
+"largo": 0.182,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 1.2,
+"miedo": 4,
+"agua": "flota",
+"jugador": "huir",
+"sigue": [
+"pata",
+"pato"
+],
+"tipo": "tierra",
+"velocidad": [
+0.167,
+0,
+0.55
+],
+"paso": [
+0.076,
+1,
+1
+],
+"nado": 0.198,
+"calado": 0.0698,
+"terreno": 30,
+"crucero": 5,
+"calma": {
+"reposo": [
+2,
+4,
+10
+],
+"pastar": [
+4,
+8,
+20
+]
+},
+"anda": 0.6,
+"saltitos": false,
+"una": []
+},
+"atun": {
+"alto": 0.625,
+"radio": 0.155,
+"largo": 1.503,
+"caza": [],
+"teme": [
+"tiburon_blanco",
+"tiburon_azul"
+],
+"manada": 4.8,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.825,
+0,
+3.3
+],
+"paso": [
+0.99,
+1,
+1
+],
+"terreno": 21.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_vela": {
+"alto": 1.192,
+"radio": 0.267,
+"largo": 2.808,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.544,
+0,
+6.178
+],
+"paso": [
+1.853,
+1,
+1
+],
+"terreno": 39.3,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_espada": {
+"alto": 1.231,
+"radio": 0.417,
+"largo": 3.976,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.193,
+0,
+4.771
+],
+"paso": [
+1.431,
+1,
+1
+],
+"terreno": 45.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"dorado_mahi": {
+"alto": 0.408,
+"radio": 0.131,
+"largo": 1.2,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.66,
+0,
+2.64
+],
+"paso": [
+0.792,
+1,
+1
+],
+"terreno": 16.8,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"barracuda": {
+"alto": 0.325,
+"radio": 0.112,
+"largo": 1.3,
+"caza": [
+"caballa",
+"pargo_rojo"
+],
+"teme": [],
+"manada": 4.16,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.715,
+0,
+2.86
+],
+"paso": [
+0.858,
+1,
+1
+],
+"terreno": 18.2,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"caballa": {
+"alto": 0.09,
+"radio": 0.033,
+"largo": 0.35,
+"caza": [],
+"teme": [
+"tiburon_blanco",
+"tiburon_azul",
+"barracuda"
+],
+"manada": 1.12,
+"miedo": 1.4,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.385,
+0,
+1.54
+],
+"paso": [
+0.462,
+1,
+1
+],
+"terreno": 4.9,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"salmon": {
+"alto": 0.27,
+"radio": 0.082,
+"largo": 0.9,
+"caza": [],
+"teme": [
+"tiburon_blanco"
+],
+"manada": 2.88,
+"miedo": 3.6,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.495,
+0,
+1.98
+],
+"paso": [
+0.594,
+1,
+1
+],
+"terreno": 12.6,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"trucha_arcoiris": {
+"alto": 0.186,
+"radio": 0.055,
+"largo": 0.55,
+"caza": [],
+"teme": [
+"lucio"
+],
+"manada": 0,
+"miedo": 2.2,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.303,
+0,
+1.21
+],
+"paso": [
+0.363,
+1,
+1
+],
+"terreno": 7.7,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"carpa": {
+"alto": 0.271,
+"radio": 0.08,
+"largo": 0.65,
+"caza": [],
+"teme": [
+"lucio"
+],
+"manada": 0,
+"miedo": 2.6,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.358,
+0,
+1.43
+],
+"paso": [
+0.429,
+1,
+1
+],
+"terreno": 9.1,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"koi": {
+"alto": 0.219,
+"radio": 0.107,
+"largo": 0.6,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 2.4,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.33,
+0,
+1.32
+],
+"paso": [
+0.396,
+1,
+1
+],
+"terreno": 8.4,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_dorado": {
+"alto": 0.092,
+"radio": 0.025,
+"largo": 0.18,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.198,
+0,
+0.792
+],
+"paso": [
+0.238,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"lucio": {
+"alto": 0.215,
+"radio": 0.062,
+"largo": 0.95,
+"caza": [
+"perca",
+"trucha_arcoiris",
+"carpa"
+],
+"teme": [],
+"manada": 0,
+"miedo": 3.8,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.522,
+0,
+2.09
+],
+"paso": [
+0.627,
+1,
+1
+],
+"terreno": 13.3,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"lobina_negra": {
+"alto": 0.149,
+"radio": 0.058,
+"largo": 0.45,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.8,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.495,
+0,
+1.98
+],
+"paso": [
+0.594,
+1,
+1
+],
+"terreno": 6.3,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"perca": {
+"alto": 0.121,
+"radio": 0.032,
+"largo": 0.3,
+"caza": [],
+"teme": [
+"lucio"
+],
+"manada": 0.96,
+"miedo": 1.2,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.33,
+0,
+1.32
+],
+"paso": [
+0.396,
+1,
+1
+],
+"terreno": 4.2,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pirana": {
+"alto": 0.163,
+"radio": 0.041,
+"largo": 0.28,
+"caza": [
+"tetra_neon"
+],
+"teme": [],
+"manada": 0.9,
+"miedo": 1.12,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.308,
+0,
+1.232
+],
+"paso": [
+0.37,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"escalar": {
+"alto": 0.185,
+"radio": 0.019,
+"largo": 0.13,
+"caza": [],
+"teme": [],
+"manada": 0.42,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.143,
+0,
+0.572
+],
+"paso": [
+0.172,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"betta": {
+"alto": 0.056,
+"radio": 0.01,
+"largo": 0.075,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.083,
+0,
+0.33
+],
+"paso": [
+0.099,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_payaso": {
+"alto": 0.044,
+"radio": 0.018,
+"largo": 0.09,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.099,
+0,
+0.396
+],
+"paso": [
+0.119,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"angel_emperador": {
+"alto": 0.224,
+"radio": 0.056,
+"largo": 0.35,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.4,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.385,
+0,
+1.54
+],
+"paso": [
+0.462,
+1,
+1
+],
+"terreno": 4.9,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"cirujano_azul": {
+"alto": 0.115,
+"radio": 0.036,
+"largo": 0.25,
+"caza": [],
+"teme": [],
+"manada": 0.8,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.275,
+0,
+1.1
+],
+"paso": [
+0.33,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"cirujano_amarillo": {
+"alto": 0.133,
+"radio": 0.026,
+"largo": 0.18,
+"caza": [],
+"teme": [],
+"manada": 0.58,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.198,
+0,
+0.792
+],
+"paso": [
+0.238,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_leon": {
+"alto": 0.239,
+"radio": 0.131,
+"largo": 0.33,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.32,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.363,
+0,
+1.452
+],
+"paso": [
+0.436,
+1,
+1
+],
+"terreno": 4.6,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"ballesta_payaso": {
+"alto": 0.217,
+"radio": 0.052,
+"largo": 0.4,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.6,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.44,
+0,
+1.76
+],
+"paso": [
+0.528,
+1,
+1
+],
+"terreno": 5.6,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_erizo": {
+"alto": 0.188,
+"radio": 0.132,
+"largo": 0.5,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 2.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.275,
+0,
+1.1
+],
+"paso": [
+0.33,
+1,
+1
+],
+"terreno": 7.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_cofre": {
+"alto": 0.071,
+"radio": 0.049,
+"largo": 0.2,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.22,
+0,
+0.88
+],
+"paso": [
+0.264,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_luna": {
+"alto": 3.005,
+"radio": 0.331,
+"largo": 2.2,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.21,
+0,
+4.84
+],
+"paso": [
+1.452,
+1,
+1
+],
+"terreno": 30.8,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"morena": {
+"alto": 0.245,
+"radio": 0.061,
+"largo": 1.97,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.1,
+0,
+4.4
+],
+"paso": [
+1.32,
+1,
+1
+],
+"terreno": 28.0,
+"fondo": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"anguila": {
+"alto": 0.068,
+"radio": 0.034,
+"largo": 0.792,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 3.2,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.44,
+0,
+1.76
+],
+"paso": [
+0.528,
+1,
+1
+],
+"terreno": 11.2,
+"fondo": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pargo_rojo": {
+"alto": 0.319,
+"radio": 0.11,
+"largo": 0.7,
+"caza": [],
+"teme": [
+"tiburon_martillo",
+"barracuda"
+],
+"manada": 2.24,
+"miedo": 2.8,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.385,
+0,
+1.54
+],
+"paso": [
+0.462,
+1,
+1
+],
+"terreno": 9.8,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"siluro": {
+"alto": 0.411,
+"radio": 0.305,
+"largo": 1.9,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.045,
+0,
+4.18
+],
+"paso": [
+1.254,
+1,
+1
+],
+"terreno": 26.6,
+"fondo": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"bacalao": {
+"alto": 0.293,
+"radio": 0.113,
+"largo": 0.9,
+"caza": [],
+"teme": [
+"tiburon_blanco",
+"tiburon_azul"
+],
+"manada": 2.88,
+"miedo": 3.6,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.495,
+0,
+1.98
+],
+"paso": [
+0.594,
+1,
+1
+],
+"terreno": 12.6,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"arapaima": {
+"alto": 0.529,
+"radio": 0.153,
+"largo": 2.3,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.265,
+0,
+5.06
+],
+"paso": [
+1.518,
+1,
+1
+],
+"terreno": 32.2,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tetra_neon": {
+"alto": 0.013,
+"radio": 0.01,
+"largo": 0.035,
+"caza": [],
+"teme": [
+"pirana"
+],
+"manada": 0.11,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.039,
+0,
+0.154
+],
+"paso": [
+0.046,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"pez_disco": {
+"alto": 0.129,
+"radio": 0.025,
+"largo": 0.17,
+"caza": [],
+"teme": [],
+"manada": 0.54,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.187,
+0,
+0.748
+],
+"paso": [
+0.224,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"caballito_de_mar": {
+"alto": 0.128,
+"radio": 0.01,
+"largo": 0.045,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.154,
+0,
+0.616
+],
+"paso": [
+0.185,
+1,
+1
+],
+"terreno": 4.0,
+"fondo": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tiburon_blanco": {
+"alto": 1.624,
+"radio": 1.18,
+"largo": 4.5,
+"caza": [
+"atun",
+"salmon",
+"bacalao",
+"caballa",
+"pinguino_rey"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.35,
+0,
+5.4
+],
+"paso": [
+1.62,
+1,
+1
+],
+"terreno": 45.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tiburon_azul": {
+"alto": 0.822,
+"radio": 0.735,
+"largo": 3.0,
+"caza": [
+"caballa",
+"atun",
+"bacalao"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.9,
+0,
+3.6
+],
+"paso": [
+1.08,
+1,
+1
+],
+"terreno": 42.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tiburon_martillo": {
+"alto": 0.966,
+"radio": 0.454,
+"largo": 3.012,
+"caza": [
+"raya_latigo",
+"raya_aguila",
+"pargo_rojo"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.9,
+0,
+3.6
+],
+"paso": [
+1.08,
+1,
+1
+],
+"terreno": 42.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"tiburon_ballena": {
+"alto": 2.711,
+"radio": 2.085,
+"largo": 9.0,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+2.7,
+0,
+10.8
+],
+"paso": [
+3.24,
+1,
+1
+],
+"terreno": 45.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"manta": {
+"alto": 0.658,
+"radio": 2.5,
+"largo": 5.0,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+1.5,
+0,
+6.0
+],
+"paso": [
+1.8,
+1,
+1
+],
+"terreno": 45.0,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"raya_aguila": {
+"alto": 0.237,
+"radio": 0.9,
+"largo": 3.222,
+"caza": [],
+"teme": [
+"tiburon_martillo"
+],
+"manada": 5.76,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.99,
+0,
+3.96
+],
+"paso": [
+1.188,
+1,
+1
+],
+"terreno": 25.2,
+"fondo": false,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"raya_latigo": {
+"alto": 0.128,
+"radio": 0.55,
+"largo": 2.156,
+"caza": [],
+"teme": [
+"tiburon_martillo"
+],
+"manada": 0,
+"miedo": 4.0,
+"agua": "vive",
+"jugador": "huir",
+"sigue": [],
+"tipo": "nada",
+"velocidad": [
+0.605,
+0,
+2.42
+],
+"paso": [
+0.726,
+1,
+1
+],
+"terreno": 15.4,
+"fondo": true,
+"calma": {},
+"anda": 1,
+"una": []
+},
+"lobo_gris": {
+"alto": 0.971,
+"radio": 0.203,
+"largo": 1.626,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon",
+"ternero"
+],
+"teme": [],
+"manada": 8,
+"miedo": 14,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.819,
+1.984,
+5.89
+],
+"velocidad": [
+0.819,
+1.984,
+6.774
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"vaca": {
+"alto": 1.503,
+"radio": 0.406,
+"largo": 2.801,
+"caza": [],
+"teme": [],
+"manada": 10,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.783,
+2.599,
+11.213
+],
+"velocidad": [
+0.783,
+2.599,
+7.5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"alerta",
+"echarse",
+"levantarse",
+"herido",
+"morir"
+]
+},
+"chital": {
+"alto": 1.339,
+"radio": 0.24,
+"largo": 1.624,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"cocodrilo",
+"cocodrilo_nilo",
+"aligator_blanco"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.219,
+5.711,
+12.384
+],
+"velocidad": [
+1.219,
+5.711,
+14.242
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"carnero": {
+"alto": 1.034,
+"radio": 0.346,
+"largo": 1.56,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 6,
+"miedo": 9,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.955,
+4.695,
+9.804
+],
+"velocidad": [
+0.955,
+4.05,
+9
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"rata": {
+"alto": 0.114,
+"radio": 0.044,
+"largo": 0.49,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 1.5,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.128,
+0,
+0.337
+],
+"velocidad": [
+0.192,
+0,
+0.852
+],
+"terreno": 6,
+"calma": {
+"mirar": [
+2,
+2,
+6
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"asearse": [
+1.5,
+3,
+8
+],
+"quieta": [
+2,
+2,
+6
+],
+"reposo": [
+3,
+3,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"uapiti": {
+"alto": 2.348,
+"radio": 0.681,
+"largo": 2.622,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.68,
+7.822,
+16.792
+],
+"velocidad": [
+1.68,
+6.75,
+15
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"oso_polar": {
+"alto": 1.331,
+"radio": 0.468,
+"largo": 2.348,
+"caza": [
+"cervatillo",
+"reno"
+],
+"teme": [],
+"manada": 0,
+"miedo": 5,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.782,
+0,
+5.214
+],
+"velocidad": [
+0.782,
+0,
+5.997
+],
+"terreno": 35,
+"calma": {
+"jadear": [
+1.5,
+4,
+9
+],
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+]
+},
+"anda": 0.5,
+"una": [
+"atacar",
+"zarpazo",
+"embestir",
+"morir"
+]
+},
+"ciervo_rojo": {
+"alto": 1.927,
+"radio": 0.491,
+"largo": 2.307,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.478,
+6.883,
+14.777
+],
+"velocidad": [
+1.478,
+6.75,
+15
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"cierva": {
+"alto": 1.325,
+"radio": 0.253,
+"largo": 2.043,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.31,
+6.102,
+13.097
+],
+"velocidad": [
+1.31,
+6.102,
+15
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"venado_cola_blanca": {
+"alto": 1.435,
+"radio": 0.329,
+"largo": 1.728,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.109,
+5.163,
+11.082
+],
+"velocidad": [
+1.109,
+5.163,
+12.744
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"alce": {
+"alto": 2.749,
+"radio": 0.83,
+"largo": 3.336,
+"caza": [],
+"teme": [],
+"manada": 9,
+"miedo": 7,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+2.317,
+10.742,
+23.146
+],
+"velocidad": [
+2.317,
+6.75,
+15
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"reno": {
+"alto": 1.835,
+"radio": 0.486,
+"largo": 2.06,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"oso_polar"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.187,
+5.445,
+11.673
+],
+"velocidad": [
+1.187,
+5.445,
+13.424
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"chital_macho": {
+"alto": 1.936,
+"radio": 0.385,
+"largo": 1.819,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.365,
+6.396,
+13.87
+],
+"velocidad": [
+1.365,
+6.396,
+15
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"cervatillo": {
+"alto": 0.735,
+"radio": 0.12,
+"largo": 0.806,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"oso_pardo",
+"oso_polar",
+"cocodrilo",
+"cocodrilo_nilo",
+"aligator_blanco"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [
+"chital"
+],
+"tipo": "tierra",
+"paso": [
+0.674,
+3.185,
+6.844
+],
+"velocidad": [
+0.674,
+3.185,
+7.87
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"corzo": {
+"alto": 1.071,
+"radio": 0.192,
+"largo": 1.299,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"cocodrilo",
+"cocodrilo_nilo",
+"aligator_blanco"
+],
+"manada": 9,
+"miedo": 16,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.975,
+4.569,
+9.907
+],
+"velocidad": [
+0.975,
+4.569,
+11.393
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"oso_pardo": {
+"alto": 1.27,
+"radio": 0.43,
+"largo": 1.982,
+"caza": [
+"cervatillo",
+"oveja",
+"oveja_negra"
+],
+"teme": [],
+"manada": 0,
+"miedo": 5,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.66,
+0,
+4.822
+],
+"velocidad": [
+0.66,
+0,
+5.546
+],
+"terreno": 35,
+"calma": {
+"jadear": [
+1.5,
+4,
+9
+],
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+]
+},
+"anda": 0.5,
+"una": [
+"atacar",
+"zarpazo",
+"embestir",
+"morir"
+]
+},
+"oso_negro": {
+"alto": 0.985,
+"radio": 0.346,
+"largo": 1.617,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 5,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.541,
+0,
+3.859
+],
+"velocidad": [
+0.541,
+0,
+4.437
+],
+"terreno": 35,
+"calma": {
+"jadear": [
+1.5,
+4,
+9
+],
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+]
+},
+"anda": 0.5,
+"una": [
+"atacar",
+"zarpazo",
+"embestir",
+"morir"
+]
+},
+"panda": {
+"alto": 1.038,
+"radio": 0.397,
+"largo": 1.683,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.566,
+0,
+4.014
+],
+"velocidad": [
+0.566,
+0,
+4.616
+],
+"terreno": 35,
+"calma": {
+"jadear": [
+1.5,
+4,
+9
+],
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+]
+},
+"anda": 0.35,
+"una": [
+"atacar",
+"zarpazo",
+"embestir",
+"morir"
+]
+},
+"osezno": {
+"alto": 0.539,
+"radio": 0.187,
+"largo": 0.869,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 8,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [
+"oso_pardo"
+],
+"tipo": "tierra",
+"paso": [
+0.291,
+0,
+2.07
+],
+"velocidad": [
+0.291,
+0,
+2.38
+],
+"terreno": 35,
+"calma": {
+"jadear": [
+1.5,
+4,
+9
+],
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+]
+},
+"anda": 0.5,
+"una": [
+"atacar",
+"zarpazo",
+"embestir",
+"morir"
+]
+},
+"lobo_artico": {
+"alto": 0.971,
+"radio": 0.203,
+"largo": 1.626,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon",
+"ternero"
+],
+"teme": [],
+"manada": 8,
+"miedo": 14,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.819,
+1.984,
+5.89
+],
+"velocidad": [
+0.819,
+1.984,
+6.774
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"lobo_negro": {
+"alto": 0.971,
+"radio": 0.203,
+"largo": 1.626,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon",
+"ternero"
+],
+"teme": [],
+"manada": 8,
+"miedo": 14,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.819,
+1.984,
+5.89
+],
+"velocidad": [
+0.819,
+1.984,
+6.774
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"coyote": {
+"alto": 0.702,
+"radio": 0.132,
+"largo": 1.168,
+"caza": [
+"cervatillo",
+"oveja",
+"oveja_negra",
+"rata",
+"rata_blanca",
+"raton",
+"ganso",
+"ganso_blanco",
+"ganso_canada",
+"cisne_mudo",
+"pato",
+"pata",
+"patito"
+],
+"teme": [],
+"manada": 0,
+"miedo": 14,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.591,
+1.429,
+4.238
+],
+"velocidad": [
+0.591,
+1.429,
+4.874
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"zorro_rojo": {
+"alto": 0.413,
+"radio": 0.095,
+"largo": 0.808,
+"caza": [
+"rata",
+"rata_blanca",
+"raton",
+"ganso",
+"ganso_blanco",
+"ganso_canada",
+"cisne_mudo",
+"pato",
+"pata",
+"patito",
+"petirrojo",
+"azulejo",
+"mirlo",
+"canario"
+],
+"teme": [],
+"manada": 0,
+"miedo": 12,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.327,
+0.796,
+2.348
+],
+"velocidad": [
+0.327,
+0.796,
+2.701
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"zorro_artico": {
+"alto": 0.367,
+"radio": 0.117,
+"largo": 0.725,
+"caza": [
+"rata",
+"rata_blanca",
+"raton",
+"ganso",
+"ganso_blanco",
+"ganso_canada",
+"cisne_mudo",
+"pato",
+"pata",
+"patito",
+"petirrojo",
+"azulejo",
+"mirlo",
+"canario"
+],
+"teme": [],
+"manada": 0,
+"miedo": 12,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.281,
+0.685,
+2.022
+],
+"velocidad": [
+0.281,
+0.685,
+2.326
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"una": [
+"morder"
+]
+},
+"vaca_frisona": {
+"alto": 1.503,
+"radio": 0.405,
+"largo": 2.791,
+"caza": [],
+"teme": [],
+"manada": 10,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.783,
+2.599,
+11.213
+],
+"velocidad": [
+0.783,
+2.599,
+7.5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"alerta",
+"echarse",
+"levantarse",
+"herido",
+"morir"
+]
+},
+"toro_angus": {
+"alto": 1.507,
+"radio": 0.406,
+"largo": 2.792,
+"caza": [],
+"teme": [],
+"manada": 10,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.792,
+2.6,
+11.211
+],
+"velocidad": [
+0.792,
+2.6,
+7.5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"alerta",
+"echarse",
+"levantarse",
+"herido",
+"morir"
+]
+},
+"vaca_jersey": {
+"alto": 1.383,
+"radio": 0.372,
+"largo": 2.568,
+"caza": [],
+"teme": [],
+"manada": 10,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.721,
+2.391,
+10.316
+],
+"velocidad": [
+0.721,
+2.391,
+7.5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"alerta",
+"echarse",
+"levantarse",
+"herido",
+"morir"
+]
+},
+"ternero": {
+"alto": 0.902,
+"radio": 0.196,
+"largo": 1.342,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"cocodrilo",
+"cocodrilo_nilo",
+"aligator_blanco"
+],
+"manada": 10,
+"miedo": 3,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [
+"vaca",
+"vaca_frisona",
+"vaca_jersey"
+],
+"tipo": "tierra",
+"paso": [
+0.479,
+1.666,
+7.203
+],
+"velocidad": [
+0.479,
+1.666,
+7.5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"alerta",
+"echarse",
+"levantarse",
+"herido",
+"morir"
+]
+},
+"muflon": {
+"alto": 1.007,
+"radio": 0.268,
+"largo": 1.487,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 6,
+"miedo": 18,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.931,
+4.193,
+8.915
+],
+"velocidad": [
+0.931,
+4.193,
+10.253
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"rata_blanca": {
+"alto": 0.12,
+"radio": 0.047,
+"largo": 0.471,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 1.5,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.128,
+0,
+0.337
+],
+"velocidad": [
+0.192,
+0,
+0.852
+],
+"terreno": 6,
+"calma": {
+"mirar": [
+2,
+2,
+6
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"asearse": [
+1.5,
+3,
+8
+],
+"quieta": [
+2,
+2,
+6
+],
+"reposo": [
+3,
+3,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"raton": {
+"alto": 0.063,
+"radio": 0.025,
+"largo": 0.245,
+"caza": [],
+"teme": [
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 1.5,
+"miedo": 4,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.067,
+0,
+0.175
+],
+"velocidad": [
+0.1,
+0,
+0.443
+],
+"terreno": 6,
+"calma": {
+"mirar": [
+2,
+2,
+6
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"asearse": [
+1.5,
+3,
+8
+],
+"quieta": [
+2,
+2,
+6
+],
+"reposo": [
+3,
+3,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"carnero_blanco": {
+"alto": 0.982,
+"radio": 0.328,
+"largo": 1.482,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 6,
+"miedo": 9,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.907,
+4.46,
+9.314
+],
+"velocidad": [
+0.907,
+4.05,
+9
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"carnero_negro": {
+"alto": 0.982,
+"radio": 0.328,
+"largo": 1.482,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro"
+],
+"manada": 6,
+"miedo": 9,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.907,
+4.46,
+9.314
+],
+"velocidad": [
+0.907,
+4.05,
+9
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"oveja": {
+"alto": 0.868,
+"radio": 0.29,
+"largo": 1.311,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"oso_pardo",
+"cocodrilo",
+"cocodrilo_nilo",
+"aligator_blanco"
+],
+"manada": 6,
+"miedo": 9,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.802,
+3.943,
+8.235
+],
+"velocidad": [
+0.802,
+3.943,
+9
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"oveja_negra": {
+"alto": 0.868,
+"radio": 0.29,
+"largo": 1.311,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"oso_pardo"
+],
+"manada": 6,
+"miedo": 9,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.802,
+3.943,
+8.235
+],
+"velocidad": [
+0.802,
+3.943,
+9
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"cocodrilo": {
+"alto": 0.713,
+"radio": 0.626,
+"largo": 3.453,
+"caza": [
+"cervatillo",
+"corzo",
+"chital",
+"oveja",
+"ternero"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "flota",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.199,
+0,
+2.485
+],
+"velocidad": [
+1.199,
+0,
+2.858
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"descansar": [
+1.2,
+18,
+45
+],
+"bostezar": [
+0.4,
+0,
+0
+]
+},
+"anda": 0.35,
+"una": [
+"bostezar",
+"morder",
+"atacar",
+"coletazo",
+"levantarse",
+"morir"
+]
+},
+"rana": {
+"alto": 0.046,
+"radio": 0.037,
+"largo": 0.074,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "salta",
+"velocidad": [
+0.444,
+0,
+0.814
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 4,
+"calma": {
+"reposo": [
+1,
+2,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"cocodrilo_nilo": {
+"alto": 0.775,
+"radio": 0.693,
+"largo": 3.978,
+"caza": [
+"cervatillo",
+"corzo",
+"chital",
+"oveja",
+"ternero"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "flota",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.366,
+0,
+2.84
+],
+"velocidad": [
+1.366,
+0,
+3.266
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"descansar": [
+1.2,
+18,
+45
+],
+"bostezar": [
+0.4,
+0,
+0
+]
+},
+"anda": 0.35,
+"una": [
+"bostezar",
+"morder",
+"atacar",
+"coletazo",
+"levantarse",
+"morir"
+]
+},
+"aligator_blanco": {
+"alto": 0.704,
+"radio": 0.62,
+"largo": 3.438,
+"caza": [
+"cervatillo",
+"corzo",
+"chital",
+"oveja",
+"ternero"
+],
+"teme": [],
+"manada": 0,
+"miedo": 4,
+"agua": "flota",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.199,
+0,
+2.485
+],
+"velocidad": [
+1.199,
+0,
+2.858
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"descansar": [
+1.2,
+18,
+45
+],
+"bostezar": [
+0.4,
+0,
+0
+]
+},
+"anda": 0.35,
+"una": [
+"bostezar",
+"morder",
+"atacar",
+"coletazo",
+"levantarse",
+"morir"
+]
+},
+"rana_ojos_rojos": {
+"alto": 0.039,
+"radio": 0.031,
+"largo": 0.063,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "salta",
+"velocidad": [
+0.378,
+0,
+0.693
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 4,
+"calma": {
+"reposo": [
+1,
+2,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"rana_dardo_azul": {
+"alto": 0.025,
+"radio": 0.02,
+"largo": 0.041,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "salta",
+"velocidad": [
+0.246,
+0,
+0.451
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 4,
+"calma": {
+"reposo": [
+1,
+2,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"rana_dardo_dorada": {
+"alto": 0.025,
+"radio": 0.02,
+"largo": 0.041,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "salta",
+"velocidad": [
+0.246,
+0,
+0.451
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 4,
+"calma": {
+"reposo": [
+1,
+2,
+9
+]
+},
+"anda": 0.5,
+"una": []
+},
+"rana_bermeja": {
+"alto": 0.046,
+"radio": 0.037,
+"largo": 0.074,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 1.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "salta",
+"velocidad": [
+0.444,
+0,
+0.814
+],
+"paso": [
+1,
+1,
+1
+],
+"terreno": 4,
+"calma": {
+"reposo": [
+1,
+2,
+9
+]
+},
+"anda": 0.5,
+"una": []
+}
+}

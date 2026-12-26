@@ -66,6 +66,7 @@ def convertir(origen, id):
         for q, n in enumerate(m.nombres):
             if n.startswith(('belly', 'Breast')): L[:, q, :3, :3] *= s[:, None, None]
         m.clips['reposo'] = m.globales(L)
+    if id == 'ganso': import remar; m.clips['nadar'] = remar.nadar(m); m.clips['caminar'] = remar.caminar(m)
     for nuevo, (de, k) in f.get('lento', {}).items(): m.clips[nuevo] = estirar(m.clips[de], k)
     for x in m.mallas:
         if x['mat']['nombre'] in f.get('ligero', {}): aligerar(x, f['ligero'][x['mat']['nombre']])
@@ -74,7 +75,7 @@ def convertir(origen, id):
         x['mat']['corte'] = f.get('corte', .5)
         if x['mat']['nombre'] == 'Wolf_Fur': pelo = pelo if 'pelo' in locals() else x['mat']['base'].resize((512, 512)); x['mat']['base'] = pelo
         if 'rug' in f: x['mat'].update(mr=None, rug=f['rug'])
-    ini = f.get('inicio') or ('caminar' if 'caminar' in m.clips else list(m.clips)[-1] if id == 'ganso' else 'saltar'); suelo = min(m.piel(m.clips['reposo'][0], x)[:, 1].min() for x in m.mallas)
+    ini = f.get('inicio') or ('caminar' if 'caminar' in m.clips else 'saltar'); suelo = min(m.piel(m.clips['reposo'][0], x)[:, 1].min() for x in m.mallas)
     D = np.eye(4); D[1, 3] = -suelo; m.clips = {c: D @ G for c, G in m.clips.items()}
     m.G0 = D @ m.G0
     for x in m.mallas: x['v'] = x['v'] + D[:3, 3]
@@ -84,7 +85,7 @@ def convertir(origen, id):
 
 def al_catalogo(fichas):
     p = SAL / 'catalogo.json'; cat = json.loads(p.read_text()); nuevas = {x['id']: x for x in fichas}
-    cat = [dict({k: v for k, v in x.items() if k in ('anime', 'ligera')}, **nuevas.pop(x['id'])) if x['id'] in nuevas else x for x in cat] + list(nuevas.values()); orden = {g: i for i, g in enumerate(dict.fromkeys(x['grupo'] for x in cat))}
+    cat = [dict({k: v for k, v in x.items() if k in ('anime', 'ligera', 'voz', 'calado')}, **nuevas.pop(x['id'])) if x['id'] in nuevas else x for x in cat] + list(nuevas.values()); orden = {g: i for i, g in enumerate(dict.fromkeys(x['grupo'] for x in cat))}
     p.write_text(json.dumps(sorted(cat, key=lambda x: orden[x['grupo']]), ensure_ascii=False, indent=0))
 
 

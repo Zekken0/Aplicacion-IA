@@ -480,6 +480,33 @@ def ganso_nuevo(tipo):
     return hacer
 
 
+def pato(tipo):
+    """Pato azulon sobre el ganso: cuello corto, cabeza redonda, pico ancho y su plumaje."""
+    def hacer(m, H):
+        def f(C, P, uv, mat):
+            x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; L = C @ [.3, .59, .11]; Q = np.stack([x, y, z], -1); pico = np.clip((C[..., 0] - C[..., 2] - .22) / .12, 0, 1) * (L > .2); pata_ = np.maximum(pico * (y < .24), 1 - sm(.09, .12, y)); pico = np.maximum(pico * (y > .3), sm(.205, .22, z) * (y > .5)) if tipo == 'patito' else pico * (y > .3)
+            g = grano(C, 14, .72, 1.3); cab = sm(.455, .475, y) * (z > .02); anillo = sm(.432, .440, y) * (1 - sm(.452, .460, y)) * (z > .02); pecho = sm(.02, .10, z + (y - .3) * .25) * (1 - sm(.41, .44, y)); grupa = sm(.24, .31, -z); cola = sm(.36, .40, -z); ojo = bola(Q, (.02, .600, .171), (.012, .011, .011), .3) * (L < .35)
+            if tipo == 'macho':
+                fino = .93 + .09 * np.sin(y * 900 + np.sin(z * 160) * 2); D = np.broadcast_to(A3(.70, .69, .67), C.shape) * np.clip(g, .8, 1.15) * np.asarray(fino)[..., None]; ala = sm(.045, .075, x) * sm(.27, .31, y) * (1 - sm(-.02, .05, z)); D = mezcla(D, A3(.50, .44, .38) * g, ala * .75)
+                D = mezcla(D, A3(.27, .145, .10) * np.clip(g, .75, 1.3), pecho); D = mezcla(D, A3(.06, .06, .065) * g, grupa * .95); D = mezcla(D, A3(.90, .89, .86) * np.clip(g, .85, 1.1), cola); D = mezcla(D, A3(.93, .92, .90), anillo)
+                verde = np.broadcast_to(A3(.035, .25, .13), C.shape) * np.clip(g, .75, 1.35); D = mezcla(D, mezcla(verde, A3(.05, .12, .26), .35 * np.clip(np.sin(y * 60 + z * 40), 0, 1)), cab); D = mezcla(D, A3(.80, .74, .22) * np.clip(.55 + L[..., None], 0, 1.1), pico)
+            elif tipo == 'hembra':
+                D = np.broadcast_to(A3(.50, .37, .24), C.shape) * np.clip(grano(C, 7, .38, 1.55), .3, 1.5); D = mezcla(D, A3(.62, .50, .36) * np.clip(g, .75, 1.2), cab * .8); ceja = bola(Q, (.022, .606, .155), (.02, .006, .06), .4); D = mezcla(D, A3(.20, .14, .09), np.maximum(ceja, sm(.632, .645, y)) * cab); D = mezcla(D, A3(.78, .47, .18) * np.clip(.5 + L[..., None], 0, 1.1), pico)
+            else:
+                D = np.broadcast_to(A3(.95, .80, .30), C.shape) * np.clip(grano(C, 10, .82, 1.12), 0, 1.05); lomo = sm(.31, .37, y) * (1 - cab) * (z < .06); D = mezcla(D, A3(.38, .27, .13) * g, np.maximum(lomo * .75, sm(.622, .64, y) * cab * .9)); D = mezcla(D, A3(.33, .23, .12), bola(Q, (.022, .600, .15), (.02, .006, .05), .4) * cab * .8); D = mezcla(D, A3(.42, .34, .26), pico)
+            D = mezcla(D, C * (A3(1.12, .82, .45) if tipo != 'patito' else A3(.75, .62, .45)), pata_)
+            # Espejuelo azul del ala, con sus dos rayas blancas
+            if tipo != 'patito': e = sm(.05, .08, x) * bola(Q, (.105, .30, -.155), (.05, .028, .055), .25); b = sm(.05, .08, x) * bola(Q, (.105, .30, -.155), (.055, .040, .062), .25); D = mezcla(D, A3(.93, .93, .92), b); D = mezcla(D, A3(.10, .16, .52), e)
+            return mezcla(D, C * .5, ojo)
+        pintar(m, f, H); cria = tipo == 'patito'
+        def W(P, mat=None):
+            q = P.copy(); c = sm(.0, .08, P[:, 2]) * (P[:, 1] > .33); q[:, 1] -= np.clip(P[:, 1] - .36, 0, .17) * (.62 if not cria else .70) * c; q[:, 0] *= 1 + .10 * c; h = np.array([0, .575 - .17 * (.62 if not cria else .70), .145]); q = zona(q, h, (.09, .085, .13), (1.22, 1.16, 1.12) if not cria else (1.75, 1.7, 1.5), .5)
+            if cria: q[:, 2] = np.where(q[:, 2] < -.12, -.12 + (q[:, 2] + .12) * .62, q[:, 2]); q[:, 0] *= 1.08
+            return q
+        return escalar(deformar(m, W, H), .66 if not cria else .27)
+    return hacer
+
+
 def pajaro(tipo):
     def hacer(m, H):
         def f(C, P, uv, mat):
@@ -506,6 +533,7 @@ V = dict(
     cocodrilo_nilo=('cocodrilo', nilo, 'Cocodrilo del Nilo', 'Crocodylus niloticus'), aligator_blanco=('cocodrilo', aligator_blanco, 'Aligátor blanco', 'Alligator mississippiensis'),
     rana_ojos_rojos=('rana', rana('roja'), 'Rana de ojos rojos', 'Agalychnis callidryas'), rana_dardo_azul=('rana', rana('azul'), 'Rana dardo azul', 'Dendrobates tinctorius'), rana_dardo_dorada=('rana', rana('oro'), 'Rana dardo dorada', 'Phyllobates terribilis'), rana_bermeja=('rana', rana('parda'), 'Rana bermeja', 'Rana temporaria'),
     ganso_blanco=('ganso', ganso_nuevo('blanco'), 'Ganso doméstico', 'Anser anser domesticus'), ganso_canada=('ganso', ganso_nuevo('canada'), 'Ganso de Canadá', 'Branta canadensis'), cisne_mudo=('ganso', ganso_nuevo('cisne'), 'Cisne mudo', 'Cygnus olor'),
+    pato=('ganso', pato('macho'), 'Pato azulón', 'Anas platyrhynchos'), pata=('ganso', pato('hembra'), 'Pata azulona', 'Anas platyrhynchos'), patito=('ganso', pato('patito'), 'Patito', 'Anas platyrhynchos'),
     azulejo=('petirrojo', pajaro('azulejo'), 'Azulejo gorjicanelo', 'Sialia sialis'), mirlo=('petirrojo', pajaro('mirlo'), 'Mirlo común', 'Turdus merula'), canario=('petirrojo', pajaro('canario'), 'Canario', 'Serinus canaria'),
     vaca_frisona=('vaca', frisona, 'Vaca frisona', 'Bos taurus'), toro_angus=('vaca', angus, 'Toro angus', 'Bos taurus'), vaca_jersey=('vaca', jersey, 'Vaca jersey', 'Bos taurus'), ternero=('vaca', ternero, 'Ternero', 'Bos taurus'),
 )

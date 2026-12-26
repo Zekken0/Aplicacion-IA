@@ -17,7 +17,7 @@ namespace AureusFauna
 
         static void OnPostprocessAllAssets(string[] nuevos, string[] borrados, string[] movidos, string[] antes)
         {
-            if (nuevos.Any(r => EsModelo(r) || EsLejos(r) || EsVoz(r))) EditorApplication.delayCall += Pendientes;
+            if (nuevos.Any(r => EsModelo(r) || EsLejos(r) || EsVoz(r) || EsConducta(r))) EditorApplication.delayCall += Pendientes;
         }
 
         // Los modelos suelen importarse antes de que Unity compile este script: se revisan también al cargar.
@@ -40,6 +40,7 @@ namespace AureusFauna
             }
             var hechos = lista.Count(Preparar) + AssetDatabase.GetAllAssetPaths().Where(EsLejos).ToArray().Count(PrepararLejos);
             hechos += AssetDatabase.GetAllAssetPaths().Where(EsVoz).ToArray().Sum(PonerVoces);
+            hechos += AssetDatabase.GetAllAssetPaths().Where(EsConducta).ToArray().Sum(PonerCerebros);
             if (hechos > 0) AssetDatabase.SaveAssets();
             if (hechos > 0 || avisar) Debug.Log($"Aureus Fauna: {hechos} prefabs preparados de {lista.Length} modelos.");
         }
@@ -87,6 +88,7 @@ namespace AureusFauna
         }
 
         static bool EsModelo(string ruta) => ruta.Contains(Modelos) && !ruta.Contains(Lejos) && ruta.EndsWith(".glb");
+        static bool EsConducta(string ruta) => ruta.EndsWith("/AureusFauna/Conducta/conducta.json");
         static bool EsVoz(string ruta) => ruta.EndsWith("/AureusFauna/Sonidos/voces.json");
         static bool EsLejos(string ruta) => ruta.Contains(Lejos) && ruta.EndsWith(".glb");
 
@@ -141,6 +143,17 @@ namespace AureusFauna
 #pragma warning disable 0649
         [System.Serializable] class Ficha { public string id; public string[] voces, accion, alActo, conAccion; public float tono, alcance, minimo, maximo; }
         [System.Serializable] class Fichas { public Ficha[] animales; }
+        [System.Serializable] class Conducta
+        {
+            public string id, especie;
+            public int tipo, agua, conJugador;
+            public float miedo, territorio, andar, trotar, correr, radio, alto, largo, manada, crucero, nado, calado, ganasDeAndar;
+            public Vector3 pasos;
+            public bool planea, fondo, saltitos;
+            public string[] sigueA, presas, teme, unaVez;
+            public AureusCerebro.Rato[] calma;
+        }
+        [System.Serializable] class Conductas { public Conducta[] animales; }
 #pragma warning restore 0649
 
         // Pone la voz a los prefabs que no la tienen, sin tocar lo demás. La lista ya puesta se anota en voces.json.meta, para no volver a ponerla si la quitas.
@@ -187,6 +200,132 @@ namespace AureusFauna
             var lista = string.Join(",", puestas.Where(p => p != "").ToArray());
             if (lista != importador.userData) { importador.userData = lista; EditorUtility.SetDirty(importador); AssetDatabase.WriteImportSettingsIfDirty(ruta); }
             return cuantas;
+        }
+
+        // Pone el cerebro a los prefabs que no lo tienen, sin tocar lo demás. Igual que las voces: si lo quitas, no vuelve.
+        static int PonerCerebros(string ruta)
+        {
+            var raiz = Path.GetDirectoryName(Path.GetDirectoryName(ruta)).Replace('\\', '/');
+            var importador = AssetImporter.GetAtPath(ruta);
+            if (importador == null) return 0;
+            var puestas = new System.Collections.Generic.HashSet<string>(importador.userData.Split(','));
+            var cuantas = 0;
+            foreach (var f in JsonUtility.FromJson<Conductas>(File.ReadAllText(ruta)).animales)
+                foreach (var nombre in new[] { f.id, f.id + "_lod" })
+                {
+                    var destino = $"{raiz}/Prefabs/{nombre}.prefab";
+                    if (puestas.Contains(nombre) || !File.Exists(destino)) continue;
+                    var copia = PrefabUtility.LoadPrefabContents(destino);
+                    if (copia.GetComponent<AureusCerebro>() == null)
+                    {
+                        var c = copia.AddComponent<AureusCerebro>();
+                        c.especie = f.especie; c.tipo = (AureusCerebro.Tipo)f.tipo; c.agua = (AureusCerebro.Agua)f.agua; c.conJugador = (AureusCerebro.Jugador)f.conJugador;
+                        c.miedo = f.miedo; c.territorio = f.territorio; c.andar = f.andar; c.trotar = f.trotar; c.correr = f.correr; c.pasos = f.pasos;
+                        c.radio = f.radio; c.alto = f.alto; c.largo = f.largo; c.manada = f.manada; c.crucero = f.crucero; c.nado = f.nado; c.calado = f.calado; c.ganasDeAndar = f.ganasDeAndar;
+                        c.planea = f.planea; c.fondo = f.fondo; c.saltitos = f.saltitos; c.sigueA = f.sigueA; c.presas = f.presas; c.teme = f.teme; c.unaVez = f.unaVez; c.calma = f.calma;
+                        PrefabUtility.SaveAsPrefabAsset(copia, destino);
+                        cuantas++;
+                    }
+                    PrefabUtility.UnloadPrefabContents(copia);
+                    puestas.Add(nombre);
+                }
+            var lista = string.Join(",", puestas.Where(p => p != "").ToArray());
+            if (lista != importador.userData) { importador.userData = lista; EditorUtility.SetDirty(importador); AssetDatabase.WriteImportSettingsIfDirty(ruta); }
+            return cuantas;
+        }
+
+        // Tools > Aureus Fauna > Crear escena de prueba: un terreno con casa, valla, árboles y lago, y los animales que haya en Prefabs.
+        [MenuItem("Tools/Aureus Fauna/Crear escena de prueba")]
+        static void EscenaDePrueba()
+        {
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.DefaultGameObjects);
+            var malla = new Mesh { name = "Suelo" };
+            const int n = 90;
+            var v = new Vector3[(n + 1) * (n + 1)];
+            var t = new System.Collections.Generic.List<int>();
+            for (var i = 0; i <= n; i++)
+                for (var j = 0; j <= n; j++)
+                {
+                    v[i * (n + 1) + j] = new Vector3(i - n / 2f, Altura(i - n / 2f, j - n / 2f), j - n / 2f);
+                    if (i == n || j == n) continue;
+                    var a = i * (n + 1) + j;
+                    t.AddRange(new[] { a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1 });
+                }
+            malla.vertices = v;
+            malla.triangles = t.ToArray();
+            malla.RecalculateNormals();
+            malla.RecalculateBounds();
+            var suelo = Pieza(PrimitiveType.Plane, "Suelo", Vector3.zero, Vector3.one, new Color(0.38f, 0.5f, 0.25f));
+            suelo.GetComponent<MeshFilter>().sharedMesh = malla;
+            suelo.GetComponent<MeshCollider>().sharedMesh = malla;
+            var lago = Pieza(PrimitiveType.Plane, "Lago", new Vector3(18, -0.6f, 14), new Vector3(4, 1, 4), new Color(0.12f, 0.38f, 0.5f));
+            Object.DestroyImmediate(lago.GetComponent<Collider>());
+            Pieza(PrimitiveType.Cube, "Casa", new Vector3(-10, 2, -8), new Vector3(9, 3.4f, 6), new Color(0.85f, 0.78f, 0.66f));
+            Pieza(PrimitiveType.Cube, "Casa", new Vector3(-15, 2, -2.5f), new Vector3(4, 3.4f, 5.5f), new Color(0.82f, 0.74f, 0.62f));
+            Pieza(PrimitiveType.Cube, "Tejado", new Vector3(-10, 3.95f, -8), new Vector3(9.8f, 0.5f, 6.8f), new Color(0.55f, 0.24f, 0.18f));
+            Pieza(PrimitiveType.Cube, "Tejado", new Vector3(-15, 3.95f, -2.5f), new Vector3(4.8f, 0.5f, 6.3f), new Color(0.55f, 0.24f, 0.18f));
+            for (var i = 0; i < 7; i++) Pieza(PrimitiveType.Cube, "Valla", new Vector3(2 + i * 2, Altura(2 + i * 2, -18) + 0.5f, -18), new Vector3(2, 1.1f, 0.15f), new Color(0.45f, 0.32f, 0.2f));
+            var azar = new System.Random(7);
+            float Azar(float a, float b) => a + (float)azar.NextDouble() * (b - a);
+            for (var i = 0; i < 26; i++)
+            {
+                float x = Azar(-40, 40), z = Azar(-40, 40), y = Altura(x, z);
+                if (y < 0 || new Vector2(x + 11, z + 6).magnitude < 12) continue;
+                Pieza(PrimitiveType.Cylinder, "Tronco", new Vector3(x, y + 1.2f, z), new Vector3(0.45f, 1.3f, 0.45f), new Color(0.36f, 0.25f, 0.17f));
+                Pieza(PrimitiveType.Sphere, "Copa", new Vector3(x, y + 3.4f, z), Vector3.one * 2.9f, new Color(0.22f, 0.4f, 0.18f));
+            }
+            for (var i = 0; i < 4; i++)
+            {
+                var m = new GameObject("Borde", typeof(BoxCollider));
+                m.transform.position = new[] { new Vector3(0, 0, 44.5f), new Vector3(0, 0, -44.5f), new Vector3(44.5f, 0, 0), new Vector3(-44.5f, 0, 0) }[i];
+                m.GetComponent<BoxCollider>().size = i < 2 ? new Vector3(90, 30, 1) : new Vector3(1, 30, 90);
+            }
+            var prefabs = AssetDatabase.FindAssets("_lod t:Prefab").Select(AssetDatabase.GUIDToAssetPath).Where(r => r.Contains("/AureusFauna/Prefabs/")).ToArray();
+            if (prefabs.Length == 0) prefabs = AssetDatabase.FindAssets("t:Prefab").Select(AssetDatabase.GUIDToAssetPath).Where(r => r.Contains("/AureusFauna/Prefabs/")).ToArray();
+            foreach (var r in prefabs)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(r);
+                var cerebro = prefab.GetComponent<AureusCerebro>();
+                var tipo = cerebro != null ? cerebro.tipo : AureusCerebro.Tipo.Tierra;
+                float cx = Azar(-26, 26), cz = Azar(-30, 30);
+                for (var k = 0; k < (prefabs.Length <= 14 ? 3 : 1); k++)
+                {
+                    var p = Vector3.zero;
+                    for (var intento = 0; intento < 40; intento++)
+                    {
+                        var ancho = 4 * (1 + intento * 0.25f);
+                        p = tipo == AureusCerebro.Tipo.Nada ? new Vector3(18 + Azar(-5, 5), -1.8f, 14 + Azar(-5, 5)) : new Vector3(Mathf.Clamp(cx + Azar(-ancho, ancho), -40, 40), 0, Mathf.Clamp(cz + Azar(-ancho, ancho), -40, 40));
+                        if (tipo == AureusCerebro.Tipo.Nada) break;
+                        p.y = Altura(p.x, p.z);
+                        if (p.y > 0.05f && new Vector2(p.x + 11, p.z + 6).magnitude > 10.5f) break;
+                    }
+                    if (tipo == AureusCerebro.Tipo.Vuela) p.y += 8;
+                    var o = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                    o.transform.SetPositionAndRotation(p, Quaternion.Euler(0, Azar(0, 360), 0));
+                }
+            }
+            var camara = Camera.main;
+            if (camara != null) camara.transform.SetPositionAndRotation(new Vector3(20, 26, -44), Quaternion.Euler(32, -22, 0));
+            Debug.Log($"Aureus Fauna: escena de prueba con {prefabs.Length} animales distintos. Dale a Play y míralos desde la vista Scene.");
+        }
+
+        static float Altura(float x, float z)
+        {
+            var y = Mathf.Sin(x * 0.09f) * 0.7f + Mathf.Cos(z * 0.11f + 1) * 0.6f + 0.4f + 7 * Mathf.Exp(-(Mathf.Pow(x + 30, 2) + Mathf.Pow(z - 26, 2)) / 130);
+            y = Mathf.Lerp(y, 0.6f, Mathf.Exp(-(Mathf.Pow(x + 10, 2) + Mathf.Pow(z + 8, 2)) / 160) * 1.6f);
+            return Mathf.Lerp(y, -4.2f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(17, 9, new Vector2(x - 18, z - 14).magnitude + Mathf.Sin(Mathf.Atan2(z - 14, x - 18) * 3) * 1.6f)));
+        }
+
+        static GameObject Pieza(PrimitiveType forma, string nombre, Vector3 p, Vector3 t, Color color)
+        {
+            var o = GameObject.CreatePrimitive(forma);
+            o.name = nombre;
+            o.transform.position = p;
+            o.transform.localScale = t;
+            var m = new Material(o.GetComponent<Renderer>().sharedMaterial) { color = color };
+            o.GetComponent<Renderer>().sharedMaterial = m;
+            return o;
         }
 
         static AudioClip[] Clips(string carpeta, string[] nombres) => nombres.Select(n => AssetDatabase.LoadAssetAtPath<AudioClip>($"{carpeta}/{n}.ogg")).Where(c => c != null).ToArray();

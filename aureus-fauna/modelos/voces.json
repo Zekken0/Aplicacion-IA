@@ -1918,6 +1918,37 @@
 ],
 "mov": {}
 },
+"pato": {
+"voz": "pato",
+"tono": 1,
+"alcance": 45,
+"cada": [
+8,
+28
+],
+"mov": {}
+},
+"pata": {
+"voz": "pato",
+"tono": 1.04,
+"alcance": 45,
+"cada": [
+6,
+22
+],
+"mov": {}
+},
+"patito": {
+"voz": "pato",
+"tono": 1.7,
+"alcance": 22,
+"cada": [
+3,
+11
+],
+"mov": {},
+"aprox": "es la voz de un pato adulto, más aguda"
+},
 "lobo_gris": {
 "voz": "lobo-aullar",
 "tono": 1,

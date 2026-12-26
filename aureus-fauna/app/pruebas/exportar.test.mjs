@@ -35,7 +35,7 @@ test('versión ligera: menos triángulos, mismas animaciones y mismo nombre', as
 test('errores claros', async () => {
   await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['atun'], carpeta: null }), /carpeta/); await assert.rejects(exportar({ modelos, motor: 'godot', ids: ['nada'], carpeta: tmp() }), /animales/);
 });
-for (const parte of [0, 1, 2]) test(`anime: los 120 son válidos y se mueven igual que el realista (${parte + 1} de 3)`, async () => {
+for (const parte of [0, 1, 2]) test(`anime: todos son válidos y se mueven igual que el realista (${parte + 1} de 3)`, async () => {
   for (const [k, x] of cat.entries()) if (k % 3 === parte) {
     const b = fs.readFileSync(path.join(modelos, 'anime', x.id + '.glb')), j = json(b), r = await validador.validateBytes(new Uint8Array(b)); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3)));
     assert.ok(x.anime, x.id); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); const n = j.materials.map(m => m.name); assert.ok(n.some(m => m.startsWith('linea')) && n.includes('ojo'), x.id);
@@ -81,4 +81,15 @@ test('voces: Godot y Unity las reciben, se pueden quitar y las no comerciales se
   for (const m of lee('lobo_gris.tscn').matchAll(/path="res:\/\/aureus_fauna\/([^"]+)"/g)) assert.ok(fs.existsSync(path.join(d, m[1])), m[1]); assert.match(lee('CREDITOS.txt'), /VOCES SIN USO COMERCIAL[\s\S]*chital-1\.ogg \(Chital[\s\S]*VOCES DE USO LIBRE[\s\S]*lobo-aullar-1\.ogg \(Lobo gris\)/);
   const n = tmp(), q = await exportar({ ...o, motor: 'unity', carpeta: n, comercial: true }), u = path.join(n, 'AureusFauna'); assert.equal(q.voces, 1); assert.ok(!fs.existsSync(path.join(u, 'Sonidos/chital-1.ogg')) && fs.existsSync(path.join(u, 'AureusVoz.cs')));
   await exportar({ ...o, motor: 'unity', carpeta: n, ids: ['vaca'], anime: true }); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(u, 'Sonidos/voces.json'))).animales.map(a => a.id), ['lobo_gris', 'vaca_anime']);
+});
+test('conducta: fichas completas y coherentes con los movimientos', () => {
+  const Q = JSON.parse(fs.readFileSync(path.join(modelos, 'conducta.json'))), ids = new Set(cat.map(x => x.id)); assert.deepEqual(Object.keys(Q).sort(), [...ids].sort());
+  for (const x of cat) { const q = Q[x.id]; assert.ok(['tierra', 'salta', 'suelo', 'vuela', 'nada'].includes(q.tipo) && ['evita', 'vadea', 'flota', 'vive'].includes(q.agua) && ['huir', 'ignorar', 'defenderse'].includes(q.jugador), x.id); assert.ok(q.velocidad[0] > 0 && q.velocidad[2] > q.velocidad[0] && q.paso.every(v => v > 0 || q.tipo === 'tierra') && q.radio > 0 && q.alto > 0 && q.largo > 0, x.id);
+    for (const c of Object.keys(q.calma)) assert.ok(x.clips.includes(c), `${x.id} ${c}`); for (const o of [...q.caza, ...q.teme, ...q.sigue]) assert.ok(ids.has(o), `${x.id} ${o}`); for (const p of q.caza) assert.ok(Q[p].teme.includes(x.id), `${p} no teme a ${x.id}`);
+    if (['tierra', 'suelo'].includes(q.tipo)) assert.ok(Object.keys(q.calma).length, x.id); if (q.nado) assert.ok(x.clips.includes('nadar') && x.clips.includes('caminar') && q.calado > 0 && q.agua === 'flota', x.id); if (q.tipo === 'nada') assert.ok(x.clips.includes('nadar') && q.agua === 'vive', x.id); }
+});
+test('conducta: Godot y Unity la reciben, se actualizan las escenas sin tocar y se puede quitar', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const o = { modelos, motor: 'godot', ids: ['pato', 'koi'], carpeta: c }, d = path.join(c, 'aureus_fauna'), lee = f => fs.readFileSync(path.join(d, f), 'utf8');
+  await exportar({ ...o, conducta: false }); assert.ok(!/Cerebro/.test(lee('pato_lod.tscn')) && !fs.existsSync(path.join(d, 'DEMO.tscn'))); await exportar(o); for (const f of ['pato.tscn', 'pato_lod.tscn', 'koi_lod.tscn']) assert.match(lee(f), /name="Cerebro"[\s\S]*especie = "(pato|koi)"/); for (const f of ['cerebro.gd', 'demo.gd', 'DEMO.tscn']) assert.ok(fs.existsSync(path.join(d, f)), f); assert.ok(!/undefined|NaN/.test(lee('pato_lod.tscn') + lee('koi.tscn')));
+  const n = tmp(), u = path.join(n, 'AureusFauna'); await exportar({ ...o, motor: 'unity', carpeta: n }); await exportar({ ...o, motor: 'unity', carpeta: n, ids: ['pata'], anime: true }); const j = JSON.parse(fs.readFileSync(path.join(u, 'Conducta/conducta.json'))).animales; assert.deepEqual(j.map(a => a.id), ['pato', 'koi', 'pata_anime']); assert.equal(j[2].especie, 'pata'); assert.ok(fs.existsSync(path.join(u, 'AureusCerebro.cs')) && fs.existsSync(path.join(u, 'AureusSusto.cs')));
 });

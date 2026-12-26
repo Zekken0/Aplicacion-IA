@@ -41,6 +41,7 @@ var _en_pantalla := true
 var _factor := 99.0  # distancia a la camara entre `distancia`
 var _espera := 0.0
 var _pendiente := 0.0
+var _empezado := false
 
 
 func _ready() -> void:
@@ -67,9 +68,11 @@ func reproducir(nombre: String) -> void:
 	movimiento = nombre
 	for j in [_jug_lejos, _jug_cerca]:
 		if j != null and j.has_animation(nombre):
-			j.stop()
-			j.play(nombre)
+			if j.current_animation == nombre:
+				j.stop(true)
+			j.play(nombre, 0.25 if is_inside_tree() and _empezado else 0.0)  # pasa de uno a otro sin salto
 			j.advance(0.0)
+	_empezado = true
 	movimiento_iniciado.emit(nombre)
 
 

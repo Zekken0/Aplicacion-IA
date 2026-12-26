@@ -657,19 +657,21 @@
 "medida": 0.835,
 "eje": "largo",
 "centro": [
-0.0009,
-0.31,
-0.001
+-0.0067,
+0.3003,
+-0.1289
 ],
 "caja": [
-0.307,
-0.6231,
-1.1028
+0.2983,
+0.6304,
+0.8407
 ],
 "clips": [
 "reposo",
 "volar",
-"pastar"
+"pastar",
+"nadar",
+"caminar"
 ],
 "credito": {
 "autor": "WildMesh 3D",
@@ -678,6 +680,7 @@
 "fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
 "licencia": "CC-BY-NC-4.0"
 },
+"calado": 0.2592,
 "voz": true
 },
 {
@@ -689,19 +692,21 @@
 "medida": 0.835,
 "eje": "largo",
 "centro": [
-0.0009,
-0.31,
-0.001
+-0.0067,
+0.3003,
+-0.1289
 ],
 "caja": [
-0.307,
-0.6231,
-1.1028
+0.2983,
+0.6304,
+0.8407
 ],
 "clips": [
 "reposo",
 "volar",
-"pastar"
+"pastar",
+"nadar",
+"caminar"
 ],
 "credito": {
 "autor": "WildMesh 3D",
@@ -711,6 +716,7 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
+"calado": 0.2592,
 "voz": true
 },
 {
@@ -722,19 +728,21 @@
 "medida": 0.96,
 "eje": "largo",
 "centro": [
-0.0011,
-0.3565,
-0.0012
+-0.0077,
+0.3454,
+-0.1483
 ],
 "caja": [
-0.353,
-0.7166,
-1.2682
+0.3431,
+0.725,
+0.9667
 ],
 "clips": [
 "reposo",
 "volar",
-"pastar"
+"pastar",
+"nadar",
+"caminar"
 ],
 "credito": {
 "autor": "WildMesh 3D",
@@ -744,6 +752,7 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
+"calado": 0.2981,
 "voz": true
 },
 {
@@ -875,19 +884,21 @@
 "medida": 1.294,
 "eje": "largo",
 "centro": [
-0.0015,
-0.6003,
-0.1387
+-0.0102,
+0.5963,
+-0.1531
 ],
 "caja": [
-0.4765,
-1.2049,
-1.8996
+0.4619,
+1.2296,
+1.3128
 ],
 "clips": [
 "reposo",
 "volar",
-"pastar"
+"pastar",
+"nadar",
+"caminar"
 ],
 "credito": {
 "autor": "WildMesh 3D",
@@ -897,6 +908,115 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
+"calado": 0.3435,
+"voz": true
+},
+{
+"id": "pato",
+"nombre": "Pato azulón",
+"cient": "Anas platyrhynchos",
+"grupo": "Aves",
+"medida": 0.551,
+"eje": "largo",
+"centro": [
+-0.0044,
+0.1658,
+-0.086
+],
+"caja": [
+0.1969,
+0.3513,
+0.553
+],
+"clips": [
+"reposo",
+"volar",
+"pastar",
+"nadar",
+"caminar"
+],
+"credito": {
+"autor": "WildMesh 3D",
+"perfil": "https://sketchfab.com/WildMesh_3D",
+"titulo": "GOOSE - Realistic 3D Model (DEMO FREE)",
+"fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true,
+"calado": 0.1707,
+"voz": true
+},
+{
+"id": "pata",
+"nombre": "Pata azulona",
+"cient": "Anas platyrhynchos",
+"grupo": "Aves",
+"medida": 0.551,
+"eje": "largo",
+"centro": [
+-0.0044,
+0.1658,
+-0.086
+],
+"caja": [
+0.1969,
+0.3513,
+0.553
+],
+"clips": [
+"reposo",
+"volar",
+"pastar",
+"nadar",
+"caminar"
+],
+"credito": {
+"autor": "WildMesh 3D",
+"perfil": "https://sketchfab.com/WildMesh_3D",
+"titulo": "GOOSE - Realistic 3D Model (DEMO FREE)",
+"fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true,
+"calado": 0.1707,
+"voz": true
+},
+{
+"id": "patito",
+"nombre": "Patito",
+"cient": "Anas platyrhynchos",
+"grupo": "Aves",
+"medida": 0.181,
+"eje": "largo",
+"centro": [
+-0.0021,
+0.0694,
+-0.0184
+],
+"caja": [
+0.0862,
+0.1462,
+0.1823
+],
+"clips": [
+"reposo",
+"volar",
+"pastar",
+"nadar",
+"caminar"
+],
+"credito": {
+"autor": "WildMesh 3D",
+"perfil": "https://sketchfab.com/WildMesh_3D",
+"titulo": "GOOSE - Realistic 3D Model (DEMO FREE)",
+"fuente": "https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true,
+"calado": 0.0698,
 "voz": true
 },
 {

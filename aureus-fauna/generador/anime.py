@@ -558,6 +558,12 @@ def terrestre(id):
             if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], doble=True)
         for x in gorro: x['mat'] = dict(x['mat'], nombre='gorro')
         linea(m, .0021 * tam, ['gorro'])
+    if id in ('pato', 'pata'):      # plumaje de colores vivos: se toma del realista, alisado y en pocos tonos
+        from PIL import ImageEnhance, ImageFilter
+        b = glb.leer(SAL / f'{id}.glb').mallas[0]['mat']['base'].convert('RGB').filter(ImageFilter.MedianFilter(11)); b = ImageEnhance.Color(ImageEnhance.Brightness(b).enhance(1.28)).enhance(1.35).quantize(11, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE).convert('RGB').filter(ImageFilter.ModeFilter(9))
+        if id == 'pato': q = np.asarray(b, float) / 255; r_, g_, b_ = np.moveaxis(q, -1, 0); q = q.copy(); q[(q.max(-1) < .5) & (g_ > r_ + .06) & (b_ > r_)] = (.04, .36, .19); q[(g_ > .55) & (b_ < .4)] = (.98, .80, .16); b = Image.fromarray((q * 255).astype(np.uint8))
+        for x in m.mallas:
+            if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], base=b)
     linea(m, .0021 * tam * dict(rana=1.25, rata=1.25, ganso=.75).get(base, 1), ['cuerpo']); return m, None
 
 

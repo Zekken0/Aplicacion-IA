@@ -17,7 +17,7 @@ from importar import SAL
 
 CARAS, HUESOS, CELDAS = 800, 24, 110
 # Las aves que pliegan las alas y estiran el cuello necesitan mas huesos.
-MAS = dict.fromkeys(('petirrojo', 'azulejo', 'mirlo', 'canario', 'ganso', 'ganso_blanco', 'ganso_canada', 'cisne_mudo'), 40)
+MAS = dict.fromkeys(('petirrojo', 'azulejo', 'mirlo', 'canario', 'ganso', 'ganso_blanco', 'ganso_canada', 'cisne_mudo', 'pato', 'pata', 'patito'), 40)
 
 
 def lineal(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)
@@ -91,10 +91,10 @@ def podar(m, v, w, tope):
 def abrir_alas(m, id):
     """Pone el modelo con las alas abiertas y las patas fuera, para que la envoltura no las pegue al cuerpo."""
     r = glb.leer(SAL / f'{id}.glb', {}); H = r.G0[[r.nombres.index(n) for n in m.nombres]]
-    if id == 'cisne_mudo':      # su postura base tiene las alas plegadas: se le abren como al ganso
+    if id in ('cisne_mudo', 'pato', 'pata', 'patito'):      # su postura base tiene las alas plegadas: se le abren como al ganso
         g = glb.leer(SAL / 'ganso.glb', {}); Lg = g.locales(g.G0); L = m.locales(H)
         for k, n in enumerate(m.nombres):
-            if n.startswith(('Arm', 'Wing')): L[k] = Lg[g.nombres.index(n)]
+            if n.startswith(('Arm', 'Wing')): L[k, :3, :3] = Lg[g.nombres.index(n), :3, :3]
         H = m.globales(L)
     for x in m.mallas:
         v = m.piel(H, x); x['n'] = m.piel(H, dict(x, v=x['v'] + x['n'] * 1e-4)) - v; x['v'] = v
@@ -103,7 +103,7 @@ def abrir_alas(m, id):
 
 def hacer(a):
     id, anime = a; sub = 'anime/' if anime else ''; ruta = SAL / f'{sub}{id}.glb'; cat = next(x for x in json.loads((SAL / 'catalogo.json').read_text()) if x['id'] == id); m = glb.leer(ruta, 'todos')
-    if id in MAS and (anime or id == 'cisne_mudo'): abrir_alas(m, id)
+    if id in MAS and (anime or id in ('cisne_mudo', 'pato', 'pata', 'patito')): abrir_alas(m, id)
     P, C, W = muestras(m, 160000, np.random.default_rng(3)); v, f, h = malla(P, CARAS); t = cKDTree(P); d, i = t.query(v, 40)
     # Cada vertice baja hasta la superficie de verdad: la envoltura engorda las alas, las aletas y las patas finas.
     q = np.exp(-(d / h) ** 2 / 2) + 1e-9; q /= q.sum(1, keepdims=True); cerca = (P[i] * q[..., None]).sum(1); w = (W[i] * q[..., None]).sum(1); g = v + (cerca - v) * .75

@@ -114,5 +114,5 @@ json.dump(sorted(files), open(f'{PUB}/paquetes/indice.json', 'w'))
 cat = json.load(open(f'{PUB}/catalogo.json')); cat['models'] = [m for m in cat['models'] if not m['id'].startswith('propio_')]
 own = [('pino', 'Pino', 'Mis árboles'), ('pino_b', 'Pino joven', 'Mis árboles'), ('abedul_b', 'Abedul', 'Mis árboles'), ('roble', 'Roble', 'Mis árboles'), ('verde', 'Árbol verde', 'Mis árboles'), ('rocas', 'Rocas', 'Mis árboles'), ('montana_cascadas', 'Muralla con cascadas', 'Montañas de fondo'), ('montana_nevada', 'Muralla nevada', 'Montañas de fondo'), ('fiordo', 'Fiordo', 'Montañas de fondo'), ('lago_entre_colinas', 'Lago entre colinas', 'Montañas de fondo')]
 SCENE = lambda i: f'montanas/{i}.scn' if i in MOUNTAINS else 'construcciones/rocas.tscn' if i == 'rocas' else f'naturaleza/arboles/{i}_juego.tscn'
-cat['models'] = [{'id': f'propio_{i}', 'name': n, 'cat': c, 'scale': 1, 'solid': True, 'pack': SCENE(i)} for i, n, c in own] + cat['models']
+cat['models'] = [{'id': f'propio_{i}', 'name': n, 'cat': c, 'scale': 1, 'solid': True, 'pack': SCENE(i), **({'hidden': True} if i in MOUNTAINS else {})} for i, n, c in own] + cat['models']
 json.dump(cat, open(f'{PUB}/catalogo.json', 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { PRESETS } from '../src/core/generate.js';
+import { SETS, replacement } from '../src/core/species.js';
+import { sunBasis } from '../src/export/godotMoments.js';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { flattenParts } from '../src/assets/importer.js';
 import { toUnity, toUnreal } from '../src/core/coords.js';
 import { partsToObj, flattenItems } from '../src/export/common.js';
-import { transform3D, withoutNode } from '../src/export/godot.js';
+import { transform3D } from '../src/export/godot.js';
 const { refFor, refPath, projectInfo, insideDir } = createRequire(import.meta.url)('../electron/projects.cjs');
 
 // Convertir y luego transformar debe dar lo mismo que transformar y luego convertir.
@@ -33,4 +36,9 @@ it('reconoce proyectos y rutas de prefab de cada motor', () => {
 });
 
 it('aplanar un modelo conserva los colores por vértice', () => { const g = new THREE.PlaneGeometry(1, 1); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(12).fill(0.5), 3)); const p = flattenParts(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true }))); expect(p[0].geometry.attributes.color.array[0]).toBe(0.5); });
-it('quita un nodo de una escena de Godot sin tocar los demás', () => { const s = '[node name="A" type="Node3D"]\nx = 1\n\n[node name="Agua" parent="."]\ny = 2\n\n[node name="B" parent="."]\n'; const r = withoutNode(s, 'Agua'); expect(r).not.toContain('Agua'); expect(r).toContain('x = 1'); expect(r).toContain('name="B"'); });
+it('la base del sol en Godot apunta al sol y es ortonormal', () => { const b = sunBasis(30, 90), z = [b[2], b[5], b[8]]; expect(z[0]).toBeCloseTo(Math.cos(Math.PI / 6)); expect(z[1]).toBeCloseTo(0.5); expect(new THREE.Matrix3().set(...b).determinant()).toBeCloseTo(1); });
+it('todas las plantas de los ambientes existen y las antiguas tienen sustituta', () => {
+  const L = JSON.parse(readFileSync(new URL('../public/herramientas/lista.json', import.meta.url))), C = JSON.parse(readFileSync(new URL('../public/catalogo.json', import.meta.url))), ok = (r) => { const [a, b, c] = r.split(':'); return a === 'gen' ? !!L[b === 'modelo' ? 'arboles' : 'cesped'][c] : C.models.some((m) => m.id === b); };
+  for (const s of Object.values(SETS)) for (const r of [...s.realista, ...s.estilizado]) expect(ok(r), r).toBe(true);
+  for (const k of ['tree_palm', 'tree_pineTallA', 'tree_oak', 'plant_bush', 'flower_redA', 'rock_largeA', 'pino', 'risco']) expect(ok(replacement(k)), k).toBe(true); expect(PRESETS.every((p) => !p.trees || SETS[p.trees])).toBe(true);
+});

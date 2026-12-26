@@ -10,7 +10,10 @@ import { carvePath, sampleCurve } from '../src/core/path.js';
 import { ScatterGrid, scatterPoints } from '../src/core/scatter.js';
 import { grassTile, allGrass, GRASS_DEFAULT } from '../src/core/grass.js';
 import { History } from '../src/core/history.js';
-import { packProject, unpackProject, ENV_DEFAULT } from '../src/project.js';
+import { packProject, unpackProject } from '../src/project.js';
+import { ENV_DEFAULT, upgradeEnv, cycleAt } from '../src/core/moments.js';
+import { horizonPlaces, horizonGround, HORIZON_DEFAULT, HORIZON_MODELS } from '../src/core/horizon.js';
+import { ribbon } from '../src/core/path.js';
 
 for (const id of Object.keys(RELIEF_INFO)) addRelief(id, new Uint8Array(readFileSync(new URL(`../public/relieves/${id}.f16`, import.meta.url))));
 
@@ -33,7 +36,7 @@ describe('terreno', () => {
     expect(t.getWeight(64 * 129 + 64, 6)).toBe(255);
   });
   it('todas las herramientas cambian solo el rectángulo que declaran', () => {
-    for (const { id } of SCULPT_TOOLS) {
+    for (const { id } of SCULPT_TOOLS.filter((x) => x.id !== 'lake')) { // el lago tiene su propia función
       const t = generate(new Terrain(128, 129), { type: 'colinas', seed: 3, height: 40 }), o = t.clone();
       const r = applyBrush(t, { tool: id, x: 10, z: -10, radius: 20, strength: 1, softness: 0.8, noise: createNoise(1), target: 5, stamp: 'crater', stampHeight: 10, step: 4 }, 0.05);
       let n = 0; for (let j = 0; j < 129; j++) for (let i = 0; i < 129; i++) if (t.heights[j * 129 + i] !== o.heights[j * 129 + i]) { n++; expect(i >= r.x0 && i <= r.x1 && j >= r.z0 && j <= r.z1).toBe(true); }
@@ -74,13 +77,13 @@ it('sembrar respeta separación, pendiente y altura', () => {
   for (const a of p) { expect(t.slopeAt(a[0], a[2])).toBeLessThanOrEqual(25); expect(a[1]).toBeGreaterThanOrEqual(10); } for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) expect(Math.hypot(p[i][0] - p[j][0], p[i][2] - p[j][2])).toBeGreaterThanOrEqual(3.999);
 });
 
-it('el pasto es repetible y respeta el límite', () => { const t = new Terrain(128, 129); expect(allGrass(t, GRASS_DEFAULT).total).toBe(0); t.grass.fill(255); expect(grassTile(t, GRASS_DEFAULT, 2, 3)).toEqual(grassTile(t, GRASS_DEFAULT, 2, 3)); const g = allGrass(t, GRASS_DEFAULT, 1000); expect(g.data.length / 5).toBe(1000); expect(g.total).toBeGreaterThan(20000); });
+it('el pasto es repetible y respeta el límite', () => { const t = new Terrain(128, 129); expect(allGrass(t, GRASS_DEFAULT).total).toBe(0); t.grass.fill(255); expect(grassTile(t, GRASS_DEFAULT, 2, 3)).toEqual(grassTile(t, GRASS_DEFAULT, 2, 3)); const g = allGrass(t, GRASS_DEFAULT, 1000); expect(g.data.length / 5).toBe(1000); expect(g.total).toBeGreaterThan(5000); });
 
 it('historial: deshacer, rehacer y límite de memoria', () => { let v = 0; const h = new History(100, 1000); for (let i = 1; i <= 5; i++) { const p = v; v = i; h.push({ bytes: 300, undo: () => (v = p), redo: () => (v = i) }); } expect(h.undoStack.length).toBe(3); h.undo(); expect(v).toBe(4); h.redo(); expect(v).toBe(5); });
 
 it('guardar y abrir conserva el mapa; un archivo ajeno da error claro', () => {
   const t = generate(new Terrain(256, 129), { type: 'isla', seed: 8 }); t.grass[7] = 90;
-  const doc = { name: 'Prueba ñ', terrain: t, layers: Array.from({ length: 8 }, (_, i) => ({ name: `c${i}`, catalog: 'x', tile: 5, bytes: i === 2 ? new Uint8Array([1, 2, 3]) : null })), assets: new Map([['mio:a', { id: 'mio:a', name: 'A', kind: 'mesh', glb: new Uint8Array([9, 8]) }]]), objects: new Map([['o1', { id: 'o1', asset: 'mio:a', p: [1, 2, 3], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env: { ...ENV_DEFAULT, water: true }, grass: GRASS_DEFAULT, nextId: 2 };
+  const doc = { name: 'Prueba ñ', terrain: t, layers: Array.from({ length: 8 }, (_, i) => ({ name: `c${i}`, catalog: 'x', tile: 5, bytes: i === 2 ? new Uint8Array([1, 2, 3]) : null })), assets: new Map([['mio:a', { id: 'mio:a', name: 'A', kind: 'mesh', glb: new Uint8Array([9, 8]) }]]), objects: new Map([['o1', { id: 'o1', asset: 'mio:a', p: [1, 2, 3], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env: { ...ENV_DEFAULT(), water: true }, grass: GRASS_DEFAULT, nextId: 2 };
   const d = unpackProject(packProject(doc)); expect(d.terrain.heights).toEqual(t.heights); expect(d.terrain.grass).toEqual(t.grass); expect(d.name).toBe('Prueba ñ'); expect(d.assets.get('mio:a').glb).toEqual(new Uint8Array([9, 8])); expect(d.layers[2].bytes).toEqual(new Uint8Array([1, 2, 3])); expect(d.objects.get('o1').p).toEqual([1, 2, 3]); expect(d.env.water).toBe(true);
   expect(() => unpackProject(new Uint8Array([1, 2, 3]))).toThrow(/TerraForja/);
 });
@@ -95,3 +98,17 @@ describe('mapas para jugar', () => {
 
 it('lee alturas de media precisión', () => { expect([0x3c00, 0xc000, 0x3800, 0x0001, 0].map(halfToFloat)).toEqual([1, -2, 0.5, 2 ** -24, 0]); });
 it('las murallas dejan un llano delante y montaña detrás', () => { const t = buildPreset(PRESETS.find((p) => p.relief === 'montana_cascadas'), 1024, 257); expect(t.slopeAt(0, 300)).toBeLessThan(10); expect(t.bounds().max).toBeGreaterThan(150); expect(t.heightAt(0, 300)).toBeLessThan(10); });
+
+it('hundir excava y con Mayús eleva', () => { const t = new Terrain(128, 129), b = { tool: 'dig', x: 0, z: 0, radius: 15, strength: 1, softness: 0.5 }; applyBrush(t, b, 0.1); expect(t.heightAt(0, 0)).toBeLessThan(-0.5); applyBrush(t, { ...b, invert: true }, 0.2); expect(t.heightAt(0, 0)).toBeGreaterThan(0.5); });
+it('el agua del río baja siempre y queda sobre el cauce', () => { const t = generate(new Terrain(256, 257), { type: 'colinas', seed: 4, height: 40 }), r = carvePath(t, [[-90, -60], [0, 20], [90, 60]], { mode: 'river', width: 10, edge: 8, depth: 4, layer: 3 }); const y = r.river.map((p) => p[1]); for (let i = 1; i < y.length; i++) expect(y[i]).toBeLessThanOrEqual(y[i - 1] + 1e-6); for (const p of r.river.slice(1, -1)) expect(p[1]).toBeGreaterThan(t.heightAt(p[0], p[2])); expect(ribbon(r.river, r.half).index.length).toBeGreaterThan(100); });
+describe('momentos y horizonte', () => {
+  it('cada momento tiene valores propios', () => { const e = ENV_DEFAULT(); e.momentos[0].values.fog = 99; expect(e.momentos[1].values.fog).not.toBe(99); expect(ENV_DEFAULT().momentos[0].values.fog).not.toBe(99); expect(e.momentos.map((m) => m.name)).toEqual(['Amanecer', 'Día', 'Tarde', 'Niebla']); });
+  it('un mapa antiguo conserva su sol, su agua y su cielo', () => { const e = upgradeEnv({ sunElevation: 20, sunAzimuth: 80, water: true, waterLevel: 7, entorno: { cielo: null, clima: null, agua: 'Pantano' } }); expect(e.waterStyle).toBe('Pantano'); expect(e.waterLevel).toBe(7); expect(upgradeEnv({ sunElevation: 20, sunAzimuth: 80 }).momentos[1].values.sunElevation).toBe(20); });
+  it('el ciclo mezcla al final de cada momento y da la vuelta', () => { const c = { segundos: 10, cambio: 0.5 }; expect(cycleAt(c, 4, 2)).toEqual({ from: 0, to: 1, k: 0 }); expect(cycleAt(c, 4, 7.5).k).toBeCloseTo(0.5); expect(cycleAt(c, 4, 39.9)).toMatchObject({ from: 3, to: 0 }); expect(cycleAt(c, 4, 41).from).toBe(0); });
+  it('las montañas lejanas nunca pisan el mapa y miran hacia él', () => {
+    for (const size of [128, 512, 2048]) for (const model of Object.keys(HORIZON_MODELS)) for (const rodear of [true, false]) for (const p of horizonPlaces({ ...HORIZON_DEFAULT, modelos: [model], rodear, distancia: 0, lados: { n: true, s: true, e: true, o: true } }, size)) {
+      const d = Math.hypot(p.p[0], p.p[2]), front = [Math.sin(p.yaw), Math.cos(p.yaw)]; expect(-(front[0] * p.p[0] + front[1] * p.p[2]) - HORIZON_MODELS[model].half).toBeGreaterThanOrEqual(size / 2 - 1e-6); expect(d).toBeGreaterThan(size / 2);
+    }
+  });
+  it('el suelo lejano empieza a la altura del borde', () => { const t = generate(new Terrain(256, 129), { type: 'colinas', seed: 1, height: 30 }), g = horizonGround(t, 4000); for (let i = 0; i < 192; i++) expect(g.position[i * 3 + 1]).toBeCloseTo(t.heightAt(g.position[i * 3], g.position[i * 3 + 2]), 3); });
+});

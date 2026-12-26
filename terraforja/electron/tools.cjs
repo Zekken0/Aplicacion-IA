@@ -4,10 +4,12 @@ const { existsSync } = require('node:fs');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
+const v8 = require('node:v8');
+const { createHash } = require('node:crypto');
 
 const EXE = { arboles: 'GeneradorArboles.exe', entorno: 'EntornoStudio.exe' };
-let base = '';
-const setBase = (d) => { base = d; };
+let base = '', cache = '';
+const setBase = (d, c) => { base = d; cache = c; };
 const exePath = (tool) => path.join(base, EXE[tool]);
 const available = () => Object.fromEntries(Object.keys(EXE).map((k) => [k, existsSync(exePath(k)) && (process.platform === 'win32' || !!process.env.TERRAFORJA_WINE)]));
 
@@ -17,8 +19,7 @@ function launch(tool, args, opts) {
   const wine = process.env.TERRAFORJA_WINE;
   return wine ? spawn(wine, [exePath(tool), ...args], opts) : spawn(exePath(tool), args, opts);
 }
-
-function run(tool, args, cwd) {
+function start(tool, args, cwd) {
   return new Promise((ok, fail) => {
     const p = launch(tool, args, { cwd, windowsHide: true }); let text = '';
     const timer = setTimeout(() => { p.kill(); fail(new Error('La herramienta tardó demasiado.')); }, 120000);
@@ -26,6 +27,13 @@ function run(tool, args, cwd) {
     p.on('error', (e) => { clearTimeout(timer); fail(e); });
     p.on('close', (code) => { clearTimeout(timer); if (code === 0) ok(text); else fail(Object.assign(new Error(text.trim().split('\n').pop() || `La herramienta terminó con el código ${code}.`), { tool: true })); });
   });
+}
+// Como mucho tres a la vez, para no saturar el equipo.
+let busy = 0; const queue = [];
+async function run(...a) {
+  if (busy >= 3) await new Promise((r) => queue.push(r));
+  busy++;
+  try { return await start(...a); } finally { busy--; queue.shift()?.(); }
 }
 
 async function readTree(dir, rel = '') {
@@ -40,23 +48,44 @@ async function inTemp(fn) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'terraforja-'));
   try { return await fn(dir); } finally { await fs.rm(dir, { recursive: true, force: true, maxRetries: 3 }).catch(() => {}); }
 }
+// Guarda en disco lo ya generado: la segunda vez es inmediato.
+async function cached(kind, key, names, make) {
+  const dir = path.join(cache, kind), id = createHash('sha1').update(key).digest('hex'), files = names.map((n) => path.join(dir, `${id}.${n}`));
+  if (files.every(existsSync)) return Promise.all(files.map((f) => fs.readFile(f)));
+  const data = await make(); await fs.mkdir(dir, { recursive: true });
+  await Promise.all(files.map((f, i) => fs.writeFile(f, data[i])));
+  return data;
+}
 
-// Devuelve el modelo para el editor y los archivos de su versión optimizada para Godot.
-function makePlant({ kind, index, seed, detail, photo, height }) {
-  if (!['modelo', 'cesped'].includes(kind) || !Number.isInteger(index) || !Number.isInteger(seed)) throw new Error('Opciones no válidas.');
-  return inTemp(async (dir) => {
-    const what = photo ? ['--foto', photo, '--alto', String(Number(height) || 10)] : [`--${kind}`, String(index)];
-    const name = `planta_${Date.now().toString(36)}`;
-    await fs.mkdir(path.join(dir, 'a')); await fs.mkdir(path.join(dir, 'b'));
-    const solid = kind === 'modelo' ? ['--colision'] : [];
-    await Promise.all([
-      run('arboles', [...what, '--semilla', String(seed), '--exportar', 'x.glb', '--lods'], path.join(dir, 'a')),
-      run('arboles', [...what, '--semilla', String(seed), '--exportar', `${name}.glb`, '--juego', 'media', ...solid], path.join(dir, 'b')),
-    ]);
-    const level = ['x.glb', 'x_LOD1.glb', 'x_LOD2.glb'][{ alto: 0, medio: 1, ligero: 2 }[detail] ?? 1], file = [level, 'x.glb'].map((f) => path.join(dir, 'a', f)).find(existsSync);
-    const pack = (await readTree(path.join(dir, 'b'))).filter(([f]) => !f.endsWith('_LEEME.txt'));
-    return { glb: await fs.readFile(file), pack, scene: `${name}_juego.tscn` };
+// Escribe el proyecto del generador y devuelve los argumentos para usarlo.
+async function plantArgs(dir, { kind, text, photo, height }) {
+  if (photo) return ['--foto', photo, '--alto', String(Number(height) || 10)];
+  if (!['modelo', 'cesped'].includes(kind) || typeof text !== 'string' || text.length > 500000) throw new Error('Planta no válida.');
+  const file = kind === 'modelo' ? 'p.arbol' : 'p.cesped'; await fs.writeFile(path.join(dir, file), text);
+  return kind === 'modelo' ? ['--proyecto', file] : ['--cesped', '0', '--terreno', file];
+}
+// Modelo para el editor: versión media de cerca y ligera de lejos.
+async function makePlant(o) {
+  const make = () => inTemp(async (dir) => {
+    await run('arboles', [...(await plantArgs(dir, o)), '--exportar', 'x.glb', '--lods'], dir);
+    const read = (names) => fs.readFile(names.map((f) => path.join(dir, f)).find(existsSync));
+    return [await read(['x_LOD1.glb', 'x.glb']), await read(['x_LOD2.glb', 'x_LOD1.glb', 'x.glb'])];
   });
+  const [near, far] = o.photo ? await make() : await cached('plantas', `${o.kind}\n${o.text}`, ['cerca.glb', 'lejos.glb'], make);
+  return { near, far };
+}
+// Escena optimizada para Godot, con viento, sonido y niveles de detalle.
+async function makePlantScene(o, name) {
+  if (!/^[\w-]{1,80}$/.test(name)) throw new Error('Nombre no válido.');
+  const make = () => inTemp(async (dir) => {
+    const args = await plantArgs(dir, o), out = path.join(dir, 'b'); await fs.mkdir(out);
+    for (const f of ['p.arbol', 'p.cesped']) if (existsSync(path.join(dir, f))) await fs.rename(path.join(dir, f), path.join(out, f));
+    await run('arboles', [...args, '--exportar', `${name}.glb`, '--juego', 'media', ...(o.kind === 'cesped' ? [] : ['--colision'])], out);
+    return { scene: `${name}_juego.tscn`, files: (await readTree(out)).filter(([f]) => !/(_LEEME\.txt|^p\.(arbol|cesped))$/.test(f)) };
+  });
+  if (o.photo) return make();
+  const [data] = await cached('escenas', `${name}\n${o.kind}\n${o.text}`, ['bin'], async () => [v8.serialize(await make())]);
+  return v8.deserialize(data);
 }
 
 // Entorno Studio espera los argumentos en UTF-8, pero Windows se los da en la página de
@@ -70,5 +99,10 @@ function makeEnvironment({ cielo, clima, agua }) {
     return readTree(path.join(dir, 'e'));
   });
 }
+// Solo lo que necesita el editor para enseñar un cielo.
+async function makeSky({ cielo, clima }) {
+  const [hdr, scene] = await cached('cielos', `${cielo}\n${clima || ''}`, ['hdr', 'tscn'], async () => { const f = new Map(await makeEnvironment({ cielo, clima })); return [f.get('godot/entorno/cielo_panorama.hdr'), f.get('godot/entorno/cielo.tscn')]; });
+  return { hdr, scene: scene.toString('utf8') };
+}
 const open = (tool) => { launch(tool, [], { detached: true, stdio: 'ignore', cwd: os.homedir() }).unref(); };
-module.exports = { setBase, available, makePlant, makeEnvironment, open, mojibake };
+module.exports = { setBase, available, makePlant, makePlantScene, makeEnvironment, makeSky, open, mojibake };

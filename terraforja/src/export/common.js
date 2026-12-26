@@ -29,6 +29,7 @@ export function uniqueNamer() {
 
 // Color del material con el promedio de los colores por vértice, que el OBJ no guarda.
 export function plainColor({ geometry, material }) {
+  if (!material.color) return new THREE.Color('#2f7f9a');
   const c = material.color.clone(), a = material.vertexColors && geometry.attributes.color;
   if (a) { const s = [0, 0, 0]; for (let i = 0; i < a.count; i++) { s[0] += a.getX(i); s[1] += a.getY(i); s[2] += a.getZ(i); } c.r *= s[0] / a.count; c.g *= s[1] / a.count; c.b *= s[2] / a.count; }
   return c;
@@ -39,6 +40,7 @@ export function partsToObj(parts, id, textureName) {
   const L = [`mtllib ${id}.mtl`, `o ${id}`], M = [];
   let base = 1;
   parts.forEach(({ geometry: g, material: m }, k) => {
+    if (!g.attributes.normal) g.computeVertexNormals();
     const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, ix = g.index, mat = `${id}_${k}`, f = (v) => round(v, 5);
     for (let i = 0; i < P.count; i++) L.push(`v ${f(P.getX(i))} ${f(P.getY(i))} ${f(P.getZ(i))}`);
     for (let i = 0; i < P.count; i++) L.push(U ? `vt ${f(U.getX(i))} ${f(1 - U.getY(i))}` : 'vt 0 0');

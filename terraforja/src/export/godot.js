@@ -1,22 +1,18 @@
-import { flattenItems, round, uniqueNamer } from './common.js';
-import { sunDirection } from '../core/coords.js';
+import { flattenItems, round, slug, uniqueNamer } from './common.js';
+import { momentScene, cycleData } from './godotMoments.js';
 import terrenoGd from './templates/terreno.gd?raw';
 import datosGd from './templates/datos_terreno.gd?raw';
 import dispersionGd from './templates/dispersion.gd?raw';
+import cicloGd from './templates/ciclo_dia.gd?raw';
+import aguaGd from './templates/superficie_agua.gd?raw';
 import mapaGd from './templates/mapa.gd?raw';
 import sueloShader from './templates/suelo.gdshader?raw';
-import pastoShader from './templates/pasto.gdshader?raw';
 
 const b64 = (typed) => { const u = new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength); let s = ''; for (let i = 0; i < u.length; i += 32766) s += btoa(String.fromCharCode(...u.subarray(i, i + 32766))); return s; };
 const color = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return `Color(${round((n >> 16) / 255, 4)}, ${round(((n >> 8) & 255) / 255, 4)}, ${round((n & 255) / 255, 4)}, ${a})`; };
 const row = (e) => [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]];
 export const transform3D = (e) => `Transform3D(${[...row(e), e[12], e[13], e[14]].map((v) => round(v, 6)).join(', ')})`;
 const quote = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-// Quita un nodo hijo de una escena de texto (Entorno Studio siempre incluye cielo y agua).
-export function withoutNode(scene, name) {
-  const s = typeof scene === 'string' ? scene : new TextDecoder().decode(scene);
-  return s.replace(new RegExp(`\\[node name="${name}"[^\\n]*\\n(?:(?!\\[)[^\\n]*\\n?)*`), '');
-}
 const nodeName = (s) => s.replace(/[.:@/"%\\]/g, '_').trim() || 'Objeto';
 
 const TEX_IMPORT = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=2\nmipmaps/generate=true\n';
@@ -24,7 +20,7 @@ const TEX_IMPORT = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\
 // ctx.base es la ruta res:// de la carpeta del mapa, sin barra final.
 export function buildGodot(ctx) {
   const { doc, base, models, layers } = ctx, t = doc.terrain, env = doc.env, files = new Map(), warnings = [];
-  files.set('terreno.gd', terrenoGd).set('datos_terreno.gd', datosGd).set('dispersion.gd', dispersionGd).set('mapa.gd', mapaGd).set('suelo.gdshader', sueloShader).set('pasto.gdshader', pastoShader);
+  files.set('terreno.gd', terrenoGd).set('datos_terreno.gd', datosGd).set('dispersion.gd', dispersionGd).set('mapa.gd', mapaGd).set('suelo.gdshader', sueloShader).set('superficie_agua.gd', aguaGd);
   const { min, max } = t.bounds(), hasGrass = t.grass.some((g) => g > 0);
   files.set('datos_terreno.tres', `[gd_resource type="Resource" script_class="" load_steps=2 format=4]
 
@@ -42,7 +38,7 @@ pesos_b = PackedByteArray("${b64(t.splat[1])}")
 pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
 `);
   const ext = [], sub = [], nodes = [];
-  const addExt = (type, path) => { const id = String(ext.length + 1); ext.push(`[ext_resource type="${type}" path=${quote(path)} id="${id}"]`); return `ExtResource("${id}")`; };
+  const known = new Map(), addExt = (type, path) => { if (known.has(path)) return known.get(path); const id = String(ext.length + 1); ext.push(`[ext_resource type="${type}" path=${quote(path)} id="${id}"]`); known.set(path, `ExtResource("${id}")`); return known.get(path); };
   const sMapa = addExt('Script', `${base}/mapa.gd`), sTerr = addExt('Script', `${base}/terreno.gd`), data = addExt('Resource', `${base}/datos_terreno.tres`);
   const tex = layers.map((l, i) => { const f = `texturas/${i}_${l.slug}.jpg`; files.set(f, l.bytes).set(f + '.import', TEX_IMPORT); return addExt('Texture2D', `${base}/${f}`); });
 
@@ -59,25 +55,30 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
     cache.set(a.id, r); return r;
   };
 
-  const [sx, sy, sz] = sunDirection(env), hl = Math.hypot(sx, sz) || 1e-6, X = [sz / hl, 0, -sx / hl], Y = [sy * X[2] - 0, sz * X[0] - sx * X[2], -sy * X[0]];
-  sub.push(`[sub_resource type="ProceduralSkyMaterial" id="cielo_mat"]\nsky_top_color = ${color(env.skyColor)}\nsky_horizon_color = ${color(env.fogColor)}\nground_horizon_color = ${color(env.fogColor)}\nground_bottom_color = ${color(env.fogColor)}`,
-    '[sub_resource type="Sky" id="cielo"]\nsky_material = SubResource("cielo_mat")',
-    `[sub_resource type="Environment" id="ambiente"]\nbackground_mode = 2\nsky = SubResource("cielo")\nambient_light_source = 2\nambient_light_color = ${color(env.fogColor)}\nambient_light_energy = ${round(env.ambient / Math.PI)}\nfog_enabled = ${env.fog > 0}\nfog_light_color = ${color(env.fogColor)}\nfog_density = ${round(env.fog * 0.0001, 6)}\nfog_sky_affect = 0.0`);
-  const studio = ctx.entorno, own = (k) => !!(studio && env.entorno[k]), skyOwn = own('cielo') || own('clima');
-  if (studio) for (const [f, b] of studio) if (f.startsWith('godot/entorno/') && !/\/(demo\.tscn|fondo_demo\.gd|camara_libre\.gd)$/.test(f)) files.set(`raiz:${f.slice(6)}`, b);
+  // Biblioteca de Entorno Studio, común a todos los mapas del proyecto.
+  const slugs = new Map(env.momentos.map((m, i) => [m.id, `${i + 1}_${slug(m.name).toLowerCase()}`])), shared = (f, b) => { if (!/\/(demo\.tscn|fondo_demo\.gd|camara_libre\.gd|objeto\.tscn)$/.test(f)) files.set(`raiz:${f}`, b); };
+  for (const { files: e } of ctx.moments) for (const [f, b] of e) if (f.startsWith('godot/entorno/')) shared(f.slice(6), b);
+  // Cada momento del día, en su propia escena.
+  for (const { moment, files: e } of ctx.moments) for (const [f, b] of momentScene(moment, e, `${base}/ambiente`, slugs.get(moment.id))) files.set(`ambiente/${f}`, b);
+  const active = env.momentos.find((m) => m.id === env.momento) || env.momentos[0];
   nodes.push(`[node name=${quote(nodeName(doc.name))} type="Node3D"]\nscript = ${sMapa}`);
-  if (studio) {
-    if (!own('agua')) files.set('raiz:entorno/entorno.tscn', withoutNode(files.get('raiz:entorno/entorno.tscn'), 'Agua'));
-    if (!skyOwn) files.set('raiz:entorno/entorno.tscn', withoutNode(files.get('raiz:entorno/entorno.tscn'), 'Cielo'));
-    nodes.push(`[node name="Entorno" parent="." instance=${addExt('PackedScene', 'res://entorno/entorno.tscn')}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)${own('agua') ? `\nagua_tamano = Vector2(${round(t.size * 3)}, ${round(t.size * 3)})\nagua_profundidad = ${round(Math.max(5, env.waterLevel - min + 2))}` : ''}`);
+  if (ctx.moments.length) nodes.push(`[node name="Ambiente" parent="." instance=${addExt('PackedScene', `${base}/ambiente/${slugs.get(active.id)}.tscn`)}]`);
+  if (env.ciclo.on && ctx.moments.length > 1) {
+    files.set('ciclo_dia.gd', cicloGd);
+    nodes.push(`[node name="CicloDia" type="Node" parent="."]\nscript = ${addExt('Script', `${base}/ciclo_dia.gd`)}\nsegundos = ${round(env.ciclo.segundos)}\ncambio = ${round(env.ciclo.cambio)}\ninicial = ${env.momentos.indexOf(active)}\nmomentos = Array[Dictionary]([${env.momentos.map((m) => ctx.moments.find((x) => x.moment === m)).map(({ moment, files: e }) => cycleData(moment, e, `${base}/ambiente/${slugs.get(moment.id)}_clima.tscn`)).join(', ')}])`);
   }
-  if (!skyOwn) nodes.push('[node name="Ambiente" type="WorldEnvironment" parent="."]\nenvironment = SubResource("ambiente")',
-    `[node name="Sol" type="DirectionalLight3D" parent="."]\ntransform = ${transform3D([...X, 0, ...Y, 0, sx, sy, sz, 0, 0, Math.min(t.size, 200), 0, 1])}\nlight_color = ${color(env.sunColor)}\nlight_energy = ${round(env.sunIntensity / Math.PI)}\nshadow_enabled = true\ndirectional_shadow_max_distance = 250.0`);
-  nodes.push(
-    `[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_por_metro = ${round(doc.grass.perMeter)}\npasto_altura = ${round(doc.grass.height)}\npasto_base = ${color(doc.grass.base)}\npasto_punta = ${color(doc.grass.tip)}`);
-  if (env.water && !own('agua')) {
-    sub.push(`[sub_resource type="StandardMaterial3D" id="agua_mat"]\ntransparency = 1\nalbedo_color = ${color(env.waterColor, round(env.waterOpacity))}\nmetallic = 0.2\nroughness = 0.08`, `[sub_resource type="PlaneMesh" id="agua"]\nmaterial = SubResource("agua_mat")\nsize = Vector2(${round(t.size * 10)}, ${round(t.size * 10)})`);
-    nodes.push(`[node name="Agua" type="MeshInstance3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)\ncast_shadow = 0\nmesh = SubResource("agua")`);
+  let grassScene = '';
+  if (ctx.grassPack) { for (const [f, b] of ctx.grassPack.files) files.set(`plantas/${f}`, b); grassScene = `\nescena_pasto = ${addExt('PackedScene', `${base}/plantas/${ctx.grassPack.scene}`)}`; }
+  nodes.push(`[node name="Terreno" type="Node3D" parent="."]\nscript = ${sTerr}\ndatos = ${data}\ntexturas = Array[Texture2D]([${tex.join(', ')}])\nescalas = PackedFloat32Array(${layers.map((l) => round(l.tile)).join(', ')})\npasto_por_metro = ${round(doc.grass.perMeter)}\npasto_escala = ${round(doc.grass.scale)}${grassScene}`);
+  const water = () => addExt('PackedScene', 'res://entorno/agua.tscn');
+  if (env.water) nodes.push(`[node name="Agua" parent="." instance=${water()}]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, ${round(env.waterLevel)}, 0)\ntamano = Vector2(${round(t.size * 10)}, ${round(t.size * 10)})\nprofundidad = ${round(Math.max(5, env.waterLevel - min + 2))}`);
+  if (ctx.horizon) {
+    const ids = new Map(); nodes.push('[node name="Horizonte" type="Node3D" parent="."]');
+    ctx.horizon.places.forEach((p, i) => {
+      if (!ids.has(p.model)) { const k = ctx.horizon.packs.get(p.model); for (const [f, b] of k.files) files.set(f, b); ids.set(p.model, addExt('PackedScene', k.scene)); }
+      const c = Math.cos(p.yaw) * p.s, n = Math.sin(p.yaw) * p.s; nodes.push(`[node name="Montana_${i + 1}" parent="Horizonte" instance=${ids.get(p.model)}]\ntransform = Transform3D(${[c, 0, n, 0, p.s, 0, -n, 0, c, ...p.p].map((v) => round(v, 5)).join(', ')})`);
+    });
+    if (ctx.horizon.ground) { files.set('modelos/suelo_lejano.glb', ctx.horizon.ground); nodes.push(`[node name="SueloLejano" parent="Horizonte" instance=${addExt('PackedScene', `${base}/modelos/suelo_lejano.glb`)}]`); }
   }
   const placed = items.filter((i) => !(i.scatter && i.asset.kind === 'mesh' && !ctx.packs?.has(i.asset.id) && !(i.asset.refs?.godot && ctx.refOk(i.asset.refs.godot)))), scattered = new Map();
   for (const i of items) if (!placed.includes(i)) { if (!scattered.has(i.asset)) scattered.set(i.asset, []); scattered.get(i.asset).push(i); }
@@ -88,7 +89,10 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
       const n = quote(uniq(nodeName(i.name))), tr = `transform = ${transform3D(i.m.elements)}`, k = i.asset.kind;
       if (k === 'marker') nodes.push(`[node name=${n} type="Marker3D" parent="Objetos" groups=["puntos_de_aparicion"]]\n${tr}`);
       else if (k === 'light') nodes.push(`[node name=${n} type="OmniLight3D" parent="Objetos"]\n${tr}\nlight_color = Color(1, 0.85, 0.63, 1)\nlight_energy = 3.0\nomni_range = 18.0`);
-      else { const s = scene(i.asset); nodes.push(`[node name=${n} parent="Objetos"${i.asset.collision && !s.own ? ' groups=["tf_colision"]' : ''} instance=${s.ext}]\n${tr}`); }
+      else if (k === 'water') {
+        const a = i.asset, s = a.points ? { p: a.points.flat(), half: a.half } : { p: [], half: 5 * i.m.elements[0] };
+        nodes.push(`[node name=${n} type="Node3D" parent="Objetos"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${[12, 13, 14].map((q) => round(i.m.elements[q], 4)).join(', ')})\nscript = ${addExt('Script', `${base}/superficie_agua.gd`)}\nmedio_ancho = ${round(s.half)}\nlinea = PackedFloat32Array(${s.p.map((v) => round(v, 3)).join(', ')})`, `[node name="Agua" parent="Objetos/${n.slice(1, -1)}" instance=${water()}]`);
+      } else { const s = scene(i.asset); nodes.push(`[node name=${n} parent="Objetos"${i.asset.collision && !s.own ? ' groups=["tf_colision"]' : ''} instance=${s.ext}]\n${tr}`); }
     }
   }
   if (scattered.size) {

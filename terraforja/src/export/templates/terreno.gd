@@ -6,14 +6,14 @@ extends Node3D
 @export var datos: Resource: set = _set_datos
 @export var texturas: Array[Texture2D] = []: set = _set_texturas
 @export var escalas := PackedFloat32Array()
-@export var pasto_por_metro := 2.0
-@export var pasto_altura := 0.7
-@export var pasto_base := Color(0.25, 0.37, 0.14)
-@export var pasto_punta := Color(0.64, 0.75, 0.33)
-@export var pasto_distancia := 90.0
+## Pasto del Generador de árboles que se reparte donde lo pintaste.
+@export var escena_pasto: PackedScene
+@export var pasto_por_metro := 0.35
+@export var pasto_escala := 1.0
+@export var pasto_distancia := 80.0
 
 const LADO := 64
-const BALDOSA := 32.0
+const BALDOSA := 16.0
 
 var _alturas: PackedFloat32Array
 
@@ -103,34 +103,39 @@ func _colision() -> void:
 	cuerpo.add_child(c)
 	_agregar(cuerpo)
 
-func _mata() -> ArrayMesh:
-	var v := PackedVector3Array()
-	var idx := PackedInt32Array()
-	for b in 3:
-		var a := b / 3.0 * TAU + 0.4
-		var d := Vector3(cos(a), 0, sin(a))
-		var q := Vector3(d.z, 0, -d.x)
-		var k := v.size()
-		for e in [[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0], [-0.65, 0.55, 0.06], [0.65, 0.55, 0.06], [0.0, 1.0, 0.22]]:
-			v.append(q * (0.12 + e[2]) + d * e[0] * 0.07 + Vector3.UP * e[1])
-		idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_INDEX] = idx
-	var malla := ArrayMesh.new()
-	malla.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return malla
+# Mallas de cerca y de lejos del pasto, con sus materiales sin el fundido por distancia:
+# aquí cada una vale para una baldosa entera.
+func _mallas_pasto() -> Array:
+	var res := []
+	if escena_pasto == null:
+		return res
+	var raiz := escena_pasto.instantiate()
+	for nombre in ["LOD1", "LOD2"]:
+		var m := raiz.find_child(nombre, true, false) as MeshInstance3D
+		if m == null:
+			continue
+		var malla := m.mesh.duplicate() as Mesh
+		for i in malla.get_surface_count():
+			var mat: Material = m.get_active_material(i)
+			if mat is ShaderMaterial:
+				mat = mat.duplicate()
+				mat.set_shader_parameter("distancias", Vector4(-2.0, -1.0, 100000.0, 100001.0))
+				mat.set_shader_parameter("rugosidad", 1.0) # sin brillos: de lejos parecían motas blancas
+			malla.surface_set_material(i, mat)
+		res.append(malla)
+	raiz.free()
+	return res
 
 func _pasto() -> void:
 	var n: int = datos.resolucion
-	var malla := _mata()
-	var mat := ShaderMaterial.new()
-	mat.shader = load((get_script() as Script).resource_path.get_base_dir() + "/pasto.gdshader")
-	mat.set_shader_parameter("base", pasto_base)
-	mat.set_shader_parameter("punta", pasto_punta)
+	var mallas := _mallas_pasto()
+	if mallas.is_empty():
+		return
 	var total := int(ceil(datos.tamano / BALDOSA))
-	var por_baldosa := int(BALDOSA * BALDOSA * pasto_por_metro)
+	var cuantos := maxi(1, roundi(BALDOSA * BALDOSA * pasto_por_metro))
+	var lado := int(ceil(sqrt(cuantos)))
+	var celda := BALDOSA / lado
+	var paso: float = datos.tamano / (n - 1)
 	for tz in total:
 		for tx in total:
 			var rng := RandomNumberGenerator.new()
@@ -138,29 +143,31 @@ func _pasto() -> void:
 			var ox: float = tx * BALDOSA - datos.tamano / 2.0
 			var oz: float = tz * BALDOSA - datos.tamano / 2.0
 			var lista: Array[Transform3D] = []
-			for i in por_baldosa:
-				var x := ox + rng.randf() * BALDOSA
-				var z := oz + rng.randf() * BALDOSA
-				var r := rng.randf()
+			for i in cuantos:
+				var x := ox + (i % lado + rng.randf_range(0.15, 0.85)) * celda
+				var z := oz + (i / lado + rng.randf_range(0.15, 0.85)) * celda
 				var gx := clampi(roundi((x / datos.tamano + 0.5) * (n - 1)), 0, n - 1)
 				var gz := clampi(roundi((z / datos.tamano + 0.5) * (n - 1)), 0, n - 1)
-				if r * 255.0 >= datos.pasto[gz * n + gx]:
+				if rng.randf() * 255.0 >= datos.pasto[gz * n + gx]:
 					continue
-				var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * pasto_altura * rng.randf_range(0.65, 1.35))
-				lista.append(Transform3D(b, Vector3(x - ox, altura_en(x, z), z - oz)))
+				# Se inclina con el terreno para no quedar en el aire.
+				var normal := Vector3(altura_en(x - paso, z) - altura_en(x + paso, z), 2.0 * paso, altura_en(x, z - paso) - altura_en(x, z + paso)).normalized()
+				var b := Basis(Quaternion(Vector3.UP, normal)) * Basis(Vector3.UP, rng.randf() * TAU)
+				lista.append(Transform3D(b.scaled(Vector3.ONE * pasto_escala * rng.randf_range(0.8, 1.2)), Vector3(x - ox, altura_en(x, z), z - oz)))
 			if lista.is_empty():
 				continue
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = malla
-			mm.instance_count = lista.size()
-			for i in lista.size():
-				mm.set_instance_transform(i, lista[i])
-			var m := MultiMeshInstance3D.new()
-			m.multimesh = mm
-			m.material_override = mat
-			m.position = Vector3(ox, 0, oz)
-			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			m.visibility_range_end = pasto_distancia
-			m.visibility_range_end_margin = 10.0
-			_agregar(m)
+			for nivel in mallas.size():
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = mallas[nivel]
+				mm.instance_count = lista.size()
+				for i in lista.size():
+					mm.set_instance_transform(i, lista[i])
+				var m := MultiMeshInstance3D.new()
+				m.multimesh = mm
+				m.position = Vector3(ox, 0, oz)
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var cerca := 26.0 if mallas.size() > 1 else pasto_distancia
+				m.visibility_range_begin = cerca if nivel else 0.0
+				m.visibility_range_end = pasto_distancia if nivel else cerca
+				_agregar(m)

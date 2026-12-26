@@ -186,6 +186,15 @@ def objetos(paso):
                 crear(recursos[r], t.translation, t.rotation.rotator(), etiqueta, "Vegetacion", t.scale3d)
 
 
+def horizonte():
+    mallas = {}
+    for i, (modelo, x, y, z, qx, qy, qz, qw, s) in enumerate(MAPA["horizonte"]):
+        if modelo not in mallas:
+            mallas[modelo] = importar_malla(modelo)
+        if mallas[modelo]:
+            crear(mallas[modelo], unreal.Vector(x, y, z), unreal.Quat(qx, qy, qz, qw).rotator(), "Horizonte_{}".format(i), "Horizonte", unreal.Vector(s, s, s))
+
+
 def pasto():
     if not MAPA["pasto"]:
         return
@@ -201,6 +210,7 @@ def main():
         terreno()
         tarea.enter_progress_frame(1, "Ambiente")
         ambiente()
+        horizonte()
         objetos(lambda: tarea.enter_progress_frame(1, "Objetos"))
         tarea.enter_progress_frame(1, "Pasto")
         pasto()

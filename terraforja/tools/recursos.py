@@ -131,6 +131,7 @@ nk = f'{SRC}/kenney/nk'
 for f in sorted(os.listdir(f'{nk}/Models/GLTF format')):
     m = f[:-4]
     if m.startswith('ground_') or not f.endswith('.glb'): continue
+    if not m.startswith(('bridge', 'fence', 'path', 'statue', 'tent', 'campfire', 'canoe', 'sign', 'pot', 'bed', 'platform')): continue  # la naturaleza sale del Generador de árboles
     es = next(v for k, v in sorted(NAMES.items(), key=lambda e: -len(e[0])) if m.startswith(k))
     num[es] += 1
     thumb = next((p for p in (f'{nk}/Isometric/{m}_SE.png', f'{nk}/Isometric/{m}_NE.png', f'{nk}/Side/{m}.png') if os.path.exists(p)), None)

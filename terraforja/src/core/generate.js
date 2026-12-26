@@ -219,33 +219,33 @@ export function coverGrass(t, density, sea = null) {
   for (let k = 0; k < t.grass.length; k++) { const w = t.getWeight(k, 0) + t.getWeight(k, 7); t.grass[k] = w > 110 && (sea === null || t.heights[k] > sea + 0.3) ? Math.min(255, w * density) : 0; }
 }
 
-// Ambientes que acompañan a algunas semillas.
-const GLOOM = { sunElevation: 36, sunIntensity: 1.1, ambient: 1, fog: 48, skyColor: '#6f7b82', fogColor: '#8d979a', sunColor: '#cfd8de' };
-const NORTH = { sunElevation: 32, fog: 12, skyColor: '#7299bb', fogColor: '#c3d0d6', waterColor: '#234f60', waterOpacity: 0.88 };
-const ATLANTIC = { sunElevation: 42, fog: 14, skyColor: '#7ba3c2', fogColor: '#ccd6d8', waterColor: '#2b5d6e', waterOpacity: 0.86 };
-const PINES = ['tree_pineTallA', 'tree_pineDefaultA', 'tree_pineRoundA', 'rock_largeA'], LEAFY = ['tree_default', 'tree_oak', 'tree_detailed', 'plant_bush'], PALMS = ['tree_palm', 'tree_palmTall', 'plant_bush'], DARK = ['tree_thin_dark', 'tree_pineTallB', 'stump_old', 'rock_largeB'], ROCKS = ['rock_largeA', 'rock_smallA', 'plant_bushSmall'];
+// Ambientes que acompañan a algunas semillas: momento con el que empieza y cambios en el día.
+const GLOOM = { momento: 'niebla' };
+const NORTH = { dia: { cielo: 'Nubes de verano', fog: 8 }, waterStyle: 'Mar abierto' };
+const ATLANTIC = { dia: { cielo: 'Cielo aborregado', fog: 9 }, waterStyle: 'Mar abierto' };
+const PINES = 'pinar', LEAFY = 'bosque', PALMS = 'palmeras', DARK = 'oscuro', ROCKS = 'rocas';
 const GAME = 'Para juegos', WORLD = 'Lugares del mundo', RELIEF = 'Relieves';
 
 // Galería de semillas: puntos de partida ya probados.
 export const PRESETS = [
-  { group: 'Mis montañas', relief: 'fiordo', name: 'Fiordo', type: 'fiordo', seed: 1, size: 2048, res: 1025, palette: 'templado', sea: 0, snow: 0.62, slope: 52, trees: PINES, grass: 0.4, env: { ...NORTH, fog: 3 } },
-  { group: 'Mis montañas', relief: 'lago_entre_colinas', name: 'Lago entre colinas', type: 'lagos', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: 0, snow: 2, slope: 48, trees: PINES, grass: 0.6, env: { fog: 4, waterColor: '#1c5470' } },
-  { group: 'Mis montañas', relief: 'montana_cascadas', name: 'Llano con muralla verde', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 2, slope: 50, trees: LEAFY, grass: 0.6, env: { fog: 4 } },
-  { group: 'Mis montañas', relief: 'montana_nevada', name: 'Llano con muralla nevada', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 0.62, slope: 50, trees: PINES, grass: 0.6, env: { fog: 4 } },
+  { group: 'Mis montañas', relief: 'fiordo', name: 'Fiordo', type: 'fiordo', seed: 1, size: 2048, res: 1025, palette: 'templado', sea: 0, snow: 0.62, slope: 52, trees: PINES, grass: 0.4, env: NORTH },
+  { group: 'Mis montañas', relief: 'lago_entre_colinas', name: 'Lago entre colinas', type: 'lagos', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: 0, snow: 2, slope: 48, trees: PINES, grass: 0.6, env: {} },
+  { group: 'Mis montañas', relief: 'montana_cascadas', name: 'Llano con muralla verde', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 2, slope: 50, trees: LEAFY, grass: 0.6, env: {} },
+  { group: 'Mis montañas', relief: 'montana_nevada', name: 'Llano con muralla nevada', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 0.62, slope: 50, trees: PINES, grass: 0.6, env: {} },
   { group: GAME, name: 'Aventura: llano y montañitas', type: 'llano', seed: 21, height: 55, scale: 2.4, erosion: 0.15, palette: 'templado', sea: null, snow: 2, trees: LEAFY, grass: 0.6 },
   { group: GAME, name: 'Aventura: valle de los lagos', type: 'lagos', seed: 58, height: 45, scale: 2.4, erosion: 0.1, palette: 'templado', sea: 9, snow: 2, trees: LEAFY, grass: 0.6 },
-  { group: GAME, name: 'Aventura: costa y mar', type: 'costa', seed: 130, height: 60, scale: 2.4, erosion: 0.2, palette: 'templado', sea: 9, snow: 2, trees: PALMS, grass: 0.5 },
-  { group: GAME, name: 'Terror: aldeas en alto', type: 'aldeas', seed: 13, height: 42, scale: 2.2, erosion: 0.05, palette: 'templado', sea: null, snow: 2, size: 256, trees: DARK, grass: 0.35, env: GLOOM, blades: { base: '#3b3d26', tip: '#7d7d4e' }, layers: { 0: 'ph_forrest_ground_03', 7: 'ph_brown_mud_leaves_01' }, tint: { 0: '#7d6d55', 7: '#5f4f38' } },
-  { group: GAME, name: 'Terror: pantano con aldea', type: 'connemara', seed: 113, height: 40, scale: 2.2, erosion: 0, palette: 'templado', sea: 4.6, snow: 2, size: 256, trees: DARK, grass: 0.5, env: { ...GLOOM, waterColor: '#2f3a30', waterOpacity: 0.92 }, blades: { base: '#33381f', tip: '#76793f' }, layers: { 0: 'ph_brown_mud_leaves_01', 3: 'ph_brown_mud_03' }, tint: { 0: '#66663f', 3: '#4b4036' } },
+  { group: GAME, name: 'Aventura: costa y mar', env: { waterStyle: 'Playa tropical' }, type: 'costa', seed: 130, height: 60, scale: 2.4, erosion: 0.2, palette: 'templado', sea: 9, snow: 2, trees: PALMS, grass: 0.5 },
+  { group: GAME, name: 'Terror: aldeas en alto', type: 'aldeas', seed: 13, height: 42, scale: 2.2, erosion: 0.05, palette: 'templado', sea: null, snow: 2, size: 256, trees: DARK, grass: 0.35, env: GLOOM, layers: { 0: 'ph_forrest_ground_03', 7: 'ph_brown_mud_leaves_01' }, tint: { 0: '#7d6d55', 7: '#5f4f38' } },
+  { group: GAME, name: 'Terror: pantano con aldea', type: 'connemara', seed: 113, height: 40, scale: 2.2, erosion: 0, palette: 'templado', sea: 4.6, snow: 2, size: 256, trees: DARK, grass: 0.5, env: { ...GLOOM, waterStyle: 'Pantano' }, layers: { 0: 'ph_brown_mud_leaves_01', 3: 'ph_brown_mud_03' }, tint: { 0: '#66663f', 3: '#4b4036' } },
   { group: GAME, name: 'Nivel: explanada para ciudad', type: 'ciudad', seed: 7, height: 60, scale: 2.2, erosion: 0.05, palette: 'templado', sea: null, snow: 2, size: 256, trees: ROCKS },
-  { group: GAME, name: 'Nivel: arena de monstruos', type: 'arena', seed: 34, height: 55, scale: 2.2, erosion: 0.05, palette: 'volcanico', sea: null, snow: 2, size: 256, trees: ROCKS, env: { fog: 30 } },
+  { group: GAME, name: 'Nivel: arena de monstruos', type: 'arena', seed: 34, height: 55, scale: 2.2, erosion: 0.05, palette: 'volcanico', sea: null, snow: 2, size: 256, trees: ROCKS, env: { dia: { fog: 18 } } },
   { group: WORLD, name: 'Noruega: fiordo', type: 'fiordo', seed: 47, height: 160, scale: 2.4, erosion: 0.35, palette: 'templado', sea: 21, snow: 0.8, slope: 60, trees: PINES, grass: 0.4, env: NORTH, layers: { 0: 'ph_rocky_terrain_02', 2: 'acg_Rock030' }, tint: { 0: '#5f7038', 2: '#6d7073' } },
-  { group: WORLD, name: 'Noruega: islas Lofoten', type: 'lofoten', seed: 68, height: 170, scale: 2.6, erosion: 0.35, palette: 'templado', sea: 14, snow: 0.85, slope: 52, trees: ['rock_largeA', 'plant_bushSmall'], grass: 0.5, env: NORTH, layers: { 2: 'acg_Rock030' }, tint: { 2: '#6d7073' } },
-  { group: WORLD, name: 'Nueva Zelanda: lago alpino', type: 'nzalpes', seed: 25, height: 170, scale: 2.4, erosion: 0.45, palette: 'templado', sea: 14, snow: 0.45, slope: 50, trees: ['tree_pineTallA', 'rock_smallA', 'rock_smallB'], grass: 0.8, env: { sunElevation: 28, fog: 5, waterColor: '#35a9bb', waterOpacity: 0.85 }, blades: { base: '#7a5c26', tip: '#dcb35c' }, layers: { 0: 'acg_Ground037', 3: 'ph_floor_pebbles_01', 7: 'acg_Ground109' }, tint: { 0: '#b8a24a', 7: '#9a8f4c' } },
-  { group: WORLD, name: 'Nueva Zelanda: colinas', type: 'nzcolinas', seed: 90, height: 62, scale: 2.2, erosion: 0, palette: 'templado', sea: null, snow: 2, slope: 48, trees: LEAFY, grass: 0.8, blades: { base: '#46752a', tip: '#a8d05a' }, layers: { 0: 'acg_Grass007' } },
-  { group: WORLD, name: 'Irlanda: acantilados', type: 'moher', seed: 53, height: 105, scale: 2.4, erosion: 0.05, palette: 'templado', sea: 9, snow: 2, slope: 40, trees: ['rock_smallA', 'plant_bushSmall'], grass: 0.9, env: ATLANTIC, blades: { base: '#3f7a30', tip: '#98cc62' }, layers: { 0: 'acg_Grass006', 2: 'ph_dry_riverbed_rock' } },
-  { group: WORLD, name: 'Irlanda: Connemara', type: 'connemara', seed: 72, height: 120, scale: 2.5, erosion: 0.15, palette: 'templado', sea: 11, snow: 2, trees: ['rock_smallA', 'rock_smallB', 'plant_bushSmall'], grass: 0.7, env: ATLANTIC, blades: { base: '#55602c', tip: '#b3a75a' }, layers: { 0: 'ph_grass_ground' }, tint: { 0: '#8c9450' } },
-  { group: RELIEF, name: 'Isla tropical', trees: PALMS, type: 'isla', seed: 2024, height: 90, scale: 2.6, erosion: 0.5, palette: 'templado', sea: 6, snow: 2 },
+  { group: WORLD, name: 'Noruega: islas Lofoten', type: 'lofoten', seed: 68, height: 170, scale: 2.6, erosion: 0.35, palette: 'templado', sea: 14, snow: 0.85, slope: 52, trees: ROCKS, grass: 0.5, env: NORTH, layers: { 2: 'acg_Rock030' }, tint: { 2: '#6d7073' } },
+  { group: WORLD, name: 'Nueva Zelanda: lago alpino', type: 'nzalpes', seed: 25, height: 170, scale: 2.4, erosion: 0.45, palette: 'templado', sea: 14, snow: 0.45, slope: 50, trees: ROCKS, grass: 0.8, env: { waterStyle: 'Playa tropical' }, layers: { 0: 'acg_Ground037', 3: 'ph_floor_pebbles_01', 7: 'acg_Ground109' }, tint: { 0: '#b8a24a', 7: '#9a8f4c' } },
+  { group: WORLD, name: 'Nueva Zelanda: colinas', type: 'nzcolinas', seed: 90, height: 62, scale: 2.2, erosion: 0, palette: 'templado', sea: null, snow: 2, slope: 48, trees: LEAFY, grass: 0.8, layers: { 0: 'acg_Grass007' } },
+  { group: WORLD, name: 'Irlanda: acantilados', type: 'moher', seed: 53, height: 105, scale: 2.4, erosion: 0.05, palette: 'templado', sea: 9, snow: 2, slope: 40, trees: ROCKS, grass: 0.9, env: ATLANTIC, layers: { 0: 'acg_Grass006', 2: 'ph_dry_riverbed_rock' } },
+  { group: WORLD, name: 'Irlanda: Connemara', type: 'connemara', seed: 72, height: 120, scale: 2.5, erosion: 0.15, palette: 'templado', sea: 11, snow: 2, trees: ROCKS, grass: 0.7, env: ATLANTIC, layers: { 0: 'ph_grass_ground' }, tint: { 0: '#8c9450' } },
+  { group: RELIEF, name: 'Isla tropical', env: { waterStyle: 'Playa tropical' }, trees: PALMS, type: 'isla', seed: 2024, height: 90, scale: 2.6, erosion: 0.5, palette: 'templado', sea: 6, snow: 2 },
   { group: RELIEF, name: 'Alpes', trees: PINES, type: 'montanas', seed: 77, height: 170, scale: 2.4, erosion: 0.8, palette: 'templado', sea: null, snow: 0.55 },
   { group: RELIEF, name: 'Colinas verdes', trees: LEAFY, type: 'colinas', seed: 1234, height: 60, scale: 3, erosion: 0.3, palette: 'templado', sea: null, snow: 2 },
   { group: RELIEF, name: 'Dunas del sur', type: 'dunas', seed: 505, height: 55, scale: 2.4, erosion: 0, palette: 'desierto', sea: null, snow: 2 },

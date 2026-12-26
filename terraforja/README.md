@@ -17,16 +17,16 @@ npm start
 
 ## Qué incluye
 
-- **Semillas**: galería de 29 mapas con vista previa: para juegos (aventura, terror, ciudad, arena de monstruos), lugares del mundo (Noruega, Nueva Zelanda, Irlanda) y relieves clásicos. La misma semilla da siempre el mismo mapa.
-- **Escultura**: elevar, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y siete sellos, incluido uno de lago, más erosión de lluvia.
+- **Semillas**: galería de 29 mapas con vista previa: tus montañas, mapas para juegos (aventura, terror, ciudad, arena de monstruos), lugares del mundo (Noruega, Nueva Zelanda, Irlanda) y relieves clásicos.
+- **Escultura**: elevar, hundir, lagos, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y ocho sellos, más erosión de lluvia.
+- **Caminos y ríos**: se trazan por puntos. Los ríos se llenan de agua y siempre bajan.
+- **Sembrar y Pasto**: los 56 árboles y 114 plantas del Generador de árboles, con todos sus ajustes, sus proyectos (`.arbol`, `.cesped`) y árboles desde una foto.
+- **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos, 67 climas y 19 aguas de Entorno Studio.
+- **Horizonte**: tus montañas a lo lejos, alrededor del mapa o por lados.
 - **Texturas**: 278 texturas CC0 realistas y estilizadas, catálogo en línea de Poly Haven y tus propias imágenes. Ocho capas por mapa.
-- **Pasto, vegetación, caminos y ríos**, con pincel o por todo el mapa.
-- **Modelos**: 300 modelos CC0 de Kenney y tus archivos GLB, GLTF, FBX, OBJ, DAE y STL.
-- **Generador de árboles integrado**: 56 árboles y 114 plantas con semilla, variaciones y árboles a partir de una foto (*Crear planta…*).
-- **Entorno Studio integrado**: 33 cielos, 67 climas y 19 aguas (*Ambiente > Entorno Studio*).
-- **Montañas propias**: cuatro relieves como mapa, dos como sello y las escenas originales como fondo.
+- **Modelos**: tus archivos GLB, GLTF, FBX, OBJ, DAE y STL, y accesorios CC0 de Kenney (puentes, vallas, tiendas...).
 - **Prefabs del motor**: importa `.prefab`, `.tscn` o `.uasset`. Se ven como una caja, y al exportar se coloca el prefab original.
-- **Ambiente**: sol, niebla y agua. **Probar** (F5) permite recorrer el mapa a pie.
+- **Probar** (F5): recorre el mapa a pie.
 
 La guía de escultura y los atajos están dentro de la app (F1).
 
@@ -43,7 +43,8 @@ La guía de escultura y los atajos están dentro de la app (F1).
 
 - Solo se dibuja cuando algo cambia: en reposo no usa la GPU.
 - El terreno va por bloques con cinco niveles de detalle, y al esculpir solo se actualizan los bloques tocados.
-- Los objetos iguales se dibujan juntos, y el pasto solo cerca de la cámara.
+- Los objetos iguales se dibujan juntos, con una versión ligera a partir de 55 m, y el pasto solo cerca de la cámara.
+- El agua se mueve a 20 imágenes por segundo y se detiene a los 8 segundos sin tocar nada, o antes si el equipo va justo.
 - Si el equipo no llega a unos 30 fps, la resolución interna baja sola. Hay tres niveles de calidad.
 
 ## Programas integrados
@@ -54,6 +55,7 @@ La guía de escultura y los atajos están dentro de la app (F1).
 |---|---|---|---|
 | Plantas creadas | Versión para juegos: viento, sonido y niveles de detalle | Modelo con el detalle elegido | Modelo con el detalle elegido |
 | Cielo y agua | Completos | Cielo animado y superficie de agua (Built-in y URP) | Imagen HDR y lista de valores |
+| Momentos y ciclo | Una escena por momento en `ambiente/` y `ciclo_dia.gd` | `CicloAmbiente.cs`: cielo, sol y niebla | Solo el momento activo |
 | Clima | Completo | Solo colores del cielo | Solo imagen del cielo |
 | Montañas de fondo | Escena original, con cascadas | Malla con color | Malla con color |
 
@@ -61,4 +63,4 @@ En Godot, las carpetas `montanas`, `naturaleza` y `construcciones` van en la ra�
 
 ## Recursos
 
-Las texturas y los modelos de terceros son CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py` y después `tools/paquetes.py` preparan la biblioteca. Los árboles, piedras y montañas de `public/paquetes` y los dos programas de `herramientas/` son del autor del proyecto.
+Las texturas y los modelos de terceros son CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py`, `tools/paquetes.py`, `tools/ajustes.py` y `tools/entorno.py`, en ese orden, preparan la biblioteca. Los árboles, piedras y montañas de `public/paquetes` y los dos programas de `herramientas/` son del autor del proyecto.

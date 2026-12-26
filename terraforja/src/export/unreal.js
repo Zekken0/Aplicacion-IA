@@ -1,5 +1,5 @@
 import { flattenItems, trs, round } from './common.js';
-import { toUnreal, sunDirection } from '../core/coords.js';
+import { toUnreal } from '../core/coords.js';
 import { encodePng } from '../core/png.js';
 import { allGrass } from '../core/grass.js';
 import script from './templates/importar_en_unreal.py?raw';
@@ -29,7 +29,7 @@ export function buildUnreal(ctx) {
   for (const { asset, name, m, scatter } of flattenItems(doc)) {
     if (!index.has(asset.id)) {
       index.set(asset.id, assets.length);
-      const ref = asset.refs?.unreal || '', drawn = asset.kind === 'mesh' || asset.kind === 'prefab';
+      const ref = asset.refs?.unreal || '', drawn = asset.kind === 'mesh' || asset.kind === 'prefab' || asset.kind === 'water';
       if (ref && !ctx.refOk(ref)) warnings.push(`No se encontró ${ref}: si sigue faltando al importar, «${asset.name}» usará su modelo de la app.`);
       if (drawn) files.set(`modelos/${asset.file}.glb`, models.get(asset.id).staticGlb);
       assets.push({ nombre: asset.name, tipo: asset.kind, modelo: drawn ? `modelos/${asset.file}.glb` : '', prefab: ref, colision: !!asset.collision });
@@ -37,20 +37,23 @@ export function buildUnreal(ctx) {
     const { p, q, s } = trs(m);
     objects.push([index.get(asset.id), name, scatter ? 1 : 0, ...r(toUnreal.pos(p)), ...r(toUnreal.quat(q)), ...r(toUnreal.scale(s))]);
   }
-  const grass = allGrass(doc.terrain, doc.grass, 60000), H = doc.grass.height, tufts = [];
-  for (let i = 0; i < grass.data.length; i += 5) { const [x, y, z, s, a] = grass.data.slice(i, i + 5); tufts.push([...toUnreal.pos([x, y, z]).map((v) => Math.round(v)), Math.round((a * 180) / Math.PI), round(s * H, 2)]); }
-  if (grass.total > 60000) warnings.push(`El pasto se redujo de ${grass.total} a 60000 matas para que Unreal lo importe con soltura.`);
+  const LIMIT = 40000, grass = allGrass(doc.terrain, doc.grass, LIMIT), tufts = [];
+  for (let i = 0; i < grass.data.length; i += 5) { const [x, y, z, s, a] = grass.data.slice(i, i + 5); tufts.push([...toUnreal.pos([x, y, z]).map((v) => Math.round(v)), Math.round((a * 180) / Math.PI), round(s, 2)]); }
+  if (grass.total > LIMIT) warnings.push(`El pasto se redujo de ${grass.total} a ${LIMIT} piezas para que Unreal lo importe con soltura.`);
   if (tufts.length) files.set('modelos/pasto.glb', ctx.grassGlb);
+  const far = [];
+  for (const [m, b] of ctx.horizonGlb) files.set(`modelos/horizonte_${m}.glb`, b);
+  for (const p of ctx.places) { const h = p.yaw / 2; far.push([`modelos/horizonte_${p.model}.glb`, ...r(toUnreal.pos(p.p)), ...r(toUnreal.quat([0, Math.sin(h), 0, Math.cos(h)])), p.s]); }
+  if (ctx.groundGlb) { files.set('modelos/suelo_lejano.glb', ctx.groundGlb); far.push(['modelos/suelo_lejano.glb', 0, 0, 0, 0, 0, 0, 1, 1]); }
   files.set('mapa.json', JSON.stringify({
     nombre: doc.name, carpeta: ctx.slug, bloques: chunks, recursos: assets, objetos: objects, pasto: tufts,
     landscape: { resolucion: n, posicion: loc, escala: scale },
-    sol: { direccion: r(toUnreal.pos(sunDirection(env)).map((v) => v / 100)), color: env.sunColor, intensidad: round(env.sunIntensity * 3) },
-    niebla: round(env.fog * 0.001, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: env.waterColor, opacidad: env.waterOpacity },
+    sol: { direccion: r(toUnreal.pos(ctx.look.dir).map((v) => v / 100)), color: ctx.look.sun, intensidad: round(ctx.look.power * 3) }, horizonte: far,
+    niebla: round(ctx.look.fog * 10, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: ctx.waterColor, opacidad: 0.85 },
   }));
-  if (ctx.entorno) {
-    for (const [f, b] of ctx.entorno) if (f.startsWith('unreal/')) files.set(`entorno/${f.slice(7)}`, b);
-    warnings.push('En Unreal el cielo va como imagen HDR y el agua como lista de valores: mira entorno/LEEME.txt.');
-  }
+  for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unreal/')) files.set(`entorno/${f.slice(7)}`, b);
+  warnings.push('Unreal no lee los shaders de Entorno Studio: el agua sale con un material sencillo del mismo color, y el cielo exacto está en entorno/LEEME.txt.');
+  if (env.ciclo.on) warnings.push('El ciclo de momentos solo se exporta a Godot y Unity. A Unreal va el momento activo.');
   files.set('importar_en_unreal.py', script);
   files.set('LEEME.txt', `Mapa «${doc.name}» para Unreal Engine 5
 

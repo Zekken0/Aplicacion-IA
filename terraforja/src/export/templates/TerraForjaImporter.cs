@@ -10,18 +10,16 @@ using UnityEngine.Rendering;
 public static class TerraForjaImporter
 {
     [Serializable] class Capa { public string nombre, textura; public float escala; }
-    [Serializable] class Pasto { public bool activo; public float porMetro, altura; public string @base, punta; }
-    [Serializable] class Sol { public float[] direccion; public string color; public float intensidad; }
-    [Serializable] class Niebla { public float densidad; public string color; }
-    [Serializable] class Agua { public bool activa; public float nivel, opacidad; public string color; }
+    [Serializable] class Pasto { public bool activo; public float porMetro, escala; public string modelo; public Mat[] materiales; }
+    [Serializable] class Agua { public bool activa; public float nivel; }
+    [Serializable] class Ciclo { public bool activo; public float segundos, cambio; public int inicial; public CicloAmbiente.Momento[] momentos; }
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
     [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; }
     [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; }
     [Serializable] class Mapa
     {
         public string nombre; public float tamano, minimo, rango; public int resolucion;
-        public Capa[] capas; public Pasto pasto; public Sol sol; public Niebla niebla; public Agua agua;
-        public bool cieloPropio, aguaPropia;
+        public Capa[] capas; public Pasto pasto; public CicloAmbiente.Momento luz; public Agua agua; public Ciclo ciclo;
         public Recurso[] recursos; public Objeto[] objetos;
     }
 
@@ -47,9 +45,8 @@ public static class TerraForjaImporter
         var raiz = new GameObject(mapa.nombre);
         Undo.RegisterCreatedObjectUndo(raiz, "Importar mapa de TerraForja");
         CrearTerreno(mapa, dir, gen, raiz.transform);
-        CrearAmbiente(mapa, gen, raiz.transform);
+        MontarEntorno(mapa, raiz.transform);
         ColocarObjetos(mapa, dir, gen, raiz.transform);
-        if (mapa.cieloPropio || mapa.aguaPropia) MontarEntorno(mapa, raiz.transform);
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(raiz.scene);
@@ -89,15 +86,18 @@ public static class TerraForjaImporter
 
         if (m.pasto.activo)
         {
-            string rt = dir + "/texturas/pasto_brizna.png";
+            // Una pieza de césped del Generador de árboles, repartida por el propio terreno.
+            var pieza = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + m.pasto.modelo));
+            PonerMateriales(pieza, CrearMateriales(m.pasto.materiales, dir, gen));
+            var prefab = PrefabUtility.SaveAsPrefabAsset(pieza, gen + "/pasto.prefab");
+            UnityEngine.Object.DestroyImmediate(pieza);
             datos.SetDetailResolution(a, 32);
 #if UNITY_2022_2_OR_NEWER
             datos.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
 #endif
             datos.detailPrototypes = new[] { new DetailPrototype {
-                prototypeTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(rt), renderMode = DetailRenderMode.GrassBillboard, usePrototypeMesh = false,
-                healthyColor = Color.Lerp(Hex(m.pasto.@base), Hex(m.pasto.punta), 0.7f), dryColor = Hex(m.pasto.@base),
-                minHeight = m.pasto.altura * 0.65f, maxHeight = m.pasto.altura * 1.35f, minWidth = m.pasto.altura * 0.8f, maxWidth = m.pasto.altura * 1.4f } };
+                prototype = prefab, usePrototypeMesh = true, useInstancing = true, renderMode = DetailRenderMode.VertexLit, healthyColor = Color.white, dryColor = Color.white,
+                minHeight = m.pasto.escala * 0.8f, maxHeight = m.pasto.escala * 1.2f, minWidth = m.pasto.escala * 0.8f, maxWidth = m.pasto.escala * 1.2f } };
             byte[] pasto = File.ReadAllBytes(dir + "/datos/pasto.bytes");
             float celda = m.tamano / a, porCelda = m.pasto.porMetro * celda * celda;
             var d = new int[a, a];
@@ -115,65 +115,62 @@ public static class TerraForjaImporter
         if (rp != null && rp.defaultTerrainMaterial != null) go.GetComponent<Terrain>().materialTemplate = rp.defaultTerrainMaterial;
     }
 
-    static void CrearAmbiente(Mapa m, string gen, Transform raiz)
+    // Cielo, sol y agua de Entorno Studio, con su propio menú.
+    static void MontarEntorno(Mapa m, Transform raiz)
     {
         var sol = new GameObject("Sol").AddComponent<Light>();
         sol.type = LightType.Directional;
-        sol.color = Hex(m.sol.color);
-        sol.intensity = m.sol.intensidad;
         sol.shadows = LightShadows.Soft;
         sol.transform.SetParent(raiz, false);
-        sol.transform.rotation = Quaternion.LookRotation(-V(m.sol.direccion));
-
         RenderSettings.sun = sol;
-
-        RenderSettings.fog = m.niebla.densidad > 0;
+        if (!EditorApplication.ExecuteMenuItem("Entorno/Montar escena"))
+            Debug.LogWarning("TerraForja: falta la carpeta Assets/Entorno. Cópiala, espera a que importe y vuelve a importar el mapa.");
+        sol.color = Hex(m.luz.color);
+        sol.intensity = m.luz.intensidad;
+        sol.transform.rotation = Quaternion.LookRotation(-V(m.luz.direccion));
+        RenderSettings.fog = m.luz.niebla > 0;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogDensity = m.niebla.densidad;
-        RenderSettings.fogColor = Hex(m.niebla.color);
+        RenderSettings.fogDensity = m.luz.niebla;
+        RenderSettings.fogColor = Hex(m.luz.colorNiebla);
 
-        if (!m.agua.activa || m.aguaPropia) return;
-        var agua = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        agua.name = "Agua";
-        UnityEngine.Object.DestroyImmediate(agua.GetComponent<Collider>());
-        agua.transform.SetParent(raiz, false);
-        agua.transform.localPosition = new Vector3(0, m.agua.nivel, 0);
-        agua.transform.localScale = new Vector3(m.tamano, 1, m.tamano);
-        Color c = Hex(m.agua.color);
-        c.a = m.agua.opacidad;
-        var urp = Shader.Find("Universal Render Pipeline/Lit");
-        bool usaUrp = GraphicsSettings.currentRenderPipeline != null && urp != null;
-        var mat = new Material(usaUrp ? urp : Shader.Find("Standard"));
-        mat.color = c;
-        mat.SetFloat(usaUrp ? "_Smoothness" : "_Glossiness", 0.92f);
-        Transparente(mat, usaUrp);
-        AssetDatabase.DeleteAsset(gen + "/agua.mat");
-        AssetDatabase.CreateAsset(mat, gen + "/agua.mat");
-        agua.GetComponent<Renderer>().sharedMaterial = mat;
+        var agua = GameObject.Find("Agua");
+        if (agua != null)
+        {
+            if (m.agua.activa)
+            {
+                agua.transform.SetParent(raiz, false);
+                agua.transform.localPosition = new Vector3(0, m.agua.nivel, 0);
+                agua.transform.localScale = new Vector3(m.tamano / 20f, 1, m.tamano / 20f);
+            }
+            else UnityEngine.Object.DestroyImmediate(agua);
+        }
+        if (!m.ciclo.activo) return;
+        var ciclo = new GameObject("CicloAmbiente").AddComponent<CicloAmbiente>();
+        ciclo.transform.SetParent(raiz, false);
+        ciclo.sol = sol;
+        ciclo.segundos = m.ciclo.segundos;
+        ciclo.cambio = m.ciclo.cambio;
+        ciclo.inicial = m.ciclo.inicial;
+        ciclo.momentos = m.ciclo.momentos;
     }
 
-    // Cielo y agua de Entorno Studio, con su propio menú.
-    static void MontarEntorno(Mapa m, Transform raiz)
+    static void PonerMateriales(GameObject go, Dictionary<string, Material> mats)
     {
-        if (!EditorApplication.ExecuteMenuItem("Entorno/Montar escena"))
+        foreach (var rend in go.GetComponentsInChildren<Renderer>())
         {
-            Debug.LogWarning("TerraForja: falta la carpeta Assets/Entorno. Cópiala y usa el menú Entorno > Montar escena.");
-            return;
+            var a = rend.sharedMaterials;
+            for (int k = 0; k < a.Length; k++) { Material n; if (a[k] != null && mats.TryGetValue(a[k].name, out n)) a[k] = n; }
+            rend.sharedMaterials = a;
         }
-        var agua = m.aguaPropia ? GameObject.Find("Agua") : null;
-        if (agua == null) return;
-        agua.transform.SetParent(raiz, false);
-        agua.transform.localPosition = new Vector3(0, m.agua.nivel, 0);
-        agua.transform.localScale = new Vector3(m.tamano / 60f, 1, m.tamano / 60f);
     }
 
     // El OBJ no guarda recortes ni doble cara: las hojas saldrían como rectángulos opacos.
-    static Dictionary<string, Material> CrearMateriales(Recurso r, string dir, string gen)
+    static Dictionary<string, Material> CrearMateriales(Mat[] datos, string dir, string gen)
     {
         var lista = new Dictionary<string, Material>();
         var lit = Shader.Find("Universal Render Pipeline/Lit");
         bool urp = GraphicsSettings.currentRenderPipeline != null && lit != null;
-        foreach (var d in r.materiales)
+        foreach (var d in datos)
         {
             var mat = new Material(urp ? lit : Shader.Find("Standard")) { name = d.nombre };
             Color c = Hex(d.color);
@@ -214,6 +211,8 @@ public static class TerraForjaImporter
     {
         var objetos = Hijo(raiz, "Objetos");
         var vegetacion = Hijo(raiz, "Vegetacion");
+        var horizonte = Hijo(raiz, "Horizonte");
+        var aguaMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Entorno/Agua.mat");
         var modelos = new Dictionary<int, GameObject>();
         var materiales = new Dictionary<int, Dictionary<string, Material>>();
         for (int i = 0; i < m.objetos.Length; i++)
@@ -239,23 +238,18 @@ public static class TerraForjaImporter
                     if (modelo == null) modelo = AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + r.modelo);
                     if (modelo == null) Debug.LogWarning("TerraForja: no se pudo cargar " + r.nombre);
                     modelos[o.recurso] = modelo;
-                    if (modelo != null && AssetDatabase.GetAssetPath(modelo) != r.prefab && r.materiales != null) materiales[o.recurso] = CrearMateriales(r, dir, gen);
+                    if (modelo != null && AssetDatabase.GetAssetPath(modelo) != r.prefab && r.materiales != null) materiales[o.recurso] = CrearMateriales(r.materiales, dir, gen);
                 }
                 if (modelo == null) continue;
                 propio = AssetDatabase.GetAssetPath(modelo) == r.prefab;
                 go = (GameObject)PrefabUtility.InstantiatePrefab(modelo);
             }
             Dictionary<string, Material> mats;
-            if (materiales.TryGetValue(o.recurso, out mats))
-                foreach (var rend in go.GetComponentsInChildren<Renderer>())
-                {
-                    var a = rend.sharedMaterials;
-                    for (int k = 0; k < a.Length; k++) { Material n; if (a[k] != null && mats.TryGetValue(a[k].name, out n)) a[k] = n; }
-                    rend.sharedMaterials = a;
-                }
+            if (materiales.TryGetValue(o.recurso, out mats)) PonerMateriales(go, mats);
+            if (r.tipo == "water" && aguaMat != null) foreach (var rend in go.GetComponentsInChildren<Renderer>()) rend.sharedMaterial = aguaMat;
             go.name = o.nombre;
             Vector3 escala = go.transform.localScale;
-            go.transform.SetParent(o.sembrado ? vegetacion : objetos, false);
+            go.transform.SetParent(r.tipo == "horizonte" ? horizonte : o.sembrado ? vegetacion : objetos, false);
             go.transform.localPosition = V(o.p);
             go.transform.localRotation = new Quaternion(o.q[0], o.q[1], o.q[2], o.q[3]);
             go.transform.localScale = Vector3.Scale(escala, V(o.s));

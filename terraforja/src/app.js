@@ -7,11 +7,15 @@ import { applyBrush, carveLake } from './core/brushes.js';
 import { History } from './core/history.js';
 import { createNoise, mulberry32 } from './core/noise.js';
 import { ScatterGrid, scatterPoints } from './core/scatter.js';
-import { sampleCurve, carvePath } from './core/path.js';
+import { sampleCurve, carvePath, ribbon } from './core/path.js';
 import { GRASS_DEFAULT } from './core/grass.js';
+import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
+import { HORIZON_DEFAULT } from './core/horizon.js';
+import { replacement } from './core/species.js';
+import { loadSky } from './view/skyView.js';
 import { BUILTINS } from './assets/builtin.js';
 import { parseGlb, flattenParts, partsBox, placeholderParts, importModel } from './assets/importer.js';
-import { packProject, unpackProject, ENV_DEFAULT } from './project.js';
+import { packProject, unpackProject } from './project.js';
 import { canvasBytes } from './export/index.js';
 
 export const TEXTURE_SETS = {
@@ -25,12 +29,13 @@ export class App extends EventTarget {
     this.catalog = catalog;
     for (const k of Object.keys(TEXTURE_SETS)) TEXTURE_SETS[k].ids = catalog.sets[k];
     this.view = new Viewport(canvas); this.history = new History(); this.selection = new Set(); this.mode = 'select';
-    this.brush = { tool: 'raise', radius: 25, strength: 0.5, softness: 0.8, target: 10, step: 4, stamp: 'mountain', stampHeight: 40, angle: 0, noise: createNoise(5) };
+    this.brush = { tool: 'raise', radius: 25, strength: 0.5, softness: 0.8, target: 10, step: 4, stamp: 'mountain', stampHeight: 40, depth: 6, angle: 0, noise: createNoise(5) };
     this.paint = { layer: 1, radius: 12, strength: 0.6, softness: 0.7 };
     this.grassBrush = { radius: 15, strength: 0.6, softness: 0.6, density: 1 };
     this.scatter = { assets: new Set(), radius: 25, spacing: 5, maxSlope: 35, minScale: 0.8, maxScale: 1.3, align: false, aboveWater: true };
-    this.path = { mode: 'road', width: 6, edge: 6, depth: 3, layer: 5, points: [] };
+    this.path = { mode: 'road', width: 6, edge: 6, depth: 3, layer: 5, fill: true, points: [] };
     this.place = { yaw: 0, randomYaw: false, align: false, snap: 0 };
+    this.skies = new Map(); this.horizonParts = new Map(); this.cycle = null;
     this.follow = true; this.placing = null; this.file = null; this.savedAt = null; this.dirtyFlag = false;
     this.view.onFrame = (dt) => this.frame(dt); this.view.rig.onStopWalk = () => this.emit('mode');
     this.bindInput(canvas); this.bindGizmo();
@@ -41,22 +46,23 @@ export class App extends EventTarget {
 
   // ---------- documento ----------
   async setDoc(doc, file = null) {
-    this.loading = doc.assets;
-    for (const a of doc.assets.values()) await this.hydrate(a);
+    this.stopCycle(); this.loading = doc.assets; this.retire(doc);
+    for (const a of doc.assets.values()) await this.hydrate(a).catch((e) => { console.error(e); a.parts = placeholderParts([2, 4, 2]); a.box = partsBox(a.parts); a.thumb ||= thumbnail(partsGroup(a.parts)); this.toast(`No se pudo preparar «${a.name}»: ${e.message}`, 'error'); });
     this.doc = doc; this.file = file; this.history.clear(); this.selection.clear(); this.placing = null; this.view.setGhost(null); this.path.points = [];
     this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
-    this.view.setTerrain(doc.terrain, doc.grass); await this.view.setSky(doc.sky); this.view.setEnv(doc.env); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
-    await Promise.all(doc.layers.map((_, i) => this.loadLayer(i)));
+    this.view.setTerrain(doc.terrain, doc.grass); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
+    await Promise.all([...doc.layers.map((_, i) => this.loadLayer(i)), this.loadGrass(), this.applyEnv()]); await this.applyHorizon();
     this.view.updateLamps(doc.objects, doc.assets);
     this.brush.radius = Math.min(this.brush.radius, doc.terrain.size / 8);
     const s = doc.terrain.size; this.view.rig.yaw = 0.7; this.view.rig.pitch = -0.5; this.view.rig.focus(new THREE.Vector3(0, doc.terrain.heightAt(0, 0), 0), s * 0.75);
     this.setDirty(false); this.emit('doc'); this.emit('selection'); this.emit('history');
   }
   blankDoc({ name = 'Mapa nuevo', terrain = new Terrain(512, 513), style = 'realista', env = {} } = {}) {
-    return { name, terrain, assets: new Map(), objects: new Map(), env: { ...ENV_DEFAULT, ...env }, grass: { ...GRASS_DEFAULT }, nextId: 1, sky: null, layers: TEXTURE_SETS[style].ids.map((id, i) => ({ name: LAYER_NAMES[i], catalog: id, tile: style === 'realista' ? 7 : 6 })) };
+    return { name, terrain, assets: new Map(), objects: new Map(), env: { ...ENV_DEFAULT(), ...env }, grass: { ...GRASS_DEFAULT, ...(style === 'estilizado' ? { preset: 0, name: 'Césped estilizado' } : {}) }, nextId: 1, skies: new Map(), layers: TEXTURE_SETS[style].ids.map((id, i) => ({ name: LAYER_NAMES[i], catalog: id, tile: style === 'realista' ? 7 : 6 })) };
   }
   setDirty(d = true) { this.dirtyFlag = d; window.api?.setDirty(d, this.doc.name); this.emit('dirty'); }
   async save(asNew = false) {
+    this.doc.skies = new Map([...this.skies].map(([k, v]) => [k, v]).filter(([, v]) => v));
     const data = packProject(this.doc);
     if (!window.api) return false;
     const p = await window.api.saveProject(asNew ? null : this.file, data, this.doc.name);
@@ -101,7 +107,7 @@ export class App extends EventTarget {
   refreshTerrain(rect, what) {
     const v = this.view, h = what?.heights !== false;
     v.terrainView.updateRect(rect, what);
-    if (h) { v.terrainView.bounds = this.doc.terrain.bounds(); v.invalidateShadows(); }
+    if (h) { v.terrainView.bounds = this.doc.terrain.bounds(); v.water.heightsChanged(); v.invalidateShadows(); }
     v.grass.invalidateRect(rect); v.invalidate();
   }
   // Objetos apoyados en la zona modificada: suben o bajan con el suelo.
@@ -194,11 +200,16 @@ export class App extends EventTarget {
   // ---------- modelos ----------
   async hydrate(a) {
     if (a.parts) return a;
-    if (a.builtin) a.parts = BUILTINS[a.builtin].build();
+    if (a.points) { const r = ribbon(a.points, a.half), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.position, 3)); g.setIndex(new THREE.BufferAttribute(r.index, 1)); a.parts = [{ geometry: g, material: this.view.water.material }]; }
+    else if (a.builtin) a.parts = BUILTINS[a.builtin].build(this.view.water.material);
     else if (a.kind === 'group') { const g = new THREE.Group(); for (const c of a.children) { const src = await this.hydrate(this.pool(c.asset)), m = partsGroup(src.parts); m.applyMatrix4(objMatrix(c)); g.add(m); } a.parts = flattenParts(g); }
     else if (a.kind === 'prefab') a.parts = placeholderParts(a.size);
-    else { if (!a.glb && a.catalog) a.glb = new Uint8Array(await (await fetch(`modelos/${a.catalog}.glb`)).arrayBuffer()); a.parts = flattenParts(await parseGlb(a.glb)); if (!a.parts.length) throw new Error('El modelo no contiene mallas.'); }
-    a.box = partsBox(a.parts); a.thumb ||= a.catalog ? `modelos/mini/${a.catalog}.webp` : thumbnail(partsGroup(a.parts));
+    else {
+      if (!a.glb && a.plant) { if (!window.api) throw new Error('Las plantas se generan en la versión de Windows.'); const r = await window.api.makePlant(a.plant); a.glb = new Uint8Array(r.near); a.glbFar = new Uint8Array(r.far); }
+      if (!a.glb && a.catalog) a.glb = new Uint8Array(await (await fetch(`modelos/${a.catalog}.glb`)).arrayBuffer()); a.parts = flattenParts(await parseGlb(a.glb)); if (!a.parts.length) throw new Error('El modelo no contiene mallas.');
+      if (a.glbFar) a.far = flattenParts(await parseGlb(a.glbFar));
+    }
+    a.box = partsBox(a.parts); if (a.kind !== 'water') a.thumb ||= a.catalog ? `modelos/mini/${a.catalog}.webp` : thumbnail(partsGroup(a.parts));
     return a;
   }
   pool(id) { return this.loading?.get(id) || this.doc?.assets.get(id); }
@@ -206,8 +217,9 @@ export class App extends EventTarget {
   // Recurso de la biblioteca -> recurso del mapa (se incorpora al usarlo).
   ensureAsset(ref) {
     if (this.doc.assets.has(ref)) return this.doc.assets.get(ref);
-    const [src, key] = ref.split(':');
-    if (src === 'base') { const b = BUILTINS[key]; return this.addAsset({ id: ref, name: b.name, kind: b.kind || 'mesh', cat: b.cat, builtin: key, collision: !b.kind && !b.noCollision, refs: {}, scale: 1 }); }
+    const [src, key, num] = ref.split(':');
+    if (src === 'gen') { const s = this.settings[key], [name] = this.lists[key === 'modelo' ? 'arboles' : 'cesped'][num]; return this.addAsset({ id: ref, name, kind: 'mesh', cat: key === 'modelo' ? 'Árboles' : 'Plantas', plant: { kind: key, preset: +num, text: this.plantText(key, s.valores[num]) }, collision: key === 'modelo', refs: {}, scale: 1 }); }
+    if (src === 'base') { const b = BUILTINS[key]; return this.addAsset({ id: ref, name: b.name, kind: b.kind || 'mesh', cat: b.cat, builtin: key, collision: !b.kind, refs: {}, scale: 1 }); }
     const m = this.catalog.models.find((x) => x.id === key);
     return this.addAsset({ id: ref, name: m.name, kind: 'mesh', cat: m.cat, catalog: key, collision: m.solid, refs: {}, scale: m.scale, packScene: m.pack });
   }
@@ -225,25 +237,116 @@ export class App extends EventTarget {
     }
     if (last) { this.emit('library', 'Importados'); this.toast(`Añadido a la biblioteca: ${last.name}`, 'ok'); }
   }
-  // Planta hecha con el Generador de árboles: modelo para el editor y escena optimizada para Godot.
-  async createPlant(opts, name) {
-    const r = await window.api.makePlant(opts);
-    return this.addAsset({ id: `mio:p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name, kind: 'mesh', cat: 'Mis plantas', glb: new Uint8Array(r.glb), pack: r.pack.map(([f, b]) => [f, new Uint8Array(b)]), scene: r.scene, collision: opts.kind === 'modelo', refs: {}, scale: 1 });
-  }
-  // Cielo de Entorno Studio: se guarda su panorama para verlo aquí; el resto se genera al exportar.
-  async setEntorno(e) {
-    if (!e.cielo && !e.clima && !e.agua) { this.doc.sky = null; this.doc.env.entorno = null; }
-    else {
-      const files = new Map((await window.api.makeEnvironment(e)).map(([f, b]) => [f, new Uint8Array(b)]));
-      const text = (f) => new TextDecoder().decode(files.get(f) || new Uint8Array()), sky = text('godot/entorno/cielo.tscn'), nums = (re) => sky.match(re)?.[1].split(',').map(Number);
-      const m = nums(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/), c = nums(/light_color = Color\(([^)]*)\)/), energy = Number(sky.match(/light_energy = ([\d.]+)/)?.[1] ?? 2);
-      this.doc.sky = m && files.has('godot/entorno/cielo_panorama.hdr') ? { hdr: files.get('godot/entorno/cielo_panorama.hdr'), dir: [m[2], m[5], m[8]], color: c.slice(0, 3), energy } : null;
-      this.doc.env.entorno = { ...e };
-      // Al añadir agua a un mapa seco, empieza en lo más bajo para no inundar el llano.
-      if (e.agua && !this.doc.env.water) { this.doc.env.water = true; this.doc.env.waterLevel = Math.round((this.doc.terrain.bounds().min + 0.5) * 10) / 10; }
+  // ---------- Generador de árboles ----------
+  plantText(kind, values) { return `${this.settings[kind].cabecera}\n${Object.entries(values).map(([k, v]) => `${k} = ${v}`).join('\n')}\n`; }
+  plantValues(text) { return Object.fromEntries([...text.matchAll(/^([\w.]+) = (-?[\d.e+-]+)$/gm)].map(([, k, v]) => [k, Number(v)])); }
+  // Planta propia: con ajustes cambiados, de un proyecto guardado o de una foto.
+  async createPlant({ kind, text, photo, height }, name) {
+    const a = { id: `mio:p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name, kind: 'mesh', cat: 'Mis plantas', plant: { kind, text }, collision: kind === 'modelo', refs: {}, scale: 1 };
+    if (photo) {
+      const r = await window.api.makePlant({ kind, photo, height }), g = await window.api.makePlantScene({ kind, photo, height }, `foto_${a.id.slice(5)}`);
+      Object.assign(a, { plant: undefined, glb: new Uint8Array(r.near), glbFar: new Uint8Array(r.far), pack: g.files.map(([f, b]) => [f, new Uint8Array(b)]), scene: g.scene });
     }
-    await this.view.setSky(this.doc.sky); this.view.setEnv(this.doc.env); this.setDirty();
+    return this.addAsset(a);
   }
+  async previewPlant(bytes) { const parts = flattenParts(await parseGlb(bytes)), url = thumbnail(partsGroup(parts), { size: 320 }), triangles = parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0); parts.forEach((p) => p.geometry.dispose()); return { url, triangles }; }
+  async updatePlant(a, text) {
+    const next = { ...a, plant: { ...a.plant, text, preset: undefined }, glb: undefined, glbFar: undefined, parts: undefined, far: undefined, thumb: undefined, pack: undefined }; await this.hydrate(next);
+    Object.assign(a, next); this.view.objects.dirty.add(a.id); this.refreshSelection(); this.view.invalidateShadows(); this.setDirty(); this.emit('assets'); this.emit('selection');
+  }
+  // Los modelos que ya no vienen con la app se cambian por su equivalente del generador.
+  retire(doc) {
+    const known = new Set(this.catalog.models.map((m) => m.id)); let n = 0;
+    for (const [id, a] of [...doc.assets]) {
+      if (a.builtin === 'lago') { a.kind = 'water'; a.collision = false; }
+      if (!((a.catalog && !known.has(a.catalog)) || (a.builtin && !BUILTINS[a.builtin]))) continue;
+      const [src, kind, num] = replacement(a.catalog || a.builtin).split(':'), old = a.scale || 1, m = src === 'cat' && this.catalog.models.find((x) => x.id === kind);
+      doc.assets.set(id, { id, kind: 'mesh', collision: a.collision, refs: a.refs || {}, scale: 1, cat: 'Importados', ...(m ? { name: m.name, catalog: m.id, packScene: m.pack } : { name: this.lists[kind === 'modelo' ? 'arboles' : 'cesped'][num][0], plant: { kind, preset: +num, text: this.plantText(kind, this.settings[kind].valores[num]) } }) });
+      for (const [oid, o] of doc.objects) if (o.asset === id) { doc.objects.set(oid, { ...o, s: o.s.map((v) => v / old) }); n++; }
+    }
+    if (n) this.toast(`${n} objetos antiguos usan ahora los modelos de tus programas.`, 'warn');
+  }
+
+  // ---------- pasto ----------
+  async loadGrass() {
+    const g = this.doc.grass; let bytes = g.glb;
+    try {
+      if (!bytes && !g.text) { const r = await fetch(`cesped/${g.preset}.glb`); if (r.ok) bytes = new Uint8Array(await r.arrayBuffer()); }
+      if (!bytes) bytes = new Uint8Array((await window.api.makePlant({ kind: 'cesped', text: this.grassText() })).far);
+      const parts = flattenParts(await parseGlb(bytes)), b = partsBox(parts), area = Math.max(0.02, (b.max.x - b.min.x) * (b.max.z - b.min.z));
+      if (g.text || !this.lists.cesped[g.preset][1].startsWith('Césped')) g.glb = bytes;
+      g.perMeter = Math.min(4, g.cover / (area * 0.8 * g.scale * g.scale)); this.view.grass.setPlant(parts[0]); this.grassParts = parts;
+    } catch (e) { console.error(e); this.toast(`No se pudo preparar el pasto: ${e.message}`, 'error'); }
+    this.view.grass.setTerrain(this.doc.terrain, g); this.view.invalidate();
+  }
+  grassText() { const g = this.doc.grass; return g.text || this.plantText('cesped', { ...this.settings.cesped.valores[g.preset], soil: 0 }); /* sin placa de tierra: ya hay terreno */ }
+  async setGrass(patch) { Object.assign(this.doc.grass, patch); if (patch.preset !== undefined || patch.text !== undefined) this.doc.grass.glb = null; await this.loadGrass(); this.setDirty(); }
+
+  // ---------- ambiente ----------
+  get moment() { const e = this.doc.env; return e.momentos.find((m) => m.id === e.momento) || e.momentos[0]; }
+  // Cielo de un momento: incluido con la app, guardado en el mapa o hecho por Entorno Studio.
+  async getSky(v) {
+    const key = skyKey(v); if (this.skies.has(key)) return this.skies.get(key);
+    const own = this.doc.skies?.get(key), base = this.bundledSkies.find((s) => skyKey(s) === key); let raw = null;
+    try {
+      if (own?.hdr) raw = own;
+      else if (base) raw = { hdr: new Uint8Array(await (await fetch(`entorno/cielos/${base.archivo}.hdr`)).arrayBuffer()), scene: base.escena, bundled: true };
+      else { const r = await window.api.makeSky({ cielo: v.cielo, clima: v.clima }); raw = { hdr: new Uint8Array(r.hdr), scene: r.scene }; }
+      const nums = (re) => raw.scene.match(re)[1].split(',').map(Number), m = nums(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/), c = nums(/light_color = Color\(([^)]*)\)/), dir = new THREE.Vector3(m[2], m[5], m[8]).normalize();
+      const s = { ...raw, sky: await loadSky(raw.hdr), color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), energy: Number(raw.scene.match(/light_energy = ([\d.]+)/)?.[1] ?? 2), elevation: Math.round(Math.asin(dir.y) * 57.2958), azimuth: Math.round((Math.atan2(dir.x, dir.z) * 57.2958 + 360) % 360) };
+      this.skies.set(key, s); return s;
+    } catch (e) { console.error(e); this.toast(`No se pudo preparar el cielo «${v.cielo}»: ${e.message}`, 'error'); return null; }
+  }
+  lookOf(v, s) {
+    const el = THREE.MathUtils.degToRad(v.sunElevation ?? s?.elevation ?? 45), az = THREE.MathUtils.degToRad(v.sunAzimuth ?? s?.azimuth ?? 135), power = Math.min(1.25, (s?.energy ?? 2.3) / 2.3), light = Math.min(1, 0.55 + (s?.sky.mean ?? 0.35) * 1.5);
+    const haze = v.fogColor ? new THREE.Color(v.fogColor) : s?.sky.horizon.clone() || new THREE.Color('#c6d8e2');
+    return { dir: new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)), sun: v.sunColor ? new THREE.Color(v.sunColor) : s?.color.clone() || new THREE.Color('#fff3dd'), power: 2.6 * power * v.sunIntensity, up: haze.clone().lerp(new THREE.Color('#ffffff'), 0.45), down: new THREE.Color('#8a8272'), ambient: 1.6 * light * v.ambient, haze, fog: v.fog * 1e-4 };
+  }
+  async exportLook(m) { const l = this.lookOf(m.values, await this.getSky(m.values)), hex = (c) => `#${c.getHexString()}`; return { nombre: m.name, id: m.id, dir: l.dir.toArray(), sun: hex(l.sun), power: l.power, haze: hex(l.haze), fog: l.fog }; }
+  mixLook(a, b, k) { const c = (n) => a[n].clone().lerp(b[n], k), f = (n) => a[n] + (b[n] - a[n]) * k; return { dir: c('dir').normalize(), sun: c('sun'), power: f('power'), up: c('up'), down: c('down'), ambient: f('ambient'), haze: c('haze'), fog: f('fog') }; }
+  slot(v, s) { return { sky: s?.sky, turn: s && v.sunAzimuth != null ? v.sunAzimuth - s.azimuth : 0 }; }
+  async applyEnv() {
+    const doc = this.doc, m = this.moment, s = await this.getSky(m.values); if (doc !== this.doc || m !== this.moment) return;
+    this.view.setLook(this.lookOf(m.values, s), this.slot(m.values, s)); this.applyWater(); this.view.invalidateShadows();
+  }
+  applyWater() { const e = this.doc.env; this.view.setWater(e.water, e.waterLevel, this.waters[e.waterStyle] || this.waters.Lago); }
+  // Cambia la configuración del momento activo y solo esa.
+  async setMoment(patch) {
+    const v = this.moment.values; Object.assign(v, patch);
+    if ('cielo' in patch || 'clima' in patch) Object.assign(v, { sunElevation: null, sunAzimuth: null, sunColor: null, fogColor: null });
+    this.setDirty(); await this.applyEnv();
+  }
+  async selectMoment(id) { this.stopCycle(); this.doc.env.momento = id; this.setDirty(); await this.applyEnv(); this.emit('env'); }
+  addMoment(name) { const id = `m${Date.now().toString(36)}`; this.doc.env.momentos.push({ id, name, values: { ...this.moment.values } }); return this.selectMoment(id); }
+  removeMoment() { const e = this.doc.env; if (e.momentos.length < 2) return; e.momentos = e.momentos.filter((m) => m.id !== e.momento); return this.selectMoment(e.momentos[0].id); }
+  moveMoment(d) { const l = this.doc.env.momentos, i = l.indexOf(this.moment), j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; this.setDirty(); this.emit('env'); }
+  setWaterOptions(patch) {
+    const e = this.doc.env;
+    // Al añadir agua a un mapa seco, empieza en lo más bajo para no inundar el llano.
+    if (patch.water && !e.water && e.waterLevel === 4) e.waterLevel = Math.round((this.doc.terrain.bounds().min + 0.5) * 10) / 10;
+    Object.assign(e, patch); this.applyWater(); this.setDirty(); if (e.horizonte && ('water' in patch || 'waterLevel' in patch)) this.applyHorizon();
+  }
+  async playCycle() {
+    const l = this.doc.env.momentos, skies = []; for (const m of l) skies.push(await this.getSky(m.values));
+    const start = l.indexOf(this.moment) * this.doc.env.ciclo.segundos; this.cycle = { time: start, looks: l.map((m, i) => this.lookOf(m.values, skies[i])), slots: l.map((m, i) => this.slot(m.values, skies[i])), last: 0 }; this.emit('env');
+  }
+  stopCycle() { if (!this.cycle) return; this.cycle = null; if (this.doc) this.applyEnv(); this.emit('env'); }
+  stepCycle(dt) {
+    const c = this.cycle, e = this.doc.env.ciclo; c.time += dt * (e.rapido || 1); c.last += dt; if (c.last < 0.05) return false; c.last = 0;
+    const { from, to, k } = cycleAt(e, c.looks.length, c.time); this.view.setLook(k > 0 ? this.mixLook(c.looks[from], c.looks[to], k) : c.looks[from], c.slots[from], c.slots[to], k);
+    if (c.from !== from) { c.from = from; this.emit('cycle', this.doc.env.momentos[from]); this.view.invalidateShadows(); } return true;
+  }
+
+  // ---------- horizonte ----------
+  async setHorizon(patch) { const e = this.doc.env; e.horizonte = patch ? { ...HORIZON_DEFAULT, ...e.horizonte, ...patch } : null; this.setDirty(); await this.applyHorizon(); }
+  async applyHorizon() {
+    const h = this.doc.env.horizonte;
+    for (const m of h?.modelos || []) if (!this.horizonParts.has(m)) this.horizonParts.set(m, flattenParts(await parseGlb(new Uint8Array(await (await fetch(`modelos/propio_${m}.glb`)).arrayBuffer()))));
+    this.view.horizon.build(this.doc.env.horizonte, this.doc.terrain, this.horizonParts, this.groundColor(), this.doc.env.water ? this.doc.env.waterLevel : null); this.view.invalidate();
+  }
+  // Color medio de la textura principal, para el suelo que llega al horizonte.
+  groundColor() { const d = this.view.terrainView.layerPixels(0), s = [0, 0, 0]; let n = 0; for (let i = 0; i < d.length; i += 404) { s[0] += d[i]; s[1] += d[i + 1]; s[2] += d[i + 2]; n++; } return new THREE.Color().setRGB(s[0] / n / 255, s[1] / n / 255, s[2] / n / 255, THREE.SRGBColorSpace); }
+
   async groupSelected(name) {
     const list = this.selected; if (list.length < 2) return;
     const c = new THREE.Vector3(); list.forEach((o) => c.add(new THREE.Vector3(...o.p))); c.divideScalar(list.length); c.y = Math.min(...list.map((o) => o.p[1]));
@@ -305,7 +408,7 @@ export class App extends EventTarget {
     if (this.mode === 'path') { this.path.points.push([hit.point[0], hit.point[2]]); this.drawPath(); this.emit('path'); return; }
     if (!['sculpt', 'paint', 'grass', 'scatter'].includes(this.mode)) return;
     if (this.mode === 'scatter' && !this.scatter.assets.size && !e.shiftKey) return this.toast('Marca primero en el panel qué modelos quieres sembrar.', 'warn');
-    if (this.mode === 'sculpt' && this.brush.tool === 'stamp' && this.brush.stamp === 'lake') return void this.lake(hit.point);
+    if (this.mode === 'sculpt' && this.brush.tool === 'lake') return void this.lake(hit.point);
     this.view.canvas.setPointerCapture(e.pointerId);
     this.stroke = { hit: hit.point, invert: e.shiftKey, rect: null, start: hit.point[1], added: new Map(), removed: new Map() };
     if (this.mode === 'scatter') this.beginScatter(); else this.stroke.before = this.doc.terrain.clone();
@@ -321,26 +424,28 @@ export class App extends EventTarget {
   }
   // Un paso de pincel por fotograma, no por evento: el trazo es uniforme.
   frame(dt) {
-    const s = this.stroke; if (!s) return false;
+    const cyc = this.cycle ? this.stepCycle(dt) : false, s = this.stroke; if (!s) return cyc;
     if (this.mode === 'scatter') { this.scatterStep(s); return true; }
-    const src = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush }[this.mode]; if (!src || src.tool === 'stamp') return true;
+    const src = { sculpt: this.brush, paint: this.paint, grass: this.grassBrush }[this.mode]; if (!src || src.tool === 'stamp' || src.tool === 'lake') return true;
     const b = { ...src, x: s.hit[0], z: s.hit[2], invert: s.invert, tool: this.mode === 'sculpt' ? src.tool : this.mode, target: src.tool === 'level' ? src.target : s.start };
     if (this.mode === 'paint' && s.invert) b.layer = 0;
     this.brushed(applyBrush(this.doc.terrain, b, Math.min(dt || 0.016, 0.05)), s); return true;
   }
+  // Lo sembrado que quedaría dentro del agua o del camino se quita.
+  clearSown(inside) { return [...this.doc.objects.values()].filter((o) => o.scatter && inside(o.p[0], o.p[2])).map((o) => [o.id, null]); }
   async lake(p) {
     const b = this.brush; await this.ensureAsset('base:lago');
-    const before = this.doc.terrain.clone(), r = carveLake(this.doc.terrain, { x: p[0], z: p[2], radius: b.radius, depth: Math.max(1, b.stampHeight * 0.25), noise: createNoise((Math.random() * 1e9) | 0) });
+    const before = this.doc.terrain.clone(), r = carveLake(this.doc.terrain, { x: p[0], z: p[2], radius: b.radius, depth: b.depth, noise: createNoise((Math.random() * 1e9) | 0) });
     if (!r) return;
     const id = this.newId(), k = (b.radius * 0.84) / 5;
-    this.refreshTerrain(r.rect); this.commitTerrain(before, r.rect, 'crear lago', new Map([[id, { id, asset: 'base:lago', name: this.uniqueName('Lago'), p: [p[0], r.level, p[2]], q: [0, 0, 0, 1], s: [k, 1, k], locked: true }]])); this.emit('objects');
+    this.refreshTerrain(r.rect); this.commitTerrain(before, r.rect, 'crear lago', new Map([...this.clearSown((x, z) => Math.hypot(x - p[0], z - p[2]) < b.radius * 0.8), [id, { id, asset: 'base:lago', name: this.uniqueName('Lago'), p: [p[0], r.level, p[2]], q: [0, 0, 0, 1], s: [k, 1, k], locked: true }]])); this.emit('objects');
   }
   stamp(p, invert) {
     const b = this.brush; this.brushed(applyBrush(this.doc.terrain, { ...b, x: p[0], z: p[2], invert, angle: (b.angle * Math.PI) / 180, noise: createNoise((Math.random() * 1e9) | 0) }, 1), this.stroke);
   }
   brushed(r, s) {
     if (!r) return; s.rect = unionRect(s.rect, r); const v = this.view;
-    v.terrainView.updateRect(r, { heights: this.mode === 'sculpt', splat: this.mode === 'paint' }); if (this.mode !== 'paint') v.grass.invalidateRect(r); v.invalidate();
+    v.terrainView.updateRect(r, { heights: this.mode === 'sculpt', splat: this.mode === 'paint' }); if (this.mode === 'sculpt' && v.hasWater) v.water.heightsChanged(); if (this.mode !== 'paint') v.grass.invalidateRect(r); v.invalidate();
   }
   endStroke() {
     const s = this.stroke; if (!s) return; this.stroke = null;
@@ -384,10 +489,14 @@ export class App extends EventTarget {
   }
 
   drawPath() { const p = this.mode === 'path' ? this.path.points : []; this.view.showPath(sampleCurve(p, Math.max(2, this.doc.terrain.cell * 2)), p, this.doc.terrain); }
-  applyPath() {
+  async applyPath() {
     const p = this.path; if (p.points.length < 2) return this.toast('Marca al menos dos puntos sobre el terreno.', 'warn');
-    this.terrainOp(p.mode === 'river' ? 'crear río' : 'crear camino', (t) => carvePath(t, p.points, p)); p.points = []; this.drawPath(); this.emit('path');
+    const t = this.doc.terrain, before = t.clone(), r = carvePath(t, p.points, p); if (!r) return;
+    const line = sampleCurve(p.points, 2), wide = p.width / 2 + p.edge * 0.4, extra = new Map(this.clearSown((x, z) => line.some((q) => Math.hypot(x - q[0], z - q[1]) < wide))), rect = { x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1 };
+    if (r.river && p.fill) {
+      const a = await this.addAsset({ id: `rio:${Date.now().toString(36)}`, name: 'Río', kind: 'water', cat: 'Agua', refs: {}, scale: 1, points: r.river, half: r.half }), id = this.newId();
+      extra.set(id, { id, asset: a.id, name: this.uniqueName('Río'), p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1], locked: true });
+    }
+    this.refreshTerrain(rect); this.commitTerrain(before, rect, p.mode === 'river' ? 'crear río' : 'crear camino', extra); this.emit('objects'); p.points = []; this.drawPath(); this.emit('path');
   }
-  setEnv(patch) { Object.assign(this.doc.env, patch); this.view.setEnv(this.doc.env); this.setDirty(); }
-  setGrass(patch) { Object.assign(this.doc.grass, patch); this.view.grass.setConfig(this.doc.grass); this.view.invalidate(); this.setDirty(); }
 }

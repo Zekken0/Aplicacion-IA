@@ -3,6 +3,8 @@ import { RELIEFS, reliefAt } from './relief.js';
 
 export const SCULPT_TOOLS = [
   { id: 'raise', name: 'Elevar', hint: 'Sube el terreno. Con Mayús lo baja.' },
+  { id: 'dig', name: 'Hundir', hint: 'Excava huecos, cauces y zanjas. Con Mayús eleva.' },
+  { id: 'lake', name: 'Lago', hint: 'Un clic excava un lago con su orilla y lo llena de agua.' },
   { id: 'smooth', name: 'Suavizar', hint: 'Quita picos y escalones.' },
   { id: 'flatten', name: 'Aplanar', hint: 'Iguala todo a la altura donde empiezas el trazo.' },
   { id: 'level', name: 'Altura fija', hint: 'Lleva el terreno a la altura exacta que indiques.' },
@@ -15,7 +17,7 @@ export const SCULPT_TOOLS = [
 
 export const STAMPS = [
   { id: 'mountain', name: 'Montaña' }, { id: 'volcano', name: 'Volcán' }, { id: 'crater', name: 'Cráter' },
-  { id: 'mesa', name: 'Meseta' }, { id: 'dune', name: 'Duna' }, { id: 'pit', name: 'Hoyo' }, { id: 'lake', name: 'Lago' },
+  { id: 'mesa', name: 'Meseta' }, { id: 'dune', name: 'Duna' }, { id: 'pit', name: 'Hoyo' },
   { id: 'montana_cascadas', name: 'Muralla' }, { id: 'montana_nevada', name: 'Muralla alta' },
 ];
 
@@ -50,6 +52,7 @@ export function carveLake(t, { x, z, radius, depth, noise }) {
     const e = d + noise.fbm((dx / radius) * 2, (dz / radius) * 2, 3) * 0.12, bed = level + 0.4 - (depth + 0.4) * (1 - smoothstep(0.25, 0.72, e));
     t.heights[k] = lerp(bed, t.heights[k], smoothstep(0.76, 1, d));
     t.paint(k, 3, (1 - smoothstep(0.76, 0.86, d)) * 0.95);
+    if (d < 0.8) t.grass[k] = 0;
   }
   return { rect: r, level };
 }
@@ -104,6 +107,7 @@ export function applyBrush(t, b, dt) {
       if (f <= 0) continue;
       switch (tool) {
         case 'raise': h[k] += speed * f * sign; break;
+        case 'dig': h[k] -= speed * f * sign; break;
         case 'flatten': case 'level': h[k] = lerp(h[k], b.target, f * blend); break;
         case 'smooth': {
           const avg = (S(i - 1, j) + S(i + 1, j) + S(i, j - 1) + S(i, j + 1) + (S(i - 1, j - 1) + S(i + 1, j - 1) + S(i - 1, j + 1) + S(i + 1, j + 1)) * 0.5) / 6;

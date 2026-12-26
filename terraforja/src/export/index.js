@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { toGlb } from '../assets/importer.js';
-import { tuftGeometry } from '../view/grassView.js';
+import { horizonPlaces } from '../core/horizon.js';
+import { HorizonView } from '../view/horizonView.js';
 import { LAYER_RES } from '../view/terrainView.js';
 import { flattenItems, partsToObj, plainColor, slug } from './common.js';
 import { buildGodot } from './godot.js';
@@ -17,6 +18,7 @@ function textureCanvas(tex, max = 2048) {
   return c;
 }
 
+let waterColor = new THREE.Color('#2f7f9a'); // color plano del agua para formatos sin su shader
 // Un solo objeto con un material por sección: Unreal lo importa como una única malla.
 function singleMesh(parts) {
   const g = new THREE.BufferGeometry(), names = ['position', 'normal', 'uv', ...(parts.some((p) => p.material.vertexColors) ? ['color'] : [])], arrays = names.map(() => []), mats = [];
@@ -25,7 +27,7 @@ function singleMesh(parts) {
     const s = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry, c = s.attributes.position.count;
     names.forEach((n, i) => arrays[i].push(s.attributes[n]?.array || new Float32Array(c * (n === 'uv' ? 2 : 3)).fill(n === 'color' ? 1 : 0)));
     g.addGroup(start, c, mats.length); start += c;
-    const m = p.material; mats.push(m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, roughness: 0.9 }));
+    const m = p.material.isWater ? new THREE.MeshStandardMaterial({ color: waterColor, transparent: true, opacity: 0.85, roughness: 0.1 }) : p.material; mats.push(m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, roughness: 0.9 }));
   }
   names.forEach((n, i) => { const k = n === 'uv' ? 2 : 3, a = new Float32Array(start * k); let o = 0; for (const x of arrays[i]) { a.set(x, o); o += x.length; } g.setAttribute(n, new THREE.BufferAttribute(a, k)); });
   return new THREE.Mesh(g, mats.length > 1 ? mats : mats[0]);
@@ -66,12 +68,6 @@ function terrainPieces(t, material, per = 4) {
   return out;
 }
 
-function bladePng() {
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
-  for (let i = 0; i < 26; i++) { const b = 8 + (i * 37) % 112, h = 60 + (i * 53) % 62, l = ((i * 29) % 40) - 20; x.fillStyle = `rgb(${200 + (i * 13) % 55},${200 + (i * 13) % 55},${200 + (i * 13) % 55})`; x.beginPath(); x.moveTo(b - 3, 128); x.quadraticCurveTo(b, 128 - h / 2, b + l, 128 - h); x.quadraticCurveTo(b + 3, 128 - h / 2, b + 3, 128); x.fill(); }
-  return canvasBytes(c, 'image/png');
-}
-
 // Archivos que necesita una escena de los paquetes propios, siguiendo sus referencias.
 async function sharedPack(scene) {
   const get = async (f) => new Uint8Array(await (await fetch(`paquetes/${f}`)).arrayBuffer()), index = await (await fetch('paquetes/indice.json')).json(), out = new Map();
@@ -87,7 +83,12 @@ async function sharedPack(scene) {
   return { scene: `res://${scene}`, files: [...out].map(([f, b]) => [`raiz:${f}`, b]) };
 }
 
-export async function exportMap(engine, doc, view, { base, refOk, layerBytes, entorno, inProject }) {
+const materialInfo = ({ geometry, material: p }, f, i, tex) => (p.isWater ? { nombre: `${f}_${i}`, textura: '', color: `#${waterColor.getHexString()}`, recorte: 0, dosCaras: true, opacidad: 0.85 } : { nombre: `${f}_${i}`, textura: tex ? `modelos/${tex}` : '', color: `#${plainColor({ geometry, material: p }).getHexString()}`, recorte: p.alphaTest || 0, dosCaras: p.side === THREE.DoubleSide, opacidad: p.transparent ? p.opacity : 1 });
+
+export async function exportMap(engine, doc, view, { base, refOk, layerBytes, environments, inProject, waters, horizonParts, groundColor, grassParts, plantScene, look, looks }) {
+  const w = waters[doc.env.waterStyle] || waters.Lago; waterColor = new THREE.Color().setRGB(...['shallow_color', 'deep_color'].map((k) => w[k].slice(1)).reduce((a, b) => a.map((v, i) => (v + b[i]) / 2)), THREE.SRGBColorSpace);
+  const hz = doc.env.horizonte, places = hz ? horizonPlaces(hz, doc.terrain.size) : [], farGround = hz?.suelo ? new HorizonView().groundMesh(hz, doc.terrain, groundColor, doc.env.water ? doc.env.waterLevel : null) : null;
+  if (farGround) farGround.material = new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 });
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });
   if (engine === 'glb') {
     const map = new THREE.CanvasTexture(bakeColor(doc, view)); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace;
@@ -100,17 +101,20 @@ export async function exportMap(engine, doc, view, { base, refOk, layerBytes, en
       else { if (!cache.has(asset.id)) cache.set(asset.id, singleMesh(asset.parts)); o = cache.get(asset.id).clone(); }
       o.name = name; m.decompose(o.position, o.quaternion, o.scale); root.add(o);
     }
-    if (doc.env.water) { const w = new THREE.Mesh(new THREE.PlaneGeometry(doc.terrain.size, doc.terrain.size).rotateX(-Math.PI / 2), std({ color: doc.env.waterColor, transparent: true, opacity: doc.env.waterOpacity, roughness: 0.1 })); w.position.y = doc.env.waterLevel; w.name = 'Agua'; root.add(w); }
+    for (const p of places) { const o = singleMesh(horizonParts.get(p.model)); o.name = `Horizonte_${p.model}`; o.position.fromArray(p.p); o.rotation.y = p.yaw; o.scale.setScalar(p.s); root.add(o); }
+    if (farGround) root.add(farGround);
+    if (doc.env.water) { const w = new THREE.Mesh(new THREE.PlaneGeometry(doc.terrain.size, doc.terrain.size).rotateX(-Math.PI / 2), std({ color: waterColor, transparent: true, opacity: 0.85, roughness: 0.1 })); w.position.y = doc.env.waterLevel; w.name = 'Agua'; root.add(w); }
     return { files: new Map([[`${slug(doc.name)}.glb`, await toGlb(root)]]), warnings: doc.terrain.grass.some((g) => g) ? ['El pasto pintado no se incluye en el GLB: expórtalo a un motor para conservarlo.'] : [] };
   }
 
   const used = new Set(flattenItems(doc).map((i) => i.asset)), models = new Map(), packs = new Map(), names = new Set();
   for (const a of used) {
     let f = slug(a.name), k = 2; while (names.has(f.toLowerCase())) f = `${slug(a.name)}_${k++}`; names.add(f.toLowerCase()); a.file = f;
-    if (a.kind !== 'mesh' && a.kind !== 'prefab') continue;
+    if (a.kind !== 'mesh' && a.kind !== 'prefab' && !(a.kind === 'water' && engine !== 'godot')) continue;
     const m = {};
     if (engine === 'godot' && a.packScene) { packs.set(a.id, await sharedPack(a.packScene)); continue; }
     if (engine === 'godot' && a.pack) { packs.set(a.id, { scene: `${base}/plantas/${a.scene}`, files: a.pack.map(([f, b]) => [`plantas/${f}`, b]) }); continue; }
+    if (engine === 'godot' && a.plant) { const k = await plantScene(a.plant, a.file.replace(/[^\w-]/g, '_')); packs.set(a.id, { scene: `${base}/plantas/${k.scene}`, files: k.files.map(([f, b]) => [`plantas/${f}`, new Uint8Array(b)]) }); continue; }
     if (engine === 'godot') m.glb = a.glb || (await toGlb(singleMesh(a.parts)));
     if (engine === 'unreal') m.staticGlb = await toGlb(singleMesh(a.parts));
     if (engine === 'unity') {
@@ -120,16 +124,30 @@ export async function exportMap(engine, doc, view, { base, refOk, layerBytes, en
         if (map?.image) { if (!cache.has(map)) { n = `${f}_t${cache.size}.png`; textures.set(n, await canvasBytes(textureCanvas(map), 'image/png')); cache.set(map, n); } n = cache.get(map); }
         tex.push(n);
       }
-      m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures, materials: a.parts.map(({ material: p }, i) => ({ nombre: `${f}_${i}`, textura: tex[i] ? `modelos/${tex[i]}` : '', color: `#${plainColor(a.parts[i]).getHexString()}`, recorte: p.alphaTest || 0, dosCaras: p.side === THREE.DoubleSide, opacidad: p.transparent ? p.opacity : 1 })) };
+      m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures, materials: a.parts.map((p, i) => materialInfo(p, f, i, tex[i])) };
     }
     models.set(a.id, m);
   }
   const layers = await Promise.all(doc.layers.map(async (l, i) => ({ name: l.name, slug: slug(l.name), tile: l.tile, bytes: await layerBytes(i) })));
-  const ctx = { packs, entorno: entorno && new Map(entorno.map(([f, b]) => [f, new Uint8Array(b)])), inProject, doc, base, refOk, models, layers, slug: slug(doc.name) };
-  if (engine === 'godot') return buildGodot(ctx);
-  if (engine === 'unity') { ctx.grassPng = await bladePng(); return buildUnity(ctx); }
+  const moments = environments.map(({ moment, files }) => ({ moment, files: new Map(files.map(([f, b]) => [f, b instanceof Uint8Array ? b : new Uint8Array(b)])) })), hasGrass = doc.terrain.grass.some((v) => v > 0);
+  const ctx = { packs, moments, water: w, waterColor: `#${waterColor.getHexString()}`, inProject, places, look, looks, doc, base, refOk, models, layers, slug: slug(doc.name) };
+  const horizonModels = [...new Set(places.map((p) => p.model))];
+  if (engine === 'godot') {
+    if (hasGrass) { const k = await plantScene({ kind: 'cesped', text: doc.grass.source }, 'pasto_del_mapa'); ctx.grassPack = { scene: k.scene, files: k.files.map(([f, b]) => [f, new Uint8Array(b)]) }; }
+    if (places.length || farGround) { const hp = new Map(); for (const m of horizonModels) hp.set(m, await sharedPack(`montanas/${m}.scn`)); ctx.horizon = { places, packs: hp, ground: farGround && (await toGlb(farGround)) }; }
+    return buildGodot(ctx);
+  }
+  const objOf = async (parts, f) => { const textures = new Map(), tex = []; for (const p of parts) { let n = null; if (p.material.map?.image) { n = `${f}_t${textures.size}.png`; textures.set(n, await canvasBytes(textureCanvas(p.material.map), 'image/png')); } tex.push(n); } return { ...partsToObj(parts, f, (i) => tex[i]), textures, materials: parts.map((p, i) => materialInfo(p, f, i, tex[i])) }; };
+  if (engine === 'unity') {
+    if (hasGrass) ctx.grassObj = await objOf(grassParts, 'pasto_del_mapa');
+    ctx.horizonObj = new Map(); for (const m of horizonModels) ctx.horizonObj.set(m, await objOf(horizonParts.get(m), `horizonte_${m}`));
+    if (farGround) ctx.groundObj = await objOf([{ geometry: farGround.geometry, material: farGround.material }], 'suelo_lejano');
+    return buildUnity(ctx);
+  }
   ctx.terrainColor = await canvasBytes(bakeColor(doc, view)); ctx.terrainChunks = [];
   for (const m of terrainPieces(doc.terrain, std({}))) ctx.terrainChunks.push(await toGlb(m));
-  ctx.grassGlb = await toGlb(singleMesh([{ geometry: tuftGeometry(), material: std({ color: new THREE.Color(doc.grass.base).lerp(new THREE.Color(doc.grass.tip), 0.5), side: THREE.DoubleSide }) }]));
+if (hasGrass) ctx.grassGlb = await toGlb(singleMesh(grassParts));
+  ctx.horizonGlb = new Map(); for (const m of horizonModels) ctx.horizonGlb.set(m, await toGlb(singleMesh(horizonParts.get(m))));
+  if (farGround) ctx.groundGlb = await toGlb(farGround);
   return buildUnreal(ctx);
 }

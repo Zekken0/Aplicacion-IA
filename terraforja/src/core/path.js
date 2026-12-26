@@ -48,7 +48,21 @@ export function carvePath(t, points, { mode = 'road', width = 6, edge = 6, depth
     const k = j * n + i, f = 1 - smoothstep(half, reach, d);
     const goal = mode === 'river' ? target[q] - depth * (1 - smoothstep(half * 0.3, half + edge * 0.4, d)) : target[q];
     t.heights[k] = lerp(t.heights[k], goal, f);
+    if (d < half + edge * 0.3) t.grass[k] = 0;
     t.paint(k, layer, 1 - smoothstep(half * 0.85, half + Math.min(edge, t.cell * 2 + 0.5), d));
   }
+  // Superficie del río: baja con el cauce y sus bordes quedan metidos en las orillas.
+  if (mode === 'river') { const each = Math.max(1, Math.round(4 / Math.max(t.cell, 0.5))); r.river = curve.map((p, i) => [p[0], H[i] - depth * 0.35, p[1]]).filter((_, i) => i % each === 0 || i === curve.length - 1); r.half = half + edge * 0.4; }
   return r;
+}
+
+// Cinta de agua a partir de su línea central.
+export function ribbon(points, half) {
+  const pos = [], idx = [], across = 6;
+  points.forEach((p, i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1;
+    for (let k = 0; k <= across; k++) { const s = ((k / across) * 2 - 1) * half; pos.push(p[0] - (dz / l) * s, p[1], p[2] + (dx / l) * s); }
+    if (i) for (let k = 0; k < across; k++) { const c = i * (across + 1) + k, d = c - across - 1; idx.push(d, d + 1, c, d + 1, c + 1, c); }
+  });
+  return { position: new Float32Array(pos), index: new Uint32Array(idx) };
 }

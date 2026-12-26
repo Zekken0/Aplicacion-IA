@@ -1,5 +1,6 @@
 import { flattenItems, trs, round, uniqueNamer } from './common.js';
-import { toUnity, sunDirection } from '../core/coords.js';
+import { toUnity } from '../core/coords.js';
+import cycleCs from './templates/CicloAmbiente.cs?raw';
 import importer from './templates/TerraForjaImporter.cs?raw';
 
 const r = (a) => a.map((v) => round(v));
@@ -17,43 +18,41 @@ export function buildUnity(ctx) {
     for (let c = 0; c < 4; c++) { w[o + c] = t.splat[0][src * 4 + c]; w[o + 4 + c] = t.splat[1][src * 4 + c]; }
     g[j * a + i] = t.grass[src];
   }
-  files.set('datos/pesos.bytes', w).set('datos/pasto.bytes', g).set('texturas/pasto_brizna.png', ctx.grassPng);
+  files.set('datos/pesos.bytes', w).set('datos/pasto.bytes', g);
   layers.forEach((l, i) => files.set(`texturas/${i}_${l.slug}.jpg`, l.bytes));
 
+  const addModel = (name, m) => { files.set(`modelos/${name}.obj`, m.obj).set(`modelos/${name}.mtl`, m.mtl); for (const [f, b] of m.textures) files.set(`modelos/${f}`, b); return { modelo: `modelos/${name}.obj`, materiales: m.materials }; };
   const items = flattenItems(doc), assets = [], index = new Map(), uniq = uniqueNamer(), objects = [];
   for (const { asset, name, m, scatter } of items) {
     if (!index.has(asset.id)) {
       index.set(asset.id, assets.length);
-      const drawn = asset.kind === 'mesh' || asset.kind === 'prefab', ref = asset.refs?.unity || '';
+      const drawn = asset.kind === 'mesh' || asset.kind === 'prefab' || asset.kind === 'water', ref = asset.refs?.unity || '';
       if (ref && !ctx.refOk(ref)) warnings.push(`No se encontró ${ref}: si sigue faltando al importar, «${asset.name}» usará su modelo de la app.`);
       const o = { nombre: asset.name, tipo: asset.kind, modelo: '', prefab: ref, colision: !!asset.collision };
-      if (drawn) {
-        o.modelo = `modelos/${asset.file}.obj`;
-        const { obj, mtl, textures, materials } = models.get(asset.id).obj;
-        o.materiales = materials;
-        files.set(o.modelo, obj).set(`modelos/${asset.file}.mtl`, mtl);
-        for (const [f, b] of textures) files.set(`modelos/${f}`, b);
-      }
+      if (drawn) Object.assign(o, addModel(asset.file, models.get(asset.id).obj));
       assets.push(o);
     }
     const { p, q, s } = trs(m);
     objects.push({ recurso: index.get(asset.id), nombre: uniq(name), sembrado: scatter, p: r(toUnity.pos(p)), q: r(toUnity.quat(q)), s: r(toUnity.scale(s)) });
   }
+  // Montañas lejanas y suelo hasta el horizonte.
+  const far = new Map();
+  for (const [m, o] of ctx.horizonObj) { far.set(m, assets.length); assets.push({ nombre: m, tipo: 'horizonte', prefab: '', colision: false, ...addModel(`horizonte_${m}`, o) }); }
+  ctx.places.forEach((p, i) => { const h = p.yaw / 2; objects.push({ recurso: far.get(p.model), nombre: `Montana_${i + 1}`, sembrado: false, p: r(toUnity.pos(p.p)), q: r(toUnity.quat([0, Math.sin(h), 0, Math.cos(h)])), s: [p.s, p.s, p.s] }); });
+  if (ctx.groundObj) { objects.push({ recurso: assets.length, nombre: 'SueloLejano', sembrado: false, p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }); assets.push({ nombre: 'SueloLejano', tipo: 'horizonte', prefab: '', colision: false, ...addModel('suelo_lejano', ctx.groundObj) }); }
+  const light = (l) => ({ nombre: l.nombre, direccion: r(toUnity.pos(l.dir)), color: l.sun, intensidad: round(l.power / Math.PI), niebla: round(l.fog, 7), colorNiebla: l.haze });
+  // Los estilos de cielo comparten shader: solo cambian los valores de sus propiedades.
+  const skyProps = (e) => [...new TextDecoder().decode(e.get('unity/Entorno/Cielo.shader') || new Uint8Array()).matchAll(/^\s*(\w+) \("[^"]*", (Range\([^)]*\)|Float|Color)\) = (\([^)]*\)|-?[\d.]+)/gm)].map((m) => ({ nombre: m[1], color: m[2] === 'Color', v: m[3].replace(/[()]/g, '').split(',').map(Number) }));
+  const cycle = env.ciclo.on ? ctx.looks.map((l) => ({ ...light(l), cielo: skyProps(ctx.moments.find((x) => x.moment.id === l.id).files) })) : [];
   files.set('mapa.json', JSON.stringify({
     nombre: doc.name, tamano: t.size, resolucion: n, minimo: round(min), rango: round(range),
     capas: layers.map((l, i) => ({ nombre: l.name, textura: `texturas/${i}_${l.slug}.jpg`, escala: l.tile })),
-    pasto: { activo: t.grass.some((v) => v > 0), porMetro: doc.grass.perMeter, altura: doc.grass.height, base: doc.grass.base, punta: doc.grass.tip },
-    sol: { direccion: r(toUnity.pos(sunDirection(env))), color: env.sunColor, intensidad: round(env.sunIntensity / Math.PI) },
-    niebla: { densidad: round(env.fog * 0.0001, 7), color: env.fogColor },
-    agua: { activa: env.water, nivel: env.waterLevel, color: env.waterColor, opacidad: env.waterOpacity },
-    cieloPropio: !!(ctx.entorno && (env.entorno.cielo || env.entorno.clima)), aguaPropia: !!(ctx.entorno && env.entorno.agua),
+    pasto: { activo: !!ctx.grassObj, porMetro: round(doc.grass.perMeter), escala: doc.grass.scale, ...(ctx.grassObj ? addModel('pasto_del_mapa', ctx.grassObj) : { modelo: '', materiales: [] }) },
+    luz: light(ctx.look), agua: { activa: env.water, nivel: env.waterLevel }, ciclo: { activo: cycle.length > 1, segundos: env.ciclo.segundos, cambio: env.ciclo.cambio, inicial: Math.max(0, ctx.looks.findIndex((l) => l.id === ctx.look.id)), momentos: cycle },
     recursos: assets, objetos: objects,
   }));
-  if (ctx.entorno) {
-    const keep = (f) => (env.entorno.agua || !/Agua\.shader$/.test(f)) && (env.entorno.cielo || env.entorno.clima || !/Cielo\.shader$/.test(f));
-    for (const [f, b] of ctx.entorno) if (f.startsWith('unity/Entorno/') && keep(f)) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), b);
-    if (env.entorno.clima) warnings.push('En Unity el clima solo cambia los colores del cielo: lluvia, nieve y rayos son de la versión de Godot.');
-  }
-  files.set('../Editor/TerraForjaImporter.cs', importer);
+  for (const [f, b] of ctx.moments.at(-1).files) if (f.startsWith('unity/Entorno/')) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), b);
+  if (env.momentos.some((m) => m.values.clima)) warnings.push('En Unity el clima solo cambia los colores del cielo: lluvia, nieve y rayos son de la versión de Godot.');
+  files.set('../Editor/TerraForjaImporter.cs', importer).set('../CicloAmbiente.cs', cycleCs);
   return { files, warnings };
 }

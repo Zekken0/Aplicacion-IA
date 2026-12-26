@@ -1,0 +1,50 @@
+import { round } from './common.js';
+
+// Una escena de Godot por momento del día, a partir de lo que exporta Entorno Studio.
+const text = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
+const line = (s, key, value) => s.replace(new RegExp(`^${key} = .*$`, 'm'), `${key} = ${value}`);
+const col = (hex) => { const n = parseInt(hex.slice(1), 16); return `Color(${round((n >> 16) / 255, 4)}, ${round(((n >> 8) & 255) / 255, 4)}, ${round((n & 255) / 255, 4)}, 1.0)`; };
+
+export function sunBasis(el, az) {
+  const e = (el * Math.PI) / 180, a = (az * Math.PI) / 180, z = [Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)], h = Math.hypot(z[0], z[2]) || 1e-6, x = [z[2] / h, 0, -z[0] / h], y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]];
+  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]].map((v) => round(v, 6));
+}
+const density = (v) => round(v.fog * 0.00024, 6);
+
+// Ajusta sol y niebla del momento sobre los del estilo elegido.
+function tune(moment, files) {
+  const v = moment.values, get = (f) => { const b = files.get(`godot/entorno/${f}`); return b && text(b); };
+  let sky = get('cielo.tscn'), environment = get('cielo_environment.tres'), weather = get('clima.tscn');
+  const energy = (s, key) => line(s, key, round(Number(s.match(new RegExp(`^${key} = ([\\d.]+)`, 'm'))?.[1] ?? 1) * v.sunIntensity, 5));
+  const basis = v.sunElevation !== null || v.sunAzimuth !== null, was = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').map(Number);
+  if (basis) {
+    const el = v.sunElevation ?? (Math.asin(was[5]) * 180) / Math.PI, az = v.sunAzimuth ?? (Math.atan2(was[2], was[8]) * 180) / Math.PI, b = sunBasis(el, az).join(', ');
+    sky = sky.replace(/(type="DirectionalLight3D"[\s\S]*?Transform3D\()[^)]*\)/, `$1${b}, 0, 50, 0)`); if (weather) weather = line(weather, 'sol_base', `Basis(${b})`);
+  }
+  sky = energy(sky, 'light_energy'); if (weather) weather = energy(weather, 'sol_energia');
+  if (v.sunColor) { sky = line(sky, 'light_color', col(v.sunColor)); if (weather) weather = line(weather, 'sol_color', col(v.sunColor)); }
+  environment = line(line(environment, 'fog_density', density(v)), 'ambient_light_energy', round(v.ambient, 4));
+  if (weather) weather = weather.replace(/("fog_density": )[\d.]+/, `$1${density(v)}`);
+  if (v.fogColor) { environment = line(environment, 'fog_light_color', col(v.fogColor)); if (weather) weather = weather.replace(/("fog_light_color": )Color\([^)]*\)/, `$1${col(v.fogColor)}`); }
+  return { sky, environment, weather };
+}
+
+export function momentScene(moment, files, dir, name) {
+  const { sky, environment, weather } = tune(moment, files), out = [[`${name}_cielo.tres`, environment]];
+  let scene = sky.replace('res://entorno/cielo_environment.tres', `${dir}/${name}_cielo.tres`).replace('[node name="Cielo"', '[node name="Ambiente"');
+  if (weather) {
+    out.push([`${name}_clima.tscn`, weather]);
+    scene = scene.replace('\n[ext_resource', `\n[ext_resource type="PackedScene" path="${dir}/${name}_clima.tscn" id="clima"]\n[ext_resource`) + '\n[node name="Clima" parent="." instance=ExtResource("clima")]\n';
+  }
+  out.push([`${name}.tscn`, scene]);
+  return out;
+}
+
+// Los mismos valores como diccionario, para que el ciclo pueda mezclarlos.
+export function cycleData(moment, files, weatherPath) {
+  const { sky, environment, weather } = tune(moment, files), dict = (l) => `{${l.map(([k, v]) => `"${k}": ${v}`).join(', ')}}`;
+  const params = [...environment.matchAll(/^shader_parameter\/(\w+) = (?!ExtResource)(.+)$/gm)].map((m) => [m[1], m[2]]);
+  const body = environment.slice(environment.lastIndexOf('[resource]')), values = [...body.matchAll(/^(fog_\w+|ambient_light_energy|tonemap_exposure) = ([\d.]+|Color\([^)]*\))$/gm)].map((m) => [m[1], m[2]]);
+  const pick = (s, k) => s.match(new RegExp(`^${k} = (.+)$`, 'm'))?.[1], t = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').slice(0, 9).join(',');
+  return `{"nombre": ${JSON.stringify(moment.name)}, "cielo": ${dict(params)}, "entorno": ${dict(values)}, "cielo_clima": ${(weather && pick(weather, 'cielo_clima')) || '{}'}, "entorno_clima": ${(weather && pick(weather, 'entorno_clima')) || '{}'}, "sol_color": ${weather ? pick(weather, 'sol_color') : pick(sky, 'light_color')}, "sol_energia": ${weather ? pick(weather, 'sol_energia') : pick(sky, 'light_energy')}, "sol_base": ${weather ? pick(weather, 'sol_base') : `Basis(${t})`}, "clima": "${weather ? weatherPath : ''}"}`;
+}

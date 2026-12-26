@@ -1,22 +1,18 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { TerrainView } from './terrainView.js';
 import { GrassView } from './grassView.js';
 import { ObjectsView, objMatrix } from './objectsView.js';
+import { SkyView } from './skyView.js';
+import { WaterView } from './waterView.js';
+import { HorizonView } from './horizonView.js';
 import { CameraRig } from './cameraRig.js';
 
 export const QUALITY = {
-  baja: { name: 'Baja', ratio: 0.75, shadow: 0, grass: 45, veg: 150, lod: 0.6 },
-  media: { name: 'Media', ratio: 1, shadow: 1024, grass: 80, veg: 300, lod: 1 },
-  alta: { name: 'Alta', ratio: 1.5, shadow: 2048, grass: 130, veg: 700, lod: 1.8 },
+  baja: { name: 'Baja', ratio: 0.75, shadow: 0, grass: 32, veg: 150, lod: 0.6, water: 14, still: true },
+  media: { name: 'Media', ratio: 1, shadow: 1024, grass: 56, veg: 300, lod: 1, water: 40 },
+  alta: { name: 'Alta', ratio: 1.5, shadow: 2048, grass: 96, veg: 700, lod: 1.8, water: 70 },
 };
-
-const SKY_FRAG = `varying vec3 vD; uniform vec3 uTop, uLow, uSun; uniform float uGlow;
-void main() { vec3 d = normalize(vD); float h = max(d.y, 0.0), s = max(dot(d, uSun), 0.0);
-  vec3 c = mix(uLow, uTop, pow(h, 0.55)); c += vec3(1.0, 0.85, 0.6) * (pow(s, 900.0) * 1.5 + pow(s, 12.0) * 0.18) * uGlow;
-  gl_FragColor = vec4(c, 1.0); #include <colorspace_fragment>
-}`;
 
 export class Viewport {
   constructor(canvas) {
@@ -29,13 +25,11 @@ export class Viewport {
     this.terrainView = new TerrainView(); this.grass = new GrassView(); this.objects = new ObjectsView();
     this.sun = new THREE.DirectionalLight('#fff', 2); this.hemi = new THREE.HemisphereLight('#fff', '#666', 1);
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6;
-    this.water = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ transparent: true, shininess: 90, specular: '#8899aa', depthWrite: false }));
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(6000, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uGlow: { value: 1 } }, vertexShader: 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: SKY_FRAG.replace('gl_FragColor = vec4(c, 1.0); #include', 'gl_FragColor = vec4(c, 1.0);\n#include') }));
-    this.sky.frustumCulled = false;
+    this.sky = new SkyView(); this.water = new WaterView(this.sky); this.horizon = new HorizonView(); this.sunDir = new THREE.Vector3(0, 1, 0);
     this.ghost = new THREE.Group(); this.overlay = new THREE.Group();
     // Número fijo de luces: cambiarlo obligaría a recompilar los materiales.
     this.lamps = Array.from({ length: 6 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
-    this.scene.add(this.sky, this.terrainView.group, this.grass.mesh, this.objects.group, this.water, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
+    this.scene.add(this.sky.mesh, this.horizon.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
     this.rig = new CameraRig(this.camera, canvas, { ground: (x, z) => (this.t ? Math.max(this.t.heightAt(x, z), -1e4) : 0), changed: () => { this.moved = true; this.invalidate(); } });
     this.gizmo = new TransformControls(this.camera, canvas); this.pivot = new THREE.Object3D();
     this.scene.add(this.pivot, this.gizmo.getHelper()); this.gizmo.addEventListener('change', () => this.invalidate());
@@ -44,6 +38,8 @@ export class Viewport {
     this.setQuality('media'); this.frames = 0; this.slow = 0; this.onFrame = () => false;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     this.resize();
+    this.lastInput = performance.now();
+    for (const e of ['pointermove', 'pointerdown', 'keydown', 'wheel']) addEventListener(e, () => { this.lastInput = performance.now(); }, { passive: true, capture: true });
     const loop = (now) => { requestAnimationFrame(loop); this.step(now); };
     requestAnimationFrame(loop);
   }
@@ -54,6 +50,12 @@ export class Viewport {
 
   step(now) {
     const gap = now - (this.lastStep || now), dt = Math.min(gap / 1000, 0.1); this.lastStep = now;
+    // El agua se mueve a 20 imágenes por segundo y se para si nadie toca la app: así no gasta GPU.
+    this.water.uniforms.uT.value += dt;
+    // En equipos justos, si el agua sola no baja de 60 ms por imagen, se queda quieta en reposo.
+    if (this.onlyWater) this.heavy = gap > 60 ? (this.heavy || 0) + 1 : Math.max(0, (this.heavy || 0) - 1);
+    this.onlyWater = false;
+    if (this.hasWater && (this.heavy || 0) < 4 && !this.q.still && document.hasFocus() && now - this.lastInput < 8000 && now - (this.lastWater || 0) > 48) { this.lastWater = now; this.onlyWater = !this.need; this.need = true; }
     const a = this.rig.tick(dt), b = this.onFrame(dt);
     if (!this.need && !a && !b) { this.streak = 0; return; }
     this.need = false; this.streak = (this.streak || 0) + 1;
@@ -72,9 +74,9 @@ export class Viewport {
 
   render() {
     const c = this.camera.position;
-    this.sky.position.copy(c);
+    this.sky.mesh.position.copy(c); this.water.update(c);
     this.terrainView.updateLod(c); this.grass.update(c);
-    if (this.objects.update(this.rig.active ? c : this.rig.target, this.rig.active ? 0 : this.rig.dist * 1.2)) this.renderer.shadowMap.needsUpdate = true;
+    if (this.objects.update(c, this.rig.active ? c : this.rig.target, this.rig.active ? 0 : this.rig.dist * 1.2)) this.renderer.shadowMap.needsUpdate = true;
     if (this.q.shadow) {
       const f = this.rig.active ? c : this.rig.target, span = THREE.MathUtils.clamp(this.rig.active ? 120 : this.rig.dist * 0.9, 40, 400);
       if (f.distanceTo(this.shadowAt) > span * 0.2 || Math.abs(span / (this.span || 1) - 1) > 0.25) {
@@ -98,48 +100,26 @@ export class Viewport {
     const q = (this.q = QUALITY[id] || QUALITY.media);
     this.baseRatio = this.ratio = q.ratio === 0.75 ? 0.75 : Math.min(devicePixelRatio, q.ratio);
     this.renderer.setPixelRatio(this.ratio);
-    this.terrainView.lodScale = q.lod; this.grass.far = q.grass; this.objects.vegFar = q.veg; this.objects.cam.x = 1e9;
+    this.terrainView.lodScale = q.lod; this.grass.far = q.grass; this.objects.vegFar = q.veg; this.objects.cam.x = 1e9; this.water.uniforms.lod_distance.value = q.water;
     this.renderer.shadowMap.enabled = this.sun.castShadow = q.shadow > 0;
     if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     this.shadowAt.set(1e9, 0, 0); this.resize();
   }
 
-  setTerrain(t, grassCfg) { this.t = t; this.terrainView.setTerrain(t); this.grass.t = t; this.grass.setConfig(grassCfg); this.invalidateShadows(); }
+  setTerrain(t, grassCfg) { this.t = t; this.terrainView.setTerrain(t); this.grass.setTerrain(t, grassCfg); this.water.setTerrain(t); this.invalidateShadows(); }
 
-  // Panorama HDR de Entorno Studio como fondo; con null vuelve el cielo sencillo.
-  async setSky(s) {
-    this.scene.background?.dispose?.(); this.scene.background = null; this.skyInfo = null;
-    if (s) {
-      const url = URL.createObjectURL(new Blob([s.hdr]));
-      try {
-        const t = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url), d = t.image.data, w = t.image.width, hz = Math.floor(t.image.height * 0.49), sum = [0, 0, 0]; let mean = 0, n = 0;
-        for (let i = 0; i < w; i++) for (let k = 0; k < 3; k++) sum[k] += d[(hz * w + i) * 4 + k] / w;
-        for (let i = 0; i < (d.length / 2) - 4; i += 52) { mean += Math.min(4, (d[i] + d[i + 1] + d[i + 2]) / 3); n++; }
-        t.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = t;
-        const k = Math.min(1.5, 0.55 / Math.max(mean / n, 0.02)); this.scene.backgroundIntensity = Math.max(k, 0.35); this.skyInfo = { ...s, horizon: new THREE.Color(...sum.map((v) => Math.min(1, v * this.scene.backgroundIntensity))) };
-      } finally { URL.revokeObjectURL(url); }
-    }
-    this.sky.visible = !this.skyInfo; this.invalidate();
+  // `look` es el aspecto ya calculado de un momento del día, o la mezcla de dos.
+  setLook(look, a, b = null, mix = 0) {
+    this.look = look; this.sunDir.copy(look.dir); this.sun.color.copy(look.sun); this.sun.intensity = look.power;
+    this.hemi.color.copy(look.up); this.hemi.groundColor.copy(look.down); this.hemi.intensity = look.ambient;
+    if (look.fog > 0) { this.scene.fog ||= new THREE.FogExp2(); this.scene.fog.color.copy(look.haze); this.scene.fog.density = look.fog; } else this.scene.fog = null;
+    this.sky.uniforms.uAbajo.value.copy(look.haze); this.sky.set(a, b, mix);
+    const u = this.water.uniforms, l = (c, k, out) => out.set(c.r * k, c.g * k, c.b * k);
+    u.sol_dir.value.copy(look.dir); l(look.sun, look.power / Math.PI, u.sol_luz.value); l(look.up, look.ambient / Math.PI, u.ambiente.value); u.uNiebla.value.copy(look.haze); u.uDensidad.value = look.fog;
+    this.placeSun(); this.invalidate();
   }
-
-  setEnv(e) {
-    const el = THREE.MathUtils.degToRad(e.sunElevation), az = THREE.MathUtils.degToRad(e.sunAzimuth);
-    this.sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-    const day = THREE.MathUtils.smoothstep(e.sunElevation, -4, 28), warm = 1 - THREE.MathUtils.smoothstep(e.sunElevation, 4, 35);
-    this.sun.color.set(e.sunColor).lerp(new THREE.Color('#ff9a55'), warm * 0.6); this.sun.intensity = e.sunIntensity * (0.15 + 0.85 * day);
-    const top = new THREE.Color(e.skyColor).multiplyScalar(0.08 + 0.92 * day), low = new THREE.Color(e.fogColor).lerp(new THREE.Color('#f0a878'), warm * day * 0.6).multiplyScalar(0.08 + 0.92 * day);
-    const u = this.sky.material.uniforms; u.uTop.value.copy(top); u.uLow.value.copy(low); u.uSun.value.copy(this.sunDir); u.uGlow.value = day;
-    this.hemi.color.copy(top).lerp(new THREE.Color('#fff').multiplyScalar(0.1 + 0.9 * day), 0.5); this.hemi.groundColor.set('#8a8272'); this.hemi.intensity = e.ambient;
-    this.scene.fog = e.fog > 0 ? new THREE.FogExp2(low, e.fog * 0.0001) : null;
-    if (this.skyInfo) { // el sol y el horizonte los manda el panorama
-      const { dir, color, energy, horizon } = this.skyInfo, k = Math.min(1.2, energy / 2.2);
-      this.sunDir.fromArray(dir).normalize(); this.sun.color.setRGB(...color, THREE.SRGBColorSpace); this.sun.intensity = e.sunIntensity * k; this.hemi.color.copy(horizon).lerp(new THREE.Color('#fff'), 0.4); this.hemi.intensity = e.ambient * (0.35 + 0.65 * Math.min(1, k));
-      if (this.scene.fog) this.scene.fog.color.copy(horizon);
-    }
-    this.water.visible = e.water; this.water.position.y = e.waterLevel; this.water.material.color.set(e.waterColor); this.water.material.opacity = e.waterOpacity;
-    if (this.t) this.water.scale.set(this.t.size * 10, 1, this.t.size * 10);
-    this.placeSun(); this.invalidateShadows();
-  }
+  setWater(on, level, style) { this.water.mesh.visible = on; this.water.uniforms.uNivel.value = level; if (style) this.water.setStyle(style, this.q.water); this.invalidate(); }
+  get hasWater() { return this.water.mesh.visible || this.objects.group.children.some((m) => m.material.isWater && m.visible); }
 
   updateLamps(objects, assets) {
     const c = this.rig.target, on = [];

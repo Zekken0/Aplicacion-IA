@@ -121,7 +121,7 @@ handle('export:write', async (files, root, newGodot) => {
       if (!/entorno$/i.test(top) && existsSync(p)) continue;
       await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data); continue;
     }
-    const p = path.resolve(exportDir, rel), editor = rel === '../Editor/TerraForjaImporter.cs' && p === path.join(path.dirname(exportDir), 'Editor', 'TerraForjaImporter.cs');
+    const p = path.resolve(exportDir, rel), editor = ['../Editor/TerraForjaImporter.cs', '../CicloAmbiente.cs'].includes(rel); // guiones comunes a todos los mapas de Unity
     if (!editor && !insideDir(exportDir, p)) throw new Error('Ruta de exportación no válida: ' + rel);
     await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data);
   }
@@ -129,7 +129,11 @@ handle('export:write', async (files, root, newGodot) => {
   return exportDir;
 });
 handle('tools:list', () => tools.available());
-handle('tools:plant', (o) => { if (o.photo && !photos.has(o.photo)) throw new Error('Elige la foto de nuevo.'); return tools.makePlant({ ...o, photo: photos.get(o.photo) }); });
+const withPhoto = (o) => { if (o.photo && !photos.has(o.photo)) throw new Error('Elige la foto de nuevo.'); return { ...o, photo: photos.get(o.photo) }; };
+handle('tools:plant', (o) => tools.makePlant(withPhoto(o)));
+handle('tools:plant-scene', (o, name) => tools.makePlantScene(withPhoto(o), name));
+handle('tools:sky', (o) => tools.makeSky(o));
+handle('tools:project', async () => { const [p] = await pick({ title: 'Proyecto del Generador de árboles', properties: ['openFile'], filters: [{ name: 'Árbol o césped', extensions: ['arbol', 'cesped'] }] }); return p ? { kind: p.toLowerCase().endsWith('.arbol') ? 'modelo' : 'cesped', name: path.basename(p, path.extname(p)), text: await fs.readFile(p, 'utf8') } : null; });
 handle('tools:environment', (o) => tools.makeEnvironment(o));
 handle('tools:open', (t) => tools.open(t));
 handle('tools:photo', async () => { const [p] = await pick({ title: 'Foto de un árbol', properties: ['openFile'], filters: [{ name: 'Fotos', extensions: ['jpg', 'jpeg', 'png'] }] }); if (!p) return null; const id = randomUUID(); photos.set(id, p); return { id, name: path.basename(p, path.extname(p)) }; });
@@ -157,7 +161,7 @@ app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  tools.setBase(app.isPackaged ? path.join(process.resourcesPath, 'herramientas') : path.join(__dirname, '..', 'herramientas'));
+  tools.setBase(app.isPackaged ? path.join(process.resourcesPath, 'herramientas') : path.join(__dirname, '..', 'herramientas'), path.join(app.getPath('userData'), 'generado'));
   protocol.handle('app', serve);
   session.defaultSession.setPermissionRequestHandler((_, perm, cb) => cb(perm === 'pointerLock' || perm === 'fullscreen'));
   pendingFile = fromArgs(process.argv);

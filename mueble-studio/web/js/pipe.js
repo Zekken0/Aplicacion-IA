@@ -122,7 +122,7 @@ function itemParts(it, prefix, { w = null, place = false, unit = 1, union = fals
 export const itemPipe = (it, { unit = 1 } = {}) => HEAD + itemParts(it, DEF[it.type].id, { unit, union: true }) + '\n';
 
 const floorMat = (r, w) => worn((w || aspecto() !== 'Ilustrado') && floorSurface(r, w), r.d > r.w ? 90 : 0) || plainFloor(r), wallMat = (r, w) => worn((w || aspecto() !== 'Ilustrado') && wallSurface(r, w), 0) || plainWall(r);
-const plainFloor = r => { const fl = FLOOR[r.floor]; return r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`; };
+const plainFloor = r => { const fl = FLOOR[r.floor]; return r.floorT ? finish({ id: 'laca', color: r.floorColor, t: r.floorT }, r.d > r.w ? 90 : 0) : fl.foto ? finish({ id: r.floor, color: r.floorColor }) : `mat(${fl.bob}, color="${r.floorColor}"${fl.tex === 'tiles' ? ', shader="brick", color2="#b8b4ab", scale=2' : ''})`; };
 /** Mismo tono en toda la pieza: bob varía un poco cada trozo, y en una pared hecha de tiras se verían parches. */
 const even = m => m.replace(/\)$/, ', vary=0)');
 const plainWall = r => r.wallT ? finish({ id: 'laca', color: r.wall, t: r.wallT }, 0) : `mat("yeso", color="${r.wall}", roughness=0.92)`;

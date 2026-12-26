@@ -189,8 +189,8 @@ export function skin(t, color, d = {}) {
   skins.set(key, m); return m;
 }
 export const wallMaterial = (room, w) => room.wallT ? skin(room.wallT, room.wall) : finishMaterial(wallSurface(room, w));
-export const floorMaterial = (room, w) => room.floorT ? skin(room.floorT, room.floorColor) : finishMaterial(floorSurface(room, w));
-export const floorTex = room => room.floorT ? null : variante(FLOOR[room.floor].tex);
+export const floorMaterial = (room, w) => room.floorT ? skin(room.floorT, room.floorColor) : FLOOR[room.floor].foto ? material({ id: room.floor, color: room.floorColor }) : finishMaterial(floorSurface(room, w));
+export const floorTex = room => room.floorT ? null : FLOOR[room.floor].foto ? dibujo({ id: room.floor, color: room.floorColor }) : variante(FLOOR[room.floor].tex);
 /** Vuelve a preparar los materiales guardados tras cambiar de aspecto. */
 export const renovar = () => { renueva(); for (const M of [matCache, luzCache, photoCache, skins, plainCache]) for (const m of M.values()) m.needsUpdate = true; };
 

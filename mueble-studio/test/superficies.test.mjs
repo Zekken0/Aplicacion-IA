@@ -23,7 +23,7 @@ for (const kind of Object.keys(TILE)) test(`superficie ${kind}`, () => {
 });
 test('cada material sabe si tiene superficie', () => {
   for (const id in MATERIAL) for (const w of [null, { e: 2, m: 1 }]) { const s = surfaceOf({ id, color: '#808080', w }); if (s) assert.ok(TILE[s.kind], id); if (MATERIAL[id].glass || MATERIAL[id].glow) assert.equal(s, null, id); }
-  for (const id in FLOOR) assert.ok(TILE[FLOOR[id].tex], id);
+  for (const id in FLOOR) assert.ok(FLOOR[id].foto || TILE[FLOOR[id].tex], id);
 });
 test('el desgaste se hereda, se cambia por objeto y se guarda', () => {
   const p = normalizeProject(generate({ estilo: 'Medieval', semilla: 3, estado: '2' })), room = p.rooms.find(r => r.items.length), inside = room.items[0], outside = p.yard[0];

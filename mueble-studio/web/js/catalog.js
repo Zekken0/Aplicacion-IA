@@ -7,6 +7,7 @@ import { conSonido } from './sonidos.js';
 import { conLuz, normalizaLuz } from './luces.js';
 import './camas.js';
 import './asientos.js';
+import './cocinabano.js';
 import './exterior.js';
 import './arte.js';
 import './lamparas.js';

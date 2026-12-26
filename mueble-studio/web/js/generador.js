@@ -4,7 +4,8 @@ import { ponInterruptores } from './interruptores.js';
 import { esLampara } from './luces.js';
 import { shape, terrain } from './relieve.js';
 import { DEF, normalizeItem, itemSize } from './catalog.js';
-import { clampToRoom, halfExtent, overlaps, settle, wallLength, findSpot, normalizeRoom, STYLES, collisions } from './room.js';
+import { FLOOR } from './materials.js';
+import { clampToRoom, halfExtent, overlaps, settle, wallLength, findSpot, normalizeRoom, STYLES, collisions, hang, wallOf, alongWall } from './room.js';
 import { normalizeProject, settleAll } from './project.js';
 import { ponEscalera, transitable } from './paso.js';
 import { vestida } from './escaleras.js';
@@ -21,7 +22,7 @@ export const EPOCAS = {
     house: { roof: { tipo: 'Dos aguas', pitch: 50, alero: .45, bajo: 'Tejado' }, deco: { tipo: DECOS[1], zona: ZONES[1] }, ground: 'Tierra', fence: { tipo: 'Troncos', h: 1.05 }, m: { fachada: c('estuco', '#e8dabb'), bajo: c('piedra', '#a89f90'), zocalo: c('piedra', '#8b8478'), marcos: c('nogal', '#4a3425'), adorno: c('nogal', '#4a3425'), terreno: c('cesped', '#7d9450') } },
     alt: [{ tejado: c('teja', '#8f4a36') }, { tejado: c('pizarra', '#5b5a58') }, { tejado: c('paja') }, { tejado: c('teja', '#6e4636'), fachada: c('estuco', '#d8c39a') }, { tejado: c('pizarra', '#4a4643'), fachada: c('estuco', '#efe6d2') }],
     win: ['Emplomada', 'Cuarterones'], door: ['Tablones', 1.15], inner: 'Tablones', ww: 1, h: 2.5, wall: ['#e6d9bf', '#dccbaa', '#e9dfca'], floor: ['nogal', 'roble'], wood: c('nogal', V),
-    rooms: { Salón: ['hogar', 'mesalarga+', 'bancotosco', 'barril', 'cofre', 'estandarte', 'antorcha', 'candelabro'], Cocina: ['hogar', 'mesalarga+', 'barril', 'barril', 'cajon', 'antorcha'], Dormitorio: ['camadosel', 'cofre', 'silla', 'antorcha', 'estandarte'], Taller: ['mesalarga', 'bancotosco', 'cajon', 'cajon', 'barril', 'paja', 'antorcha'], Baño: ['cofre', 'barril', 'cajon', 'antorcha'], Vestíbulo: ['cofre', 'antorcha'] },
+    rooms: { Salón: ['hogar', 'mesalarga+', 'bancotosco', 'barril', 'cofre', 'estandarte', 'antorcha', 'candelabro'], Cocina: ['hornopan', 'pilapiedra', 'mesalarga+', 'barraollas', 'barril', 'barril', 'cajon', 'antorcha'], Dormitorio: ['camadosel', 'cofre', 'silla', 'antorcha', 'estandarte'], Taller: ['mesalarga', 'bancotosco', 'cajon', 'cajon', 'barril', 'paja', 'antorcha'], Baño: ['tinamadera', 'letrina', 'palanganero', 'cubomadera', 'antorcha'], Vestíbulo: ['cofre', 'antorcha'] },
     yard: ['pozo', 'carro', 'barril', 'barril', 'cajon', 'paja', 'paja', 'letrero', 'huerto'], chimney: ['chimeneatejado', { cuerpo: c('piedra'), remate: c('piedra') }], path: c('piedra', '#8f887b'),
   },
   Rústico: {
@@ -182,11 +183,14 @@ const ADORNOS = {
 const aire = e => /Moderno|Futurista|moderna|negra/i.test(e) ? 'moderno' : /campo|roja|chalet/i.test(e) ? 'clasico' : 'rustico';
 /** Lámparas de techo que van con cada aire. */
 const TECHO = { moderno: ['lineal', 'aros', 'racimo', 'globoscolgantes', 'lamparapapel', 'carril', 'colgante'], clasico: ['aranaclasica', 'aranavelas', 'aranacristal', 'aranalamp', 'colgante'], rustico: ['colgante', 'industrialtecho', 'racimo', 'farolcolgante', 'lamparapapel', 'farolchino'] };
-/** Sofás, sillones y comedores que van con cada aire. */
+/** Sofás, comedores, cocinas y baños que van con cada aire. */
 const ASIENTOS = {
-  moderno: { sofa: ['sofacurvo', 'sofabajo', 'sofarinconera', 'sofa', 'sofanordico'], sillon: ['sillonbarril', 'sillonhuevo', 'sillonmariposa', 'sillonrelax', 'sillonclub'], comedor: ['comedortulipan', 'comedorelegante', 'comedorrejilla', 'comedorindustrial', 'comedorbistro'] },
-  clasico: { sofa: ['sofafunda', 'sofachester', 'sofaantiguo', 'sofavintage', 'sofa'], sillon: ['orejero', 'sillonchester', 'sillonfunda', 'sillaverde', 'sillonmimbre'], comedor: ['comedorgranja', 'comedornordico', 'comedorbistro', 'rinconcomedor', 'comedor'] },
-  rustico: { sofa: ['sofanordico', 'sofafunda', 'sofareclinable', 'sofachester', 'sofa'], sillon: ['mecedora', 'orejero', 'sillonreclinable', 'sillonnordico', 'papasan'], comedor: ['comedorgranja', 'comedorindustrial', 'comedornordico', 'comedorbistro'], banco: ['escano', 'bancopintado'] },
+  moderno: { sofa: ['sofacurvo', 'sofabajo', 'sofarinconera', 'sofa', 'sofanordico'], sillon: ['sillonbarril', 'sillonhuevo', 'sillonmariposa', 'sillonrelax', 'sillonclub'], comedor: ['comedortulipan', 'comedorelegante', 'comedorrejilla', 'comedorindustrial', 'comedorbistro'],
+    cocina: ['cocinalineal', 'cocinaoscura', 'cocinalineal'], extra: ['estantecocina', 'carritococina', 'botellero'], banera: ['baneraexenta', 'duchaabierta', 'duchacurva', 'baneraobra'], inodoro: ['inodorosuspendido', 'inodoro'], lavabo: ['lavabosuspendido', 'lavabodoble', 'lavabo'], espejo: ['espejoluz', 'armarioespejo'], bano: ['radiadortoallero', 'estantebano', 'escaleratoallas'], suelo: ['a_hexagono', 'a_gresite', 'a_dedo', 'a_mosaico'] },
+  clasico: { sofa: ['sofafunda', 'sofachester', 'sofaantiguo', 'sofavintage', 'sofa'], sillon: ['orejero', 'sillonchester', 'sillonfunda', 'sillaverde', 'sillonmimbre'], comedor: ['comedorgranja', 'comedornordico', 'comedorbistro', 'rinconcomedor', 'comedor'],
+    cocina: ['cocinashaker', 'cocinalineal', 'cocinarustica'], extra: ['alacena', 'barraollas', 'estantecocina'], banera: ['banerapatas', 'baneraobra', 'duchacurva', 'banera'], inodoro: ['inodoroantiguo', 'inodoro'], lavabo: ['lavabopedestal', 'lavabodoble', 'lavabo'], espejo: ['espejoantiguo', 'armarioespejo', 'espejoluz'], bano: ['toallero', 'estantebano', 'escaleratoallas'], suelo: ['a_damero', 'a_hidraulico', 'a_estrella', 'a_hexagono'] },
+  rustico: { sofa: ['sofanordico', 'sofafunda', 'sofareclinable', 'sofachester', 'sofa'], sillon: ['mecedora', 'orejero', 'sillonreclinable', 'sillonnordico', 'papasan'], comedor: ['comedorgranja', 'comedorindustrial', 'comedornordico', 'comedorbistro'], banco: ['escano', 'bancopintado'],
+    cocina: ['cocinarustica', 'cocinashaker', 'cocinalineal'], extra: ['alacenaantigua', 'barraollas', 'botellero', 'armariopintado'], banera: ['banerapatas', 'baneraobra', 'duchaabierta'], inodoro: ['inodoroantiguo', 'inodoro'], lavabo: ['palanganero', 'lavabopedestal', 'lavabosuspendido', 'lavabo'], espejo: ['espejoantiguo', 'espejoluz'], bano: ['escaleratoallas', 'toallero', 'cestaredonda'], suelo: ['a_barro', 'a_gres', 'a_estrella', 'a_hidraulico'] },
   medieval: { comedor: ['comedormedieval', 'mesalarga'], banco: ['escano', 'sitial', 'bancotosco'] },
 };
 const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'];
@@ -205,9 +209,14 @@ export const nombre = e => EPOCAS[e]?.titulo || e.toLowerCase().replace(/o$/, 'a
 export const TAMANOS = ['Pequeña', 'Mediana', 'Grande'];
 export function random(seed) { let a = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) >>> 0) || 1; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/** Cuelga un espejo encima del lavabo, si no hay una ventana. */
+function espeja(r, view, lav, type, nuevo) {
+  const wall = wallOf(lav), it = normalizeItem({ type }, 0), [w, , h] = itemSize(it), u = alongWall(lav); it.z = Math.max(1.12, lav.z + itemSize(lav)[2] + .03); if (it.z + h > r.room.h - .05 || view.openings.some(o => o.wall === wall && Math.abs(o.pos - u) < (o.w + w) / 2)) return; hang(it, r.room, wall, u); it.id = nuevo(); r.items.push(it); if (collisions(r.items).has(it.id)) r.items.pop();
+}
 /** Coloca un objeto contra una pared libre, sin tapar puertas ni el hueco de la escalera. `+` en el tipo: hacia el centro. */
 function place(r, view, type, id, R, wood) {
-  const middle = type.endsWith('+'), t = middle ? type.slice(0, -1) : type, def = DEF[t]; if (!def) return null; const it = normalizeItem({ type: t }, id), { w, d } = r.room;
+  let P; if (Array.isArray(type)) [type, P] = type;
+  const middle = type.endsWith('+'), t = middle ? type.slice(0, -1) : type, def = DEF[t]; if (!def) return null; const it = normalizeItem({ type: t, ...(P && { p: P }) }, id), { w, d } = r.room;
   if (wood && t === 'silla') for (const k in it.m) if (!def.slots.find(s => s.k === k)?.fixed && k !== 'asiento') it.m[k] = { ...it.m[k], ...wood };
   if (def.mount !== 'suelo') return findSpot(it, r.items, view) ? it : null;
   const zones = view.openings.filter(o => o.kind === 'puerta').map(o => { const s = o.wall === 'n' || o.wall === 's', q = .95, k = o.wall === 'n' || o.wall === 'e' ? 1 : -1; return s ? [o.pos - o.w / 2, k * (d / 2 - q / 2) - q / 2, o.pos + o.w / 2, k * (d / 2 - q / 2) + q / 2] : [k * (w / 2 - q / 2) - q / 2, o.pos - o.w / 2, k * (w / 2 - q / 2) + q / 2, o.pos + o.w / 2]; }).concat(view.voids || []);
@@ -262,9 +271,12 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   }
   const CAMAS = E.camas || (E.wood ? ['cama', 'camatroncos', 'camahierro', 'camatrineo'] : ['cama', 'camaplataforma', 'camacapitone', 'camaarco', 'camaestantes']); let cual = semilla;
   const M = random(semilla * 6151 + 29), baraja = L => L.map(q => [M(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
-  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; for (const t of E.rooms[k] || []) { const uno = L => { for (const q of L) { const it = place(r, view, q, id, R, E.wood); if (!it) continue; r.items.push(it); if (transitable(p, r)) { id++; return true; } r.items.pop(); } return false; };
+  if (!E.ruina && !['Medieval', 'Futurista'].includes(estilo)) for (const n of ['Baño', 'Cocina']) { const t = baraja(ASIENTOS[aire(estilo)].suelo)[0]; for (const r of p.rooms) if (r.name === n) { r.room.floor = t; r.room.floorColor = FLOOR[t].color; } }
+  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; let hecha = null; for (const t of E.rooms[k] || []) { const uno = L => { for (const q of L) { const it = place(r, view, q, id, R, E.wood); if (!it) continue; r.items.push(it); if (transitable(p, r)) { id++; return it; } r.items.pop(); } return null; };
       const V = !E.ruina && (estilo === 'Medieval' ? ASIENTOS.medieval : estilo !== 'Futurista' && ASIENTOS[aire(estilo)]), otros = k => V?.[k] ? baraja(V[k]).slice(0, 3) : [];
-      if (t === 'cama') uno([CAMAS[cual++ % CAMAS.length], t]); else if (t === 'sofa') { if (uno([...otros('sofa'), t]) && V && Math.min(r.room.w, r.room.d) > 3.4) uno(otros('sillon').slice(0, 2)); } else if (t === 'mesa+' || t === 'mesalarga+') uno([...otros('comedor').map(q => q + '+'), t]); else if (t === 'bancotosco' && V) uno([...otros('banco').slice(0, 1), t]); else uno([t]); } settle(r); }
+      if (t === 'cama') uno([CAMAS[cual++ % CAMAS.length], t]); else if (t === 'sofa') { if (uno([...otros('sofa'), t]) && V && Math.min(r.room.w, r.room.d) > 3.4) uno(otros('sillon').slice(0, 2)); } else if (t === 'mesa+' || t === 'mesalarga+') uno([...otros('comedor').map(q => q + '+'), t]); else if (t === 'bancotosco' && V) uno([...otros('banco').slice(0, 1), t]);
+      else if (V && k === 'Cocina' && ['nevera', 'cocina', 'fregadero'].includes(t)) { if (hecha === null) { hecha = uno(otros('cocina').flatMap(q => [q, [q, { w: 2.75 }]])) || uno([['minicocina', {}]]) || false; if (hecha && hecha.p.w < 2.9) uno([M() > .5 && aire(estilo) !== 'moderno' ? 'neveraretro' : 'nevera']); if (hecha) uno(otros('extra').slice(0, 2)); } if (!hecha) uno([t]); }
+      else if (V && k === 'Baño' && ['banera', 'inodoro', 'lavabo'].includes(t)) { const it = uno([...otros(t), t]); if (t === 'lavabo' && it) { espeja(r, view, it, V.espejo[Math.floor(M() * V.espejo.length)], () => id++); for (const q of ['alfombrilla', ...otros('bano').slice(0, 2), 'papel', 'escobilla']) uno([q]); } } else uno([t]); } settle(r); }
   // jardín: camino hasta la puerta, chimenea o antena y lo propio del estilo
   const south = Math.min(...p.rooms.filter(r => !r.level).map(r => r.y - r.room.d / 2)) - .22, G0 = p.rooms.filter(r => !r.level), X0 = Math.min(...G0.map(r => r.x - r.room.w / 2)), X1 = Math.max(...G0.map(r => r.x + r.room.w / 2)), hondo = E.frente === 'porche' ? 1.8 : E.frente ? 2.8 : 0, len0 = p.house.plot.d / 2 + south - .35, put = raw => { const it = normalizeItem(raw, id); if (!it) return null; id++; return it; }, clash = q => p.yard.some(o => o !== q && overlaps(q, o));
   if (house.relief || p.house.relief) { // la terraza y el camino quedan en llano: las lomas empiezan más allá

@@ -3,6 +3,7 @@ const m = (id, name, group, color, rough, metal, tex, bob, extra = {}) =>
   ({ id, name, group, color, rough, metal, tex, bob, ...extra });
 
 const foto = (id, name, archivo, size, medio, rough, hiladas = false) => m(id, name, 'Realista', '#ffffff', rough, 0, null, '"concrete"', { foto: { archivo, size, medio, hiladas } });
+const azulejo = (id, name, archivo, size, color, rough) => m(id, name, 'Azulejos', color, rough, 0, null, '"ceramic", roughness=0.3', { foto: { archivo: `azulejos/${archivo}`, size, medio: '#d9d9d9', hiladas: true } });
 const tela = (id, name, archivo, size, color, rough) => m(id, name, 'Telas reales', color, rough, 0, null, '"fabric", roughness=0.9', { foto: { archivo: `telas/${archivo}`, size, medio: '#d9d9d9' } });
 
 import { aspecto, variante, vestir, tono, plano } from './aspecto.js';
@@ -71,6 +72,18 @@ export const MATERIALS = [
   tela('t_vichy', 'Cuadros vichy', 'gingham_check', 0.5, '#ffffff', 0.95),
   tela('t_mimbre', 'Mimbre', 'mimbre', 0.3, '#d8b27a', 0.7),
   tela('t_rejilla', 'Rejilla', 'rejilla', .2, '#e2c48d', 0.65),
+  // Azulejos en img/azulejos: barro, gres, mosaico, gresite y alargado son fotos de Poly Haven (CC0); los demás, dibujos propios. También valen de suelo.
+  azulejo('a_metro', 'Azulejo metro', 'metro', 0.9, '#f4f2ec', 0.18),
+  azulejo('a_zellige', 'Azulejo artesano', 'zellige', 0.8, '#e9e4d8', 0.15),
+  azulejo('a_dedo', 'Azulejo alargado', 'long_white_tiles', 1.1, '#e6e4da', 0.3),
+  azulejo('a_hexagono', 'Hexágonos', 'hexagono', 0.9, '#eef0ee', 0.25),
+  azulejo('a_gresite', 'Gresite', 'rounded_square_tiled_wall', 1, '#9fc0bd', 0.25),
+  azulejo('a_hidraulico', 'Hidráulico azul', 'hidraulico', 0.8, '#ffffff', 0.45),
+  azulejo('a_estrella', 'Hidráulico estrella', 'estrella', 0.8, '#ffffff', 0.45),
+  azulejo('a_damero', 'Damero', 'damero', 1.2, '#ffffff', 0.3),
+  azulejo('a_barro', 'Baldosa de barro', 'terracotta_floor_tiles', 2, '#ffffff', 0.7),
+  azulejo('a_gres', 'Gres rústico', 'floor_tiles_08', 1.5, '#ffffff', 0.6),
+  azulejo('a_mosaico', 'Mosaico de mármol', 'marble_mosaic_tiles', 1.4, '#ffffff', 0.4),
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('hojareal', 'Hoja natural', '', '#ffffff', .55, 0, null, '"hoja", roughness=0.55', { atlas: true }), // la foto de img/hojas.jpg; el color la tiñe
@@ -86,6 +99,7 @@ export const FLOORS = [
   { id: 'baldosa', name: 'Baldosa clara', color: '#dedbd4', tex: 'tiles', rough: .35, bob: '"baldosa", roughness=0.3' },
   { id: 'hormigon', name: 'Microcemento', color: '#b1afa9', tex: 'stone', rough: .7, bob: '"concrete", roughness=0.7' },
   { id: 'moqueta', name: 'Moqueta', color: '#a7a49c', tex: 'fabric', rough: 1, bob: '"fabric", roughness=1' },
+  ...MATERIALS.filter(x => x.group === 'Azulejos'),
 ];
 export const FLOOR = Object.fromEntries(FLOORS.map(x => [x.id, x]));
 
@@ -97,7 +111,7 @@ export function surfaceOf({ id, color, t, w }) {
 /** Dibujo que lleva una parte, para calcular sus coordenadas: superficie calculada, foto o nada. */
 export const vestido = sel => vestir(sel, MATERIAL[sel.id].foto?.medio);
 export const dibujo = raw => { const sel = vestido(raw); return surfaceOf(sel)?.kind || (!sel.t && MATERIAL[sel.id].foto ? 'foto:' + sel.id : null); };
-export const floorSurface = (r, w) => r.floorT ? null : { kind: variante(FLOOR[r.floor].tex), color: tono(r.floorColor), e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
+export const floorSurface = (r, w) => r.floorT || FLOOR[r.floor].foto ? null : { kind: variante(FLOOR[r.floor].tex), color: tono(r.floorColor), e: w?.e || 0, m: w?.m || 0, rough: FLOOR[r.floor].rough, metal: 0, name: FLOOR[r.floor].name };
 /** Las paredes de dentro van lisas en Realista: el estuco de la foto es de fachada. */
 export const paredKind = () => ['Realista', 'Estilizado'].includes(aspecto()) ? 'paint' : 'plaster';
 export const wallSurface = (r, w) => r.wallT ? null : { kind: variante(paredKind()), color: tono(r.wall), e: w?.e || 0, m: w?.m || 0, rough: .95, metal: 0, name: 'Pared' };

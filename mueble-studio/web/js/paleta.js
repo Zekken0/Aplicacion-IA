@@ -2,7 +2,7 @@
 import { MATERIALS, FLOORS } from './materials.js';
 
 /** Orden de las muestras en img/materiales.webp (tools/portadas.cjs). */
-export const MUESTRAS = [...MATERIALS.filter(m => m.group), ...FLOORS], COLS = 10;
+export const MUESTRAS = [...MATERIALS.filter(m => m.group), ...FLOORS.filter(f => !f.foto)], COLS = 10;
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids); return e; };
 export function muestra(m) {
   const i = MUESTRAS.indexOf(m), s = el('span', { className: 'muestra' }); if (i < 0) { s.style.background = '#5f9350'; return s; }

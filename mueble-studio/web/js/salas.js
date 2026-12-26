@@ -49,7 +49,7 @@ export function asienta(items) {
 /** Muebles de cada tipo de sala, por orden de importancia; `+` va al centro. */
 const TIPOS = {
   'Gran salón': ['hogar', 'comedorlargo+', 'estandarte', 'estandarte', 'cofre', 'barril', 'antorcha', 'antorcha', 'candelabro'],
-  Cocina: ['hogar', 'mesalarga+', 'barril', 'barril', 'cajon', 'cajon', 'antorcha', 'candelabro'],
+  Cocina: ['hogar', 'mesalarga+', 'barril', 'barril', 'pilapiedra', 'cajon', 'cubomadera', 'antorcha', 'candelabro'],
   Dormitorio: ['camadosel', 'cofre', 'hogar', 'alfombra+', 'estandarte', 'antorcha', 'antorcha'],
   Biblioteca: ['estanteria', 'estanteria', 'mesalarga+', 'estanteria', 'cofre', 'antorcha', 'candelabro'],
   Despensa: ['barril', 'cajon', 'barril', 'cajon', 'paja', 'barril', 'antorcha'],

@@ -8,27 +8,27 @@ const S = 'Sofás y sillones', C = 'Comedor', PI = Math.PI, RAD = PI / 180, sen 
 // ------------------------------------------------------------ formas blandas
 const resta = (a, b) => a.map((v, i) => v - b[i]), cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], uno = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, punto = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 /** Cojín mullido: cantos redondos y una cara que sube suave hacia el centro. */
-function cushion(w, d, h, x = 0, y = 0, z0 = 0, alza = .2, rot = null) {
+export function cushion(w, d, h, x = 0, y = 0, z0 = 0, alza = .2, rot = null) {
   const e = Math.min(h / 2, w / 3, d / 3), a = w / 2 - e, b = d / 2 - e, p = .34, R = [[0, 0, -h / 2, a, b, p]]; for (const g of [-55, -20, 20, 55]) R.push([0, 0, h / 2 * sen(g * RAD), a + e * cos(g * RAD), b + e * cos(g * RAD), p]);
   R.push([0, 0, h / 2, a, b, p]); if (alza > .01) for (const [k, q] of [[.84, .44], [.64, .62], [.4, .85], [.14, 1]]) R.push([0, 0, h / 2 + h * alza * .85 * (1 - k ** 2), a * k, b * k, q]); return loft(R, 40, [x, y, z0 + h / 2], rot);
 }
 /** Los anillos giran siempre igual, para que la piel mire hacia fuera. */
-function piel(R) {
+export function piel(R) {
   const medio = r => r[0].map((_, i) => r.reduce((s, p) => s + p[i], 0) / r.length), k = R.length >> 1, r = R[k], c = medio(r), T = resta(medio(R[Math.min(R.length - 1, k + 1)]), medio(R[Math.max(0, k - 1)])); let N = [0, 0, 0];
   r.forEach((p, i) => { N = N.map((v, j) => v + cruz(resta(p, c), resta(r[(i + 1) % r.length], c))[j]); }); return skin(punto(N, T) < 0 ? R.map(q => [...q].reverse()) : R);
 }
 /** Rectángulo con las esquinas redondas: puntos [u, z]. `hincha`: cuánto se abomban las caras. */
-function redondo(u0, u1, z0, z1, r, n = 4, hincha = 0) {
+export function redondo(u0, u1, z0, z1, r, n = 4, hincha = 0) {
   r = Math.min(r, (u1 - u0) / 2.02, (z1 - z0) / 2.02); const cu = (u0 + u1) / 2, cz = (z0 + z1) / 2, P = [[u1 - r, z0 + r, -90], [u1 - r, z1 - r, 0], [u0 + r, z1 - r, 90], [u0 + r, z0 + r, 180]].flatMap(([u, z, a]) => seq(n + 1).map(i => { const t = (a + 90 * i / n) * RAD; return [u + r * cos(t), z + r * sen(t)]; }));
   return hincha ? P.map(([u, z]) => { const a = (u - cu) / (u1 - u0) * 2, b = (z - cz) / (z1 - z0) * 2; return [u + a * hincha * (1 - b * b), z + b * hincha * (1 - a * a)]; }) : P;
 }
 /** Lleva una sección [hacia fuera, alto] por un camino en planta { p, n, t }; `sec` puede cambiar por el camino. Los extremos quedan redondeados. */
-function barrido(P, sec, e = .02) {
+export function barrido(P, sec, e = .02) {
   const R = P.map((q, i) => { const s = typeof sec === 'function' ? sec(i / (P.length - 1)) : sec; return { q, s }; }), pon = ({ q, s }, k = 1, av = 0) => { const u = s.reduce((a, v) => a + v[0], 0) / s.length, z = s.reduce((a, v) => a + v[1], 0) / s.length; return s.map(([a, b]) => { const A = u + (a - u) * k, Z = z + (b - z) * k; return [q.p[0] + q.n[0] * A + q.t[0] * av, q.p[1] + q.n[1] * A + q.t[1] * av, Z]; }); };
   return piel([...(e ? [pon(R[0], .8, -e), pon(R[0], .95, -e * .55)] : []), ...R.map(r => pon(r)), ...(e ? [pon(R.at(-1), .95, e * .55), pon(R.at(-1), .8, e)] : [])]);
 }
 /** Camino en U abierto por delante, con las esquinas de atrás redondas. a: medio ancho; y0–y1: del frente al fondo. */
-function enU(a, y0, y1, r, n = 7) {
+export function enU(a, y0, y1, r, n = 7) {
   r = Math.min(r, a * .98, (y1 - y0) * .98); const L = [], v = (p, g) => L.push({ p, t: [cos(g), sen(g)], n: [-sen(g), cos(g)] }); for (const i of [0, .5, 1]) v([-a, mix(y0, y1 - r, i)], PI / 2);
   for (let i = 1; i <= n; i++) { const g = PI / 2 * (1 - i / n); v([-a + r * (1 - sen(g)), y1 - r + r * cos(g)], g); } if (a - r > .01) v([0, y1], 0);
   for (let i = 0; i <= n; i++) { const g = -PI / 2 * i / n; v([a - r + r * sen(-g), y1 - r + r * cos(g)], g); } for (const i of [.5, 1]) v([a, mix(y1 - r, y0, i)], -PI / 2); return L;
@@ -36,13 +36,13 @@ function enU(a, y0, y1, r, n = 7) {
 /** Arco en planta de radio R y medio ángulo g (radianes) con el centro en (0, cy), delante. */
 const arco = (R, g, cy, n = 20) => seq(n + 1).map(i => { const a = -g + 2 * g * i / n; return { p: [R * sen(a), cy + R * cos(a)], n: [sen(a), cos(a)], t: [cos(a), -sen(a)] }; });
 /** Cáscara de grosor t sobre una superficie f(u, v), con u y v de −1 a 1 y contorno de superelipse. */
-function cascara(f, t, { n = 28, m = 7, k = .45 } = {}) {
+export function cascara(f, t, { n = 28, m = 7, k = .45 } = {}) {
   const e = 1e-3, N = (u, v) => uno(cruz(resta(f(u + e, v), f(u - e, v)), resta(f(u, v + e), f(u, v - e)))), borde = a => { const c = cos(a), s = sen(a); return [Math.sign(c) * Math.abs(c) ** k, Math.sign(s) * Math.abs(s) ** k]; }, fila = (s, w) => seq(n).map(j => { const [bu, bv] = borde(2 * PI * j / n), u = bu * s, v = bv * s, p = f(u, v), q = N(u, v); return p.map((x, i) => x + q[i] * w); });
   const L = seq(m).map(i => .04 + .96 * ((i + .0) / (m - 1)) ** .85), R = [...L.map(s => fila(s, -t / 2)), ...[...L].reverse().map(s => fila(s * (s === 1 ? .985 : 1), t / 2))]; // de fuera, por el canto, hacia dentro
   const o = skin(R), A = R[1], c = A[0].map((_, i) => A.reduce((s, p) => s + p[i], 0) / A.length); let M = [0, 0, 0]; A.forEach((p, i) => { M = M.map((v, j) => v + cruz(resta(p, c), resta(A[(i + 1) % A.length], c))[j]); }); return punto(M, N(0, 0)) < 0 ? skin(R.map(r => [...r].reverse())) : o;
 }
 /** Almohadilla con un contorno cualquiera: `pon(a, b, c)` la coloca; c va de −1 a 1 por el grosor. */
-function almohada(P, r, pon) { const c = [0, 1].map(i => P.reduce((s, p) => s + p[i], 0) / P.length); return piel([[-1, 1 - r], [-.8, 1 - r * .4], [-.35, 1], [.35, 1], [.8, 1 - r * .4], [1, 1 - r]].map(([t, k]) => P.map(([a, b]) => pon(c[0] + (a - c[0]) * k, c[1] + (b - c[1]) * k, t)))); }
+export function almohada(P, r, pon) { const c = [0, 1].map(i => P.reduce((s, p) => s + p[i], 0) / P.length); return piel([[-1, 1 - r], [-.8, 1 - r * .4], [-.35, 1], [.35, 1], [.8, 1 - r * .4], [1, 1 - r]].map(([t, k]) => P.map(([a, b]) => pon(c[0] + (a - c[0]) * k, c[1] + (b - c[1]) * k, t)))); }
 /** Capitoné: una cara acolchada en rombos con sus botones. `cara(u)` da { p: [fondo, alto], n } de abajo arriba; `sitio(s, fondo, alto)` la coloca. */
 function capitone(largo, cara, dorso, sitio, cols, filas, hondo = .028) {
   const nu = filas * 6, ns = cols * 6, R = seq(ns + 1).map(i => { const s = i / ns, ext = Math.min(1, Math.min(s, 1 - s) * ns / 2), F = seq(nu + 1).map(j => { const u = j / nu, a = s * cols, b = u * filas, q = 1 - Math.sqrt(Math.abs(sen(PI * (a + b) / 1) * sen(PI * (a - b) / 1))), g = (q ** 1.6) * hondo * ext * Math.min(1, u * 7, (1 - u) * 7), c = cara(u); return sitio((s - .5) * largo, c.p[0] - c.n[0] * g, c.p[1] - c.n[1] * g); }); return [...F, ...dorso.map(([y, z]) => sitio((s - .5) * largo, y, z))]; });
@@ -50,7 +50,7 @@ function capitone(largo, cara, dorso, sitio, cols, filas, hondo = .028) {
   return [piel(R), ...botones];
 }
 const patas = (X, Y, h, r = .022, abre = 1.03) => four(X, Y).map(([x, y]) => leg([x, y, h], [x * abre, y * abre, 0], r, r * .6));
-const torneada = (x, y, h, r = .03) => lathe([[r * .5, 0], [r * .9, h * .12], [r * .6, h * .3], [r, h * .62], [r * 1.1, h]], x, y, 1, 18);
+export const torneada = (x, y, h, r = .03) => lathe([[r * .5, 0], [r * .9, h * .12], [r * .6, h * .3], [r, h * .62], [r * 1.1, h]], x, y, 1, 18);
 /** Vértices de un sólido ya colocado. */
 function vertices(s) {
   const P = s.skin ? s.skin.flat() : s.t === 'box' ? [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c => [a * s.s[0] / 2, b * s.s[1] / 2, c * s.s[2] / 2]))) : s.t === 'poly' ? s.pts.flatMap(([x, y]) => [[x, y, 0], [x, y, s.depth]]) : s.rings.flatMap(([x, y, z, a, b, p = 1]) => seq(16).map(i => { const t = 2 * PI * i / 16, c = cos(t), q = sen(t); return [x + Math.sign(c) * Math.abs(c) ** p * a, y + Math.sign(q) * Math.abs(q) ** p * b, z]; }));
@@ -59,9 +59,10 @@ function vertices(s) {
 const caja = g => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const s of Object.values(g).flat()) for (const p of vertices(s)) p.forEach((v, i) => { if (v < lo[i]) lo[i] = v; if (v > hi[i]) hi[i] = v; }); return { lo, hi }; };
 /** Lo que ocupa de verdad cada pieza, y la pieza centrada en su sitio. Se mide una vez por medida. */
 const MEDIDAS = new Map(), medida = (id, build, p) => { const k = id + JSON.stringify(p); let q = MEDIDAS.get(k); if (!q) { if (MEDIDAS.size > 400) MEDIDAS.clear(); MEDIDAS.set(k, q = caja(build(p))); } return q; };
-const corre = (L, x, y, z) => L.map(s => ({ ...s, at: [s.at[0] + x, s.at[1] + y, s.at[2] + z], ...(s.mv && { mv: { ...s.mv, p: [s.mv.p[0] + x, s.mv.p[1] + y, s.mv.p[2] + z] } }) }));
-function A(id, nombre, cat, dim, slots, build, o = {}) {
-  const { alto, ...r } = o; D(id, nombre, cat, 'suelo', dim, slots, p => { const { lo, hi } = medida(id, build, p), x = -(lo[0] + hi[0]) / 2, y = -(lo[1] + hi[1]) / 2; return Object.fromEntries(Object.entries(build(p)).map(([k, L]) => [k, corre(L, x, y, -lo[2])])); }, { lo: .75, hi: 1.35, ...r, size: p => { /* usa p.d: si no, no saldría el fondo */ const { lo, hi } = medida(id, build, p); return hi.map((v, i) => Math.round((v - lo[i]) * 1000) / 1000); } });
+export const corre = (L, x, y, z) => L.map(s => ({ ...s, at: [s.at[0] + x, s.at[1] + y, s.at[2] + z], ...(s.mv && { mv: { ...s.mv, p: [s.mv.p[0] + x, s.mv.p[1] + y, s.mv.p[2] + z] } }) }));
+/** Como D, pero la pieza se mide sola: se centra, se apoya y dice lo que ocupa de verdad. `monte`: dónde va. */
+export function A(id, nombre, cat, dim, slots, build, o = {}) {
+  const { monte = 'suelo', ...r } = o; D(id, nombre, cat, monte, dim, slots, p => { const { lo, hi } = medida(id, build, p), x = -(lo[0] + hi[0]) / 2, y = -(lo[1] + hi[1]) / 2; return Object.fromEntries(Object.entries(build(p)).map(([k, L]) => [k, corre(L, x, y, -lo[2])])); }, { lo: .75, hi: 1.35, ...r, size: p => { /* usa p.d: si no, no saldría el fondo */ const { lo, hi } = medida(id, build, p); return hi.map((v, i) => Math.round((v - lo[i]) * 1000) / 1000); } });
 }
 const TELA = (id, color, k = 'tela', n = 'Tapizado') => [k, n, id, color], COJ = (id, color, n = 'Cojines') => ['cojines', n, id, color], PATA = (id = 'nogal', color, n = 'Patas') => ['patas', n, id, ...(color ? [color] : [])];
 

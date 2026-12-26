@@ -49,20 +49,22 @@ async function inTemp(fn) {
   try { return await fn(dir); } finally { await fs.rm(dir, { recursive: true, force: true, maxRetries: 3 }).catch(() => {}); }
 }
 // Guarda en disco lo ya generado: la segunda vez es inmediato.
+// La versión del programa entra en la clave: al actualizarlo se vuelve a generar todo.
 async function cached(kind, key, names, make) {
-  const dir = path.join(cache, kind), id = createHash('sha1').update(key).digest('hex'), files = names.map((n) => path.join(dir, `${id}.${n}`));
+  const { size } = await fs.stat(exePath(kind === 'cielos' ? 'entorno' : 'arboles')), dir = path.join(cache, kind), id = createHash('sha1').update(`${size}\n${key}`).digest('hex'), files = names.map((n) => path.join(dir, `${id}.${n}`));
   if (files.every(existsSync)) return Promise.all(files.map((f) => fs.readFile(f)));
   const data = await make(); await fs.mkdir(dir, { recursive: true });
   await Promise.all(files.map((f, i) => fs.writeFile(f, data[i])));
   return data;
 }
 
+const FILES = { modelo: 'p.arbol', cesped: 'p.cesped', roca: 'p.roca' };
 // Escribe el proyecto del generador y devuelve los argumentos para usarlo.
 async function plantArgs(dir, { kind, text, photo, height }) {
   if (photo) return ['--foto', photo, '--alto', String(Number(height) || 10)];
-  if (!['modelo', 'cesped'].includes(kind) || typeof text !== 'string' || text.length > 500000) throw new Error('Planta no válida.');
-  const file = kind === 'modelo' ? 'p.arbol' : 'p.cesped'; await fs.writeFile(path.join(dir, file), text);
-  return kind === 'modelo' ? ['--proyecto', file] : ['--cesped', '0', '--terreno', file];
+  if (!FILES[kind] || typeof text !== 'string' || text.length > 5000000) throw new Error('Planta no válida.');
+  const file = FILES[kind]; await fs.writeFile(path.join(dir, file), text);
+  return { modelo: ['--proyecto', file], cesped: ['--cesped', '0', '--terreno', file], roca: ['--roca', file] }[kind];
 }
 // Modelo para el editor: versión media de cerca y ligera de lejos.
 async function makePlant(o) {
@@ -79,9 +81,9 @@ async function makePlantScene(o, name) {
   if (!/^[\w-]{1,80}$/.test(name)) throw new Error('Nombre no válido.');
   const make = () => inTemp(async (dir) => {
     const args = await plantArgs(dir, o), out = path.join(dir, 'b'); await fs.mkdir(out);
-    for (const f of ['p.arbol', 'p.cesped']) if (existsSync(path.join(dir, f))) await fs.rename(path.join(dir, f), path.join(out, f));
+    for (const f of Object.values(FILES)) if (existsSync(path.join(dir, f))) await fs.rename(path.join(dir, f), path.join(out, f));
     await run('arboles', [...args, '--exportar', `${name}.glb`, '--juego', 'media', ...(o.kind === 'cesped' ? [] : ['--colision'])], out);
-    return { scene: `${name}_juego.tscn`, files: (await readTree(out)).filter(([f]) => !/(_LEEME\.txt|^p\.(arbol|cesped))$/.test(f)) };
+    return { scene: `${name}_juego.tscn`, files: (await readTree(out)).filter(([f]) => !/(_LEEME\.txt|^p\.(arbol|cesped|roca))$/.test(f)) };
   });
   if (o.photo) return make();
   const [data] = await cached('escenas', `${name}\n${o.kind}\n${o.text}`, ['bin'], async () => [v8.serialize(await make())]);

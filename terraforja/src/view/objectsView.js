@@ -57,7 +57,7 @@ export class ObjectsView {
       const e = this.eye; lists[asset.far && (o.p[0] - e.x) ** 2 + (o.p[1] - e.y) ** 2 + (o.p[2] - e.z) ** 2 > NEAR * NEAR ? 1 : 0].push(oid);
     }
     let set = this.sets.get(id);
-    if (!set || set.parts !== asset.parts || set.far !== asset.far) { this.dropSet(id); for (const p of [...asset.parts, ...(asset.far || [])]) dress(p.material, !!(asset.plant || asset.pack || asset.packScene || /árbol|planta|natural/i.test(asset.cat || ''))); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, levels: lists.map((_, i) => ({ parts: i ? asset.far : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
+    if (!set || set.parts !== asset.parts || set.far !== asset.far) { this.dropSet(id); for (const p of [...asset.parts, ...(asset.far || [])]) dress(p.material, !!((asset.plant && asset.plant.kind !== 'roca') || asset.pack || asset.packScene || /árbol|planta|natural/i.test(asset.cat || ''))); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, levels: lists.map((_, i) => ({ parts: i ? asset.far : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
     set.hasScatter = hasScatter;
     set.levels.forEach((l, i) => {
       const shown = lists[i];
@@ -75,7 +75,7 @@ export class ObjectsView {
     const key = `${id}#${oid}`, o = this.objects.get(oid); let set = this.sets.get(key);
     if (!set || set.mat !== o.mat || set.src !== asset.parts) {
       if (set) { set.levels[0].parts.forEach((p) => p.material.dispose()); this.dropSet(key); }
-      const parts = asset.parts.map((p) => ({ geometry: p.geometry, material: p.material.isWater ? p.material : personal(p.material, o.mat) })), level = { parts, cap: 1, ids: [oid], meshes: [] }; for (const p of parts) dress(p.material, !!(asset.plant || asset.pack));
+      const parts = asset.parts.map((p) => ({ geometry: p.geometry, material: p.material.isWater ? p.material : personal(p.material, o.mat) })), level = { parts, cap: 1, ids: [oid], meshes: [] }; for (const p of parts) dress(p.material, !!((asset.plant && asset.plant.kind !== 'roca') || asset.pack));
       level.meshes = parts.map((p) => { const m = new THREE.InstancedMesh(p.geometry, p.material, 1); m.castShadow = m.receiveShadow = !p.material.transparent; m.userData.level = level; this.group.add(m); return m; }); this.sets.set(key, (set = { mat: o.mat, src: asset.parts, levels: [level] }));
     }
     objMatrix(o, M); for (const m of set.levels[0].meshes) { m.setMatrixAt(0, M); m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }

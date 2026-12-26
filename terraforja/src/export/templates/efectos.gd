@@ -264,7 +264,12 @@ func _recorrer(n: Node, rug: float, metal: float, capa: ShaderMaterial) -> void:
 		return
 	var opaca := true
 	for i in malla.get_surface_count():
-		var m := malla.surface_get_material(i) as BaseMaterial3D
+		# El que se ve de verdad: las plantas llevan el suyo en el nodo y no en la malla.
+		var visto: Material = n.get_active_material(i) if n is MeshInstance3D else (n.material_override if n.material_override else malla.surface_get_material(i))
+		var propio := visto as ShaderMaterial
+		if propio and propio.shader and ("corteza_quieto" in propio.shader.resource_path or "pintura_quieto" in propio.shader.resource_path):
+			continue # roca del Generador: opaca, admite la capa de nieve
+		var m := visto as BaseMaterial3D
 		if m == null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			opaca = false
 			continue

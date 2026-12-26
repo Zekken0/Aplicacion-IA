@@ -17,6 +17,8 @@ import { fillZone, lowestNear, insidePoly, zoneMesh, zoneRects, softMask, seaMes
 import { surround, SURROUND_TYPES, SURROUND_DEFAULT } from '../src/core/surround.js';
 import { TABS, PRESETS as MOODS, readEffects, needsPost, moves, presetEffects, effect, tuneWaterBy } from '../src/core/effects.js';
 import { ZONES, LOCAL, newZone, outside, weightAt, blendZones, localEffect } from '../src/core/zones.js';
+import { stroke, addText, markAt, moveTo, spin, writeMark, readMark, readValues, readExtra, readPaint, writeProject, randomShape, randomLook } from '../src/core/paint.js';
+import { readFileSync as readFile } from 'node:fs';
 import { Walker } from '../src/core/walker.js';
 import { waveHeight, nearLine } from '../src/core/waves.js';
 import { ribbon } from '../src/core/path.js';
@@ -172,4 +174,20 @@ describe('zonas de ambiente', () => {
     expect(at(0)).toBe(fx); expect(at(1).fog.cantidad).toBe(0); expect(at(0.5).fog.cantidad).toBe(20); expect(at(0.001).exposure.valor).toBeLessThan(0.01); expect(at(1).exposure.valor).toBeCloseTo(0.7); expect(at(1).bloom.intensidad).toBe(1); expect(fx.fog.cantidad).toBe(40);
   });
   it('las zonas de serie solo usan efectos y valores válidos', () => { for (const z of Object.values(ZONES)) for (const [id, v] of Object.entries(z.efectos)) { expect(LOCAL).toContain(id); const full = localEffect(z, id); for (const [k, x] of Object.entries(v)) if (k !== 'on') { const f = effect(id).fields.find((q) => q.k === k); expect(f, `${id}.${k}`).toBeTruthy(); if (f.t === 'n') { expect(x).toBeGreaterThanOrEqual(f.a); expect(x).toBeLessThanOrEqual(f.b); } } expect(typeof full.on).toBe('boolean'); } });
+});
+
+describe('Generador de árboles 0.18', () => {
+  const S = JSON.parse(readFile(new URL('../public/herramientas/ajustes.json', import.meta.url))), L = JSON.parse(readFile(new URL('../public/herramientas/lista.json', import.meta.url)));
+  it('hay 70 árboles, 132 plantas y 41 rocas, cada uno con sus valores', () => { expect([L.arboles.length, L.cesped.length, L.rocas.length]).toEqual([70, 132, 41]); expect([S.modelo, S.cesped, S.roca].map((x) => x.valores.length)).toEqual([70, 132, 41]); expect(S.roca.cabecera).toBe('generador-de-rocas 1'); });
+  it('las rocas al azar respetan los límites de cada control', () => { const F = S.roca.secciones.flatMap((s) => s.campos).filter((f) => f.t !== 'c'); for (const v of S.roca.valores) { const p = randomLook(randomShape(v)); expect(Object.keys(p).sort()).toEqual(Object.keys(v).sort()); for (const f of F) { expect(Number.isFinite(p[f.k]), f.k).toBe(true); if (f.t === 'o') expect(p[f.k]).toBeLessThan(f.o.length); } } });
+  const brush = { look: 0, font: 1, size: 0.05, opacity: 0.9, color: [1, 0, 0] };
+  it('pintar: un trazo, cambio de plano en la esquina, texto, mover y borrar', () => {
+    let m = stroke([], brush, [0, 1, 1], [0, 0, 1], true); for (let x = 0.1; x < 0.6; x += 0.1) m = stroke(m, brush, [x, 1, 1], [0, 0, 1], false); expect(m.length).toBe(1); expect(m[0].lines[0].at(-1)[0]).toBeCloseTo(0.5);
+    m = stroke(m, brush, [1, 1, 0.5], [1, 0, 0], false); expect(m.length).toBe(2); expect(m[1].lines[0].length).toBe(2); expect(markAt(m, [0.3, 1, 1])).toBe(0); expect(markAt(m, [0.3, 1.4, 1])).toBe(-1);
+    m = addText(m, brush, 'Hola', [0, 3, 1], [0, 0, 1], 90); expect(m[2].up[0]).toBeCloseTo(-1); expect(markAt(m, [0, 3, 1])).toBe(2); const n = moveTo(m[2], [0, 5, 0], [0, 1, 0]); expect(n.up[1]).toBeCloseTo(0); expect(Math.hypot(...spin(n, 30).up)).toBeCloseTo(1);
+  });
+  it('un proyecto con pintura y piezas a mano se guarda y se lee sin perder nada', () => {
+    const m = addText(stroke([], brush, [0.1, 1, 1], [0, 0, 1], true), brush, 'Año «1»\nde "piedra" \\ ñ', [0, 2, 0], [0, 0, 1])[1]; expect(readMark(writeMark(m)).text).toBe(m.text);
+    const text = writeProject('arbol 1', { seed: 4, 'level1.count': 6, tiny: 1e-7 }, ['rama = 1 2 3', 'edit = hoja 4 0.5'], [m]); expect(readValues(text)).toEqual({ seed: 4, 'level1.count': 6, tiny: 1e-7 }); expect(readExtra(text)).toEqual(['rama = 1 2 3', 'edit = hoja 4 0.5']); expect(readPaint(text)).toHaveLength(1); expect(writeProject('arbol 1', readValues(text), readExtra(text), readPaint(text))).toBe(text);
+  });
 });

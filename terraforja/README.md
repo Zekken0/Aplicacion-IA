@@ -20,7 +20,7 @@ npm start
 - **Semillas**: galería de 29 mapas con vista previa: tus montañas, mapas para juegos (aventura, terror, ciudad, arena de monstruos), lugares del mundo (Noruega, Nueva Zelanda, Irlanda) y relieves clásicos.
 - **Escultura**: elevar, hundir, lagos, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y ocho sellos, más erosión de lluvia.
 - **Caminos y ríos**: se trazan por puntos. Los ríos se llenan de agua y siempre bajan.
-- **Sembrar y Pasto**: los 56 árboles y 114 plantas del Generador de árboles, con todos sus ajustes, sus proyectos (`.arbol`, `.cesped`) y árboles desde una foto.
+- **Sembrar y Pasto**: los 70 árboles, 132 plantas y 41 rocas del Generador de árboles 0.18, con todos sus ajustes, sus proyectos (`.arbol`, `.cesped`, `.roca`), árboles desde una foto y pintura o texto sobre rocas y troncos.
 - **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos y 67 climas de Entorno Studio.
 - **Environment Settings** (Entorno): ocho ambientes de un clic (Sunny Day, Golden Hour, Cloudy, Foggy Forest, Rainy, Snowy, Night y Fantasy) y 26 efectos en cinco pestañas, cada uno con su interruptor y sus valores.
 - **Zonas y objetos con ambiente propio**: cajas invisibles (casa, taberna, cueva, bosque, mazmorra o vacía) que se mezclan al entrar, y luz, material, emisión y fuego por objeto.

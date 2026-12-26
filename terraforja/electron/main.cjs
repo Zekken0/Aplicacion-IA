@@ -133,7 +133,7 @@ const withPhoto = (o) => { if (o.photo && !photos.has(o.photo)) throw new Error(
 handle('tools:plant', (o) => tools.makePlant(withPhoto(o)));
 handle('tools:plant-scene', (o, name) => tools.makePlantScene(withPhoto(o), name));
 handle('tools:sky', (o) => tools.makeSky(o));
-handle('tools:project', async () => { const [p] = await pick({ title: 'Proyecto del Generador de árboles', properties: ['openFile'], filters: [{ name: 'Árbol o césped', extensions: ['arbol', 'cesped'] }] }); return p ? { kind: p.toLowerCase().endsWith('.arbol') ? 'modelo' : 'cesped', name: path.basename(p, path.extname(p)), text: await fs.readFile(p, 'utf8') } : null; });
+handle('tools:project', async () => { const [p] = await pick({ title: 'Proyecto del Generador de árboles', properties: ['openFile'], filters: [{ name: 'Árbol, planta o roca', extensions: ['arbol', 'cesped', 'roca'] }] }); return p ? { kind: { '.arbol': 'modelo', '.roca': 'roca' }[path.extname(p).toLowerCase()] || 'cesped', name: path.basename(p, path.extname(p)), text: await fs.readFile(p, 'utf8') } : null; });
 handle('tools:environment', (o) => tools.makeEnvironment(o));
 handle('tools:open', (t) => tools.open(t));
 handle('tools:photo', async () => { const [p] = await pick({ title: 'Foto de un árbol', properties: ['openFile'], filters: [{ name: 'Fotos', extensions: ['jpg', 'jpeg', 'png'] }] }); if (!p) return null; const id = randomUUID(); photos.set(id, p); return { id, name: path.basename(p, path.extname(p)) }; });

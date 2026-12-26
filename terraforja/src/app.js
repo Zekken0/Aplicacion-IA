@@ -12,6 +12,7 @@ import { GRASS_DEFAULT } from './core/grass.js';
 import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
 import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
 import { ZONES, newZone, localEffect } from './core/zones.js';
+import { readValues, writeProject } from './core/paint.js';
 import { HORIZON_DEFAULT } from './core/horizon.js';
 import { replacement } from './core/species.js';
 import { loadSky } from './view/skyView.js';
@@ -28,6 +29,7 @@ import { canvasBytes } from './export/index.js';
 export const TEXTURE_SETS = {
   realista: { name: 'Realista', ids: [] }, estilizado: { name: 'Estilizado', ids: [] },
 };
+export const SHEET = { modelo: 'arboles', cesped: 'cesped', roca: 'rocas' }; // lista y miniaturas de cada tipo del generador
 const LAYER_NAMES = ['Pasto', 'Tierra', 'Roca', 'Arena', 'Nieve', 'Grava', 'Barro', 'Bosque'];
 
 export class App extends EventTarget {
@@ -247,7 +249,7 @@ export class App extends EventTarget {
   ensureAsset(ref) {
     if (this.doc.assets.has(ref)) return this.doc.assets.get(ref);
     const [src, key, num] = ref.split(':');
-    if (src === 'gen') { const s = this.settings[key], [name] = this.lists[key === 'modelo' ? 'arboles' : 'cesped'][num]; return this.addAsset({ id: ref, name, kind: 'mesh', cat: key === 'modelo' ? 'Árboles' : 'Plantas', plant: { kind: key, preset: +num, text: this.plantText(key, s.valores[num]) }, collision: key === 'modelo', refs: {}, scale: 1 }); }
+    if (src === 'gen') { const s = this.settings[key], [name] = this.lists[SHEET[key]][num]; return this.addAsset({ id: ref, name, kind: 'mesh', cat: { modelo: 'Árboles', cesped: 'Plantas', roca: 'Rocas' }[key], plant: { kind: key, preset: +num, text: this.plantText(key, s.valores[num]) }, collision: key !== 'cesped', refs: {}, scale: 1 }); }
     if (src === 'base') { const b = BUILTINS[key]; return this.addAsset({ id: ref, name: b.name, kind: b.kind || 'mesh', cat: b.cat, builtin: key, collision: !b.kind, refs: {}, scale: 1 }); }
     const m = this.catalog.models.find((x) => x.id === key);
     return this.addAsset({ id: ref, name: m.name, kind: 'mesh', cat: m.cat, catalog: key, collision: m.solid, refs: {}, scale: m.scale, packScene: m.pack });
@@ -267,18 +269,19 @@ export class App extends EventTarget {
     if (last) { this.emit('library', 'Importados'); this.toast(`Añadido a la biblioteca: ${last.name}`, 'ok'); }
   }
   // ---------- Generador de árboles ----------
-  plantText(kind, values) { return `${this.settings[kind].cabecera}\n${Object.entries(values).map(([k, v]) => `${k} = ${v}`).join('\n')}\n`; }
-  plantValues(text) { return Object.fromEntries([...text.matchAll(/^([\w.]+) = (-?[\d.e+-]+)$/gm)].map(([, k, v]) => [k, Number(v)])); }
+  // `extra` y `paint`: ramas movidas a mano y pintura, que no son ajustes numéricos.
+  plantText(kind, values, extra, paint) { return writeProject(this.settings[kind].cabecera, values, extra, paint); }
+  plantValues(text) { return readValues(text); }
   // Planta propia: con ajustes cambiados, de un proyecto guardado o de una foto.
   async createPlant({ kind, text, photo, height }, name) {
-    const a = { id: `mio:p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name, kind: 'mesh', cat: 'Mis plantas', plant: { kind, text }, collision: kind === 'modelo', refs: {}, scale: 1 };
+    const a = { id: `mio:p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name, kind: 'mesh', cat: 'Mis plantas', plant: { kind, text }, collision: kind !== 'cesped', refs: {}, scale: 1 };
     if (photo) {
       const r = await window.api.makePlant({ kind, photo, height }), g = await window.api.makePlantScene({ kind, photo, height }, `foto_${a.id.slice(5)}`);
       Object.assign(a, { plant: undefined, glb: new Uint8Array(r.near), glbFar: new Uint8Array(r.far), pack: g.files.map(([f, b]) => [f, new Uint8Array(b)]), scene: g.scene });
     }
     return this.addAsset(a);
   }
-  async previewPlant(bytes) { const parts = flattenParts(await parseGlb(bytes)), url = thumbnail(partsGroup(parts), { size: 320 }), triangles = parts.reduce((n, p) => n + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0); parts.forEach((p) => p.geometry.dispose()); return { url, triangles }; }
+  async plantParts(bytes) { return flattenParts(await parseGlb(bytes)); }
   async updatePlant(a, text) {
     const next = { ...a, plant: { ...a.plant, text, preset: undefined }, glb: undefined, glbFar: undefined, parts: undefined, far: undefined, thumb: undefined, pack: undefined }; await this.hydrate(next);
     Object.assign(a, next); this.view.objects.dirty.add(a.id); this.refreshSelection(); this.view.invalidateShadows(); this.setDirty(); this.emit('assets'); this.emit('selection');
@@ -296,7 +299,7 @@ export class App extends EventTarget {
       if (a.kind === 'water') { a.water ||= look(); continue; }
       if (!((a.catalog && !known.has(a.catalog)) || (a.builtin && !BUILTINS[a.builtin]))) continue;
       const [src, kind, num] = replacement(a.catalog || a.builtin).split(':'), old = a.scale || 1, m = src === 'cat' && this.catalog.models.find((x) => x.id === kind);
-      doc.assets.set(id, { id, kind: 'mesh', collision: a.collision, refs: a.refs || {}, scale: 1, cat: 'Importados', ...(m ? { name: m.name, catalog: m.id, packScene: m.pack } : { name: this.lists[kind === 'modelo' ? 'arboles' : 'cesped'][num][0], plant: { kind, preset: +num, text: this.plantText(kind, this.settings[kind].valores[num]) } }) });
+      doc.assets.set(id, { id, kind: 'mesh', collision: a.collision, refs: a.refs || {}, scale: 1, cat: 'Importados', ...(m ? { name: m.name, catalog: m.id, packScene: m.pack } : { name: this.lists[SHEET[kind]][num][0], plant: { kind, preset: +num, text: this.plantText(kind, this.settings[kind].valores[num]) } }) });
       for (const [oid, o] of doc.objects) if (o.asset === id) { doc.objects.set(oid, { ...o, s: o.s.map((v) => v / old) }); n++; }
     }
     if (n) this.toast(`${n} objetos antiguos usan ahora los modelos de tus programas.`, 'warn');

@@ -1,0 +1,17 @@
+import './styles.css';
+import { App } from './app.js';
+import { buildUI } from './ui.js';
+import { BUILTINS } from './assets/builtin.js';
+import { thumbnail, partsGroup } from './view/viewport.js';
+import { h } from './dom.js';
+
+const catalog = await (await fetch('catalogo.json')).json();
+const canvas = h('canvas', { tabIndex: 0 }), box = h('main.view', {}, canvas);
+document.getElementById('app').append(box);
+const app = new App(canvas, catalog);
+app.builtinThumb = (k) => thumbnail(partsGroup(BUILTINS[k].build()));
+const ui = buildUI(app);
+await app.setDoc(app.blankDoc());
+ui.newMap(true);
+window.api?.ready();
+window.terraforja = app; // para pruebas automáticas

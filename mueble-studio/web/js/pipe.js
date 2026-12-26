@@ -129,7 +129,7 @@ export const housePipe = (p, suelo = true) => HEAD + houseParts(p, null, suelo) 
 /** Habitación completa. `hide`: paredes que tapan la cámara. */
 export function roomParts(project, { hide = [], ceiling = false } = {}) {
   const r = viewRoom(project), out = [], w = wearIn(project);
-  out.push(`suelo = ${joined(floorPlate(r))}\n  | ${floorMat(r, w)}`); if (r.rails.length) out.push(`barandilla_hueco = ${joined(r.rails)}\n  | ${finish({ id: 'negro', color: MATERIAL.negro.color })}`);
+  out.push(`suelo = ${joined(floorPlate(r))}\n  | ${floorMat(r, w)}`); for (const q of r.rails) out.push(`hueco_${q.k} = ${joined(q.solids)}\n  | ${finish(q.m)}`);
   const wall = [], frame = [], metal = [];
   for (const w of 'nsoe') if (!hide.includes(w)) { const s = wallSolids(r, w); wall.push(...s.wall); frame.push(...s.frame); metal.push(...s.metal); s.leaf.forEach((q, i) => out.push(`hoja_${w}${i} = ${joined(q.solids)}\n  | ${finish({ id: 'laca', color: q.color })}`)); }
   if (wall.length) out.push(`paredes = ${joined(wall)}\n  | ${even(wallMat(r, w))}`);

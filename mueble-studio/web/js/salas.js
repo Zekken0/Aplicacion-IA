@@ -1,5 +1,6 @@
 // Salas de un castillo ya montado: qué piezas pueden ir huecas, hacia dónde abren y qué muebles llevan.
 import { DEF, itemSize, normalizeItem } from './catalog.js';
+import { planDe } from './vanos.js';
 import { salas, pasaje, ACCESOS } from './castillo.js';
 
 const RAD = Math.PI / 180, HUECAS = new Set(['ctorre', 'chomenaje', 'cpalacio']), OBRA = new Set([...HUECAS, 'cpuerta', 'cmuralla']);
@@ -22,7 +23,7 @@ function claves(it, L) {
 export function vaciar(items) {
   const obra = items.filter(i => OBRA.has(i.type)), gate = obra.find(i => i.type === 'cpuerta'), cx = obra.reduce((s, i) => s + i.x, 0) / (obra.length || 1), cy = obra.reduce((s, i) => s + i.y, 0) / (obra.length || 1);
   for (const it of obra.filter(i => HUECAS.has(i.type)).sort((a, b) => b.p.w * (b.p.d || b.p.w) - a.p.w * (a.p.d || a.p.w))) {
-    it.p.interior = true; const L = salas(it); if (!L.length) { it.p.interior = false; continue; }
+    it.p.interior = true; const L = salas(it); const plan = planDe(it.type, it.p); if (!L.length || plan?.largo && L.length > 1 && plan.H / plan.largo > .92) { it.p.interior = false; continue; } // sin salas, o con una escalera que nadie subiría
     const vecinas = obra.filter(o => o !== it && o.z < it.z + it.p.h * .8 && o.z + o.p.h > it.z + .5 && Math.hypot(o.x - it.x, o.y - it.y) < (o.p.w + (o.p.d || 0) + it.p.w + (it.p.d || 0)) * .8), redonda = it.type === 'ctorre', W = redonda ? L[0].w * .72 : L[0].w / 2, D = redonda ? W : it.p.d / 2 - .7;
     let dentro = 0, n = 0; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const u = (i / 4 - 1) * W, v = (j / 4 - 1) * D; if (redonda && Math.hypot(u, v) > W * 1.02) continue; n++; const q = alli(it, u, v); if (vecinas.some(o => pisa(o, ...q))) dentro++; }
     if (dentro / n > .24) { it.p.interior = false; continue; }
@@ -38,6 +39,13 @@ export function vaciar(items) {
   return items;
 }
 
+/** Castillos guardados: si un edificio reparte ahora sus plantas de otra manera, los muebles bajan al suelo que tengan más cerca. */
+export function asienta(items) {
+  for (const it of items) if (it.type !== 'ctorre' && it.p?.interior) {
+    const Z = salas(it).map(s => it.z + s.z); if (!Z.length) continue; const D = contenido(items, it).filter(i => DEF[i.type].mount === 'suelo'), mal = D.filter(i => !Z.some(z => Math.abs(z - i.z) < .06));
+    for (const i of mal) { const z = Z.filter(v => v <= i.z + .06).at(-1) ?? Z[0], d = z - i.z, [ex] = itemSize(i); for (const o of items) if (o !== i && DEF[o.type].mount === 'encima' && o.z > i.z && o.z < i.z + 1.4 && Math.hypot(o.x - i.x, o.y - i.y) < ex) o.z += d; i.z = z; }
+  }
+}
 /** Muebles de cada tipo de sala, por orden de importancia; `+` va al centro. */
 const TIPOS = {
   'Gran salón': ['hogar', 'comedorlargo+', 'estandarte', 'estandarte', 'cofre', 'barril', 'antorcha', 'antorcha', 'candelabro'],

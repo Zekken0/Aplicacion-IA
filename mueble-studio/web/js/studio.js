@@ -182,7 +182,7 @@ export class Studio {
     const r = viewRoom(this.project), wi = wearIn(this.project), suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, r, this.project.house.m.marcos, wi]); if (key === this.roomKey) return; this.roomKey = key;
     for (const c of [...this.room.children]) this.drop(c);
     const add = (parent, solids, mat, tex) => { for (const [L, mv] of solids.length ? partes(solids, suelto) : []) { const m = suelta(new THREE.Mesh(mergeSolids(L, tex), mat), mv); m.receiveShadow = true; parent.add(m); } };
-    add(this.room, floorPlate(r), floorMaterial(r, wi), floorTex(r)); add(this.room, r.rails, new THREE.MeshStandardMaterial({ color: '#26282a', roughness: .5 }));
+    add(this.room, floorPlate(r), floorMaterial(r, wi), floorTex(r)); for (const q of r.rails) this.room.add(...houseMesh({ k: 'baranda', mat: { m: q.m }, solids: q.solids }));
     const paint = wallMaterial(r, wi), steel = new THREE.MeshStandardMaterial({ color: '#b9bfc2', roughness: .3, metalness: .9 }), wood = material({ ...this.project.house.m.marcos, w: wi });
     const glass = new THREE.MeshStandardMaterial({ color: '#bfe0ee', roughness: .05, transparent: true, opacity: .28, depthWrite: false });
     this.ceiling = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#f7f6f2', emissive: '#f7f6f2', emissiveIntensity: .35, roughness: 1 })); this.ceiling.position.y = r.h; this.room.add(this.ceiling);

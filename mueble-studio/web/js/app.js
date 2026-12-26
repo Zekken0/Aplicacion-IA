@@ -1,3 +1,4 @@
+import { vestida } from './escaleras.js';
 import { CARDS, CATEGORIES, DEF, normalizeItem, itemSize, itemName, clamp } from './catalog.js';
 import { addImage, IMAGES } from './images.js';
 import { usedImages, bakeTextures, fromZip, SITES, KINDS } from './textures.js';
@@ -169,7 +170,7 @@ function drawItem() {
   box.replaceChildren(el('div', { className: 'tit' }, el('b', {}, d.name), el('span', { id: 'i-med' })),
     ...(d.img ? [el('div', { className: 'fila' }, el('button', { onclick: () => askImage(d.id) }, it.img ? 'Cambiar imagen' : 'Poner una imagen'), ...(it.img && !d.hidden ? [el('button', { onclick: () => { editItem(i => delete i.img); drawItem(); commit(); } }, 'Quitar')] : []))] : []),
     ...d.params.filter(q => !q.kit).map(q => q.t === 'num' ? numField('p-' + q.k, q.label, q, it.p[q.k], v => editItem(i => { if (d.aspect && i.img) { const k = v / i.p[q.k]; if (q.k === 'w') i.p.h *= k; if (q.k === 'h') i.p.w *= k; } i.p[q.k] = v; }))
-      : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => i.p[q.k] = v); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
+      : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => { i.p[q.k] = v; if (q.k === 'obra' && i.type === 'escaleracasa') i.m = { ...i.m, ...vestida(v) }; }); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
     ...(it.pts ? free.fields(it) : []),
     el('h2', {}, 'Materiales'),
     ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, s.natural ? [['Plantas', [MATERIAL.hojareal]], ...matGroups] : matGroups, it.m[s.k].id, it.m[s.k].color,

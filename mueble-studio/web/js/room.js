@@ -99,7 +99,7 @@ function holds(host, it) {
 }
 /** Coloca en altura cada objeto: suelo, techo, colgado o sobre el mueble que tenga debajo. */
 export function settle({ room, items }) {
-  for (const it of items) if (DEF[it.type].stair) it.p.h = room.h + SLAB; // llega justo al suelo de la planta de arriba
+  for (const it of items) if (DEF[it.type].stair) { it.p.h = room.h + SLAB; DEF[it.type].fix(it.p); } // llega justo al suelo de la planta de arriba
   for (const it of items) {
     const m = DEF[it.type].mount;
     if (m === 'pared') { hang(it, room, wallOf(it), alongWall(it)); continue; }

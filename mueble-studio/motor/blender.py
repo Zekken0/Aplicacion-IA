@@ -617,7 +617,7 @@ def colliders(path, name):
         n = f'{len(out) + 1:03d}'
         me = bpy.data.meshes.new(f'colision_{n}')
         me.from_pydata(V.tolist(), [], inv.reshape(-1)[I].tolist())
-        label = {'Unreal Engine': f'UCX_{name}_LOD0_{n}', 'Godot': f'{name}_{n}-convcolonly'}.get(MOTOR, f'{name}_colision_{n}')
+        label = {'Unreal Engine': f'UCX_{name}_LOD0_{n}', 'Godot': f'{name}_{n}' + ('-colonly' if g.j['nodes'][node].get('name', '').endswith('_malla') else '-convcolonly')}.get(MOTOR, f'{name}_colision_{n}')
         o = bpy.data.objects.new(label, me)
         o.display_type = 'WIRE'
         scene.collection.objects.link(o)

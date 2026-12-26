@@ -1,4 +1,6 @@
 // Paneles del modo Casa: construir habitaciones y plantas, tejado, fachada, terreno y cercado.
+import { ponEscalera } from './paso.js';
+import { vestida } from './escaleras.js';
 import { normalizeItem, itemSize } from './catalog.js';
 import { MATERIAL } from './materials.js';
 import { normalizeRoom, findSpot, settle, overlaps } from './room.js';
@@ -38,15 +40,9 @@ export function housePanels(ui) {
     for (const b of fresh) { const r = { id: p.rooms.length + 1, name: `Habitación ${l}.${++k}`, level: l, x: b.x, y: b.y, room: normalizeRoom({ w: b.room.w, d: b.room.d, h: b.room.h, wall: '#e9e2d6', floor: 'roble', openings: b.room.openings.map(o => o.kind === 'ventana' ? { wall: o.wall, kind: o.kind, pos: o.pos, w: Math.min(o.w, 1.6) } : o.style === 'Interior' || o.style === 'Hueco sin puerta' ? { wall: o.wall, kind: o.kind, pos: o.pos, w: o.w, style: 'Interior' } : null).filter(Boolean) }), items: [] }; p.rooms.push(r); }
     studio.level = l; studio.setProject(p); ui.drawAll(); studio.frameView(true); commit(); note(up ? 'Planta añadida, con escalera para subir' : 'Planta añadida. No cabía una escalera: haz sitio en una habitación de abajo', up, 4500);
   }
-  /** Pone una escalera en la primera habitación donde quepa. */
+  /** Pone una escalera en la primera habitación donde quepa y se pueda usar. */
   function stairs(rooms) {
-    for (const forma of ['Recta', 'Dos tramos', 'Caracol']) for (const r of rooms) for (const rot of [0, 90]) {
-      const it = normalizeItem({ type: 'escaleracasa', rot, p: { forma, ...(forma === 'Dos tramos' ? { w: .85, d: 2.6 } : { d: 3.3 }) } }, ui.newId()), [w, d] = itemSize(it), [a, b] = rot ? [d, w] : [w, d]; if (a > r.room.w - .1 || b > r.room.d - .1) continue;
-      it.p.h = r.room.h; if (findSpot(it, r.items, r.room)) { // mejor pegada a la pared
-        const at = { x: it.x, y: it.y }, L = [[r.room.w, r.room.d], [-r.room.w, r.room.d], [r.room.w, -r.room.d], [-r.room.w, -r.room.d]]; let ok = false;
-        for (const [x, y] of L) { Object.assign(it, { x, y }); if (ui.freeIn(it, r)) { ok = true; break; } } if (!ok) Object.assign(it, at); r.items.push(it); settle(r); return r;
-      }
-    }
+    const p = P(); for (const r of rooms) { const it = ponEscalera(p, r, { formas: ['Recta', 'Dos tramos', 'En L compensada', 'En L', 'Caracol'], id: ui.newId(), base: { d: 2.1, w: .9 }, m: vestida('Clásica') }); if (it) { settle(r); return r; } }
     return null;
   }
   function addStairs() {

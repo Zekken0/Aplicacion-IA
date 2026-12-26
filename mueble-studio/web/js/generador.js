@@ -2,8 +2,10 @@
 import { esLampara } from './luces.js';
 import { shape, terrain } from './relieve.js';
 import { DEF, normalizeItem, itemSize } from './catalog.js';
-import { clampToRoom, halfExtent, overlaps, settle, wallLength, findSpot, normalizeRoom, STYLES } from './room.js';
+import { clampToRoom, halfExtent, overlaps, settle, wallLength, findSpot, normalizeRoom, STYLES, collisions } from './room.js';
 import { normalizeProject, settleAll } from './project.js';
+import { ponEscalera, transitable } from './paso.js';
+import { vestida } from './escaleras.js';
 import { connect, neighbours, yardSpot, viewRoom, hitsHouse, normalizeHouse, fitPlot, levels, despeja, DECOS, ZONES } from './house.js';
 
 const c = (id, color) => color ? { id, color } : { id }, V = '#6b4a32';
@@ -168,6 +170,7 @@ export const EPOCAS = {
     alt: [{}, { bajo: c('ladrillo', '#8f5a48') }], win: ['Ventanal'], door: ['Doble', 1.5], inner: 'Hueco sin puerta', ww: 2, h: 2.7, wall: ['#9d9a92'], floor: ['hormigon'], rooms: { Salón: ['cajon'], Cocina: ['sacos'], Taller: ['cajon'] }, yard: ['ladrillos', 'arena', 'rocas', 'cercarota', 'troncocaido', 'andamio'], path: c('hormigon', '#7d766a'),
   },
 };
+const OBRA_ESCALERA = (estilo, E) => /Medieval|cuento|guardabosques|troncos|Rústico|abandonad|musgo|Caserón/i.test(estilo) ? ['Rústica'] : /obra/i.test(estilo) ? ['Industrial'] : /piedra|derrumbada|quemada/i.test(estilo) ? ['Piedra', 'Rústica'] : /Moderno|moderna|negra/i.test(estilo) ? ['Moderna', 'Flotante', 'Industrial'] : estilo === 'Futurista' ? ['Flotante', 'Moderna'] : ['Clásica', 'Clásica', 'Rústica'];
 /** El estilo en femenino, para «casa …». */
 export const nombre = e => EPOCAS[e]?.titulo || e.toLowerCase().replace(/o$/, 'a');
 export const TAMANOS = ['Pequeña', 'Mediana', 'Grande'];
@@ -192,13 +195,13 @@ function place(r, view, type, id, R, wood) {
 /** Casa nueva: un vestíbulo que la atraviesa, con habitaciones a uno o a los dos lados, y a veces un ala baja. */
 export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, semilla = 1, muebles = true, estado = '' } = {}) {
   const E = EPOCAS[estilo], R = random(semilla), pick = L => L[Math.floor(R() * L.length)], span = (a, b) => Math.round((a + R() * (b - a)) * 20) / 20, G = .12, big = TAMANOS.indexOf(tam), N = Math.max(1, Math.min(3, plantas));
-  const hallW = N > 1 ? 2.3 : 1.8, D = span(6.8, 7.8) + big * .7, sides = big ? [-1, 1] : [pick([-1, 1])], rooms = [], add = (name, level, x0, y0, x1, y1) => rooms.push({ name, level, x: (x0 + x1) / 2, y: (y0 + y1) / 2, room: { w: x1 - x0, d: y1 - y0, h: E.h, wall: pick(E.wall), floor: E.floor[0], openings: [] }, items: [] });
+  const senorial = N > 1 && big === 2 && !['Medieval', 'Futurista'].includes(estilo) && R() > .45, hallW = senorial ? 3.8 : N > 1 ? 2.6 : 1.8, D = span(6.8, 7.8) + big * .7 + (N > 1 ? .7 : 0), sides = big ? [-1, 1] : [pick([-1, 1])], rooms = [], add = (name, level, x0, y0, x1, y1) => rooms.push({ name, level, x: (x0 + x1) / 2, y: (y0 + y1) / 2, room: { w: x1 - x0, d: y1 - y0, h: E.h, wall: pick(E.wall), floor: E.floor[0], openings: [] }, items: [] });
   const col = sides.map(s => { const w = span(3.6, 4.4) + big * .35, front = !E.frente && R() > .55 ? span(.6, 1.4) : 0, back = big === 2 && R() > .5 ? span(.6, 1.2) : 0; return { s, w, y0: -D / 2 + front, y1: D / 2 - back }; });
   const drop = N > 1 && big && R() > .5 ? pick([-1, 1]) : 0;
   for (let l = 0; l < N; l++) {
     add(l ? 'Distribuidor' : 'Vestíbulo', l, -hallW / 2, -D / 2, hallW / 2, D / 2);
     for (const q of col) {
-      if (l && l === N - 1 && q.s === drop) continue; const a = q.s * (hallW / 2 + G), b = a + q.s * q.w, x0 = Math.min(a, b), x1 = Math.max(a, b), len = q.y1 - q.y0, cut = q.y0 + len * (.42 + R() * .16);
+      if (l && l === N - 1 && q.s === drop) continue; const a = q.s * (hallW / 2 + G), b = a + q.s * q.w, x0 = Math.min(a, b), x1 = Math.max(a, b), len = q.y1 - q.y0, corte = q.y0 + len * (.42 + R() * .16), cut = N > 1 ? N > 2 ? 0 : Math.min(corte, D / 2 - 4) : corte;
       const names = l ? ['Dormitorio', pick(['Dormitorio', 'Baño', 'Taller'])] : q === col[0] ? ['Salón', 'Cocina'] : [pick(['Taller', 'Dormitorio']), pick(['Dormitorio', 'Baño'])]; if (R() > .5) names.reverse();
       add(names[0], l, x0, q.y0, x1, cut - G / 2); add(names[1], l, x0, cut + G / 2, x1, q.y1);
     }
@@ -218,10 +221,18 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   const cochera = rooms.find(r => r.name === 'Garaje'); if (cochera && E.house.fence.tipo !== 'Ninguna') house.fence.gates.push({ side: 's', pos: cochera.x, tipo: 'Portón', w: 3 });
   const p = normalizeProject({ name: `${E.grupo && !/^neo/.test(E.titulo) ? E.titulo[0].toUpperCase() + E.titulo.slice(1) : `Casa ${nombre(estilo)}`} ${semilla}`, rooms, house, active: 1 }); let id = 1;
   for (const r of p.rooms) { connect(p, r); for (const o of r.room.openings) if (o.kind === 'puerta' && o.style === 'Interior') Object.assign(o, { style: E.inner, w: E.inner === 'Compuerta' ? 1.1 : .9, color: E.inner === 'Tablones' ? V : E.inner === 'Compuerta' ? '#aeb9c0' : o.color }); }
-  // escaleras: en extremos alternos del vestíbulo para que no se pisen entre plantas
-  for (let l = 0; l < N - 1; l++) { const h = p.rooms.find(r => r.level === l && r.x === 0), s = normalizeItem({ type: 'escaleracasa', p: { forma: 'Caracol', w: .88 }, y: (l % 2 ? -1 : 1) * 99, rot: l % 2 ? 0 : 180, ...(E.wood ? { m: { peldanos: E.wood, estructura: E.wood } } : {}) }, id++); if (l % 2) s.rot = 0; h.items.push(s); settle(h); }
+  if (N > 1) for (const h of p.rooms.filter(r => r.x === 0)) for (const q of p.rooms.filter(r => r.level === h.level && r !== h)) { // las puertas del vestíbulo, hacia el centro: los extremos quedan para las escaleras
+    const a = Math.max(h.y - h.room.d / 2, q.y - q.room.d / 2), b = Math.min(h.y + h.room.d / 2, q.y + q.room.d / 2), lado = Math.sign(q.x - h.x) > 0 ? 'e' : 'o', junto = Math.abs(Math.abs(q.x - h.x) - (q.room.w + h.room.w) / 2) < .3; if (!junto || b - a < 1.3) continue;
+    for (const [r, w] of [[h, lado], [q, lado === 'e' ? 'o' : 'e']]) for (const o of r.room.openings) if (o.kind === 'puerta' && o.wall === w && r.y + o.pos > a && r.y + o.pos < b) o.pos = (q.y > h.y ? a + o.w / 2 + .12 : b - o.w / 2 - .12) - r.y;
+  }
+  // escaleras: una forma distinta según la casa, donde se pueda llegar andando a todas las puertas de las dos plantas
+  const obra = OBRA_ESCALERA(estilo, E)[Math.floor(R() * OBRA_ESCALERA(estilo, E).length)], corriente = [['Recta', 'Dos tramos', 'Caracol'], ['Dos tramos', 'Recta', 'Caracol'], ['Caracol', 'Recta', 'Dos tramos']][Math.floor(R() * 3)], formas = senorial ? [['Imperial', 'En L', 'En U con ojo'], ['Curva', 'En U con ojo', 'En L'], ['En L compensada', 'Herradura', 'Imperial'], ['Herradura', 'En L', 'Curva']][Math.floor(R() * 4)].concat(corriente) : corriente;
+  for (let l = 0; l < N - 1; l++) {
+    const sala = r => /Vest|Distr/.test(r.name) ? 1e3 : /Salón|Taller/.test(r.name) ? 100 + r.room.w * r.room.d : r.room.w * r.room.d, m = { ...vestida(obra), ...(E.wood && obra === 'Rústica' ? { peldanos: E.wood, estructura: E.wood } : {}) };
+    for (const h of p.rooms.filter(r => r.level === l && r.name !== 'Baño' && r.name !== 'Garaje').sort((a, b) => sala(b) - sala(a))) if (ponEscalera(p, h, { formas: [...formas, 'Recta', 'Dos tramos', 'En L compensada', 'Caracol'], id, base: { w: .9, d: 2.1, obra }, m, alAzar: R })) { id++; settle(h); break; }
+  }
   const CAMAS = E.camas || (E.wood ? ['cama', 'camatroncos', 'camahierro', 'camatrineo'] : ['cama', 'camaplataforma', 'camacapitone', 'camaarco', 'camaestantes']); let cual = semilla;
-  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; for (const t of E.rooms[k] || []) { const it = (t === 'cama' && place(r, view, CAMAS[cual++ % CAMAS.length], id, R, E.wood)) || place(r, view, t, id, R, E.wood); if (it) { r.items.push(it); id++; } } settle(r); }
+  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; for (const t of E.rooms[k] || []) { const it = (t === 'cama' && place(r, view, CAMAS[cual++ % CAMAS.length], id, R, E.wood)) || place(r, view, t, id, R, E.wood); if (it) { r.items.push(it); if (transitable(p, r)) id++; else r.items.pop(); } } settle(r); }
   // jardín: camino hasta la puerta, chimenea o antena y lo propio del estilo
   const south = Math.min(...p.rooms.filter(r => !r.level).map(r => r.y - r.room.d / 2)) - .22, G0 = p.rooms.filter(r => !r.level), X0 = Math.min(...G0.map(r => r.x - r.room.w / 2)), X1 = Math.max(...G0.map(r => r.x + r.room.w / 2)), hondo = E.frente === 'porche' ? 1.8 : E.frente ? 2.8 : 0, len0 = p.house.plot.d / 2 + south - .35, put = raw => { const it = normalizeItem(raw, id); if (!it) return null; id++; return it; }, clash = q => p.yard.some(o => o !== q && overlaps(q, o));
   if (house.relief || p.house.relief) { // la terraza y el camino quedan en llano: las lomas empiezan más allá
@@ -238,7 +249,8 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
   // una luz en cada habitación que no tenga
   if (muebles && !E.ruina) for (const r of p.rooms) if (!r.items.some(i => esLampara(i))) {
     const s = Math.min(r.room.w, r.room.d), t = estilo === 'Medieval' ? 'candelabro' : s < 2.4 || E.h < 2.4 || r.name === 'Baño' || estilo === 'Futurista' ? 'plafon' : 'colgante';
-    r.items.push(normalizeItem({ type: t, p: t === 'candelabro' ? { w: .75, d: .75, h: .5 } : t === 'colgante' ? { w: .4, d: .4, h: .4 } : {} }, id++)); settle(r);
+    r.items.push(normalizeItem({ type: t, p: t === 'candelabro' ? { w: .75, d: .75, h: .5 } : t === 'colgante' ? { w: .4, d: .4, h: .4 } : {} }, id++)); settle(r); const luz = r.items.at(-1), choca = () => collisions(r.items).has(luz.id); // aparta la lámpara de la escalera
+    for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) { if (!choca()) break; const [ex, ey] = halfExtent(luz); luz.x = x * (r.room.w / 2 - ex - .15); luz.y = y * (r.room.d / 2 - ey - .15); } if (choca()) r.items.pop();
   }
   settleAll(p); return JSON.parse(JSON.stringify(p));
 }

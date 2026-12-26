@@ -3,6 +3,7 @@
 import { hoyos } from './piscina.js';
 import { within } from './trazo.js';
 import { clamp, itemSize, DEF } from './catalog.js';
+import { baranda, barandaDe, guardas, plan } from './escaleras.js';
 import { box, poly, placed, skin, rodX, prism, alza, mueve } from './solids.js';
 import { corta } from './formas.js';
 import { MATERIAL } from './materials.js';
@@ -52,19 +53,22 @@ export const levels = p => Math.max(...p.rooms.map(r => r.level)) + 1;
 export const levelH = (p, l) => (p.rooms.find(r => r.level === l)?.room.h ?? 2.6) + SLAB;
 export function base(p, l) { let z = PLINTH; for (let i = 0; i < l; i++) z += levelH(p, i); return z; }
 export const on = (p, l) => p.rooms.filter(r => r.level === l);
-/** Hueco que una escalera de la planta `l` abre en la de arriba, si arriba hay habitación, en coordenadas de la casa. */
+/** Huecos que las escaleras de la planta `l` abren en la de arriba, si arriba hay habitación, en coordenadas de la casa. */
 export function voids(p, l) {
-  return on(p, l).flatMap(r => r.items.filter(i => DEF[i.type].stair).map(i => {
-    const [ex, ey] = halfExtent(i), x = r.x + i.x, y = r.y + i.y; return { rect: [x - ex, y - ey, x + ex, y + ey], it: i, x, y, r };
-  })).filter(v => on(p, l + 1).some(q => inside(rect(q), v.x, v.y)));
+  return on(p, l).flatMap(r => r.items.filter(i => DEF[i.type].stair).flatMap(i => {
+    const x = r.x + i.x, y = r.y + i.y; if (!on(p, l + 1).some(q => inside(rect(q), x, y))) return [];
+    return plan(i.p).H.map((q, k) => ({ rect: gira4(q, i.rot, x, y), it: i, x, y, r, k }));
+  }));
 }
-/** Barandillas alrededor del hueco, menos por donde se llega. */
-function voidRails({ it, x, y }) {
-  const [w, d] = itemSize(it), L = [], f = it.p.forma, add = (len, cx, cy, deg) => { if (len > .2) L.push(...placed(placed(railing(len), deg, cx, cy), it.rot, x, y)); };
-  add(d, -w / 2 - .03, 0, 90); add(d, w / 2 + .03, 0, 90);
-  if (f === 'Recta') add(w, 0, -d / 2 - .03, 0); else if (f === 'Dos tramos') { add(w, 0, d / 2 + .03, 0); add(it.p.w, -(it.p.w + .1) / 2, -d / 2 - .03, 0); } else add(w, 0, d / 2 + .03, 0);
-  return L;
+/** Un rectángulo local, girado y puesto en su sitio. */
+export function gira4([a, b, c, d], rot, x, y) { const t = rot * Math.PI / 180, C = Math.cos(t), S = Math.sin(t), P = [[a, b], [c, b], [c, d], [a, d]].map(([u, v]) => [x + u * C - v * S, y + u * S + v * C]); return [Math.min(...P.map(v => v[0])), Math.min(...P.map(v => v[1])), Math.max(...P.map(v => v[0])), Math.max(...P.map(v => v[1]))]; }
+/** Barandilla alrededor del hueco, a juego con la escalera y con la salida abierta. */
+function voidRails({ it, x, y, k }) {
+  const o = {}; if (k) return o; const tipo = barandaDe(it.p) === 'Sin baranda' ? 'Barrotes' : barandaDe(it.p);
+  for (const L of guardas(it.p)) { const g = baranda(L.map(v => [...v, 0]), tipo); for (const m in g) (o[m] ||= []).push(...placed(g[m], it.rot, x, y)); } return o;
 }
+/** Barreras invisibles del mismo hueco: nadie se cae. */
+export const voidGuards = ({ it, x, y, k }) => k ? [] : guardas(it.p).map(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return placed(placed([box(l, .04, .95, 0, 0, 0)], Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), it.rot, x, y)[0]; });
 export function railing(w, h = .95) { const k = Math.max(1, Math.round(w / .13)), L = [box(w, .045, .04, 0, 0, h - .04), box(w, .025, .025, 0, 0, .08)]; for (let i = 0; i <= k; i++) L.push(box(.016, .016, h - .04, -w / 2 + .01 + (w - .02) * i / k, 0, 0)); return L; }
 
 const WALL = { s: [0, -1], n: [0, 1], e: [1, 0], o: [-1, 0] }, OPP = { s: 'n', n: 's', e: 'o', o: 'e' }, DEG = { s: 0, e: 90, n: 180, o: 270 };
@@ -87,7 +91,7 @@ export function borrowed(p, r) {
 export function viewRoom(p, r = p.entry) {
   const V = r.level ? voids(p, r.level - 1).filter(v => cross(v.rect, rect(r))) : [], L = [...r.room.openings];
   for (const o of borrowed(p, r)) if (!L.some(q => pisan(q, o, r.room))) L.push(o);
-  return { ...r.room, openings: L, voids: V.map(v => v.rect.map((c, i) => c - (i % 2 ? r.y : r.x))), rails: V.flatMap(voidRails).map(s => ({ ...s, at: [s.at[0] - r.x, s.at[1] - r.y, s.at[2]] })) };
+  return { ...r.room, openings: L, voids: V.map(v => v.rect.map((c, i) => c - (i % 2 ? r.y : r.x))), rails: V.flatMap(v => Object.entries(voidRails(v)).map(([k, L]) => ({ k: `${k}_${v.it.id}`, m: v.it.m[k], solids: mueve(L, -r.x, -r.y, 0) }))) };
 }
 export const floorPlate = (r, e = THICK, h = .1) => plates([grow([-r.w / 2, -r.d / 2, r.w / 2, r.d / 2], e)], r.voids || [], h, [0, 0, -h]);
 /** Habitaciones que se pisan. */
@@ -236,7 +240,7 @@ export function buildHouse(p, level = null) {
     // suelos: acabado de cada habitación sobre el forjado común
     for (const r of R) add(`suelo_${r.id}`, { floor: r.room }, plates([grow(rect(r), T / 2 - .001)], V, .03, [0, 0, z - .03]), l);
     const thick = l ? SLAB - .03 : PLINTH - .03; add(`forjado_${l}`, { flat: Q ? '#8f8879' : '#f3f1ec', rough: .95 }, plates(U, V, thick - .002, [0, 0, z - .03 - thick]), l);
-    if (l) rails.push(...voids(p, l - 1).flatMap(voidRails).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + z] })));
+    if (l) for (const v of voids(p, l - 1)) { const g = voidRails(v); for (const k in g) if (k === 'cristal') glass.push(...alza(g[k], z)); else add(`barandillas_${k}_${l}_${v.it.id}`, { m: v.it.m[k] }, alza(g[k], z), l); }
     if (!cut) { const cover = l + 1 < N ? on(p, l + 1).map(r => grow(rect(r), T / 2)) : []; if (!Q?.obra || l + 1 < N) add(`techo_${l}`, { flat: Q ? '#8f8879' : '#f3f1ec', rough: .95 }, plates(U, [...cover, ...voids(p, l).map(v => v.rect), ...(Q ? Q.hoyosDe(U, z + h, [], l === N - 1) : [])], .1, [0, 0, z + h]), l); }
     // muros: media hoja por habitación, con su pintura
     const all = [];

@@ -1,6 +1,7 @@
 // Lo que rodea la casa y lo que la construye por dentro: vallas, jardín, piscina, tejado, escaleras, columnas…
 import { CASA, D, sel, bool, seq, four } from './casa.js';
 import { FORMAS, BAJADAS, vasoPiscina, vasoEstanque, choqueVaso } from './piscina.js';
+import { FORMAS as FORMAS_ESCALERA, OBRAS, BARANDAS, ajusta, choques, escalera, tamano } from './escaleras.js';
 import { box as B, skin, loft, cyl, leg, rodX, rodY, rodZ, disc, lathe, cushion, poly, prism, gira, abate } from './solids.js';
 
 /** Va hundido en el terreno: su alto es la profundidad. */
@@ -94,30 +95,7 @@ D('antena', 'Antena', X, 'tejado', [.9, .7, 1.8], [['metal', 'Metal', 'acero']],
 D('veleta', 'Veleta', X, 'tejado', [.6, .6, 1], [['metal', 'Metal', 'negro']], p => { const { w, h } = p, a = w / 2; return { metal: [rodZ(h * .8, .012, 0, 0, h * .4), rodX(w * .8, .007, 0, 0, h * .45), rodY(w * .8, .007, 0, 0, h * .45), poly([[-a, h * .7], [a * .55, h * .7], [a * .55, h * .66], [a, h * .73], [a * .55, h * .8], [a * .55, h * .76], [-a * .5, h * .76], [-a * .62, h], [-a * .75, h * .85], [-a, h * .92]], .012, -.006)] }; }, { size: p => [p.w, p.w * .8, p.h] });
 
 // ================================================================ construcción interior
-/** Geometría de la escalera; el vacío que deja arriba lo calcula house.js con su huella. */
-export function stairSize(p) { return p.forma === 'Recta' ? [p.w, p.d] : p.forma === 'Dos tramos' ? [2 * p.w + .1, p.d] : [2 * p.w, 2 * p.w]; }
-D('escaleracasa', 'Escalera', C, 'suelo', [.95, 3.5, 2.85], [['peldanos', 'Peldaños', 'roble'], ['estructura', 'Estructura', 'laca'], ['barandilla', 'Barandilla', 'negro']], p => {
-  const { w, d, h } = p, n = Math.max(6, Math.round(h / .178)), s = h / n, P = [], E = [], R = [], bar = (x, y, z) => R.push(rodZ(.88, .011, x, y, z + .44));
-  if (p.forma === 'Recta') {
-    const t = d / n; for (const i of seq(n)) { P.push(B(w, t + .02 * (i < n - 1), .04, 0, -d / 2 + t * (i + .5) + .01 * (i < n - 1), s * (i + 1) - .04)); if (i % 2) for (const k of [-1, 1]) bar(k * (w / 2 - .04), -d / 2 + t * (i + .5), s * (i + 1)); }
-    const side = x => ({ t: 'poly', pts: [[-d / 2 + .02, 0], [-d / 2 + .3, 0], [d / 2, h - .32], [d / 2, h - .05], [-d / 2 + .02, s - .045]], depth: .04, at: [x, 0, 0], rot: [90, 0, 90] }); E.push(side(-w / 2 + .05), side(w / 2 - .09));
-    for (const k of [-1, 1]) R.push(leg([k * (w / 2 - .04), d / 2 - .04, h + .88], [k * (w / 2 - .04), -d / 2 + t * 1.5, s * 2 + .86], .02, .02));
-  } else if (p.forma === 'Dos tramos') {
-    const m = Math.floor(n / 2), L = d - w, X = (w + .1) / 2, z1 = s * m, r = n - m - 1, t1 = L / (m - 1), t2 = L / r;
-    for (const i of seq(m - 1)) { P.push(B(w, t1 + .01, .04, -X, -d / 2 + t1 * (i + .5), s * (i + 1) - .04)); if (i % 2) bar(-.09, -d / 2 + t1 * (i + .5), s * (i + 1)); }
-    P.push(B(2 * w + .1, w, .04, 0, d / 2 - w / 2, z1 - .04)); E.push(B(2 * w + .06, w - .04, .12, 0, d / 2 - w / 2, z1 - .15), ...[-1, 1].map(k => B(.08, .08, z1 - .1, k * (w + .01), d / 2 - .06, 0)));
-    for (const i of seq(r)) { P.push(B(w, t2 + .01, .04, X, d / 2 - w - t2 * (i + .5), z1 + s * (i + 1) - .04)); if (i % 2) bar(.09, d / 2 - w - t2 * (i + .5), z1 + s * (i + 1)); }
-    P.push(B(w, .06, .04, X, -d / 2 + .03, h - .04));
-    const side = (x, a, b, za, zb) => ({ t: 'poly', pts: a < b ? [[a, za], [b, zb - .24], [b, zb], [a, za + .22]] : [[b, zb - .24], [a, za - .24], [a, za], [b, zb]], depth: .04, at: [x, 0, 0], rot: [90, 0, 90] });
-    for (const k of [-w - .03, -.11]) E.push(side(k, -d / 2 + .02, d / 2 - w, 0, z1 - .05)); for (const k of [.07, w - .01]) E.push(side(k, d / 2 - w, -d / 2 + .02, z1 - .03, h - .05));
-    R.push(leg([-.09, d / 2 - w, z1 + .88], [-.09, -d / 2 + t1 * 1.5, s * 2 + .86], .02, .02), leg([.09, -d / 2 + .06, h + .88], [.09, d / 2 - w, z1 + .88], .02, .02));
-  } else {
-    const a = 300 / n; E.push(rodZ(h + .9, .055, 0, 0, (h + .9) / 2));
-    for (const i of seq(n)) { const q = -90 + a * (i + .5), A = a * .56 * Math.PI / 180, z = s * (i + 1), r = w; P.push({ ...prism([[.03, -.05], [r * Math.cos(A), -r * Math.sin(A)], [r * .999, 0], [r * Math.cos(A), r * Math.sin(A)], [.03, .05]], .04), at: [0, 0, z - .04], rot: [0, 0, q] }); const k = q * Math.PI / 180; bar((r - .04) * Math.cos(k), (r - .04) * Math.sin(k), z); }
-    for (const i of seq(n - 1)) { const f = j => { const k = (-90 + a * (j + .5)) * Math.PI / 180; return [(w - .04) * Math.cos(k), (w - .04) * Math.sin(k), s * (j + 1) + .88]; }; R.push(leg(f(i + 1), f(i), .018, .018)); }
-  }
-  return { peldanos: P, estructura: E, barandilla: R };
-}, { lo: .6, hi: 1.8, params: [sel('forma', 'Forma', 'Recta', 'Dos tramos', 'Caracol')], size: p => [...stairSize(p), p.h + .9], more: { stair: true, fix: p => { if (p.forma === 'Dos tramos') p.d = Math.min(6, Math.max(p.d, p.w + 1.4)); } } });
+D('escaleracasa', 'Escalera', C, 'suelo', [.95, 3.5, 2.85], [['peldanos', 'Peldaños', 'roble'], ['estructura', 'Estructura', 'laca'], ['barandilla', 'Barandilla', 'negro'], ['pasamanos', 'Pasamanos', 'roble'], ['cristal', '', 'vidrio']], escalera, { lo: .6, hi: 1.8, params: [sel('forma', 'Forma', ...FORMAS_ESCALERA), sel('obra', 'Estilo', ...OBRAS), sel('baranda', 'Barandilla', ...BARANDAS), sel('sentido', 'Gira', 'Normal', 'Al revés')], size: p => (p.d, tamano(p)), more: { stair: true, fix: ajusta, colliders: choques } });
 D('barandilla', 'Barandilla', C, 'suelo', [2, .06, .95], [['barras', 'Barras', 'negro'], ['pasamanos', 'Pasamanos', 'roble']], p => { const { w, h } = p, n = Math.max(2, Math.round(w / .12)); return { barras: [B(w, .03, .025, 0, 0, .07), ...seq(n + 1).map(i => B(.016, .016, h - .03, -w / 2 + .02 + (w - .04) * i / n, 0, 0))], pasamanos: [B(w, .06, .035, 0, 0, h - .035, .008)] }; }, { lo: .3, hi: 3, size: p => [p.w, .06, p.h], more: { thin: 1 } });
 D('columna', 'Columna', C, 'suelo', [.3, .3, 2.6], [['columna', 'Columna', 'estuco']], p => { const r = p.w / 2, h = p.h; return { columna: p.tipo === 'Cuadrada' ? [B(p.w, p.w, h, 0, 0, 0)] : [B(p.w, p.w, .08, 0, 0, 0), lathe([[r, .07], [r, .13], [r * .8, .17], [r * .7, h - .17], [r * .95, h - .1], [r * .95, h - .06]]), B(p.w, p.w, .08, 0, 0, h - .08)] }; }, { lo: .5, hi: 2, params: [sel('tipo', 'Tipo', 'Clásica', 'Cuadrada')], size: p => [p.w, p.w, p.h] });
 D('viga', 'Viga de techo', C, 'techo', [3, .16, .2], [['viga', 'Viga', 'nogal']], p => ({ viga: [B(p.w, p.d, p.h, 0, 0, 0, .006)] }), { lo: .4, hi: 3, more: { soft: true } });

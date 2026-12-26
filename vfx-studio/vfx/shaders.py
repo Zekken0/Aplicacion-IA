@@ -9,10 +9,12 @@ PARTICLE_VS = """#version 330 core
 uniform mat4 uVP; uniform vec3 uCam, uRight, uUp;
 uniform float uT, uClock; uniform int uCycle, uSeed, uAmount, uBurst;
 uniform int uShape, uDir, uRender; uniform ivec2 uGrid;
-uniform float uLife, uLifeR, uExpl, uRadius, uShapeH, uHeight, uSpeed, uSpeedR, uSpread, uGravity, uDrag;
+uniform float uLife, uLifeR, uExpl, uRadius, uShapeH, uSpeed, uSpeedR, uSpread, uGravity, uDrag;
 uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uTaper, uStretch;
-uniform float uAngle, uAngleR, uSpin, uTilt, uFadeIn, uFadeOut, uFlicker, uFlip;
-out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
+uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
+uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
+uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
+out vec3 vPos; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
 const float TAU = 6.28318530718;
 
 uint pcg(uint v){ uint s=v*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return (w>>22u)^w; }
@@ -64,7 +66,34 @@ vec3 position(float age){
   p.y-=uGravity*g;
   return p;
 }
-vec3 tilt(vec3 p){ float c=cos(uTilt), s=sin(uTilt); return vec3(p.x*c-p.y*s, p.x*s+p.y*c, p.z); }
+vec3 tilt(vec3 p){ return uRot*p; }
+// Tiempo de contacto con el suelo: búsqueda gruesa y bisección (solo si la capa choca).
+float gHit=-1.0;
+float worldY(float t){ return (uRot*position(t)).y+uPos.y; }
+void findHit(float age, float rest){
+  if(uCollide==0) return;
+  float dt=age/20.0, prev=worldY(0.0);
+  for(int i=1;i<=20;i++){
+    float t=dt*float(i), y=worldY(t);
+    if(y<rest&&y<prev){
+      float a=t-dt, b=t; for(int j=0;j<7;j++){ float m=(a+b)*.5; if(worldY(m)<rest&&worldY(m+.001)<worldY(m)) b=m; else a=m; }
+      gHit=b; return;
+    }
+    prev=y;
+  }
+}
+// Posición final en el mundo, con bote y deslizamiento.
+vec3 place(float t){
+  if(gHit<0.0||t<=gHit) return uRot*position(t)+uPos;
+  vec3 h=uRot*position(gHit)+uPos, v=(uRot*position(gHit)-uRot*position(max(gHit-.01,0.0)))/.01;
+  float d=t-gHit, k=uCollide==2?.45:.15;
+  h.xz+=v.xz*k*(1.0-exp(-4.0*d))/4.0;
+  if(uCollide==2){ float g=max(uGravity,2.0), u0=min(-v.y,12.0)*.35; h.y+=max(0.0,u0*d-.5*g*d*d); }
+  return h;
+}
+float restTime(float t){ return gHit<0.0?t:min(t,gHit+(uCollide==2?.35:.03)); }
+mat3 turn(vec3 a, float r){ float c=cos(r), s=sin(r), k=1.0-c;
+  return mat3(c+a.x*a.x*k,a.y*a.x*k+a.z*s,a.z*a.x*k-a.y*s, a.x*a.y*k-a.z*s,c+a.y*a.y*k,a.z*a.y*k+a.x*s, a.x*a.z*k+a.y*s,a.y*a.z*k-a.x*s,c+a.z*a.z*k); }
 
 void main(){
   int id=gl_InstanceID; float fi=float(id)/float(uAmount);
@@ -73,25 +102,26 @@ void main(){
   else { float x=(uT-birth)/uLife; k=int(floor(x)); age=fract(x)*uLife; if(x<0.0) age=-1.0; }
   gKey=pcg(uint(id)+pcg(uint(k)*1973u+uint(uSeed)*9277u));
   float life=uLife*(1.0-uLifeR*rnd(0u)*.95);
-  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0;
+  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0; vPos=vec3(0); vDig=0.0;
   if(age<0.0||age>=life) return;
   setup();
   float u=age/life;
   int cell=gl_VertexID/6, cx=cell%uGrid.x, cy=cell/uGrid.x;
   vec2 corner[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
   vec2 uv=(vec2(cx,cy)+corner[gl_VertexID%6])/vec2(uGrid);
-  float ue=1.0-pow(1.0-u,uEase);
+  float ue=1.0-pow(1.0-u,uEase), uu=u;
   float s=uSize*(1.0-uSizeR*rnd(13u)*.9)*mix(uS0,uS1,ue);
-  float ang=uAngle+(rnd(14u)-.5)*TAU*uAngleR+uSpin*age*(uAngleR>0.0&&rnd(15u)<.5?-1.0:1.0);
+  findHit(age, uRender==8?s*.28:s*.1);
+  float ang=uAngle+(rnd(14u)-.5)*TAU*uAngleR+uSpin*restTime(age)*(uAngleR>0.0&&rnd(15u)<.5?-1.0:1.0);
   float ca=cos(ang), sa=sin(ang); vec2 q=uv-.5;
-  vec3 off=vec3(0,uHeight,0), P=position(age), W; float extra=1.0; vHeight=uv.y;
+  vec3 off=uPos, P=position(age), C=place(age), W; float extra=1.0; vHeight=uv.y;
   if(uRender==0){
     vec2 r=vec2(q.x, q.y*uAspect)*s; r=vec2(r.x*ca-r.y*sa, r.x*sa+r.y*ca);
-    W=tilt(P)+off+uRight*r.x+uUp*r.y;
+    W=C+uRight*r.x+uUp*r.y;
   } else if(uRender==1){
-    vec3 v=tilt((position(age+.004)-position(max(age-.004,0.0)))/(age<.004?.004+age:.008));
+    vec3 v=(place(age+.004)-place(max(age-.004,0.0)))/(age<.004?.004+age:.008);
     float sp=length(v); vec3 d=sp>1e-4?v/sp:uUp;
-    vec3 c=tilt(P)+off, side=cross(d,normalize(uCam-c)); float sl=length(side); side=sl>1e-3?side/sl:uRight;
+    vec3 c=C, side=cross(d,normalize(uCam-c)); float sl=length(side); side=sl>1e-3?side/sl:uRight;
     W=c+side*q.x*s+d*q.y*(s*uAspect+sp*uStretch);
   } else if(uRender==2){
     vec2 r=vec2(q.x, q.y*uAspect)*s; r=vec2(r.x*ca-r.y*sa, r.x*sa+r.y*ca);
@@ -102,6 +132,34 @@ void main(){
     d=length(d)>1e-5?normalize(d):uUp;
     vec3 side=cross(d,normalize(uCam-c)); float sl=length(side); side=sl>1e-3?side/sl:uRight;
     W=c+side*q.x*s*(.15+.85*uv.y); extra=uv.y*uv.y*(age<back?0.0:1.0);
+  } else if(uRender==6){                 // arco: x recorre el tajo, y va del interior al filo
+    float a=ang+uArc*(uv.x-.5), w=uThick*pow(max(sin(3.14159265*clamp(uv.x,.02,.98)),0.0),.6);
+    float r=s*.5*(1.0-w*(1.0-uv.y));
+    W=tilt(P+vec3(cos(a)*r,0,-sin(a)*r))+off;
+    uu=(u-uv.x*uSweep)/(1.0-uSweep);       // cada punto vive desde que pasa la hoja
+    extra=uu<0.0?0.0:(1.0+1.6*exp(-uu*12.0))*smoothstep(0.0,.06,uv.x)*smoothstep(1.0,.94,uv.x);
+    uu=clamp(uu,0.0,1.0);
+  } else if(uRender==7){                 // terreno: hueco, borde y transición
+    float a=uv.x*TAU, r=uv.y; vec2 d=vec2(cos(a),sin(a))*r;
+    float grow=clamp(s/max(uSize,1e-3),0.0,1.0), life=1.0-smoothstep(1.0-max(uFadeOut,1e-3),1.0,u);
+    float n=textureLod(uNoise,d*uSize*.16+vec2(rnd(16u),rnd(17u)),0.0).a-.5;
+    float n2=textureLod(uNoise,d*uSize*.55+vec2(rnd(17u),rnd(16u)),0.0).a-.5, rr=r*(1.0+n*uRough*.5);
+    float h=-uDepth*(1.0-smoothstep(0.0,.58,rr))+uRim*exp(-pow((rr-.64)/.14,2.0))*(1.0+n2*uRough*2.6);
+    h+=n2*uRough*(uDepth+uRim)*.35*(1.0-smoothstep(.6,.95,r));
+    h*=grow*life*(1.0-smoothstep(.8,1.0,r));
+    vDig=clamp(-h/max(uDepth,.05),0.0,1.0);
+    W=tilt(P+vec3(d.x*s*.5,h,-d.y*s*.5))+off+vec3(0,.006,0);
+    extra=1.0-smoothstep(.72,.98,r+n*.25);
+    uv=d*.5+.5;
+  } else if(uRender==8){                 // bloque: esfera de pocas caras, deformada por instancia
+    ivec2 g=ivec2(round(uv*vec2(uGrid))); g.x%=uGrid.x; bool pole=g.y==0||g.y==uGrid.y;
+    uint vk=pcg(gKey+uint(pole?97*g.y:g.x*13+g.y*131)); float hr=float(vk>>8)/16777216.0;
+    float a=float(g.x)/float(uGrid.x)*TAU, t=(float(g.y)/float(uGrid.y)-.5)*3.14159265;
+    vec3 n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); n/=mix(1.0,max(abs(n.x),max(abs(n.y),abs(n.z))),.7);
+    vec3 l=n*s*.5*(.72+.4*hr); l.y*=uAspect;
+    if(uAngleR>0.0) l=turn(normalize(vec3(rnd(20u),rnd(21u),rnd(22u))-.5),ang)*l;
+    else { vec3 y=length(gV0)>1e-3?normalize(gV0):vec3(0,1,0), x=normalize(cross(y,vec3(.31,.2,.93))); l=mat3(x,y,cross(x,y))*turn(vec3(0,1,0),rnd(20u)*TAU)*l; }
+    W=C+uRot*l;
   } else {
     float a=uv.x*TAU+ang; vec3 l,n;
     if(uRender==4){ float t=(uv.y-.5)*3.14159265; n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); l=n*s*.5; l.y*=uAspect; }
@@ -110,7 +168,7 @@ void main(){
     W=tilt(P+l)+off; n=tilt(n);
     vRim=abs(dot(n,normalize(uCam-W)));
   }
-  vUV=uv; vU=u; vSeed=vec2(rnd(16u),rnd(17u));
+  vPos=W; vUV=uv; vU=u=uu; vSeed=vec2(rnd(16u),rnd(17u));
   float f=smoothstep(0.0,max(uFadeIn,1e-4),u+(uFadeIn<=0.0?1.0:0.0))*(uFadeOut<=0.0?1.0:1.0-smoothstep(1.0-uFadeOut,1.0,u));
   float fl=.5+.5*sin(uClock*23.0+vSeed.x*50.0)*sin(uClock*37.0+vSeed.y*70.0+1.0);
   vAlpha=f*extra*(1.0-uFlicker*fl);
@@ -120,17 +178,32 @@ void main(){
 """
 
 PARTICLE_FS = """#version 330 core
-in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
+in vec3 vPos; in float vDig; in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
 uniform sampler2D uTex, uNoise; uniform vec3 uC0, uC1, uC2;
 uniform float uOpacity, uEmit, uCore, uErosion, uErosionSoft, uDistort, uFresnel, uEnds, uAdd, uClock;
 uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
 vec2 cell(vec2 uv, float f){ float i=mod(floor(f),16.0); return (vec2(mod(i,4.0),3.0-floor(i/4.0))+clamp(uv,.004,.996))*.25; }
 void main(){
-  if(vAlpha<=0.0||(uRender==4&&vWorldY<0.0)) discard;   // las esferas se cortan en el suelo
+  if(vAlpha<=0.0||((uRender==4||uRender==8)&&vWorldY<0.0)) discard;   // esferas y bloques se cortan en el suelo
+  if(uRender>=7){                        // superficies sólidas: caras planas con luz
+    vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos))); if(n.y<0.0&&uRender==7) n=-n;
+    float grain=texture(uNoise,uRender==7?vPos.xz*.35:vPos.xy*.5+vSeed).a;
+    vec3 ramp=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);
+    float lit=.32+.85*max(dot(n,normalize(vec3(.45,.75,.5))),0.0)+.18*max(-n.x,0.0);
+    float al=min(1.0,vAlpha*uOpacity*(uRender==8?1.6:1.0));
+    vec3 c=(uRender==7?uC0:ramp)*(.65+.7*grain)*lit;
+    if(uRender==7){                      // fisuras: del color medio al final al enfriarse
+      float g=texture(uTex,vUV).a; c*=1.0-.55*vDig;
+      c+=mix(uC1,uC2,smoothstep(0.0,.8,vU))*g*uEmit*(1.0-smoothstep(.25,1.0,vU)*.85);
+    } else c*=uEmit;
+    if(al<.01) discard;
+    frag=vec4(c*al,al); return;
+  }
   vec2 uv=vUV*uTile-uScroll*uClock;
   if(uDistort>0.0) uv+=(vec2(texture(uNoise,vUV*.7+vec2(vSeed.x,-uClock*.35)).a,
                             texture(uNoise,vUV*.7+vec2(uClock*.13,vSeed.y-uClock*.27)).a)-.5)*uDistort*.6;
+  if(uRender==6) uv.y=clamp(uv.y,.01,.99);   // el filo no debe repetirse por arriba
   // Los flipbooks no usan mipmaps: evita que se mezclen cuadros vecinos.
   vec4 t = uFlipbook==1 ? mix(textureLod(uTex,cell(fract(uv),vFrame),0.0),textureLod(uTex,cell(fract(uv),vFrame+1.0),0.0),FRAMEMIX)
                         : texture(uTex,uv);
@@ -139,12 +212,12 @@ void main(){
     float n=texture(uNoise,vUV*.8+vSeed).a, th=uErosion*vU*(1.0+uErosionSoft)-uErosionSoft;
     a*=smoothstep(th,th+uErosionSoft,n);
   }
-  if(uRender>=4){
+  if(uRender==4||uRender==5){
     float rim=pow(1.0-clamp(vRim,0.0,1.0),2.2);
     a*= uFresnel>=0.0 ? mix(1.0,rim+.06,uFresnel) : mix(1.0,pow(clamp(vRim,0.0,1.0),1.6),-uFresnel);
     a*= mix(1.0,smoothstep(0.0,.12,vHeight)*(1.0-smoothstep(.35,1.0,vHeight)),uEnds);
   }
-  if(uRender!=2&&uRender!=4) a*=smoothstep(-.14,.02,vWorldY);   // se funde al tocar el suelo
+  if(uRender!=2&&uRender!=4&&uRender!=7) a*=smoothstep(-.14,.02,vWorldY);   // se funde al tocar el suelo
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;
   vec3 c=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);

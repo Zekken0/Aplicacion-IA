@@ -61,13 +61,42 @@ Evita el blanco puro como color inicial; el brillo ya lo aclara. Prueba el efect
 <li>Todo se ve blanco: baja «Intensidad de brillo» o la cantidad en capas aditivas.</li>
 </ul>
 
-<h3>8. Rendimiento</h3>
+<h3>8. Combos que se sienten bien</h3>
+<p>Un combo no es una lista de efectos: es <b>ritmo</b>. En la pestaña <b>Combo</b> cada golpe tiene su momento, su sacudida y su pausa.</p>
+<table cellpadding="5">
+<tr><td><b>Tipo de golpe</b></td><td><b>Pausa de impacto</b></td><td><b>Sacudida</b></td></tr>
+<tr><td>Ligero</td><td>0.03–0.06 s (2–4 fotogramas)</td><td>0.05–0.15</td></tr>
+<tr><td>Medio</td><td>0.08–0.13 s (5–8 fotogramas)</td><td>0.2–0.4</td></tr>
+<tr><td>Pesado</td><td>0.13–0.2 s (8–12 fotogramas)</td><td>0.5–0.7</td></tr>
+<tr><td>Remate o jefe</td><td>0.2–0.33 s (12–20 fotogramas)</td><td>0.8–1</td></tr>
+</table>
+<p>Son puntos de partida: cada juego usa los suyos. Por encima de 0.33 s la pausa se confunde con un fallo.</p>
+<ul>
+<li><b>Varía la trayectoria:</b> cambia el ladeo en cada golpe. Dos cortes iguales seguidos parecen un error.</li>
+<li><b>Acelera y calla:</b> junta los golpes del centro y deja 0.2–0.3 s de silencio antes del remate.</li>
+<li><b>Escala:</b> cada golpe un poco mayor que el anterior; el remate, con diferencia.</li>
+<li><b>El contacto no es el inicio:</b> la hoja aparece antes. Las chispas y la pausa van cuando cruza al enemigo.</li>
+<li><b>Un color para el combo y otro para el remate.</b> El arma se reconoce por su tono.</li>
+<li><b>Muchos golpes, poco detalle:</b> con 16 cortes, cada uno debe ser fino y breve.</li>
+</ul>
+
+<h3>9. Romper el terreno</h3>
+<ol>
+<li><b>Terreno:</b> malla que hunde el centro y levanta el borde. Usa aceleración de escala 8–10 para que ocurra de golpe.</li>
+<li><b>Bloques grandes</b> alrededor, con resistencia muy alta: brotan y se quedan clavados. Tapan la unión con el suelo.</li>
+<li><b>Escombros</b> con gravedad 13–16 y «Rebota».</li>
+<li><b>Polvo</b> en el mismo instante: esconde el cambio.</li>
+<li><b>Fisuras</b> brillantes que se enfrían y permanecen: el escenario recuerda el golpe.</li>
+</ol>
+<p>Para que una grieta avance, repite el mismo tramo más lejos y un poco más tarde (0.08–0.12 s). Nada viaja de verdad: lo hace el retraso.</p>
+
+<h3>10. Rendimiento</h3>
 <p>Lo que más cuesta no es el número de partículas, sino <b>cuántos píxeles pintan unas encima de otras</b>.
 Diez nubes de humo que llenan la pantalla pesan más que mil chispas. Por orden, prueba a: reducir tamaño, reducir cantidad, acortar duración y unir capas parecidas.</p>
 
-<h3>9. Accesibilidad</h3>
+<h3>11. Accesibilidad</h3>
 <p>Evita más de tres destellos por segundo a pantalla completa, ya que pueden afectar a personas fotosensibles.
-No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
+Ofrece en tu juego opciones para quitar la sacudida y la pausa de impacto. No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
 """
 
 SHORTCUTS = """
@@ -115,8 +144,22 @@ def recipe(effect):
     out = [f"<h2>{e(effect['name'])}</h2><p>{e(effect['description'])}</p>"]
     if effect["steps"]:
         out.append("<h3>Cómo se construye</h3><ol>" + "".join(f"<li>{e(s)}</li>" for s in effect["steps"]) + "</ol>")
-    out.append("<h3>Capas, una por una</h3><p style='color:#9fb4cc'>Pulsa «ver sola» para aislar una capa y entender qué aporta.</p>")
+    out.append("<h3>Capas y golpes</h3><p style='color:#9fb4cc'>Pulsa «ver sola» para aislar una capa y entender qué aporta.</p>")
+    if effect["hits"]:
+        out.append("<p><b>Ritmo del combo</b></p><table cellpadding='4'>")
+        last = None
+        for h in effect["hits"]:
+            gap = "" if last is None else f"{h['time'] - last:.2f} s después"
+            last = h["time"]
+            out.append(f"<tr><td>{h['time']:.2f} s</td><td><b>{e(h['name'])}</b></td><td>{gap}</td><td>pausa {h['stop']:.2f} s</td><td>sacudida {h['shake']:.2f}</td>"
+                       f"<td><a href='hit:{h['id']}'>ver solo</a></td></tr>")
+        out.append("</table>")
+    seen = set()
     for i, l in enumerate(effect["layers"]):
+        key = (l["name"], l["note"])
+        if l["hit"] and key in seen:        # los golpes repiten sus capas: basta explicarlas una vez
+            continue
+        seen.add(key)
         when = f"empieza a los {l['delay']:.2f} s · " if l["delay"] else ""
         mat = f" · material {e(l['material'])}" if l["material"] else ""
         out.append(f"<p><b>{i + 1}. {e(l['name'])}</b> &nbsp; <a href='solo:{i}'>ver sola</a> · <a href='layer:{i}'>editar</a><br>"

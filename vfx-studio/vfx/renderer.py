@@ -13,20 +13,21 @@ from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from . import shaders as S
-from .properties import BLENDS, DIRECTIONS, FLIPBOOKS, RENDERS, SHAPES, TEXTURES
+from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, RENDERS, SHAPES, TEXTURES
 
-GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20)}
+GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4)}
+SOLID = {"Terreno", "Bloque"}        # escriben profundidad
 # uniform -> propiedad (sin conversión)
 _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness", uRadius="radius", uShapeH="shape_height",
-               uHeight="height", uSpeed="speed", uSpeedR="speed_random", uGravity="gravity", uDrag="drag", uOrbit="orbit",
+               uThick="thickness", uSweep="sweep", uDepth="terrain_depth", uRim="terrain_rim", uRough="terrain_rough", uSpeed="speed", uSpeedR="speed_random", uGravity="gravity", uDrag="drag", uOrbit="orbit",
                uTurb="turbulence", uTurbS="turbulence_scale", uSize="size", uSizeR="size_random", uS0="size_start",
                uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
                uEmit="emission_power", uCore="core", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
                uFresnel="fresnel", uEnds="soft_ends")
-_ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uTilt="tilt")
+_ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uArc="arc")
 _ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0}
-_FIXED_FRAMES = {"roca", "cristal", "runas", "nube", "digital", "polvo", "rayo", "arcos"}
+_FIXED_FRAMES = {"roca", "cristal", "runas", "nube", "poligono", "digital", "polvo", "rayo", "arcos"}
 
 
 def surface_format():
@@ -35,6 +36,15 @@ def surface_format():
     f.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
     f.setSwapInterval(1)
     return f
+
+
+def rotation(layer):
+    """Matriz 3x3 (por filas): ladeo, después inclinación y al final orientación."""
+    a, b, c = (math.radians(layer[k]) for k in ("roll", "tilt", "yaw"))
+    ca, sa, cb, sb, cc, sc = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+    return ((cc * cb, -cc * sb * ca + sc * sa, cc * sb * sa + sc * ca),
+            (sb, cb * ca, -cb * sa),
+            (-sc * cb, sc * sb * ca + cc * sa, -sc * sb * sa + cc * ca))
 
 
 class Program:
@@ -82,7 +92,9 @@ class Preview(QOpenGLWidget):
         self.setAccessibleName("Vista previa 3D del efecto")
         self.texture_dir = Path(texture_dir)
         self.effect, self.elapsed, self.speed = None, 0.0, 1.0
-        self.solo = -1
+        self.solo = frozenset()        # capas aisladas; vacío = todas
+        self.impact = True             # sacudida y pausa de los golpes
+        self._freeze, self._shake, self._shake_age = 0.0, 0.0, 9.0
         self.background = "#0b1018"
         self.bloom, self.show_grid, self.show_dummy = .8, True, False
         self.reset_camera()
@@ -120,14 +132,35 @@ class Preview(QOpenGLWidget):
 
     def seek(self, seconds):
         self.elapsed = max(0.0, float(seconds))
+        self._freeze, self._shake_age = 0.0, 9.0
         self.time_changed.emit(self.elapsed)
         self.update()
 
     def _tick(self):
         # Limita el salto para que una pausa del sistema no adelante el efecto.
-        self.elapsed += min(self.clock.restart() / 1000, .1) * self.speed
+        self.advance(min(self.clock.restart() / 1000, .1) * self.speed)
         self.time_changed.emit(self.elapsed)
         self.update()
+
+    def advance(self, dt):
+        """Avanza el efecto. Al cruzar un golpe se detiene en él y sacude la cámara."""
+        self._shake_age += dt
+        if self._freeze > 0:
+            self._freeze -= dt
+            if self._freeze > 0:
+                return
+            dt, self._freeze = -self._freeze, 0.0
+        new = self.elapsed + dt
+        if self.impact and self.effect:
+            d = max(.1, self.effect["duration"])
+            base = self.elapsed // d * d
+            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"]) for h in self.effect["hits"] for k in (0, 1))
+            for t, stop, shake in marks:
+                if self.elapsed < t <= new and (stop > 0 or shake > 0):
+                    new, self._freeze = t, stop
+                    self._shake, self._shake_age = shake, 0.0
+                    break
+        self.elapsed = new
 
     # ------------------------------------------------------------- OpenGL
     def initializeGL(self):
@@ -202,7 +235,14 @@ class Preview(QOpenGLWidget):
         y, p = math.radians(self.yaw), math.radians(self.pitch)
         eye = self.target + QVector3D(math.sin(y) * math.cos(p), math.sin(p), math.cos(y) * math.cos(p)) * self.distance
         view, proj = QMatrix4x4(), QMatrix4x4()
-        view.lookAt(eye, self.target, QVector3D(0, 1, 0))
+        target = self.target
+        amp = self._shake * math.exp(-self._shake_age * 7) * .16 if self.impact else 0
+        if amp > .0005:
+            t = self._shake_age
+            side = QVector3D(math.cos(y), 0, -math.sin(y))
+            move = (side * math.sin(t * 71) + QVector3D(0, 1, 0) * math.sin(t * 89 + 1.3)) * amp * self.distance / 6
+            eye, target = eye + move, target + move * .6
+        view.lookAt(eye, target, QVector3D(0, 1, 0))
         proj.perspective(42, w / max(h, 1), .05, 200)
         return proj * view, view, eye
 
@@ -265,8 +305,8 @@ class Preview(QOpenGLWidget):
         gl.glActiveTexture(gl.GL_TEXTURE0)
         duration = max(.1, self.effect["duration"])
         for i, l in enumerate(self.effect["layers"]):
-            if self.solo >= 0:
-                if i != self.solo:
+            if self.solo:
+                if i not in self.solo:
                     continue
             elif not l["visible"]:
                 continue
@@ -278,6 +318,11 @@ class Preview(QOpenGLWidget):
                 gl.glUniform1f(p[u], l[k])
             for u, k in _ANGLES.items():
                 gl.glUniform1f(p[u], math.radians(l[k]))
+            rot = rotation(l)
+            gl.glUniformMatrix3fv(p["uRot"], 1, False, [rot[r][c] for c in range(3) for r in range(3)])
+            gl.glUniform3f(p["uPos"], l["pos_x"], l["height"], l["pos_z"])
+            gl.glUniform1i(p["uCollide"], COLLISIONS.index(l["collision"]))
+            gl.glDepthMask(gl.GL_TRUE if l["render"] in SOLID else gl.GL_FALSE)
             gl.glUniform1f(p["uT"], t)
             gl.glUniform1f(p["uClock"], self.elapsed)
             gl.glUniform1i(p["uCycle"], int(self.elapsed // duration))

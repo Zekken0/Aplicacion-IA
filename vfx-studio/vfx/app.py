@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QTabWidget, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from . import VERSION, godot_export, guides, materials, model, prefabs
-from .properties import BY_GROUP, DURATION, FLIPBOOKS, GROUPS, PROPS
+from .properties import BY_GROUP, DURATION, FLIPBOOKS, GROUPS, HIT_PROPS, PROPS
 from .renderer import Preview, surface_format
-from .widgets import PropRow, Section, Timeline, texture_icon
+from .widgets import HitDialog, PropRow, Section, Timeline, texture_icon
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 TEXTURES, THUMBS = ROOT / "data" / "textures", ROOT / "data" / "thumbs"
@@ -51,7 +51,7 @@ QSlider::handle:horizontal:disabled{background:#4a5a70} QSlider::sub-page:horizo
 QScrollBar:vertical{background:#141c28;width:11px} QScrollBar::handle:vertical{background:#3b4d68;border-radius:5px;min-height:30px}
 QScrollBar::add-line,QScrollBar::sub-line{height:0;width:0}
 QFrame#help{border:1px solid #5a86bd;background:#1c2636} QToolTip{background:#0e1520;color:#e7edf6;border:1px solid #5a86bd;padding:4px}
-QMenu{background:#1c2636;border:1px solid #465b76} QMenu::item{padding:6px 22px} QMenu::item:selected{background:#315b85}
+QMenu{background:#1c2636;border:1px solid #465b76} QMenu::item{padding:6px 22px} QMenu::item:selected{background:#315b85} QMenu::indicator{width:13px;height:13px;margin-left:6px;border:1px solid #7f95b2;border-radius:3px} QMenu::indicator:checked{background:#5aa9ff}
 """
 
 # Propiedades que solo cuentan con ciertos valores: el resto se atenúa.
@@ -61,10 +61,17 @@ RELEVANT = {
     "turbulence_scale": lambda l: l["turbulence"] > 0,
     "taper": lambda l: l["render"] == "Cilindro",
     "stretch": lambda l: l["render"] in ("Estirada", "Estela"),
-    "aspect": lambda l: l["render"] != "Estela",
+    "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno"),
     "angle": lambda l: l["render"] not in ("Estirada", "Estela"),
     "angle_random": lambda l: l["render"] not in ("Estirada", "Estela"),
     "spin": lambda l: l["render"] not in ("Estirada", "Estela"),
+    "arc": lambda l: l["render"] == "Arco",
+    "thickness": lambda l: l["render"] == "Arco",
+    "sweep": lambda l: l["render"] == "Arco",
+    "terrain_depth": lambda l: l["render"] == "Terreno",
+    "terrain_rim": lambda l: l["render"] == "Terreno",
+    "terrain_rough": lambda l: l["render"] == "Terreno",
+    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro"),
     "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "erosion_soft": lambda l: l["erosion"] > 0,
@@ -104,7 +111,7 @@ class Main(QMainWindow):
         self.history, self.future = [], []
         self._merge, self._saved, self._loading = ("", 0.0), copy.deepcopy(self.effect), False
         self.resize(1500, 920)
-        self.setMinimumSize(1080, 640)
+        self.setMinimumSize(1180, 640)
         self.setStyleSheet(STYLE)
         self._build()
         self.fill_library()
@@ -252,13 +259,21 @@ class Main(QMainWindow):
         self.time_label.setMinimumWidth(54)
         row.addWidget(self.time_label)
         row.addStretch()
-        for text, attr, on, tip in (("Resplandor", "bloom", True, "Simula el efecto bloom de los juegos"), ("Rejilla", "show_grid", True, "Cada cuadro mide 1 metro"),
-                                    ("Maniquí", "show_dummy", False, "Figura de 1,8 m para comparar la escala")):
-            c = QCheckBox(text)
+        view = QPushButton("Ver")
+        view.setToolTip("Qué se muestra en la vista previa")
+        menu = QMenu(view)
+        menu.setToolTipsVisible(True)
+        for text, attr, on, tip in (("Resplandor (bloom)", "bloom", True, "Simula el efecto bloom de los juegos"), ("Rejilla de 1 metro", "show_grid", True, "Cada cuadro mide 1 metro"),
+                                    ("Sacudida y pausa de impacto", "impact", True, "Desactívalo si el movimiento te molesta"),
+                                    ("Maniquí de 1.8 m", "show_dummy", False, "Figura para comparar la escala; en los combos hace de enemigo")):
+            c = QAction(text, menu)
+            c.setCheckable(True)
             c.setChecked(on)
             c.setToolTip(tip)
             c.toggled.connect(lambda s, a=attr: (setattr(self.preview, a, (.8 if s else 0.0) if a == "bloom" else s), self.preview.update()))
-            row.addWidget(c)
+            menu.addAction(c)
+        view.setMenu(menu)
+        row.addWidget(view)
         bg = QComboBox()
         bg.setAccessibleName("Fondo de la vista previa")
         bg.setToolTip("Comprueba que el efecto se lee sobre fondos distintos")
@@ -269,7 +284,11 @@ class Main(QMainWindow):
         self.timeline = Timeline()
         self.timeline.seek.connect(self._seek)
         self.timeline.picked.connect(lambda i: self.layers.setCurrentRow(i))
-        v.addWidget(self.timeline)
+        self.time_area = QScrollArea()
+        self.time_area.setWidgetResizable(True)
+        self.time_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.time_area.setWidget(self.timeline)
+        v.addWidget(self.time_area)
         self.perf = QLabel()
         self.perf.setWordWrap(True)
         v.addWidget(self.perf)
@@ -279,6 +298,7 @@ class Main(QMainWindow):
         self.recipe.setOpenLinks(False)
         self.recipe.anchorClicked.connect(self._recipe_link)
         tabs.addTab(self.recipe, "Cómo se hace")
+        tabs.addTab(self._build_combo(), "Combo")
         guide = QTextBrowser()
         guide.setHtml(guides.GUIDE + guides.SHORTCUTS)
         tabs.addTab(guide, "Guía de VFX")
@@ -299,6 +319,147 @@ class Main(QMainWindow):
         split.setSizes([620, 240])
         split.setStretchFactor(0, 1)
         return split
+
+    def _build_combo(self):
+        w = QWidget()
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 4, 0, 0)
+        left = QVBoxLayout()
+        self.hits = QListWidget()
+        self.hits.setAccessibleName("Golpes del combo")
+        self.hits.setMinimumHeight(70)
+        self.hits.currentRowChanged.connect(self._hit_selected)
+        left.addWidget(self.hits, 1)
+        row = QHBoxLayout()
+        row.addWidget(button("+ Añadir golpe…", self.add_hit, "Inserta otro prefab como golpe de este efecto", primary=True))
+        self.hit_buttons = [button("Repetir", self.repeat_hit, "Copia el golpe seleccionado un poco después"),
+                            button("Ver solo", self.solo_hit, "Aísla el golpe seleccionado"), button("Quitar", self.delete_hit, "Quita el golpe y todas sus capas")]
+        for b in self.hit_buttons:
+            row.addWidget(b)
+        left.addLayout(row)
+        h.addLayout(left, 1)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        inner = QWidget()
+        v = QVBoxLayout(inner)
+        self.hit_name = QLineEdit()
+        self.hit_name.setAccessibleName("Nombre del golpe")
+        self.hit_name.textEdited.connect(self._hit_rename)
+        v.addWidget(self.hit_name)
+        self.hit_rows = {}
+        for k in ("time", "shake", "stop"):
+            r = PropRow(HIT_PROPS[k])
+            r.changed.connect(self._hit_changed)
+            self.hit_rows[k] = r
+            v.addWidget(r)
+        v.addStretch()
+        area.setWidget(inner)
+        self.hit_panel = area
+        h.addWidget(area, 1)
+        return w
+
+    # ================================================================ combo
+    def _hit(self):
+        i = self.hits.currentRow()
+        return self.effect["hits"][i] if 0 <= i < len(self.effect["hits"]) else None
+
+    def _fill_hits(self, keep=None):
+        loading, self._loading = self._loading, True
+        row = max(0, self.hits.currentRow())
+        self.hits.clear()
+        for h in self.effect["hits"]:
+            n = sum(l["hit"] == h["id"] for l in self.effect["layers"])
+            self.hits.addItem(f"{h['time']:.2f} s   {h['name']}   ({n} capas)")
+        ids = [h["id"] for h in self.effect["hits"]]
+        if ids:
+            self.hits.setCurrentRow(ids.index(keep) if keep in ids else min(row, len(ids) - 1))
+        self._loading = loading
+        self._hit_selected()
+
+    def _hit_selected(self, *_):
+        h = self._hit()
+        self.hit_panel.setEnabled(bool(h))
+        for b in self.hit_buttons:
+            b.setEnabled(bool(h))
+        if h:
+            for k, r in self.hit_rows.items():
+                r.set_value(h[k])
+            if self.hit_name.text() != h["name"]:
+                self.hit_name.setText(h["name"])
+
+    def _hit_changed(self, key, value):
+        h = self._hit()
+        if not h or self._loading:
+            return
+        self._push(f"hit{h['id']}:{key}")
+        if key == "time":
+            model.move_hit(self.effect, h["id"], value)
+        else:
+            h[key] = value
+        self.duration.set_value(self.effect["duration"])
+        self._show_layer()
+        self._fill_hits(h["id"])
+        self._after()
+
+    def _hit_rename(self, text):
+        h = self._hit()
+        if h:
+            self.edit(f"hit{h['id']}:name", lambda: h.update(name=text))
+            self._fill_hits(h["id"])
+
+    def add_hit(self):
+        options = [e for e in prefabs.ALL + [x for _, x in model.user_effects()] if model.can_be_hit(e)]
+        last = max((h["time"] for h in self.effect["hits"]), default=None)
+        d = HitDialog(options, self._thumb, 0.0 if last is None else round(min(60, last + .3), 2), self)
+        if d.exec() == HitDialog.DialogCode.Accepted and d.effect():
+            self.insert(d.effect(), **d.values())
+
+    def insert(self, prefab, **values):
+        before = copy.deepcopy(self.effect)
+        try:
+            ids = model.insert_hit(self.effect, prefab, **values)
+        except ValueError as e:
+            return QMessageBox.warning(self, "No se pudo añadir", str(e))
+        after, self.effect = self.effect, before
+        self._push("")
+        self.effect = after
+        self.refresh()
+        self._fill_hits(ids[0])
+        self.say(f"«{prefab['name']}» añadido al combo en {values['time']:.2f} s.")
+
+    def repeat_hit(self):
+        h = self._hit()
+        own = [copy.deepcopy(l) for l in self.effect["layers"] if h and l["hit"] == h["id"]]
+        if not own:
+            return
+        start = min([l["delay"] for l in own] + [h["time"]])
+        for l in own:
+            l["delay"] -= start
+        single = model.new_effect(h["name"], layers=own, duration=.1, hits=[dict(h, time=h["time"] - start)])
+        self.insert(single, time=min(60.0, start + .25))
+
+    def delete_hit(self):
+        h = self._hit()
+        if not h:
+            return
+        if all(l["hit"] == h["id"] for l in self.effect["layers"]):
+            return self.say("Es el único golpe: el efecto necesita al menos una capa.")
+        self._push("")
+        model.remove_hit(self.effect, h["id"])
+        self.solo_b.setChecked(False)
+        self.refresh()
+        self.say(f"Golpe «{h['name']}» quitado. Ctrl+Z lo recupera.")
+
+    def solo_hit(self, ident=None):
+        h = next((x for x in self.effect["hits"] if x["id"] == ident), None) if ident else self._hit()
+        own = frozenset(i for i, l in enumerate(self.effect["layers"]) if h and l["hit"] == h["id"])
+        if not own:
+            return
+        again = self.preview.solo == own
+        self.solo_b.setChecked(False)
+        self.preview.solo = frozenset() if again else own
+        self.preview.update()
+        self.say("Se muestran todas las capas." if again else f"Solo se muestra «{h['name']}». Pulsa otra vez para ver todo.")
 
     def _build_inspector(self):
         panel = QFrame()
@@ -366,6 +527,8 @@ class Main(QMainWindow):
         self.rows, self.sections = {}, []
         for g in GROUPS:
             s = Section(g)
+            if g in ("Colocación", "Arco de espada", "Terreno"):
+                s.header.setChecked(False)
             for p in BY_GROUP[g]:
                 r = PropRow(p, (lambda n: texture_icon(TEXTURES, n, size=40)) if p.key == "texture" else None)
                 r.changed.connect(self.set_prop)
@@ -516,6 +679,7 @@ class Main(QMainWindow):
         self.redo_b.setEnabled(bool(self.future))
         self.preview.set_effect(self.effect)
         self.timeline.set_effect(self.effect, self.layer)
+        self.time_area.setFixedHeight(min(150, self.timeline.height()))
         l = self.current()
         for k, test in RELEVANT.items():
             ok = test(l)
@@ -539,6 +703,7 @@ class Main(QMainWindow):
     def load(self, effect, view=None):
         self.effect, self.layer = effect, 0
         self.solo_b.setChecked(False)
+        self.preview.solo = frozenset()
         self.preview.reset_camera()
         if view in prefabs.VIEWS:
             _, d, h, pitch, yaw = prefabs.VIEWS[view]
@@ -564,6 +729,7 @@ class Main(QMainWindow):
         self.layers.setCurrentRow(self.layer)
         self._loading = False
         self._show_layer()
+        self._fill_hits()
         self.recipe.setHtml(guides.recipe(self.effect))
         self._after()
 
@@ -577,8 +743,11 @@ class Main(QMainWindow):
         self.note.setText(l["note"])
         self.note.setVisible(bool(l["note"]))
         self.mat_apply.setText(f"Aplicar a «{l['name']}»")
+        for g, sec in self.sections:
+            if g in ("Arco de espada", "Terreno"):
+                sec.header.setChecked(l["render"] == {"Arco de espada": "Arco"}.get(g, "Terreno"))
         if self.solo_b.isChecked():
-            self.preview.solo = self.layer
+            self.preview.solo = frozenset({self.layer})
         self._loading = False
 
     def select_layer(self, row):
@@ -657,7 +826,7 @@ class Main(QMainWindow):
         self._restore(self.future, self.history, "Cambio rehecho.")
 
     def _solo(self, on):
-        self.preview.solo = self.layer if on else -1
+        self.preview.solo = frozenset({self.layer}) if on else frozenset()
         self.preview.update()
 
     def _mode(self, *_):
@@ -665,6 +834,7 @@ class Main(QMainWindow):
         for g, s in self.sections:
             for p in BY_GROUP[g]:
                 self.rows[p.key].setVisible(adv or p.basic)
+            s.setVisible(adv or any(p.basic for p in BY_GROUP[g]))
 
     def tool_hue(self):
         v, ok = QInputDialog.getInt(self, "Cambiar tono", "Grados de giro del tono (-180 a 180).\nEjemplo: 180 convierte el naranja en azul.", 120, -180, 180)
@@ -696,6 +866,8 @@ class Main(QMainWindow):
     def _recipe_link(self, url):
         kind, _, i = url.toString().partition(":")
         i = int(i)
+        if kind == "hit":
+            return self.solo_hit(i)
         same = self.solo_b.isChecked() and self.layer == i
         self.layers.setCurrentRow(i)
         if kind == "solo":
@@ -741,7 +913,7 @@ class Main(QMainWindow):
             e = model.new_effect("Mi efecto", description="Efecto creado desde cero.",
                                  layers=[model.new_layer("Partículas", "Primera capa. Prueba a aplicarle un material.", texture="punto", speed=1.5, size=.2)])
             self._reset_project(e, None)
-            self.say("Efecto nuevo. Sigue los pasos de la «Guía de VFX», apartado 5.")
+            self.say("Efecto nuevo. Sigue los pasos de la «Guía de VFX», apartado 5. ¿Quieres un combo? Añade golpes en la pestaña «Combo».")
 
     def open(self):
         if not self._discard_ok():

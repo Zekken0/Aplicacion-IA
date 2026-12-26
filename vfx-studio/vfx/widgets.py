@@ -1,11 +1,11 @@
 """Piezas de interfaz: fila de propiedad, ayuda emergente, línea de tiempo e iconos."""
 from PySide6.QtCore import QLocale, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QColorDialog, QComboBox, QDoubleSpinBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QSizePolicy, QSlider, QSpinBox, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
+                               QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from .guides import help_html
-from .properties import FLIPBOOKS
+from .properties import FLIPBOOKS, HIT_PROPS, PROPS
 
 STEPS = 1000
 PALETTE = ["#5aa9ff", "#ff9d5a", "#7be08a", "#d08cff", "#ffd45a", "#5ae0d8", "#ff7a9a", "#a8b4c8"]
@@ -256,15 +256,18 @@ class Timeline(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.effect, self.time, self.selected = None, 0.0, 0
+        self.effect, self.time, self.selected, self.rows = None, 0.0, 0, []
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAccessibleName("Línea de tiempo del efecto")
-        self.setToolTip("Cada barra es una capa: muestra cuándo empieza y cuánto dura.\nHaz clic o arrastra para saltar a ese instante.")
+        self.setToolTip("Cada barra es una capa, o un golpe del combo. La marca clara es el instante de contacto.\nHaz clic o arrastra para saltar a ese instante.")
 
     def set_effect(self, effect, selected):
         self.effect, self.selected = effect, selected
-        self.setFixedHeight(self.TOP + self.ROW * len(effect["layers"]) + 6)
+        # Un golpe de combo ocupa una fila aunque tenga muchas capas.
+        rows = [(l["name"], [i]) for i, l in enumerate(effect["layers"]) if not l["hit"]]
+        self.rows = rows + [(h["name"], [i for i, l in enumerate(effect["layers"]) if l["hit"] == h["id"]]) for h in effect["hits"]]
+        self.setFixedHeight(self.TOP + self.ROW * len(self.rows) + 6)
         self.update()
 
     def set_time(self, t):
@@ -293,20 +296,26 @@ class Timeline(QWidget):
             q.setPen(QColor("#8fa2bb"))
             q.drawText(QRect(int(x) - 20, 0, 40, 14), Qt.AlignmentFlag.AlignCenter, f"{k * step:g}")
             k += 1
-        for i, l in enumerate(self.effect["layers"]):
-            y = self.TOP + i * self.ROW
-            if i == self.selected:
+        for r, (name, own) in enumerate(self.rows):
+            y, layers = self.TOP + r * self.ROW, [self.effect["layers"][i] for i in own]
+            if self.selected in own:
                 q.fillRect(0, y, self.width(), self.ROW, QColor("#1d2c42"))
-            q.setPen(QColor("#e7edf6" if l["visible"] else "#66758a"))
-            q.drawText(QRect(6, y, 106, self.ROW), Qt.AlignmentFlag.AlignVCenter,
-                       q.fontMetrics().elidedText(l["name"], Qt.TextElideMode.ElideRight, 104))
-            a = min(l["delay"], d)
-            b = d if l["emission"] == "Continuo" else min(d, l["delay"] + l["lifetime"] * (2 - l["explosiveness"]))
-            c = QColor(PALETTE[i % len(PALETTE)])
-            c.setAlpha(210 if l["visible"] else 60)
+            on = any(l["visible"] for l in layers)
+            q.setPen(QColor("#e7edf6" if on else "#66758a"))
+            q.drawText(QRect(6, y, 106, self.ROW), Qt.AlignmentFlag.AlignVCenter, q.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, 104))
             q.setPen(Qt.PenStyle.NoPen)
-            q.setBrush(c)
-            q.drawRoundedRect(int(self._x(a)), y + 3, max(3, int(self._x(b) - self._x(a))), self.ROW - 6, 3, 3)
+            for l in layers:
+                a = min(l["delay"], d)
+                b = d if l["emission"] == "Continuo" else min(d, l["delay"] + l["lifetime"] * (2 - l["explosiveness"]))
+                c = QColor(PALETTE[r % len(PALETTE)])
+                c.setAlpha((210 if len(layers) == 1 else 90) if l["visible"] else 40)
+                q.setBrush(c)
+                q.drawRoundedRect(int(self._x(a)), y + 3, max(3, int(self._x(b) - self._x(a))), self.ROW - 6, 3, 3)
+        for h in self.effect["hits"]:       # instante de contacto
+            x = int(self._x(min(h["time"], d)))
+            y = self.TOP + self.ROW * next(r for r, (_, own) in enumerate(self.rows) if any(self.effect["layers"][i]["hit"] == h["id"] for i in own) or _ == h["name"])
+            q.setPen(QPen(QColor("#fff2b0"), 2))
+            q.drawLine(x, y + 1, x, y + self.ROW - 1)
         x = int(self._x(self.time % d))
         q.setPen(QPen(QColor("#ffffff"), 1.5))
         q.drawLine(x, self.TOP - 6, x, self.height())
@@ -318,8 +327,8 @@ class Timeline(QWidget):
     def mousePressEvent(self, e):
         p = e.position()
         row = int((p.y() - self.TOP) // self.ROW)
-        if p.y() >= self.TOP and 0 <= row < len(self.effect["layers"]):
-            self.picked.emit(row)
+        if p.y() >= self.TOP and 0 <= row < len(self.rows) and self.rows[row][1]:
+            self.picked.emit(self.rows[row][1][0])
         if p.x() >= 114:
             self._to(p.x())
 
@@ -354,3 +363,84 @@ def texture_icon(folder, name, colors=("#ffffff", "#ffffff"), size=96):
     q.drawImage(0, 0, img)
     q.end()
     return QIcon(out)
+
+
+class HitDialog(QDialog):
+    """Elegir un prefab y colocarlo como golpe del combo."""
+    PLACE = ("pos_x", "height", "pos_z", "yaw", "roll")
+
+    def __init__(self, effects, icon, time, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Añadir golpe al combo")
+        self.resize(820, 620)
+        lay = QHBoxLayout(self)
+        left = QVBoxLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Buscar golpe…")
+        self.search.setAccessibleName("Buscar golpe")
+        self.search.textChanged.connect(self._filter)
+        self.list = QListWidget()
+        self.list.setAccessibleName("Prefabs que pueden ser un golpe")
+        self.list.setIconSize(QSize(64, 64))
+        for e in effects:
+            it = QListWidgetItem(icon(e["name"]), f"{e['name']}\n{e['category']}")
+            it.setToolTip(e["description"])
+            it.setData(Qt.ItemDataRole.UserRole, e)
+            self.list.addItem(it)
+        self.list.setCurrentRow(0)
+        self.list.currentItemChanged.connect(self._picked)
+        left.addWidget(self.search)
+        left.addWidget(self.list, 1)
+        lay.addLayout(left, 1)
+        right = QVBoxLayout()
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        inner = QWidget()
+        v = QVBoxLayout(inner)
+        self.rows = {}
+        for k in ("time", "shake", "stop", "scale", "hue"):
+            self.rows[k] = PropRow(HIT_PROPS[k])
+        for k in self.PLACE:
+            self.rows[k] = PropRow(PROPS[k])
+        self.rows["time"].set_value(time)
+        for r in self.rows.values():
+            v.addWidget(r)
+        v.addStretch()
+        area.setWidget(inner)
+        self.info = QLabel()
+        self.info.setObjectName("muted")
+        self.info.setWordWrap(True)
+        right.addWidget(area, 1)
+        right.addWidget(self.info)
+        B = QDialogButtonBox.StandardButton
+        box = QDialogButtonBox(B.Ok | B.Cancel)
+        self.ok = box.button(B.Ok)
+        self.ok.setText("Añadir golpe")
+        box.button(B.Cancel).setText("Cancelar")
+        box.accepted.connect(self.accept)
+        box.rejected.connect(self.reject)
+        right.addWidget(box)
+        lay.addLayout(right, 1)
+        self._picked()
+
+    def _filter(self, text):
+        for i in range(self.list.count()):
+            it = self.list.item(i)
+            it.setHidden(text.strip().casefold() not in it.text().casefold())
+
+    def _picked(self, *_):
+        e = self.effect()
+        self.ok.setEnabled(e is not None)
+        n = len(e["hits"]) if e else 0
+        # Un combo dentro de otro conserva sus propias sacudidas y pausas.
+        for k in ("shake", "stop"):
+            self.rows[k].setEnabled(n == 0)
+        self.info.setText(f"Este prefab ya trae {n} golpe{'s' if n > 1 else ''} con su propia sacudida y pausa." if n else "El golpe se coloca respecto al enemigo, que está en el centro.")
+
+    def effect(self):
+        it = self.list.currentItem()
+        return it.data(Qt.ItemDataRole.UserRole) if it else None
+
+    def values(self):
+        v = {k: r.value for k, r in self.rows.items()}
+        return dict(time=v["time"], shake=v["shake"], stop=v["stop"], scale_by=v["scale"], hue=v["hue"], x=v["pos_x"], y=v["height"], z=v["pos_z"], yaw=v["yaw"], roll=v["roll"])

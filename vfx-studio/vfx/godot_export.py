@@ -9,20 +9,31 @@ from pathlib import Path
 
 from .model import slug, validate, write_atomic
 from .properties import FLIPBOOKS
-from .renderer import _FIXED_FRAMES
+from .renderer import _FIXED_FRAMES, rotation
 
 SCRIPT = '''extends Node3D
 ## Reproduce un efecto creado con VFX Studio.
 ## Llama a play() cuando quieras lanzarlo, por ejemplo al recibir un golpe.
 
 signal finished
+## Se emite en cada golpe del combo: úsala para el daño, el sonido o la vibración.
+signal hit(index: int, hit_name: String)
 
 @export var autoplay := true
 @export var loop := true
 @export var duration := %s
 @export var free_when_finished := false
+@export var camera_shake := true
+@export var hit_stop := true
+
+## [segundo, sacudida, pausa, nombre]
+var hits: Array = %s
 
 var _run := 0
+var _shake := 0.0
+var _camera: Camera3D
+var _frozen := false
+var _previous_scale := 1.0
 
 
 func _ready() -> void:
@@ -40,6 +51,7 @@ func play() -> void:
 		for layer in get_children():
 			if layer is GPUParticles3D and layer.one_shot:
 				_start(layer, run)
+		_run_hits(run)
 		await get_tree().create_timer(duration).timeout
 		if not loop:
 			break
@@ -68,7 +80,51 @@ func _start(layer: GPUParticles3D, run: int) -> void:
 	layer.emitting = true
 
 
+func _run_hits(run: int) -> void:
+	var last := 0.0
+	for i in hits.size():
+		var h: Array = hits[i]
+		if h[0] > last:
+			await get_tree().create_timer(h[0] - last).timeout
+		last = h[0]
+		if run != _run or not is_inside_tree():
+			return
+		hit.emit(i, h[3])
+		if camera_shake and h[1] > 0.0:
+			_shake = h[1]
+			_camera = get_viewport().get_camera_3d()
+		if hit_stop and h[2] > 0.0 and not _frozen:
+			_freeze(h[2])
+
+
+func _freeze(seconds: float) -> void:
+	_frozen = true
+	_previous_scale = Engine.time_scale
+	Engine.time_scale = 0.02
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	_unfreeze()
+
+
+func _unfreeze() -> void:
+	if _frozen:
+		_frozen = false
+		Engine.time_scale = _previous_scale
+
+
+func _exit_tree() -> void:
+	_unfreeze()
+	if is_instance_valid(_camera):
+		_camera.h_offset = 0.0
+		_camera.v_offset = 0.0
+
+
 func _process(delta: float) -> void:
+	if _shake > 0.0:
+		_shake = move_toward(_shake, 0.0, delta / maxf(Engine.time_scale, 0.01) * 3.0)
+		if is_instance_valid(_camera):
+			var t := Time.get_ticks_msec() * 0.001
+			_camera.h_offset = sin(t * 71.0) * _shake * _shake * 0.16
+			_camera.v_offset = sin(t * 89.0 + 1.3) * _shake * _shake * 0.16
 	for layer in get_children():
 		var orbit: float = layer.get_meta("orbit", 0.0)
 		if orbit != 0.0:
@@ -93,11 +149,13 @@ uniform float lift = 0.0;
 uniform vec2 scroll = vec2(0.0);
 uniform vec2 tile = vec2(1.0);
 varying float age;
-varying float rnd;
+varying float boost;
+%(uniforms)svarying float rnd;
 
 void vertex() {
 	age = clamp(INSTANCE_CUSTOM.y / max(INSTANCE_CUSTOM.w, 0.001), 0.0, 1.0);
 	rnd = INSTANCE_CUSTOM.z;
+	boost = 1.0;
 %(vertex)s}
 
 vec4 pick(vec2 p) { return texture(tex, vec2(p.x, 1.0 - p.y)); }
@@ -122,10 +180,11 @@ void fragment() {
 	}
 %(mesh)s	float body = a;
 	float fl = 0.5 + 0.5 * sin(TIME * 23.0 + rnd * 50.0) * sin(TIME * 37.0 + rnd * 70.0 + 1.0);
-	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	vec4 tint = %(tint)s;
+	vec3 c = pow(tint.rgb, vec3(2.2));
 	c = mix(c, vec3(1.0), core * smoothstep(0.45, 1.0, body) * (1.0 - age * 0.6));
 	ALBEDO = c * t.r * emission_power;
-	ALPHA = clamp(a * COLOR.a * (1.0 - flicker * fl), 0.0, 1.0);
+	ALPHA = clamp(a * tint.a * boost * (1.0 - flicker * fl), 0.0, 1.0);
 }
 '''
 _BILLBOARD = '''	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
@@ -146,8 +205,124 @@ _MESH = '''	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 '''
 
 
+_ARC = '''	float y = 1.0 - UV.y;
+	float a = INSTANCE_CUSTOM.x + arc * (UV.x - 0.5);
+	float w = thickness * pow(max(sin(3.14159265 * clamp(UV.x, 0.02, 0.98)), 0.0), 0.6);
+	float r = reach * (1.0 - w * (1.0 - y));
+	VERTEX = vec3(cos(a) * r, 0.0, -sin(a) * r);
+	float uu = (age - UV.x * sweep) / (1.0 - sweep);
+	boost = uu < 0.0 ? 0.0 : (1.0 + 1.6 * exp(-uu * 12.0)) * smoothstep(0.0, 0.06, UV.x) * smoothstep(1.0, 0.94, UV.x);
+	age = clamp(uu, 0.0, 1.0);
+'''
+_ARC_UNIFORMS = "uniform float arc = 2.8;\nuniform float thickness = 0.45;\nuniform float sweep = 0.35;\nuniform float reach = 1.5;\nuniform sampler2D ramp : repeat_disable;\n"
+
+# Superficies sólidas: reciben la luz de la escena.
+_SOLID_HEAD = '''shader_type spatial;
+render_mode cull_disabled, depth_draw_always, specular_disabled;
+uniform sampler2D tex : filter_linear_mipmap;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform float emission_power = 1.0;
+varying float age;
+varying float rnd;
+varying float dig;
+varying vec3 spot;
+'''
+_TERRAIN = _SOLID_HEAD + '''uniform sampler2D ramp : repeat_disable;
+uniform float depth = 0.4;
+uniform float rim = 0.25;
+uniform float rough = 0.4;
+uniform float reach = 2.0;
+uniform float fade_out = 0.2;
+uniform vec3 earth = vec3(0.4, 0.35, 0.28);
+uniform vec3 crack_hot = vec3(1.0, 0.5, 0.1);
+uniform vec3 crack_cold = vec3(0.3, 0.05, 0.0);
+uniform float opacity = 1.0;
+/// El suelo de tu escena taparía el hueco. Con «true» el hueco se simula con sombra;
+/// ponlo en «false» si tu terreno tiene un agujero real debajo.
+uniform bool above_ground = true;
+
+void vertex() {
+	age = clamp(INSTANCE_CUSTOM.y / max(INSTANCE_CUSTOM.w, 0.001), 0.0, 1.0);
+	rnd = INSTANCE_CUSTOM.z;
+	float a = UV.x * TAU;
+	float r = 1.0 - UV.y;
+	vec2 d = vec2(cos(a), sin(a)) * r;
+	vec2 o = vec2(rnd, fract(rnd * 7.31));
+	float n = textureLod(noise, d * reach * 0.32 + o, 0.0).a - 0.5;
+	float n2 = textureLod(noise, d * reach * 1.1 + o.yx, 0.0).a - 0.5;
+	float rr = r * (1.0 + n * rough * 0.5);
+	float h = -depth * (1.0 - smoothstep(0.0, 0.58, rr)) + rim * exp(-pow((rr - 0.64) / 0.14, 2.0)) * (1.0 + n2 * rough * 2.6);
+	h += n2 * rough * (depth + rim) * 0.35 * (1.0 - smoothstep(0.6, 0.95, r));
+	h *= (1.0 - smoothstep(1.0 - max(fade_out, 0.001), 1.0, age)) * (1.0 - smoothstep(0.8, 1.0, r));
+	dig = clamp(-h / max(depth, 0.05), 0.0, 1.0);
+	VERTEX = vec3(d.x * reach, (above_ground ? max(h, 0.0) : h) + 0.015, -d.y * reach);
+	spot = vec3(d * 0.5 + 0.5, r + n * 0.25);
+}
+
+void fragment() {
+	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	ROUGHNESS = 1.0;
+	float g = texture(tex, vec2(spot.x, 1.0 - spot.y)).a;
+	ALBEDO = pow(earth, vec3(2.2)) * (0.65 + 0.7 * texture(noise, spot.xy * reach * 0.7).a) * (1.0 - 0.7 * dig);
+	EMISSION = pow(mix(crack_hot, crack_cold, smoothstep(0.0, 0.8, age)), vec3(2.2)) * g * emission_power * (1.0 - smoothstep(0.25, 1.0, age) * 0.85);
+	ALPHA = clamp(opacity * (1.0 - smoothstep(0.72, 0.98, spot.z)) * (1.0 - smoothstep(1.0 - max(fade_out, 0.001), 1.0, age)), 0.0, 1.0);
+}
+'''
+_BLOCK = _SOLID_HEAD + '''uniform float tall = 1.0;
+uniform float tumble = 0.0;
+varying vec4 tint;
+
+float hash(float n) {
+	return fract(sin(n) * 43758.5453);
+}
+
+mat3 turn(vec3 a, float r) {
+	float c = cos(r);
+	float s = sin(r);
+	float k = 1.0 - c;
+	return mat3(vec3(c + a.x * a.x * k, a.y * a.x * k + a.z * s, a.z * a.x * k - a.y * s), vec3(a.x * a.y * k - a.z * s, c + a.y * a.y * k, a.z * a.y * k + a.x * s), vec3(a.x * a.z * k + a.y * s, a.y * a.z * k - a.x * s, c + a.z * a.z * k));
+}
+
+void vertex() {
+	age = clamp(INSTANCE_CUSTOM.y / max(INSTANCE_CUSTOM.w, 0.001), 0.0, 1.0);
+	rnd = INSTANCE_CUSTOM.z;
+	tint = COLOR;
+	vec3 n = normalize(VERTEX);
+	float ix = mod(floor(UV.x * 6.0 + 0.5), 6.0);
+	float iy = floor(UV.y * 4.0 + 0.5);
+	float id = (iy < 0.5 || iy > 3.5) ? 97.0 + iy : ix * 13.0 + iy * 131.0;
+	vec3 b = abs(n);
+	VERTEX *= (0.72 + 0.4 * hash(id + rnd * 91.7)) / mix(1.0, max(b.x, max(b.y, b.z)), 0.7);
+	VERTEX.y *= tall;
+	if (tumble > 0.0) {
+		vec3 axis = normalize(vec3(hash(rnd * 11.0 + 1.0), hash(rnd * 17.0 + 2.0), hash(rnd * 23.0 + 3.0)) - 0.5);
+		VERTEX = turn(axis, INSTANCE_CUSTOM.x) * VERTEX;
+	} else {
+		VERTEX = turn(vec3(0.0, 1.0, 0.0), rnd * TAU) * VERTEX;
+	}
+	spot = VERTEX;
+}
+
+void fragment() {
+	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
+	ROUGHNESS = 1.0;
+	vec3 c = pow(tint.rgb, vec3(2.2)) * (0.65 + 0.7 * texture(noise, spot.xy * 0.5 + rnd).a);
+	ALBEDO = c;
+	EMISSION = c * max(emission_power - 1.0, 0.0) * 2.0;
+	ALPHA = clamp(tint.a * 1.6, 0.0, 1.0);
+	ALPHA_SCISSOR_THRESHOLD = 0.35;
+}
+'''
+
+
 def shader_code(layer):
     r = layer["render"]
+    if r == "Terreno":
+        return _TERRAIN
+    if r == "Bloque":
+        return _BLOCK
     if layer["texture"] in FLIPBOOKS:
         sample = ("\tfloat f = flipbook <= 0.0 ? floor(rnd * 15.99) : age * flipbook * 16.0 + (flipbook > 1.0 ? floor(rnd * 15.99) : 0.0);\n"
                   "\tvec4 t = mix(frame(fract(q), f), frame(fract(q), f + 1.0), flip_mix * fract(f));")
@@ -156,7 +331,8 @@ def shader_code(layer):
     return _SHADER % dict(
         blend="blend_mix" if layer["blend"] == "Alfa" else "blend_add",
         trails=", particle_trails" if r == "Estela" else "",
-        vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y}.get(r, ""),
+        vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC}.get(r, ""),
+        uniforms=_ARC_UNIFORMS if r == "Arco" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" else "COLOR",
         uvfix=" * 2.0" if r == "Cilindro" else "",        # la mitad inferior del UV es de las tapas
         sample=sample, mesh=_MESH if r in ("Esfera", "Cilindro") else "")
 
@@ -253,6 +429,11 @@ def _layer_node(doc, l, index, ext, name):
     if l["turbulence"] > 0:
         m += ["turbulence_enabled = true", f"turbulence_noise_scale = {_n(min(10, max(.5, 4 / l['turbulence_scale'])))}",
               "turbulence_noise_strength = 1.0", f"turbulence_influence_max = {_n(min(.3, l['turbulence'] * .08))}"]
+    if l["render"] == "Bloque" and not l["angle_random"]:
+        m.append("particle_flag_align_y = true")
+    if l["collision"] != "Atraviesa":
+        b = l["collision"] == "Rebota"
+        m += ["collision_mode = 1", f"collision_friction = {.5 if b else 1.0}", f"collision_bounce = {.35 if b else 0.0}"]
     process = doc.add("ParticleProcessMaterial", "\n".join(m) + "\n")
 
     # material
@@ -262,14 +443,22 @@ def _layer_node(doc, l, index, ext, name):
              distortion=l["distortion"], fresnel=l["fresnel"], soft_ends=l["soft_ends"], flicker=l["flicker"], flipbook=l["flipbook"],
              flip_mix=0 if l["texture"] in _FIXED_FRAMES or l["flipbook"] <= 0 else 1,
              lift=height / 2 if l["render"] == "Cilindro" else 0)
+    r, refs = l["render"], []
+    if r == "Arco":
+        p.update(arc=math.radians(l["arc"]), thickness=l["thickness"], sweep=l["sweep"], reach=size / 2)
+        refs = [f"shader_parameter/ramp = {ramp}"]
+    elif r == "Terreno":
+        p = dict(emission_power=l["emission_power"], depth=l["terrain_depth"], rim=l["terrain_rim"], rough=l["terrain_rough"], reach=size / 2, fade_out=l["fade_out"], opacity=l["opacity"])
+        refs = [f"shader_parameter/{k} = Vector3({', '.join(map(_n, v))})" for k, v in zip(("earth", "crack_hot", "crack_cold"), c)]
+    elif r == "Bloque":
+        p = dict(emission_power=l["emission_power"], tall=l["aspect"], tumble=l["angle_random"])
     mat = doc.add("ShaderMaterial", "\n".join(
         [f"render_priority = {min(127, index)}", f"shader = {shader}", f'shader_parameter/tex = ExtResource("{ext[l["texture"]]}")',
          f'shader_parameter/noise = ExtResource("{ext["ruido"]}")', f"shader_parameter/scroll = Vector2({_n(l['scroll_x'])}, {_n(l['scroll_y'])})",
          f"shader_parameter/tile = Vector2({_n(l['tile_x'])}, {_n(l['tile_y'])})"]
-        + [f"shader_parameter/{k} = {_n(v)}" for k, v in p.items()]) + "\n")
+        + [f"shader_parameter/{k} = {_n(v)}" for k, v in p.items()] + refs) + "\n")
 
     # malla
-    r = l["render"]
     mean_speed = speed * (1 - l["speed_random"] / 2)
     if drag > 0:
         mean_speed *= (1 - math.exp(-drag * L_)) / (drag * L_)
@@ -278,6 +467,12 @@ def _layer_node(doc, l, index, ext, name):
         mesh = doc.add("SphereMesh", f"material = {mat}\nradius = {_n(size / 2)}\nheight = {_n(height)}\nradial_segments = 32\nrings = 16\n")
     elif r == "Cilindro":
         mesh = doc.add("CylinderMesh", f"material = {mat}\ntop_radius = {_n(size / 2 * l['taper'])}\nbottom_radius = {_n(size / 2)}\nheight = {_n(height)}\nradial_segments = 48\nrings = 6\ncap_top = false\ncap_bottom = false\n")
+    elif r == "Arco":
+        mesh = doc.add("PlaneMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(size)})\nsubdivide_width = 47\nsubdivide_depth = 3\n")
+    elif r == "Terreno":
+        mesh = doc.add("PlaneMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(size)})\nsubdivide_width = 63\nsubdivide_depth = 23\n")
+    elif r == "Bloque":
+        mesh = doc.add("SphereMesh", f"material = {mat}\nradius = {_n(size / 2)}\nheight = {_n(size)}\nradial_segments = 6\nrings = 3\n")
     elif r == "Suelo":
         mesh = doc.add("QuadMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(height)})\norientation = 1\n")
     elif r == "Estela":
@@ -293,16 +488,17 @@ def _layer_node(doc, l, index, ext, name):
     reach = min(60, R + H + speed * L_ + abs(l["gravity"]) * L_ * L_ / 2 + max(size, height) + 1)
     if drag > 0:
         reach = min(reach, R + H + speed / drag + max(size, height) + abs(l["gravity"]) * L_ / drag + 1)
-    t = math.radians(l["tilt"])
-    ct, st = _n(math.cos(t)), _n(math.sin(t))
+    basis = ", ".join(_n(round(v, 6)) for row in rotation(l) for v in row)
     lines = [f'[node name={_s(name)} type="GPUParticles3D" parent="."]',
-             f"transform = Transform3D({ct}, {_n(-math.sin(t))}, 0, {st}, {ct}, 0, 0, 0, 1, 0, {_n(l['height'])}, 0)"]
+             f"transform = Transform3D({basis}, {_n(l['pos_x'])}, {_n(l['height'])}, {_n(l['pos_z'])})"]
     if not l["visible"]:
         lines.append("visible = false")
     lines += ["emitting = false", f"amount = {l['amount']}", f"lifetime = {_n(L_)}",
               f"one_shot = {'true' if l['emission'] == 'Ráfaga' else 'false'}", f"explosiveness = {_n(l['explosiveness'])}", "fixed_fps = 60",
               f"visibility_aabb = AABB({_n(-reach)}, {_n(-reach)}, {_n(-reach)}, {_n(2 * reach)}, {_n(2 * reach)}, {_n(2 * reach)})",
               "local_coords = true", *extra]
+    if l["collision"] != "Atraviesa":
+        lines.append(f"collision_base_size = {_n(max(.01, size * (.28 if r == 'Bloque' else .1)))}")
     if l["blend"] == "Alfa":
         lines.append("draw_order = 3")
     lines += [f"process_material = {process}", f"draw_pass_1 = {mesh}", f"metadata/delay = {_n(l['delay'])}", f"metadata/orbit = {_n(l['orbit'])}"]
@@ -322,7 +518,11 @@ def build(effect, folder):
             name, k = f"{base} {k}", k + 1
         names.add(name)
         nodes.append(_layer_node(doc, l, i, ext, name))
-    script = doc.add("GDScript", f"script/source = {_s(SCRIPT % _n(e['duration']))}\n")
+    hits = "[" + ", ".join(f"[{_n(h['time'])}, {_n(h['shake'])}, {_n(h['stop'])}, {_s(h['name'])}]" for h in e["hits"]) + "]"
+    if any(l["collision"] != "Atraviesa" for l in e["layers"]):
+        nodes.append('[node name="ColisionSuelo" type="GPUParticlesCollisionBox3D" parent="."]\n'
+                     "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)\nsize = Vector3(60, 1, 60)\n")
+    script = doc.add("GDScript", f"script/source = {_s(SCRIPT % (_n(e['duration']), hits))}\n")
     root = "".join(ch for ch in e["name"] if ch not in '.:@/"%\\').strip() or "VFX"
     parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + 1} format=3]\n"]
     parts.append("\n".join(f'[ext_resource type="Texture2D" path="{folder}/{t}.png" id="{i}"]' for t, i in ext.items()) + "\n")

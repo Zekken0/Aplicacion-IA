@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from vfx import model, prefabs  # noqa: E402
 from vfx.renderer import Preview, surface_format  # noqa: E402
 
-DUMMY = {"Aura arcana", "Curación", "Runas protectoras", "Aura de furia"}
+DUMMY = {"Combo de 3 golpes", "Tajo cargado", "Cuadrado horizontal", "Cuadrado vertical", "Aura arcana", "Curación", "Runas protectoras", "Aura de furia"}
 
 
 def main():

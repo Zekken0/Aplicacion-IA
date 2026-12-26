@@ -451,7 +451,52 @@ def tileables():
     save("viento", ss(.55, .95, np.sin((y * 5 + wind * 1.6 + x * 1) * TAU) * .5 + .5) * (.3 + .7 * ss(.35, .7, fbm(N, 4, 33, 4))))
 
 
+# -------------------------------------------------------------------- combate
+def combat():
+    # filo: x recorre el tajo, la parte superior es el borde cortante
+    v = 1 - (np.arange(N) + .5) / N
+    n = fbm(N, 4, 51, 5)
+    lines = np.interp((v[:, None] + (n - .5) * .05) % 1 * 511, np.arange(512), norm(fbm(512, 16, 52, 4)[200]))
+    y = np.repeat(v[:, None], N, 1)
+    body = ss(0, .95, y) ** 1.7 * (.25 + .9 * lines ** 1.4)
+    save("filo", np.clip(body + np.exp(-((y - .94) / .035) ** 2), 0, 1) * ss(1, .975, y))
+    x, y, r, th = grid()
+    w = .34 * np.clip((1 - y) / 2, 0, 1) ** .75 * ss(-1, -.2, y)
+    st = np.interp((x / (w + 1e-3) * .5 + .5) * 255, np.arange(256), norm(fbm(256, 16, 53, 4)[40]))
+    save("estocada", np.clip(ss(1, .5, np.abs(x) / (w + 1e-3)) * (.35 + .8 * st) + np.exp(-(x / .03) ** 2) * ss(1, .8, y) * ss(-1, 0, y), 0, 1) * border())
+    rng = np.random.default_rng(33)
+
+    def crack(d, s):
+        x0 = s * .5
+        p = np.array([x0, s * .01])
+        while p[1] < s * .98:
+            q = np.array([x0 + rng.normal(0, s * .035), p[1] + rng.uniform(.03, .08) * s])
+            wd = int(s * .045 * np.sin(np.pi * np.clip(q[1] / s, .06, .94)) + s * .006)
+            d.line([tuple(p), tuple(q)], fill=255, width=wd)
+            if rng.random() < .75:
+                a, b, sg = q.copy(), rng.uniform(.3, .9), rng.choice([-1, 1])
+                for k in range(rng.integers(2, 6)):
+                    e = a + s * .045 * np.array([sg * np.cos(b), np.sin(b)])
+                    d.line([tuple(a), tuple(e)], fill=255, width=max(2, wd // (k + 2)))
+                    a, b = e, b + rng.normal(0, .4)
+            p = q
+    save("fisura", glow_line(draw(crack), 1.2, 5) * border())
+
+    def poly(i, n):
+        g = np.random.default_rng(1200 + i)
+        k = 3 if i % 4 else 4
+        a = (np.arange(k) + g.uniform(-.28, .28, k)) / k * TAU + g.random() * TAU
+        q = [(n * 4 * (.5 + .45 * np.cos(t) * m), n * 4 * (.5 + .45 * np.sin(t) * m)) for t, m in zip(a, g.uniform(.6, 1, k))]
+        im, ed = Image.new("L", (n * 4,) * 2, 0), Image.new("L", (n * 4,) * 2, 0)
+        ImageDraw.Draw(im).polygon(q, fill=255)
+        ImageDraw.Draw(ed).line(q + q[:2], fill=255, width=n // 6, joint="curve")
+        f = lambda m: np.asarray(m.resize((n, n), Image.LANCZOS)) / 255
+        x, y, r, th = grid(n)
+        return np.clip(f(im) * (.35 + .3 * ss(-1, 1, x * .6 + y)) + f(ed) * f(im), 0, 1), None
+    book("poligono", poly)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables()
+    basics(); shapes(); magic(); fluids(); tileables(); combat()
     print(len(list(OUT.glob("*.png"))), "texturas")

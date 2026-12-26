@@ -2,7 +2,8 @@
 from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
-          "Magia y símbolos", "Impacto", "Ciencia ficción"]
+          "Magia y símbolos", "Impacto", "Ciencia ficción",
+          "Espada y combate", "Terreno"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
@@ -92,6 +93,23 @@ ALL = [
     M("Bits digitales", 7, "digital", ("#ffffff", "#5affc8", "#14a88a"), "Teletransporte, pirateo y fallos.", "Bloques pixelados.", emission_power=2.2, flipbook=0, flicker=.5),
     M("Haz de láser", 7, "haz", ("#ffffff", "#ff5a6a", "#ff1430"), "Armas de energía. Úsalo en «Cilindro».", "Haz veloz de centro blanco.", emission_power=4, core=.9, scroll_y=4, tile_x=1, tile_y=.4, fresnel=-1),
     M("Llama de propulsor", 7, "haz", ("#ffffff", "#5ab4ff", "#3a35ff"), "Naves y mochilas propulsoras. Úsalo en «Cilindro».", "Chorro azul muy rápido.", emission_power=3.5, core=.8, scroll_y=3, tile_x=1, tile_y=.4, fresnel=-.9, soft_ends=1),
+    # -------------------------------------------------- Espada y combate
+    M("Filo celeste", 8, "filo", ("#ffffff", "#4ac8ff", "#1f4aff"), "Técnicas de una mano. Úsalo en «Arco».", "Tajo con vetas y borde brillante.", emission_power=2.6, core=.5, erosion=.9, erosion_soft=.2),
+    M("Filo carmesí", 8, "filo", ("#ffffff", "#ff3a4a", "#8a0420"), "Técnicas pesadas y críticos. Úsalo en «Arco».", "Tajo rojo intenso.", emission_power=2.8, core=.5, erosion=.9, erosion_soft=.2),
+    M("Filo esmeralda", 8, "filo", ("#ffffff", "#5affa0", "#0b9a5a"), "Embestidas y armas ágiles. Úsalo en «Arco».", "Tajo verde.", emission_power=2.4, core=.45, erosion=.9, erosion_soft=.2),
+    M("Filo violeta", 8, "filo", ("#ffffff", "#b46aff", "#4a14d0"), "Estoques y técnicas definitivas. Úsalo en «Arco».", "Tajo violeta.", emission_power=2.6, core=.5, erosion=.9, erosion_soft=.2),
+    M("Filo dorado", 8, "filo", ("#ffffff", "#ffc84a", "#e0700a"), "Espadas sagradas y mandobles. Úsalo en «Arco».", "Tajo cálido.", emission_power=2.5, core=.5, erosion=.9, erosion_soft=.2),
+    M("Filo sombrío", 8, "filo", ("#5a3a8a", "#1c0f33", "#05020c"), "Armas malditas. Ponlo bajo un filo de color.", "Tajo oscuro que tapa el fondo.", blend="Alfa", erosion=.9, erosion_soft=.15, opacity=.9),
+    M("Estocada de luz", 8, "estocada", ("#ffffff", "#8fd8ff", "#2f6aff"), "Estocadas y lanzas. Úsalo con «Estirada».", "Punta afilada con estrías.", emission_power=3, core=.7),
+    M("Polígono roto", 8, "poligono", ("#ffffff", "#6ad8ff", "#2a6aff"), "Enemigos que se deshacen en cristales de datos.", "16 fragmentos de vidrio digital.", emission_power=1.8, flipbook=0),
+    # ----------------------------------------------------------- Terreno
+    M("Tierra quebrada", 9, "grieta", ("#6b5a48", "#2a1c10", "#120b06"), "Cráteres naturales. Úsalo en «Terreno».", "El color inicial es la tierra; el medio y el final, sus fisuras.", blend="Alfa", emission_power=.6),
+    M("Magma", 9, "grieta", ("#3a2a24", "#ff7a1c", "#7a1404"), "Cráteres ardientes. Úsalo en «Terreno».", "Roca oscura con fisuras que se enfrían.", blend="Alfa", emission_power=4),
+    M("Suelo arcano", 9, "energia", ("#2a2440", "#a56bff", "#2a14a0"), "Cráteres mágicos. Úsalo en «Terreno».", "Roca oscura con vetas de energía.", blend="Alfa", emission_power=3),
+    M("Fisura ardiente", 9, "fisura", ("#fff0b0", "#ff7a1c", "#6a1004"), "Grietas que avanzan en línea. Úsalo en «Suelo».", "Corte recto con ramas.", emission_power=3, core=.5),
+    M("Bloque de roca", 9, "roca", ("#8a7a66", "#80705c", "#6e6050"), "Escombros con volumen. Úsalo en «Bloque».", "Piedra con luz y sombra.", blend="Alfa"),
+    M("Bloque de hielo", 9, "roca", ("#c8f0ff", "#9adcff", "#6ab8f0"), "Púas y pilares helados. Úsalo en «Bloque».", "Hielo claro y facetado.", blend="Alfa", emission_power=1.35),
+    M("Bloque incandescente", 9, "roca", ("#ffb04a", "#c8401a", "#3a2420"), "Restos de meteorito. Úsalo en «Bloque».", "Roca al rojo que se enfría.", blend="Alfa", emission_power=1.8),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

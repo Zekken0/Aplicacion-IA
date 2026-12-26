@@ -43,6 +43,8 @@ def test_every_prefab_renders(win, qapp):
 
 def test_every_property_has_help_and_edits(win, qapp):
     win.mode.setCurrentIndex(1)
+    for _, sec in win.sections:
+        sec.header.setChecked(True)
     for key, p in PROPS.items():
         row = win.rows[key]
         assert row.isVisibleTo(win) and row.help_button.isVisibleTo(row)
@@ -156,3 +158,58 @@ def test_app_survives_without_opengl(qapp, monkeypatch):
     assert errors == ["sin OpenGL"] and w.current()["amount"] == 5
     w._saved = copy.deepcopy(w.effect)
     w.close()
+
+
+def test_combo_editor(win, qapp, monkeypatch):
+    win.choose(next(win.library.item(i) for i in range(win.library.count()) if win.library.item(i).text() == "Combo de 3 golpes"))
+    n, start = len(win.effect["layers"]), copy.deepcopy(win.effect)
+    assert win.hits.count() == 3 and len(win.timeline.rows) == 3
+    slash = prefabs.by_name("Corte de espada")
+    win.insert(slash, time=1.2, x=.5, yaw=90, scale_by=.5, hue=30, shake=.4, stop=.1)
+    assert win.hits.count() == 4 and len(win.effect["layers"]) == n + len(slash["layers"])
+    win.hit_rows["time"].try_value(1.5)
+    h = win._hit()
+    assert h["time"] == 1.5 and min(l["delay"] for l in win.effect["layers"] if l["hit"] == h["id"]) == pytest.approx(1.5)
+    for r in win.hit_rows.values():
+        r.show_help()
+        r.popup.close()
+    win.repeat_hit()
+    assert win.hits.count() == 5
+    win.solo_hit()
+    assert win.preview.solo and all(win.effect["layers"][i]["hit"] == win._hit()["id"] for i in win.preview.solo)
+    win.delete_hit()
+    win.delete_hit()
+    model.validate(win.effect)
+    while win.history and win.effect != start:
+        win.undo()
+    assert win.effect == start
+
+
+def test_hit_dialog(win):
+    d = A.HitDialog([e for e in prefabs.ALL if model.can_be_hit(e)], win._thumb, .5, win)
+    d.rows["yaw"].try_value(45.0)
+    d.search.setText("cráter")
+    win.insert(d.effect(), **d.values())
+    assert win.effect["hits"][-1]["time"] >= .5
+    d.deleteLater()
+
+
+def test_hitstop_and_shake(win):
+    p = win.preview
+    p.play(False)
+    p.effect = e = copy.deepcopy(prefabs.by_name("Tajo cargado"))
+    h = e["hits"][0]
+    p.seek(h["time"] - .01)
+    p.advance(.05)
+    assert p.elapsed == pytest.approx(h["time"])        # se detiene justo en el contacto
+    p.advance(h["stop"] / 2)
+    assert p.elapsed == pytest.approx(h["time"])
+    shaken = p.grabFramebuffer()
+    p.advance(h["stop"])
+    assert p.elapsed > h["time"]
+    p.seek(h["time"])
+    assert p.grabFramebuffer() != shaken                # la cámara temblaba
+    p.impact = False
+    p.seek(h["time"] - .01)
+    p.advance(.05)
+    assert p.elapsed == pytest.approx(h["time"] + .04)

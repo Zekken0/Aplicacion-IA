@@ -6,7 +6,7 @@ añadirla aquí y usarla en el renderizador (y en el exportador si aplica).
 """
 from dataclasses import dataclass, field
 
-GROUPS = ["Emisión", "Forma de emisión", "Movimiento", "Aspecto y tamaño", "Color", "Material"]
+GROUPS = ["Emisión", "Colocación", "Forma de emisión", "Movimiento", "Aspecto y tamaño", "Arco de espada", "Terreno", "Color", "Material"]
 COSTS = {0: "Sin coste", 1: "Coste bajo", 2: "Coste medio", 3: "Coste alto"}
 
 
@@ -46,14 +46,15 @@ TEXTURES = (
     "gota", "copo", "hoja", "petalo", "pluma", "roca", "cristal", "hexagono", "corte", "grieta", "espiral",
     "salpicadura", "rayo_luz", "circulo_magico", "sello_arcano", "runas", "humo", "fuego", "explosion", "rayo",
     "arcos", "nube", "polvo", "digital", "ruido", "panel_hex", "energia", "causticas", "haz", "llamas",
-    "holograma", "rejilla", "viento",
+    "holograma", "rejilla", "viento", "filo", "estocada", "fisura", "poligono",
 )
-FLIPBOOKS = {"runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal"}
+FLIPBOOKS = {"runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"}
 
-RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro")
+RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
 DIRECTIONS = ("Arriba", "Abajo", "Hacia fuera", "Hacia dentro", "Adelante")
 EMISSIONS = ("Continuo", "Ráfaga")
+COLLISIONS = ("Atraviesa", "Se posa", "Rebota")
 BLENDS = ("Aditiva", "Suave", "Alfa")
 
 H = Help
@@ -113,6 +114,43 @@ _P = [
         0, "No tiene coste. Repartir las capas en el tiempo incluso evita picos.",
         "Retrasos de 0.03–0.1 s entre destello, anillo y chispas hacen que un impacto se sienta más fuerte."),
         0, 30, 2, "s", curve=3, samples=(0, .6)),
+    # -------------------------------------------------------- Colocación
+    Prop("pos_x", "Position X", "Posición adelante/atrás", "Colocación", "float", 0.0, H(
+        "Mueve la capa a lo largo del eje X, la dirección «Adelante».",
+        "Separa las piezas del efecto: el tajo junto al atacante y el impacto sobre el enemigo.",
+        "En combos, para colocar cada golpe; en grietas y pilares, para que avancen por el suelo.",
+        "La capa se adelanta.",
+        "La capa retrocede; con valores negativos queda detrás del centro.",
+        0, "No tiene coste.",
+        "En los combos incluidos el enemigo está en 0 y el atacante a -1.2 m."),
+        -50, 50, 2, "m", samples=(-1.5, 1.5)),
+    Prop("pos_z", "Position Z", "Posición lateral", "Colocación", "float", 0.0, H(
+        "Mueve la capa hacia los lados, sobre el eje Z.",
+        "Reparte los golpes a izquierda y derecha.",
+        "Para ataques con dos armas o proyectiles en abanico.",
+        "Se mueve hacia un lado.",
+        "Se mueve hacia el otro.",
+        0, "No tiene coste.",
+        "Alterna valores pequeños (0.2 y -0.2) entre golpes: el combo deja de verse robótico."),
+        -50, 50, 2, "m", samples=(-1.2, 1.2)),
+    Prop("yaw", "Yaw", "Orientación", "Colocación", "float", 0.0, H(
+        "Gira la capa completa alrededor del eje vertical.",
+        "Cambia hacia dónde apunta el golpe.",
+        "Para rodear al enemigo: cuatro golpes a 0, 90, 180 y 270° dibujan un cuadrado.",
+        "Gira en un sentido.",
+        "Gira en el contrario.",
+        0, "No tiene coste.",
+        "Afecta también a la dirección «Adelante»: úsalo para apuntar estocadas."),
+        -360, 360, 0, "°", samples=(-90, 90)),
+    Prop("roll", "Roll", "Ladeo", "Colocación", "float", 0.0, H(
+        "Inclina la capa hacia los lados, alrededor de la dirección «Adelante».",
+        "Decide la trayectoria del tajo: 0° es horizontal, 90° vertical y 45° diagonal.",
+        "En cada corte de un combo. Variar el ladeo es lo que hace que cada golpe se distinga.",
+        "El corte se pone vertical y después se invierte.",
+        "El corte se acerca a la horizontal o cambia de lado.",
+        0, "No tiene coste.",
+        "Alterna 35 y -35 para dibujar una X clásica."),
+        -180, 180, 0, "°", samples=(-40, 90)),
     # --------------------------------------------------- Forma de emisión
     Prop("shape", "Emission Shape", "Forma de origen", "Forma de emisión", "enum", "Punto", H(
         "Define la zona del espacio donde nacen las partículas.",
@@ -235,11 +273,11 @@ _P = [
     # -------------------------------------------------- Aspecto y tamaño
     Prop("render", "Render Mode", "Tipo de geometría", "Aspecto y tamaño", "enum", "Cartel", H(
         "Decide sobre qué forma se dibuja la textura.",
-        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D.",
-        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces.",
+        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz.",
+        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares.",
         "Las geometrías 3D dan volumen real al girar la cámara.",
         "«Cartel» es la más sencilla y barata.",
-        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Cilindro y Esfera, 1024. Usa las 3D con muy pocas partículas.",
+        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Arco, 384; Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
         "Los efectos profesionales mezclan varias: un cilindro para el volumen, carteles para el detalle y un plano en el suelo para asentarlo."),
         options=RENDERS, basic=True, samples=("Cartel", "Estela")),
     Prop("size", "Particle Size", "Tamaño de partícula", "Aspecto y tamaño", "float", .3, H(
@@ -350,6 +388,71 @@ _P = [
         0, "No tiene coste.",
         "Un corte en modo Suelo con 25–40° de inclinación se ve mucho más dinámico que uno plano."),
         -180, 180, 0, "°", samples=(0, 60)),
+    # ---------------------------------------------------- Arco de espada
+    Prop("arc", "Arc Angle", "Amplitud del tajo", "Arco de espada", "float", 160.0, H(
+        "Ángulo que recorre la espada. Solo afecta a la geometría «Arco».",
+        "Alarga o acorta el corte.",
+        "Golpes rápidos: 100–140°. Golpes pesados: 180–240°. Giro completo: 360°.",
+        "Corte amplio y poderoso.",
+        "Corte corto y veloz.",
+        0, "No cambia el número de triángulos.",
+        "Reserva los 300–360° para el último golpe del combo."),
+        10, 360, 0, "°", True, samples=(90, 330)),
+    Prop("thickness", "Slash Thickness", "Grosor del tajo", "Arco de espada", "float", .45, H(
+        "Ancho de la media luna respecto a su radio. Solo afecta a «Arco».",
+        "Cambia el peso visual del arma.",
+        "Fino (0.15–0.3) para estoques y dagas; grueso (0.5–0.8) para espadones y hachas.",
+        "Corte pesado, que llena más pantalla.",
+        "Corte fino y preciso.",
+        1, "Pinta más píxeles cuanto más grueso es.",
+        "Superpón dos arcos: uno grueso de color y otro fino y blanco como filo."),
+        .02, 1, basic=True, samples=(.15, .85)),
+    Prop("sweep", "Sweep Time", "Barrido", "Arco de espada", "float", .35, H(
+        "Parte de la vida que tarda la hoja en recorrer el arco. Solo afecta a «Arco».",
+        "Hace que el tajo se dibuje de un extremo al otro, y que se apague en el mismo orden.",
+        "Siempre que quieras que se lea el movimiento. En 0 aparece entero de golpe.",
+        "La hoja se ve viajar: golpe más lento y pesado.",
+        "Aparición casi instantánea: golpe seco.",
+        0, "No tiene coste.",
+        "Entre 0.25 y 0.4 se nota la dirección sin perder velocidad. Para invertir el sentido, usa un ladeo de 180°."),
+        0, .95, basic=True, samples=(0, .7)),
+    # ----------------------------------------------------------- Terreno
+    Prop("terrain_depth", "Terrain Depth", "Profundidad del hueco", "Terreno", "float", .4, H(
+        "Cuánto se hunde el centro del suelo, en metros. Solo afecta a «Terreno».",
+        "Convierte una marca plana en un cráter con volumen.",
+        "Golpes pesados, meteoritos y remates de combo. En 0 no hay hueco.",
+        "Cráter hondo: impacto devastador.",
+        "Huella superficial.",
+        0, "No cambia el número de triángulos.",
+        "Una profundidad de entre el 10 y el 20 % del diámetro se ve creíble."),
+        0, 10, 2, "m", True, 2, samples=(.05, 1.2)),
+    Prop("terrain_rim", "Terrain Rim", "Altura del borde", "Terreno", "float", .25, H(
+        "Cuánto se levanta la tierra alrededor del hueco. Solo afecta a «Terreno».",
+        "La tierra desplazada se acumula en el borde y da la silueta.",
+        "Siempre que haya hueco. Sin hueco y con el tamaño creciendo, crea una onda sísmica.",
+        "Borde alto, muy visible desde lejos.",
+        "Transición suave con el suelo.",
+        0, "No cambia el número de triángulos.",
+        "Desde una cámara baja el borde se ve más que el hueco: es lo que vende el impacto."),
+        0, 10, 2, "m", True, 2, samples=(0, .8)),
+    Prop("terrain_rough", "Terrain Roughness", "Irregularidad", "Terreno", "float", .4, H(
+        "Rompe la forma perfecta del terreno con bultos y picos. Solo afecta a «Terreno».",
+        "Pasa de un molde liso a roca quebrada.",
+        "Alta en roca y hielo; baja en arena, barro o energía.",
+        "Suelo destrozado y anguloso.",
+        "Superficie lisa y regular.",
+        1, "Una lectura de textura por vértice. Bajo.",
+        "Combínalo con bloques 3D en el borde para que no se note dónde acaba la malla."),
+        0, 1, samples=(0, 1)),
+    Prop("collision", "Ground Collision", "Choque con el suelo", "Terreno", "enum", "Atraviesa", H(
+        "Decide qué ocurre cuando la partícula llega al suelo.",
+        "Los escombros pueden atravesarlo, quedarse donde caen o dar un bote antes de parar.",
+        "«Rebota» para rocas y chispas; «Se posa» para restos que ensucian la escena; «Atraviesa» para humo, luz y magia.",
+        "«Rebota» añade energía y realismo.",
+        "«Atraviesa» no llama la atención.",
+        1, "Cálculo extra por partícula. Se nota solo con miles.",
+        "Dale más duración a las rocas que se posan: que el jugador vea el destrozo un segundo más."),
+        options=COLLISIONS, samples=("Atraviesa", "Rebota")),
     # ------------------------------------------------------------- Color
     Prop("color", "Start Color", "Color inicial", "Color", "color", "#ffffff", H(
         "Color de la partícula al nacer.",
@@ -555,3 +658,52 @@ DURATION = Prop("duration", "Cycle Duration", "Duración del ciclo", "Emisión",
     "Repeticiones más seguidas; si es muy corta, corta las partículas que aún viven.",
     0, "No tiene coste. En el juego, un ciclo corto con repetición mantiene el efecto siempre activo.",
     "Un impacto completo rara vez necesita más de 1.5 s."), .1, 60, 2, "s", True, 3, samples=(1, 6))
+
+# ----------------------------------------------------------------- combos
+HIT_PROPS = {p.key: p for p in (
+    Prop("time", "Hit Time", "Momento del golpe", "Combo", "float", 0.0, H(
+        "Instante en que este golpe hace contacto.",
+        "Mueve a la vez todas las capas del golpe y define el ritmo del combo.",
+        "Para acercar o separar golpes hasta que el combo tenga cadencia.",
+        "El golpe llega más tarde: crea expectación.",
+        "Se junta con el anterior: ráfaga.",
+        0, "No tiene coste, aunque muchos golpes muy juntos se dibujan a la vez.",
+        "No los repartas por igual: acelera en el centro y deja una pausa antes del remate."),
+        0, 60, 2, "s", True, 3, samples=(0, 1)),
+    Prop("shake", "Camera Shake", "Sacudida de cámara", "Combo", "float", .2, H(
+        "Fuerza con la que tiembla la cámara al impactar.",
+        "Transmite el peso del golpe al jugador.",
+        "Suave en golpes normales y fuerte solo en los remates.",
+        "Impacto brutal; en exceso marea y oculta la acción.",
+        "Golpe ligero y limpio.",
+        0, "No tiene coste. Accesibilidad: ofrece siempre una opción para desactivarla en tu juego.",
+        "Golpe ligero 0.1, medio 0.3 y remate 0.7–1."),
+        0, 1, basic=True, samples=(0, 1)),
+    Prop("stop", "Hit Stop", "Pausa de impacto", "Combo", "float", .05, H(
+        "Congela la acción un instante justo al golpear.",
+        "Da tiempo a que el ojo registre el contacto: el golpe parece más pesado.",
+        "En casi todos los golpes cuerpo a cuerpo. No en proyectiles automáticos ni golpes continuos.",
+        "Golpe demoledor; por encima de 0.33 s parece que el juego se cuelga.",
+        "Golpe ágil; con 0 la espada parece no tocar nada.",
+        0, "No tiene coste.",
+        "A 60 fotogramas por segundo: ligero 0.03–0.06 s, medio 0.08–0.13 s y remate 0.13–0.33 s. Ajústalo a ojo."),
+        0, .6, 2, "s", True, 2, samples=(0, .3)),
+    Prop("scale", "Hit Scale", "Escala del golpe", "Combo", "float", 1.0, H(
+        "Multiplica el tamaño del prefab al insertarlo.",
+        "Hace que el mismo prefab sirva para un golpe menor o para un remate.",
+        "Para adaptar un efecto grande a un combo rápido, o al revés.",
+        "Golpe más grande y dominante.",
+        "Golpe discreto.",
+        2, "El doble de escala pinta unas 4 veces más píxeles.",
+        "Haz crecer un poco cada golpe (1, 1.1, 1.25…): el jugador siente que el combo va a más."),
+        .1, 10, 2, "×", True, 2, samples=(.5, 2)),
+    Prop("hue", "Hue Shift", "Giro de tono", "Combo", "float", 0.0, H(
+        "Cambia el color del prefab al insertarlo.",
+        "Adapta el golpe a la paleta del combo.",
+        "Para mezclar prefabs de elementos distintos sin que desentonen.",
+        "Avanza por el círculo de color.",
+        "Retrocede por el círculo de color.",
+        0, "No tiene coste.",
+        "Un combo se lee mejor con un solo color y el remate en otro."),
+        -180, 180, 0, "°", samples=(-120, 120)),
+)}

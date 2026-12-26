@@ -25,7 +25,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 40 and len(materials.ALL) >= 50
+    assert len(prefabs.ALL) >= 60 and len(materials.ALL) >= 70
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 8
@@ -41,6 +41,9 @@ def test_prefab(e):
     assert len(e["steps"]) >= 3 and e["tips"] and len(e["layers"]) >= 2
     assert all(l["note"] for l in e["layers"])
     assert (THUMBS / f"{model.slug(e['name'])}.png").exists()
+    ids = {h["id"] for h in e["hits"]}
+    assert {l["hit"] for l in e["layers"]} - {0} == ids
+    assert all(h["time"] < e["duration"] for h in e["hits"])
     # En un ciclo, ninguna ráfaga debe cortarse antes de terminar.
     for l in e["layers"]:
         if l["emission"] == "Ráfaga":
@@ -106,3 +109,43 @@ def test_godot_export_hostile_names(tmp_path):
     e = model.new_effect('a"b/c:\\', layers=[model.new_layer('"'), model.new_layer('"')])
     text = godot_export.export(e, tmp_path / "x.tscn", TEXTURES)[0].read_text(encoding="utf-8")
     assert '[node name="abc" type="Node3D"]' in text and '"Capa 1"' in text and '"Capa 2"' in text
+
+
+def test_hit_help_is_complete():
+    from vfx.properties import HIT_PROPS
+    for p in HIT_PROPS.values():
+        assert all(len(t) > 12 for t in (p.help.what, p.help.how, p.help.when, p.help.up, p.help.down, p.help.perf, p.help.tip))
+
+
+def test_combo_operations():
+    e = model.new_effect(layers=[model.new_layer(emission="Ráfaga")])
+    hit = prefabs.by_name("Corte de espada")
+    pristine = copy.deepcopy(hit)
+    a, = model.insert_hit(e, hit, 1.0, x=1.0, yaw=90, shake=.5)
+    b = model.insert_hit(e, prefabs.by_name("Combo de 3 golpes"), 2.0)
+    assert len(b) == 3 and hit == pristine and model.validate(e) == e
+    model.move_hit(e, a, 0.0)
+    assert next(h for h in e["hits"] if h["id"] == a)["time"] == 0
+    assert all(l["delay"] >= 0 for l in e["layers"])
+    model.remove_hit(e, a)
+    assert len(e["hits"]) == 3
+    with pytest.raises(ValueError):
+        model.insert_hit(e, prefabs.by_name("Fogata"), 0)
+    with pytest.raises(ValueError):
+        for _ in range(20):
+            model.insert_hit(e, prefabs.by_name("Torbellino estelar"), 0)
+    assert model.validate(e) == e
+
+
+def test_yaw_moves_layers_around_the_enemy():
+    e = model.new_effect(layers=[model.new_layer(emission="Ráfaga")])
+    p = model.new_effect(layers=[model.new_layer(emission="Ráfaga", pos_x=2)])
+    model.insert_hit(e, p, 0, yaw=90)
+    l = e["layers"][-1]
+    assert (round(l["pos_x"], 6), round(l["pos_z"], 6), l["yaw"]) == (0, -2, 90)
+
+
+@pytest.mark.parametrize("hits", ['3', '[4]', '[{"id": 1}, {"id": 1}]', '[{"id": 1, "shake": 9}]'])
+def test_bad_hits(hits):
+    with pytest.raises(ValueError):
+        model.loads('{"layers": [{}], "hits": %s}' % hits)

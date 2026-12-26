@@ -7,11 +7,12 @@ import re
 import sys
 from pathlib import Path
 
-from .properties import DURATION, PROPS
+from .properties import DURATION, HIT_PROPS, PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 2
-MAX_LAYERS = 24
-CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción"]
+FORMAT, FORMAT_VERSION = "vfx-studio", 3
+MAX_LAYERS = 140
+CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
+              "Combos de espada", "Terreno y destrucción"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -43,13 +44,13 @@ def new_layer(name="Capa", note="", **values):
         raise ValueError(f"Propiedades desconocidas: {', '.join(sorted(unknown))}")
     layer = {k: p.default for k, p in PROPS.items()}
     layer.update({k: check(PROPS[k], v) for k, v in values.items()})
-    layer.update(name=name, note=note, visible=True, material="")
+    layer.update(name=name, note=note, visible=True, material="", hit=0)
     return layer
 
 
 def new_effect(name="Efecto nuevo", category=USER_CATEGORY, description="", layers=None, duration=3.0, **extra):
     e = {"name": name, "category": category, "description": description, "duration": float(duration),
-         "steps": [], "tips": [], "layers": layers or [new_layer("Partículas")]}
+         "steps": [], "tips": [], "hits": [], "layers": layers or [new_layer("Partículas")]}
     e.update(extra)
     return e
 
@@ -93,6 +94,14 @@ def validate(d):
     for k in ("steps", "tips"):
         v = d.get(k, [])
         out[k] = [str(x) for x in v] if isinstance(v, list) else []
+    if not isinstance(d.get("hits", []), list):
+        raise ValueError("La lista de golpes no es válida.")
+    for raw in d.get("hits", []):
+        if not isinstance(raw, dict) or not isinstance(raw.get("id"), int) or raw["id"] < 1 or raw["id"] in {h["id"] for h in out["hits"]}:
+            raise ValueError("Hay un golpe no válido en el combo.")
+        out["hits"].append({"id": raw["id"], "name": str(raw.get("name") or f"Golpe {raw['id']}"),
+                            **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop")}})
+    ids = {h["id"] for h in out["hits"]}
     out["layers"] = []
     for i, raw in enumerate(d["layers"], 1):
         if not isinstance(raw, dict):
@@ -104,6 +113,7 @@ def validate(d):
             raise ValueError(f"Capa {i}: {e}") from None
         layer["visible"] = bool(raw.get("visible", True))
         layer["material"] = str(raw.get("material") or "")
+        layer["hit"] = raw.get("hit") if raw.get("hit") in ids else 0
         out["layers"].append(layer)
     return out
 
@@ -141,6 +151,10 @@ def layer_cost(l):
     area = (l["size"] * mean) ** 2 * (s0 * s0 + s0 * s1 + s1 * s1) / 3
     if l["render"] == "Esfera":
         area *= 1.6
+    elif l["render"] == "Arco":
+        area *= .5 * l["thickness"] * l["arc"] / 360
+    elif l["render"] == "Terreno":
+        area *= .4
     elif l["render"] == "Estela":
         area = l["size"] * mean * max(s0, s1) * (l["speed"] * l["stretch"] + .1)
     elif l["render"] == "Estirada":
@@ -153,13 +167,24 @@ def layer_cost(l):
     return alive * area
 
 
+def _peak(effect, costs):
+    """Píxeles en el peor instante: los golpes de un combo no se dibujan todos a la vez."""
+    spans = [(0, 1e9) if l["emission"] == "Continuo" else (l["delay"], l["delay"] + life_span(l)) for _, l in costs]
+    return max((sum(c for (c, _), (a, b) in zip(costs, spans) if a <= t < b) for t, _ in spans), default=0)
+
+
+def life_span(l):
+    """Segundos entre la primera partícula que nace y la última que muere."""
+    return l["lifetime"] * (2 - l["explosiveness"])
+
+
 def performance(effect):
     """(nivel 0-3, resumen, consejos) para el medidor de la interfaz."""
     layers = [l for l in effect["layers"] if l["visible"]]
     count = sum(l["amount"] for l in layers)
     costs = [(layer_cost(l), l) for l in layers]
-    fill = sum(c for c, _ in costs)
-    score = fill / 60 + count / 2500 + len(layers) / 14
+    fill = _peak(effect, costs)
+    score = fill / 60 + count / 2500 + len(layers) / 30
     level = 0 if score < 1 else 1 if score < 2.2 else 2 if score < 4.5 else 3
     tips = []
     if costs:
@@ -251,8 +276,76 @@ def shift_hue(effect, degrees):
 def scale(effect, factor):
     """Cambia la escala física del efecto sin alterar su aspecto ni su ritmo."""
     for l in effect["layers"]:
-        for k in ("size", "radius", "shape_height", "height", "speed", "gravity", "turbulence"):
+        for k in ("size", "radius", "shape_height", "height", "pos_x", "pos_z", "speed", "gravity", "turbulence", "terrain_depth", "terrain_rim"):
             p = PROPS[k]
             l[k] = min(p.hi, max(p.lo, l[k] * factor))
         p = PROPS["turbulence_scale"]
         l["turbulence_scale"] = min(p.hi, max(p.lo, l["turbulence_scale"] / factor))
+
+
+# ----------------------------------------------------------------- combos
+def can_be_hit(effect):
+    """Solo los efectos con principio y final pueden ser un golpe."""
+    return all(l["emission"] == "Ráfaga" for l in effect["layers"])
+
+
+def _fit_duration(effect):
+    end = max([l["delay"] + life_span(l) for l in effect["layers"] if l["emission"] == "Ráfaga"] + [0])
+    effect["duration"] = min(DURATION.hi, max(effect["duration"], round(end + .3, 2)))
+
+
+def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05):
+    """Añade una copia de `prefab` como golpe en el instante `time`. Devuelve los id nuevos.
+
+    Si el prefab ya es un combo, sus golpes se conservan, desplazados.
+    """
+    if not can_be_hit(prefab):
+        raise ValueError(f"«{prefab['name']}» es un efecto continuo y no puede ser un golpe. Elige uno en modo Ráfaga.")
+    if len(effect["layers"]) + len(prefab["layers"]) > MAX_LAYERS:
+        raise ValueError(f"El combo superaría el máximo de {MAX_LAYERS} capas.")
+    p = copy.deepcopy(prefab)
+    if scale_by != 1:
+        scale(p, scale_by)
+    if hue:
+        shift_hue(p, hue)
+    nid = max([h["id"] for h in effect["hits"]], default=0) + 1
+    if p["hits"]:
+        ids = {h["id"]: nid + i for i, h in enumerate(p["hits"])}
+        hits = [dict(h, id=ids[h["id"]], time=min(60.0, h["time"] + time)) for h in p["hits"]]
+    else:
+        ids = {}
+        hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop))]
+    a = math.radians(yaw)
+    for l in p["layers"]:
+        px, pz = l["pos_x"], l["pos_z"]
+        moved = dict(pos_x=x + px * math.cos(a) + pz * math.sin(a), pos_z=z - px * math.sin(a) + pz * math.cos(a), height=l["height"] + y,
+                     yaw=l["yaw"] + yaw, delay=l["delay"] + time, roll=l["roll"] + (roll if l["render"] == "Arco" else 0))
+        moved["yaw"] = (moved["yaw"] + 180) % 360 - 180
+        moved["roll"] = (moved["roll"] + 180) % 360 - 180
+        l.update({k: min(PROPS[k].hi, max(PROPS[k].lo, float(v))) for k, v in moved.items()})
+        l["hit"] = ids.get(l["hit"], hits[0]["id"])
+    effect["layers"] += p["layers"]
+    effect["hits"] = sorted(effect["hits"] + hits, key=lambda h: h["time"])
+    _fit_duration(effect)
+    return [h["id"] for h in hits]
+
+
+def move_hit(effect, ident, time):
+    """Cambia el momento de un golpe y arrastra todas sus capas."""
+    h = next(h for h in effect["hits"] if h["id"] == ident)
+    own = [l for l in effect["layers"] if l["hit"] == ident]
+    # Una carga previa puede empezar antes del contacto: no puede quedar antes de 0.
+    delta = max(time - h["time"], -min([l["delay"] for l in own] + [h["time"]]))
+    h["time"] = max(0.0, h["time"] + delta)
+    for l in own:
+        l["delay"] = min(PROPS["delay"].hi, max(0.0, l["delay"] + delta))
+    effect["hits"].sort(key=lambda h: h["time"])
+    _fit_duration(effect)
+
+
+def remove_hit(effect, ident):
+    rest = [l for l in effect["layers"] if l["hit"] != ident]
+    if not rest:
+        raise ValueError("El efecto necesita al menos una capa.")
+    effect["layers"] = rest
+    effect["hits"] = [h for h in effect["hits"] if h["id"] != ident]

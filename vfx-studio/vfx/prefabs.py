@@ -3,7 +3,7 @@ from . import materials
 from .model import CATEGORIES, new_effect, new_layer
 from .properties import PROPS
 
-AV, MA, EL, CO, SF = CATEGORIES
+AV, MA, EL, CO, SF = CATEGORIES[:5]
 # Cámara recomendada para miniatura: nombre -> (segundo, distancia, altura, inclinación, giro)
 VIEWS = {}
 ALL = []
@@ -545,3 +545,6 @@ P("Orbe de plasma", SF, "Proyectil de energía inestable con estela.", 2, [
 
 def by_name(name):
     return next(e for e in ALL if e["name"] == name)
+
+
+from . import combos  # noqa: E402,F401  (añade combos y terreno a ALL)

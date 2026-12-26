@@ -1,7 +1,7 @@
-# VFX Studio 2
+# VFX Studio 3
 
-Editor de efectos de partículas para aprender y producir: 40 prefabs por capas, 57 materiales,
-43 texturas propias y ayuda en cada parámetro.
+Editor de efectos de partículas para aprender y producir: 60 prefabs por capas, 72 materiales,
+47 texturas propias y ayuda en cada parámetro.
 
 ## Ejecutar
 
@@ -39,6 +39,11 @@ El resultado queda en `dist/VFX Studio.exe`. GitHub Actions también lo compila 
 - Para que brille como en la vista previa, activa **Glow** en tu `WorldEnvironment`.
 - Desde código: `efecto.loop = false`, `efecto.autoplay = false` y `efecto.play()` en el momento del golpe.
 
+- Combos: conecta la señal `hit(index, hit_name)` para aplicar daño o sonido en cada golpe.
+  `camera_shake` y `hit_stop` se pueden desactivar (la pausa cambia `Engine.time_scale` un instante).
+- Cráteres: como el suelo de tu escena taparía el hueco, este se simula con sombra. Si tu terreno tiene un
+  agujero real debajo, pon `above_ground` en `false` en el material de la capa.
+
 La conversión es aproximada: la turbulencia, el frenado y el estirado de Godot usan fórmulas distintas,
 y la mezcla «Suave» se exporta como aditiva.
 
@@ -47,6 +52,7 @@ y la mezcla «Suave» se exporta como aditiva.
 | Quiero… | Archivo |
 |---|---|
 | Añadir un prefab | `vfx/prefabs.py` y después `python tools/make_thumbs.py "Nombre"` |
+| Añadir un combo o destruir terreno | `vfx/combos.py` |
 | Añadir un material | `vfx/materials.py` |
 | Añadir una textura | `tools/make_textures.py` y el nombre en `TEXTURES` de `vfx/properties.py` |
 | Cambiar textos de ayuda | `vfx/properties.py` |

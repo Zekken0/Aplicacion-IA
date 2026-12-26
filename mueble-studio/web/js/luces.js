@@ -23,6 +23,8 @@ export const seEnciende = it => it.parts ? it.parts.some(seEnciende) : Object.ha
 const deSerie = type => ![P, C].includes(LUZ[type][0]);
 /** Lámparas, fuegos y neones; las pantallas y el calefactor no cuentan para saber si hay luz. */
 export const esLampara = it => it.parts ? it.parts.some(esLampara) : Object.hasOwn(LUZ, it.type) && deSerie(it.type);
+/** Las que maneja un interruptor de pared: lámparas y neones, no fuegos ni pantallas. */
+export const vaConInterruptor = it => it.parts ? it.parts.some(vaConInterruptor) : Object.hasOwn(LUZ, it.type) && [L, N].includes(LUZ[it.type][0]) && it.type !== 'navidad';
 export const encendido = it => it.parts ? it.parts.some(q => seEnciende(q) && encendido(q)) : it.on ?? deSerie(it.type);
 /** Copia del objeto encendida o apagada. */
 export function pon(it, on) {

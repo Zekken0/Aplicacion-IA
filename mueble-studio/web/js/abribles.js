@@ -4,7 +4,7 @@ import { NOMBRES } from './asas.js';
 export const GUION_ABRIR = 'abribles.gd';
 const v3 = v => v ? `Vector3(${v.join(', ')})` : 'Vector3(0, 0, 0)';
 /** Las piezas, escritas como las guarda una escena de Godot. */
-export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.asa ? `,\n"asa": PackedVector3Array(${q.asa.flat().join(', ')})` : ''}${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
+export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.sala ? `,\n"sala": ${q.sala}` : ''}${q.manda ? ',\n"manda": true' : ''}${q.asa ? `,\n"asa": PackedVector3Array(${q.asa.flat().join(', ')})` : ''}${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
 
 export const guionAbrir = `extends Node
 ## Puertas, cajones y tapas que se abren, y luces que se encienden. Creado con Furniture & Home Studio.
@@ -229,6 +229,20 @@ func encender_todo(si: bool) -> void:
 	for k: int in _huecos: if _huecos[k].has("luz"): _mover(k, si)
 	var c := get_parent().get_node_or_null("Carga") # las habitaciones van aparte
 	if c: c.encender_todo(si)
+## Un interruptor de pared, y las lámparas de su habitación.
+func manda(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].piezas[0].p.has("manda")
+func lamparas_de(hueco: int) -> Array:
+	var sala: int = _huecos[hueco].piezas[0].p.get("sala", 0)
+	return _huecos.keys().filter(func(k: int) -> bool: return _huecos[k].get("luz", "") in ["lampara", "neon"] and _huecos[k].piezas[0].p.get("sala", 0) == sala)
+func con_luz(hueco: int) -> bool: return lamparas_de(hueco).any(abierto)
+## Pulsa un interruptor: si hay alguna lámpara encendida las apaga todas; si no, las enciende.
+func pulsar(hueco: int) -> void:
+	var si := not con_luz(hueco)
+	var suena := con_sonido
+	con_sonido = false # solo se oye la tecla
+	for k: int in lamparas_de(hueco): _mover(k, si)
+	con_sonido = suena
+	_mover(hueco, not abierto(hueco))
 func es_luz(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].has("luz")
 
 ## Las puertas que cierran un hueco de cuatro esquinas, y si una está cerrada y sin moverse.
@@ -244,11 +258,13 @@ func abierto(hueco: int) -> bool: return _huecos.has(hueco) and _huecos[hueco].a
 func huecos() -> Array: return _huecos.keys()
 func abrir(hueco: int) -> void: _mover(hueco, true)
 func cerrar(hueco: int) -> void: _mover(hueco, false)
-func alternar(hueco: int) -> void: _mover(hueco, not abierto(hueco))
+func alternar(hueco: int) -> void:
+	if manda(hueco): pulsar(hueco)
+	else: _mover(hueco, not abierto(hueco))
 ## Abre todo o, si algo está abierto, lo cierra. Las luces no cambian.
 func alternar_todo() -> void:
-	var si := not _huecos.values().any(func(h: Dictionary) -> bool: return h.abierto and not h.has("luz"))
-	for k: int in _huecos: if not es_luz(k): _mover(k, si)
+	var si := not _huecos.values().any(func(h: Dictionary) -> bool: return h.abierto and not h.has("luz") and not h.piezas[0].p.has("manda"))
+	for k: int in _huecos: if not es_luz(k) and not manda(k): _mover(k, si)
 
 func _mover(hueco: int, si: bool) -> void:
 	if not _huecos.has(hueco) or _huecos[hueco].abierto == si: return
@@ -263,10 +279,11 @@ func _mover(hueco: int, si: bool) -> void:
 	# t va de 0, como está dibujado, a 1; lo que se dibuja ya abierto se cierra al llegar a 1
 	var meta := 0.0 if si == h.piezas[0].p.abierta else 1.0
 	h.tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	h.tween.tween_method(_colocar.bind(h), h.t, meta, maxf(0.05, tiempo * absf(meta - h.t)))
+	var dura := 0.09 if manda(hueco) else maxf(0.05, tiempo * absf(meta - h.t))
+	h.tween.tween_method(_colocar.bind(h), h.t, meta, dura)
 	for q: Dictionary in h.piezas: if q.forma: q.forma.disabled = true # mientras se mueve no empuja a nadie
 	h.tween.tween_callback(_choques.bind(h))
-	_sonar(h, si, maxf(0.05, tiempo * absf(meta - h.t)))
+	_sonar(h, si, dura)
 	cambiado.emit(hueco, si)
 
 ## Al cerrar, el golpe del audio coincide con el final del movimiento, tarde lo que tarde.
@@ -284,7 +301,7 @@ func _sonar(h: Dictionary, abre: bool, dura: float) -> void:
 	_voces += 1
 	voz.finished.connect(voz.queue_free)
 	voz.tree_exited.connect(func() -> void: _voces -= 1)
-	if abre or h.has("luz"): voz.play()
+	if abre or h.has("luz") or h.piezas[0].p.has("manda"): voz.play()
 	elif dura <= GOLPE: voz.play(GOLPE - dura)
 	else: get_tree().create_timer(dura - GOLPE).timeout.connect(func() -> void: if is_instance_valid(voz): voz.play())
 
@@ -353,11 +370,12 @@ func _usar(q: Dictionary, dt: float) -> void:
 		_gastada = true
 		q.nodo.alternar(q.hueco)
 
-func _tarda(q: Dictionary) -> float: return q.nodo.espera_luces if q.nodo.es_luz(q.hueco) else q.nodo.espera
+func _tarda(q: Dictionary) -> float: return q.nodo.espera_luces if q.nodo.es_luz(q.hueco) or q.nodo.manda(q.hueco) else q.nodo.espera
 
 const NOMBRES := { ${Object.entries(NOMBRES).map(([k, v]) => `"${k}": "${v}"`).join(', ')} }
 func _texto(q: Dictionary) -> String:
 	var a: Node = q.nodo
+	if a.manda(q.hueco): return "%s · %s" % [OS.get_keycode_string(a.tecla), "Apagar la luz" if a.con_luz(q.hueco) else "Encender la luz"]
 	var que := ("Apagar" if a.abierto(q.hueco) else "Encender") if a.es_luz(q.hueco) else ("Cerrar" if a.abierto(q.hueco) else "Abrir") + " " + String(NOMBRES.get(a._huecos[q.hueco].piezas[0].p.sonido, ""))
 	return "%s · %s" % [OS.get_keycode_string(a.tecla), que.strip_edges()]
 
@@ -513,7 +531,7 @@ func _hasta(n: Node3D, tope: Node) -> Transform3D:
 `;
 /** Lo que se explica en el LEEME. */
 export const GUIA_ABRIR = {
-  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, apunta a la perilla o al tirador y mantén E hasta que se llene el círculo; si sueltas antes, no se abre. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, el tiempo de espera («Espera»; en 0 abre al instante), lo fino que hay que apuntar («Punteria»), el punto de mira, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
+  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, apunta a la perilla o al tirador y mantén E hasta que se llene el círculo; si sueltas antes, no se abre. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, el tiempo de espera («Espera»; en 0 abre al instante), lo fino que hay que apuntar («Punteria»), el punto de mira, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. Los interruptores de la pared cambian todas las lámparas de su habitación; desde tu código, $Abribles.pulsar(n). En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
   Unity: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material desde un script. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
   'Unreal Engine': 'Lo que se enciende va en mallas llamadas Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material. Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
   Otro: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',

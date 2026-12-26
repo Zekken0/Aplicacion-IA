@@ -83,7 +83,7 @@ function houseLod(p, lod, o, k) {
   const sep = o.abribles ? lod === 0 ? true : lod === 1 ? 'paso' : 'nada' : 'nada';
   const parts = sinParpadeo([...(o.jardin ? buildFence(p).map(q => lod === 2 ? { ...q, solids: rala(q.solids) } : q) : []), ...buildHouse(p)].filter(q => lod < 1 || q.k !== 'herrajes').filter(q => lod < 2 || !FAR.test(q.k)).map(q => ({ ...q, solids: coarse(q.solids, k) })));
   for (const q of parts) { const solids = q.solids; root.add(...houseMesh({ ...q, mat: lod === 2 && q.mat.glass ? { flat: '#24333b', rough: .15 } : q.mat }, sep).map(m => m.userData.mv || m.userData.lz ? m : m.userData.lista ? mark(m, m.userData.lista) : mark(m, quieto(solids, sep)))); } // de lejos, cristal opaco
-  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) put(root, p, i, k, r.x, r.y, base(p, r.level), sep);
+  for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].stair ? lod < 2 : o.muebles && lod < 2 && big(i)) { put(root, p, i, k, r.x, r.y, base(p, r.level), sep); root.children.at(-1).userData.sala = r.id; }
   for (const i of p.yard) if ((o.jardin || DEF[i.type].mount === 'tejado' || i.type === 'escalones' || i.type === 'porche') && big(i)) put(root, p, i, k, 0, 0, 0, sep);
   return root;
 }

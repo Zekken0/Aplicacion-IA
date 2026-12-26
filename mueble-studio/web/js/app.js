@@ -30,6 +30,7 @@ import { PRESETS, CASAS } from './presets.js';
 import { Studio } from './studio.js';
 import { renderPipe } from './pipe.js';
 import { encendido, esLampara, seEnciende } from './luces.js';
+import { esInterruptor, lamparasDe, algunaEncendida } from './interruptores.js';
 import { exportItem, exportRoom, exportHouse } from './export.js';
 import { ESTADOS } from './superficies.js';
 import { exportGame, exportGameItem, blenderJob, blenderScene, exportKit, kitSet, weights, MOTORES } from './juego.js';
@@ -440,7 +441,7 @@ $('v-pasear').onclick = () => { const r = project.rooms.find(q => q.id === proje
 $('vistas').onclick = e => { const v = e.target.dataset.v; if (!v) return; studio.frameView(true, v); press($('vistas').querySelectorAll('[data-v]'), b => b.dataset.v === v); };
 /** Botones de abrir y cerrar, según lo que haya a la vista. */
 function drawAbrir() {
-  const it = studio.selected(), q = it && studio.items.get(it.id)?.userData.abre, L = studio.abribles(), m = L.some(i => studio.movido(i)); $('b-abrir').hidden = !q; if (q) $('b-abrir').textContent = studio.movido(it.id) === (q === 2) ? 'Abrir' : 'Cerrar';
+  const it = studio.selected(), q = it && studio.items.get(it.id)?.userData.abre, L = studio.abribles(), m = L.some(i => studio.movido(i)); $('b-abrir').hidden = !q; if (q) $('b-abrir').textContent = esInterruptor(it) ? algunaEncendida(lamparasDe(project, it)) ? 'Apagar la luz' : 'Encender la luz' : studio.movido(it.id) === (q === 2) ? 'Abrir' : 'Cerrar';
   $('abre-todo').hidden = !L.length || !!it || studio.mode === 'item' || studio.paseo?.on; $('abre-todo').textContent = m ? 'Cerrar todo' : 'Abrir todo'; $('sonido').hidden = $('abre-todo').hidden; $('sonido').setAttribute('aria-pressed', studio.altavoz.on);
   const l = it && seEnciende(it), todas = studio.luces(), farol = studio.farol(); $('b-luz').hidden = !l; if (l) $('b-luz').textContent = encendido(it) ? 'Apagar' : 'Encender';
   $('luces').hidden = !todas.length && !farol || !!it || studio.mode === 'item' || studio.paseo?.on; $('luces').textContent = hayLuz() ? 'Apagar luces' : 'Encender luces'; if (!$('luces').hidden) $('sonido').hidden = false;
@@ -453,7 +454,7 @@ const luzTodo = () => {
   const on = !hayLuz(), L = studio.luces().filter(i => encendido(i) !== on && (!on || esLampara(i))); if (studio.farol()) { if (on) delete project.house.farol; else project.house.farol = false; }
   if (L.length) studio.enciende(L, on); else { studio.altavoz.toca('luz', on); studio.refresh(); } commit(); drawAbrir();
 };
-const abreUno = () => { const it = studio.selected(); if (it && studio.items.get(it.id)?.userData.abre) { studio.alterna(it.id); drawAbrir(); } }, abreTodo = () => { const L = studio.abribles(), m = L.some(i => studio.movido(i)) ? 0 : 1; for (const id of L) if (!m || id === '*' || studio.items.get(id).userData.abre === 1) studio.alterna(id, null, m); drawAbrir(); };
+const abreUno = () => { const it = studio.selected(); if (it && studio.items.get(it.id)?.userData.abre) { if (esInterruptor(it) && !lamparasDe(project, it).length) return note('No hay lámparas en esta habitación', false, 2500); studio.alterna(it.id); if (esInterruptor(it)) commit(); drawAbrir(); } }, abreTodo = () => { const L = studio.abribles(), m = L.some(i => studio.movido(i)) ? 0 : 1; for (const id of L) if (!m || id === '*' || studio.items.get(id).userData.abre === 1) studio.alterna(id, null, m); drawAbrir(); };
 $('abre-todo').onclick = abreTodo; $('luces').onclick = luzTodo; $('sonido').onclick = () => { if (studio.altavoz.cambia()) studio.altavoz.toca('armario', false); drawAbrir(); };
 const acts = { abrir: abreUno, luz: luzUna, izq: () => rotate(15), der: () => rotate(-15), dup: () => { const i = studio.selected(); if (i) add(structuredClone(i)); }, editar: () => setMode('item'), del: remove };
 $('barra').onclick = e => acts[e.target.closest('button')?.dataset.a]?.();

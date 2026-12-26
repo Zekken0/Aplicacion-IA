@@ -1,5 +1,6 @@
 // Generador de casas: la misma semilla y las mismas opciones dan siempre la misma casa.
 import { OBRAS as OBRAS_ARTE, VISTE_MARCO } from './arte.js';
+import { ponInterruptores } from './interruptores.js';
 import { esLampara } from './luces.js';
 import { shape, terrain } from './relieve.js';
 import { DEF, normalizeItem, itemSize } from './catalog.js';
@@ -276,6 +277,7 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
     for (const [x, y] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [1, 0], [-1, 0]]) { if (!choca()) break; const [ex, ey] = halfExtent(luz); luz.x = x * (r.room.w / 2 - ex - .15); luz.y = y * (r.room.d / 2 - ey - .15); } if (choca()) r.items.pop();
   }
   for (const r of p.rooms) for (const i of r.items) if (DEF[i.type].mount === 'techo' && esLampara(i) && r.room.h - i.p.h < 1.9) i.p.h = Math.max(DEF[i.type].params.find(q => q.k === 'h')?.min ?? 0, r.room.h - 1.9); // nada a la altura de la cabeza
+  if (muebles && !E.ruina && estilo !== 'Medieval') ponInterruptores(p, () => id++, aire(estilo) === 'moderno' ? {} : aire(estilo) === 'clasico' ? { p: { tipo: 'Clásico' }, m: { placa: { id: 'laton', color: '#c9a24a' }, tecla: { id: 'laton', color: '#c9a24a' } } } : { p: { tipo: 'Clásico' }, m: { placa: { id: 'ceramica', color: '#efe9dc' }, tecla: { id: 'negro', color: '#26282a' } } });
   settleAll(p); return JSON.parse(JSON.stringify(p));
 }
 const hitsAny = (p, it, ex, ey) => hitsHouse(p, it) || p.rooms.some(r => !r.level && Math.abs(it.x - r.x) < ex + r.room.w / 2 + .5 && Math.abs(it.y - r.y) < ey + r.room.d / 2 + .5);

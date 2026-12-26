@@ -28,7 +28,7 @@ const ABREN = 'mueblebajo fregadero isla mueblealto nevera cocina lavavajillas m
 test('se abre todo lo que debe abrirse, y se mueve de verdad', () => {
   for (const d of CATALOG) {
     if (d.id === 'conjunto') continue; const L = Object.values(buildItem(normalizeItem({ type: d.id }, 1))).flat(), M = L.filter(s => s.mv); if (ABREN.includes(d.id)) assert.ok(M.length, `${d.id} no se abre`);
-    for (const { mv: m } of M) { assert.ok([...m.p, ...(m.c || []), ...(m.e || m.d)].every(Number.isFinite), d.id); assert.ok(m.e ? Math.abs(m.a) > 20 && Math.abs(Math.hypot(...m.e) - 1) < 1e-6 : Math.hypot(...m.d) > .05, `${d.id}: no se mueve`); }
+    for (const { mv: m } of M) { assert.ok([...m.p, ...(m.c || []), ...(m.e || m.d)].every(Number.isFinite), d.id); assert.ok(m.e ? Math.abs(m.a) > (m.manda ? 10 : 20) && Math.abs(Math.hypot(...m.e) - 1) < 1e-6 : Math.hypot(...m.d) > .05, `${d.id}: no se mueve`); }
   }
 });
 test('los cajones salen hacia el frente y no se caen del mueble', () => {

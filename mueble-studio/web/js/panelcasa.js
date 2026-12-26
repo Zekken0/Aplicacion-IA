@@ -1,5 +1,7 @@
 // Paneles del modo Casa: construir habitaciones y plantas, tejado, fachada, terreno y cercado.
 import { ponEscalera, llegada } from './paso.js';
+import { ponInterruptores, esInterruptor } from './interruptores.js';
+import { vaConInterruptor } from './luces.js';
 import { houseColliders } from './juego.js';
 import { vestida } from './escaleras.js';
 import { normalizeItem, itemSize } from './catalog.js';
@@ -46,6 +48,11 @@ export function housePanels(ui) {
     const p = P(); for (const r of rooms) { const it = ponEscalera(p, r, { formas: ['Recta', 'Dos tramos', 'En L compensada', 'En L', 'Caracol'], id: ui.newId(), base: { d: 2.1, w: .9 }, m: vestida('Clásica') }); if (it) { settle(r); return r; } }
     return null;
   }
+  /** Un interruptor junto a la puerta de cada habitación con lámparas. */
+  function addInterruptores() {
+    const p = P(), faltan = p.rooms.filter(r => !r.items.some(esInterruptor) && r.items.some(vaConInterruptor)).length, n = ponInterruptores(p, ui.newId); if (n) { studio.setProject(p); ui.drawAll(); commit(); }
+    note(n ? `${n === 1 ? 'Un interruptor puesto' : `${n} interruptores puestos`} junto a las puertas${n < faltan ? `. En ${faltan - n} no había sitio` : ''}. Pasea por la casa para probarlos` : faltan ? 'No hay sitio libre junto a las puertas' : 'No hace falta: las habitaciones con lámparas ya tienen, y las demás no tienen qué encender', !!n || !faltan, 5000);
+  }
   function addStairs() {
     const p = P(), l = studio.level ?? 0, sel = studio.picked(), r = stairs(sel ? [sel] : p.rooms.filter(q => q.level === l).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d));
     if (!r) return note('No hay hueco para la escalera: haz sitio en la habitación', false, 4000); const id = r.items.at(-1).id; ui.openRoom(r.id, id); commit();
@@ -67,7 +74,7 @@ export function housePanels(ui) {
     el('div', { className: 'campo' }, el('label', { htmlFor: 'g-semilla' }, 'Semilla'), el('span', { className: 'n' }, seed)), el('div', { className: 'fila' }, button('Generar otra', () => make(true), { className: 'pri' }), button('Usar semilla', () => make(false), { title: 'La misma semilla da siempre la misma casa' })),
     el('div', { className: 'fila' }, button('Aplicar el estilo a mi casa', () => { ui.fresh(restyle(P(), G.estilo)); note(`Estilo ${G.estilo.toLowerCase()} aplicado`, true, 3000); }, { title: 'Conserva el plano y los muebles' })));
   const build = el('div', { id: 'construir' }, gen, el('h2', {}, 'Añadir habitación'), el('div', { className: 'chips' }, ...Object.keys(ROOMS).map(k => button(k, () => addRoom(k)))),
-    el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); abrirSeccion('Cerca'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })));
+    el('h2', {}, 'Añadir a la casa'), el('div', { className: 'chips' }, button('Escalera', addStairs), button('Interruptores', addInterruptores, { title: 'Uno en cada habitación con lámparas, junto a la puerta' }), button('Planta', addLevel), button('Chimenea', () => ui.add({ type: 'chimeneatejado' })), button('Placas solares', () => ui.add({ type: 'panelsolar' })), button('Porche', () => ui.add({ type: 'porche' })), button('Cerca', () => { upd(h => { if (h.fence.tipo === 'Ninguna') h.fence.tipo = 'Estacas'; delete h.m.valla; delete h.m.postes; }); ui.show('sala'); abrirSeccion('Cerca'); draw(); $('c-cerca').scrollIntoView({ block: 'start' }); commit(); })));
 
   // ------------------------------------------------------------ ajustes
   const mat = (k, label, kind) => { const v = P().house.m[k]; return colorSelect('c-' + k, label, matGroups, v.id, v.color, id => { upd(h => { h.m[k] = h.m[k].t ? { ...h.m[k], id } : { id, color: MATERIAL[id].color }; }); return P().house.m[k].color; }, c => upd(h => { h.m[k] = { ...h.m[k], color: c }; }), { get: () => P().house.m[k].t, redraw: draw, kind, size: 1, set: t => upd(h => { const q = h.m[k]; h.m[k] = t ? { ...q, color: q.t ? q.color : '#ffffff', t } : { id: q.id, color: MATERIAL[q.id].color }; }) }); };

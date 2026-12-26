@@ -169,7 +169,8 @@ export class Studio {
   /** Alumbran las lámparas más cercanas, primero las de la habitación en la que se está. */
   lightHouse() {
     const p = this.project, c = this.camera.position, r = p.rooms.find(r => { const z = c.y - base(p, r.level); return z > 0 && z < r.room.h + .2 && inside(rect(r), c.x, -c.z); }), R = r && rect(r);
-    this.alumbra(alumbran(this.enSuSitio().map(q => q[1]), DEF).map(q => [Math.hypot(q.x - c.x, -q.y - c.z, (q.z - c.y) * 2) - (R && inside(R, q.x, q.y) ? 6 : 0), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]), 2 + 2.5 * this.noche, 6);
+    this.alumbra(alumbran(this.enSuSitio().map(q => q[1]), DEF).map(q => [Math.hypot(q.x - c.x, -q.y - c.z, (q.z - c.y) * 2) - (R && inside(R, q.x, q.y) ? 6 : 0), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(([, q]) => R && !(inside(R, q.x, q.y) && q.z > base(p, r.level) && q.z < base(p, r.level) + r.room.h + .2) ? { ...q, f: q.f * .12 } : q), 3 + 9 * this.noche, 9); // las paredes tapan las de otras habitaciones
+    for (const m of this.house.children) if (m.name === 'vidrios' && m.userData.day) m.material = !R && this.noche > .25 && this.project.rooms.some(conLuces) ? this.nightGlass : m.userData.day; // desde dentro, el cristal se ve oscuro
   }
   syncHouse() {
     const p = this.project, h = p.house, suelto = this.abiertos.has('*') || this.enCasa(), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);

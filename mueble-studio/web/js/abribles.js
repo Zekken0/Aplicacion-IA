@@ -4,7 +4,7 @@ import { NOMBRES } from './asas.js';
 export const GUION_ABRIR = 'abribles.gd';
 const v3 = v => v ? `Vector3(${v.join(', ')})` : 'Vector3(0, 0, 0)';
 /** Las piezas, escritas como las guarda una escena de Godot. */
-export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.sala ? `,\n"sala": ${q.sala}` : ''}${q.manda ? ',\n"manda": true' : ''}${q.asa ? `,\n"asa": PackedVector3Array(${q.asa.flat().join(', ')})` : ''}${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
+export const piezasGodot = L => `[${L.map(q => `{\n"nombre": "${q.nombre}",\n"eje": ${v3(q.eje)},\n"grados": ${(q.grados || 0).toFixed(2)},\n"salto": ${v3(q.salto)},\n"grupo": ${q.grupo},\n"puerta": ${!!q.puerta},\n"abierta": ${!!q.abierta},\n"sonido": "${q.sonido}"${q.sala ? `,\n"sala": ${q.sala}` : ''}${q.manda ? ',\n"manda": true' : ''}${q.tv ? `,\n"tv": { ${q.tv.web ? `"web": ${JSON.stringify(q.tv.web)}` : `"cinta": "videos/${q.tv.video}.tres"`}, "bucle": ${q.tv.bucle !== false} }` : ''}${q.asa ? `,\n"asa": PackedVector3Array(${q.asa.flat().join(', ')})` : ''}${q.luz ? `,\n"luz": "${q.luz}",\n"color": Color(${[1, 3, 5].map(i => (parseInt(q.color.slice(i, i + 2), 16) / 255).toFixed(3)).join(', ')}, 1),\n"fuerza": ${q.fuerza.toFixed(2)},\n"alcance": ${q.alcance.toFixed(2)}` : ''}\n}`).join(', ')}]`;
 
 export const guionAbrir = `extends Node
 ## Puertas, cajones y tapas que se abren, y luces que se encienden. Creado con Furniture & Home Studio.
@@ -177,8 +177,39 @@ func _brilla(h: Dictionary, avisa := true) -> void:
 			if f.is_in_group(FOCOS): f.remove_from_group(FOCOS)
 			f.visible = false
 		f.light_energy = f.get_meta("fuerza") * fuerza_luz
+	if h.piezas[0].p.has("tv") and not Engine.is_editor_hint(): _tele(h, si)
 	if h.luz == "fuego": _crepita(h, si)
 	if avisa: _repartir()
+
+## Enciende o apaga lo que se ve en un televisor.
+func _tele(h: Dictionary, si: bool) -> void:
+	if h.has("tele") and is_instance_valid(h.tele): h.tele.queue_free()
+	h.erase("tele")
+	if not si: return
+	var carpeta: String = get_script().resource_path.get_base_dir() + "/"
+	if not ResourceLoader.exists(carpeta + "tele.gd"): return
+	var nudo: Node3D = h.piezas[0].nudos[0]
+	var sitio := AABB()
+	for m in _mallas(nudo):
+		var a: AABB = _hasta(m, nudo) * m.get_aabb()
+		sitio = a if sitio.size == Vector3.ZERO else sitio.merge(a)
+	var t = load(carpeta + "tele.gd").new()
+	t.volumen = volumen if con_sonido else -80.0
+	if not t.poner(h.piezas[0].p.tv, sitio, carpeta):
+		t.free()
+		return
+	h["tele"] = t
+	_extras.append(t)
+	nudo.add_child.call_deferred(t)
+
+## Cambia lo que pone un televisor y lo enciende. n: su número, como en alternar(n).
+func poner_web(n: int, url: String) -> void: _cambia_tele(n, { "web": url })
+func poner_video(n: int, ruta: String) -> void: _cambia_tele(n, { "cinta": ruta })
+func _cambia_tele(n: int, tv: Dictionary) -> void:
+	if not _huecos.has(n) or _huecos[n].get("luz", "") != "pantalla": return
+	_huecos[n].piezas[0].p["tv"] = tv
+	if abierto(n): _tele(_huecos[n], true)
+	else: _mover(n, true)
 
 ## El fuego crepita mientras está encendido.
 func _crepita(h: Dictionary, si: bool) -> void:

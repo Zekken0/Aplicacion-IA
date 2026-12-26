@@ -17,6 +17,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 )
 
@@ -75,6 +76,7 @@ func (s *server) routes() http.Handler {
 		api.HandleFunc("GET "+path, s.getFile(file))
 		api.HandleFunc("PUT "+path, s.putFile(file))
 	}
+	api.HandleFunc("PUT /api/video/{id}", s.putVideo)
 	api.HandleFunc("POST /api/export", s.export)
 	api.HandleFunc("POST /api/render", s.render)
 	api.HandleFunc("POST /api/open", s.open)
@@ -88,9 +90,14 @@ func (s *server) routes() http.Handler {
 			http.Error(w, "prohibido", http.StatusForbidden)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if strings.HasPrefix(r.URL.Path, "/api/video/") {
+			limit = maxVideo
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		api.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("GET /video/{id}", s.getVideo)
 	mux.Handle("/", http.FileServerFS(web))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != s.host {

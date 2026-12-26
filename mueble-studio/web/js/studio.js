@@ -25,6 +25,7 @@ import { MODULO } from './modular.js';
 import { caja } from './conjunto.js';
 import { mover } from './castillos.js';
 import { alumbran, encendido, focos, pon, seEnciende } from './luces.js';
+import { Pantallas } from './pantallas.js';
 import { conLuces } from './pipe.js';
 import { salas } from './castillo.js';
 import { contenido, plantas } from './salas.js';
@@ -71,6 +72,7 @@ export class Studio {
     this.ray = new THREE.Raycaster(); onTexture(() => this.invalidate());
     onSurface(() => this.invalidate(), () => { const s = new Set(); this.scene.traverse(o => o.material && s.add(o.material)); return s; });
     // Número fijo de luces: encender una lámpara nunca obliga a recompilar materiales.
+    this.pantallas = new Pantallas({ camara: () => this.camera, escena: () => this.scene, sonido: () => this.altavoz.on, pinta: () => this.invalidate() });
     this.lamps = Array.from({ length: 4 }, () => { const l = new THREE.PointLight('#ffd6a0', 0, 5, 2); this.scene.add(l); return l; });
     this.nightGlass = new THREE.MeshStandardMaterial({ color: '#ffdca0', roughness: .2, emissive: '#ffb85c', transparent: true, opacity: .85, depthWrite: false });
     this.bindPointer();
@@ -199,11 +201,11 @@ export class Studio {
     this.invalidate(); if (L.size) this.turnoPatina = setTimeout(() => this.pulePatina(), 8);
   }
   syncItem(it) {
-    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), suelto = this.abiertos.has(it.id), key = JSON.stringify([suelto, it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w, it.on]); let g = this.items.get(it.id);
+    const real = it; it = this.cortado(it); const w = itemWear(this.project, real), suelto = this.abiertos.has(it.id), key = JSON.stringify([suelto, it.type, it.p, it.m, it.img, it.parts, it.pts, it.ops, w, it.on, it.tv]); let g = this.items.get(it.id);
     if (!g || g.userData.key !== key) {
       if (g) this.drop(g);
       const partes = buildItem(it); g = new THREE.Group(); g.userData = { key, id: it.id, abre: seAbre(Object.values(partes).flat()) }; g.add(...itemMeshes(partes, it, w, suelto)); if (suelto) queueMicrotask(() => this.posaHojas(it.id)); if ((this.scope === 'castle' || it.castle) && !plano()) this.envejece(g);
-      this.items.set(it.id, g); this.stuff.add(g);
+      this.items.set(it.id, g); this.stuff.add(g); if (it.tv && encendido(it)) this.pantallas.pon(g, it, g.children.filter(m => m.name === 'pantalla' || m.name === 'imagen'));
     }
     this.pose(it);
   }

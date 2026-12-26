@@ -38,7 +38,7 @@ function luz(it, def) {
 }
 /** Apunta en los sólidos que brillan de quién son. */
 export function conLuz(out, it, def) {
-  if (!Object.hasOwn(LUZ, it.type)) return out; const [t, partes, , o = {}] = LUZ[it.type], z = luz(it, def), oculta = { ...z, oc: true };
+  if (!Object.hasOwn(LUZ, it.type)) return out; const [t, partes, , o = {}] = LUZ[it.type], z = { ...luz(it, def), ...(it.tv && { tv: it.tv }) }, oculta = { ...z, oc: true };
   for (const k of [...partes, ...(t === P ? ['imagen'] : [])]) if (out[k]) out[k] = out[k].map(s => ({ ...s, lz: t === F ? oculta : z, ...(z.v && k !== 'imagen' && !it.m[k].t && { fit: [0, 2] }) }));
   for (const k of o.oc || []) if (out[k]) out[k] = out[k].map(s => ({ ...s, lz: oculta })); return out;
 }

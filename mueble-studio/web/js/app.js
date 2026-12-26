@@ -2,6 +2,9 @@ import { VISTE_MARCO } from './arte.js';
 import { vestida } from './escaleras.js';
 import { CARDS, CATEGORIES, DEF, normalizeItem, itemSize, itemName, clamp } from './catalog.js';
 import { addImage, IMAGES } from './images.js';
+import { direccion, esTele, pega } from './tele.js';
+import { abreVideo, guardaVideo } from './videos.js';
+import { CINTA } from './cinta.js';
 import { usedImages, bakeTextures, fromZip, SITES, KINDS } from './textures.js';
 import { aspectoPanel } from './panelaspecto.js';
 import { plano } from './aspecto.js';
@@ -173,7 +176,7 @@ function drawItem() {
     ...(d.img ? [el('div', { className: 'fila' }, el('button', { onclick: () => askImage(d.id) }, it.img ? 'Cambiar imagen' : 'Poner una imagen'), ...(it.img && !d.hidden ? [el('button', { onclick: () => { editItem(i => delete i.img); drawItem(); commit(); } }, 'Quitar')] : []))] : []),
     ...d.params.filter(q => !q.kit).map(q => q.t === 'num' ? numField('p-' + q.k, q.label, q, it.p[q.k], v => editItem(i => { if (d.aspect && i.img) { const k = v / i.p[q.k]; if (q.k === 'w') i.p.h *= k; if (q.k === 'h') i.p.w *= k; } i.p[q.k] = v; }))
       : q.t === 'sel' ? selField('p-' + q.k, q.label, q.opts, it.p[q.k], v => { editItem(i => { i.p[q.k] = v; if (q.k === 'obra' && i.type === 'escaleracasa') i.m = { ...i.m, ...vestida(v) }; if (q.k === 'tipo' && i.m.obra && VISTE_MARCO[v]) i.m = { ...i.m, marco: { id: VISTE_MARCO[v][0], color: VISTE_MARCO[v][1] } }; }); }) : boolField('p-' + q.k, q.label, it.p[q.k], v => editItem(i => i.p[q.k] = v))),
-    ...(it.pts ? free.fields(it) : []),
+    ...(esTele(it) ? teleFields(it) : []), ...(it.pts ? free.fields(it) : []),
     el('h2', {}, 'Materiales'),
     ...d.slots.filter(s => !s.fixed && !(d.build && s.k === 'vidrio')).map(s => colorSelect('m-' + s.k, s.label, s.natural ? [[s.def === 'hojareal' ? 'Plantas' : 'El suyo', [MATERIAL[s.def]]], ...matGroups] : matGroups, it.m[s.k].id, it.m[s.k].color,
       v => { editItem(i => { const q = i.m[s.k]; i.m[s.k] = q.t ? { ...q, id: v } : { id: v, color: MATERIAL[v].color }; }); return studio.selected().m[s.k].color; }, v => editItem(i => i.m[s.k] = { ...i.m[s.k], color: v }), {
@@ -185,6 +188,14 @@ function drawItem() {
     ...(d.modulo ? pieces.fields(it) : studio.scope === 'castle' ? castle.fields(it) : [d.mount === 'pared' ? numField('i-z', 'Altura desde el suelo', { min: 0, max: Math.max(.05, project.room.h - itemSize(it)[2]), step: .01, unit: 'cm' }, it.z, v => { studio.selected().z = v; studio.refresh(); })
       : numField('i-rot', 'Giro', { min: 0, max: 345, step: 15, unit: '°' }, it.rot, v => moveItem(studio.selected(), i => i.rot = v % 360))]));
   heading(it);
+}
+/** Lo que pone un televisor: un vídeo del equipo o una página web. */
+function teleFields(it) {
+  const pone = tv => { const i = studio.selected(); if (tv) { i.tv = { ...tv, ...(i.tv?.bucle === false && { bucle: false }) }; if (!encendido(i)) studio.enciende([i], true, false); } else delete i.tv; studio.syncItem(i); studio.refresh(); drawItem(); drawAbrir(); commit(); };
+  const link = el('input', { type: 'url', id: 'i-enlace', placeholder: 'https://…', value: it.tv?.web || '', ariaLabel: 'Enlace de la página' }), va = () => { const u = direccion(link.value); if (!u) return note('Ese enlace no parece correcto. Cópialo entero, con https://', false, 4500); pone({ web: u }); note(pega(u) || 'Enlace puesto. La página se verá en el juego', !pega(u), 6500); }; link.onkeydown = e => { if (e.key === 'Enter') va(); };
+  const elige = () => { const f = el('input', { type: 'file', accept: 'video/*', id: 'elegir-video', hidden: true }); f.onchange = async () => { const q = f.files[0]; f.remove(); if (!q) return; note('Guardando el vídeo…', true, 60000); try { const u = URL.createObjectURL(q); try { const v = await abreVideo(u); const min = v.duration / 60; if (!v.videoWidth) throw new Error('Ese archivo no tiene imagen'); pone({ video: await guardaVideo(q), nombre: q.name.replace(/\.[^.]+$/, '') }); note(min > CINTA.minutos ? `Vídeo puesto. Al juego solo pasan los primeros ${CINTA.minutos} minutos; para algo más largo, mira el LEEME` : 'Vídeo puesto y televisor encendido', min <= CINTA.minutos, 6000); } finally { URL.revokeObjectURL(u); } } catch (e) { note(e.message, false, 6000); } }; document.body.append(f); f.click(); };
+  return [el('h2', {}, 'Qué se ve'), ...(it.tv ? [el('p', { className: 'vacio', id: 'i-tele' }, it.tv.web ? `Página: ${new URL(it.tv.web).hostname}` : `Vídeo: ${it.tv.nombre}`)] : []), el('div', { className: 'fila' }, el('button', { onclick: elige }, it.tv?.video ? 'Cambiar vídeo' : 'Poner un vídeo'), ...(it.tv ? [el('button', { onclick: () => pone(null) }, 'Quitar')] : [])),
+    el('div', { className: 'campo enlace' }, el('label', { htmlFor: 'i-enlace' }, 'O una página web'), link, el('button', { onclick: va }, 'Poner enlace')), ...(it.tv?.video ? [boolField('i-bucle', 'Repetir al terminar', it.tv.bucle !== false, v => { const i = studio.selected(); if (v) delete i.tv.bucle; else i.tv.bucle = false; studio.syncItem(i); studio.refresh(); })] : [])];
 }
 /** Panel de un conjunto: nombre, desgaste, giro y volver a separarlo. */
 function drawSet(box, it) {

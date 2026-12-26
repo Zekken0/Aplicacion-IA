@@ -4,6 +4,7 @@
 import { GUION_CERCA, datosGodot, guionCerca } from './cerca.js';
 import { GUION_ABRIR, guionAbrir, piezasGodot } from './abribles.js';
 import { audios } from './sonidos.js';
+import { GUION_CINTA, GUION_TELE, guionCinta, guionTele } from './telegodot.js';
 
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
@@ -244,4 +245,4 @@ static func _suave(b: BaseMaterial3D, d: Vector4, centro: Vector3, vario: Vector
 	return m
 `;
 /** Lo que se añade al paquete de Godot para un modelo: { archivo: texto }. */
-export const conFundido = (folder, name, levels, hojas = [], carga = null, vario) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas, carga, vario), ...(carga && { [folder + GUION_CERCA]: guionCerca }), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }) });
+export const conFundido = (folder, name, levels, hojas = [], carga = null, vario) => ({ [`${folder}${name}_juego.tscn`]: escena(name, levels, hojas, carga, vario), ...(carga && { [folder + GUION_CERCA]: guionCerca }), [folder + GUION]: guion, ...(hojas.length && { [folder + GUION_ABRIR]: guionAbrir }), ...(hojas.some(q => q.tv) && { [folder + GUION_TELE]: guionTele, [folder + GUION_CINTA]: guionCinta }) });

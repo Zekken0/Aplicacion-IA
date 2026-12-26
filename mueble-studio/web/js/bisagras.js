@@ -18,7 +18,7 @@ export class Hojas {
     const mv = o.userData.mv, lz = o.userData.lz; if (!mv && !lz) return null; const k = o.matrixWorld.elements.map(v => v.toFixed(3)).join() + (lz ? 'luz' : mv.k); if (L.has(k)) return L.get(k);
     let i = this.n.get(k); if (i === undefined && lz) {
       i = this.n.size; this.n.set(k, i); const c = o.getWorldPosition(new THREE.Vector3()); this.grupos.set(k, this.grupos.size);
-      this.lista.push({ nombre: `Luz_${String(this.lista.filter(q => q.luz).length + 1).padStart(3, '0')}`, luz: lz.t, color: lz.c, fuerza: lz.f, alcance: lz.a, eje: [0, 1, 0], grados: 0, salto: null, centro: V(c), grupo: this.grupos.get(k), puerta: false, abierta: !!lz.on, sonido: lz.t === 'fuego' ? 'fuego' : 'luz', sala: salaDe(o) });
+      this.lista.push({ nombre: `Luz_${String(this.lista.filter(q => q.luz).length + 1).padStart(3, '0')}`, luz: lz.t, color: lz.c, fuerza: lz.f, alcance: lz.a, eje: [0, 1, 0], grados: 0, salto: null, centro: V(c), grupo: this.grupos.get(k), puerta: false, abierta: !!lz.on, sonido: lz.t === 'fuego' ? 'fuego' : 'luz', sala: salaDe(o), ...(lz.tv && { tv: lz.tv }) });
     }
     if (i === undefined) {
       i = this.n.size; this.n.set(k, i); const c = mv.c && mv.c.clone().applyMatrix4(o.parent.matrixWorld), g = c ? V(c).join() : k; if (!this.grupos.has(g)) this.grupos.set(g, this.grupos.size);

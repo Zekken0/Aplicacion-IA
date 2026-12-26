@@ -1,5 +1,6 @@
 // Paneles del modo Casa: construir habitaciones y plantas, tejado, fachada, terreno y cercado.
-import { ponEscalera } from './paso.js';
+import { ponEscalera, llegada } from './paso.js';
+import { houseColliders } from './juego.js';
 import { vestida } from './escaleras.js';
 import { normalizeItem, itemSize } from './catalog.js';
 import { MATERIAL } from './materials.js';
@@ -99,13 +100,21 @@ export function housePanels(ui) {
       ...ui.relief(), el('h2', {}, 'Terreno'), numField('c-tw', 'Ancho', m(6, 60, .5), h.plot.w, v => upd(x => { x.plot.w = v; })), numField('c-td', 'Fondo', m(6, 60, .5), h.plot.d, v => upd(x => { x.plot.d = v; })), selField('c-suelo', 'Suelo', Object.keys(GROUNDS), h.ground, v => upd(x => { x.ground = v; delete x.m.terreno; }, true)), mat('terreno', 'Material del terreno', 'suelo'));
   }
   function drawLevels() {
-    const p = P(), n = levels(p), box = $('plantas'); box.hidden = studio.mode !== 'house'; const set = l => { studio.setLevel(l); if (l !== null && studio.picked() && studio.picked().level !== l) studio.selectRoom(null); ui.drawAll(); };
-    box.replaceChildren(...[null, ...Array.from({ length: n }, (_, i) => n - 1 - i)].map(l => el('button', { onclick: () => set(l), 'aria-pressed': studio.level === l, title: l === null ? 'La casa completa, con su tejado' : 'Corta la casa por esta planta' }, l === null ? 'Casa entera' : levelName(l))), ...(n < MAX_LEVELS ? [button('Añadir planta', addLevel)] : []));
+    const p = P(), n = levels(p), box = $('plantas'); box.hidden = studio.mode !== 'house'; if (studio.mode === 'house' && studio.paseo?.on) return box.replaceChildren(button('Salir del paseo', () => studio.paseo.stop())); const set = l => { studio.setLevel(l); if (l !== null && studio.picked() && studio.picked().level !== l) studio.selectRoom(null); ui.drawAll(); };
+    box.replaceChildren(...[null, ...Array.from({ length: n }, (_, i) => n - 1 - i)].map(l => el('button', { onclick: () => set(l), 'aria-pressed': studio.level === l, title: l === null ? 'La casa completa, con su tejado' : 'Corta la casa por esta planta' }, l === null ? 'Casa entera' : levelName(l))), ...(n < MAX_LEVELS ? [button('Añadir planta', addLevel)] : []), button('Pasear', () => pasear(studio.picked()), { id: 'h-pasear', title: 'Recorrer la casa a pie. Con una habitación elegida, se empieza en ella' }));
   }
+  let vuelve = null;
+  /** Recorre la casa a pie, desde la entrada o desde una habitación. `volver`: habitación que se abre al salir. */
+  function pasear(r = null, volver = null) {
+    const p = P(), q = llegada(p, r); vuelve = volver; ui.libres(); studio.walk(q.x, q.y, q.z, q.rumbo, houseColliders(p, { muebles: true, jardin: true }).map(c => c.s));
+    note('Anda con W A S D o las flechas y arrastra para mirar. Apunta a la perilla y mantén E para abrir. Esc para salir', true, 7000);
+  }
+  /** Al terminar el paseo se vuelve a donde se estaba. */
+  function alSalir() { const id = vuelve; vuelve = null; if (id !== null) setTimeout(() => { if (studio.mode === 'house' && !studio.paseo.on) ui.openRoom(id); }); }
   /** Lista de habitaciones, por plantas. */
   function rows() {
     const p = P(), out = []; for (let l = 0; l < levels(p); l++) { if (levels(p) > 1) out.push(el('li', { className: 'planta' }, levelName(l))); for (const r of p.rooms.filter(q => q.level === l)) { const bad = studio.lost?.has(r.id); out.push(el('li', { className: bad ? 'mal' : '' }, el('button', { onclick: () => ui.pickRoom(r.id), ondblclick: () => ui.openRoom(r.id), 'aria-current': r.id === studio.roomSel }, r.name, el('small', {}, bad ? 'se pisa' : `${(r.room.w * r.room.d).toFixed(1).replace('.', ',')} m²`)))); } }
     return out;
   }
-  return { build, draw, drawLevels, rows, removeRoom, estilo };
+  return { build, pasear, alSalir, draw, drawLevels, rows, removeRoom, estilo };
 }

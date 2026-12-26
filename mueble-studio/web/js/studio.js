@@ -34,6 +34,12 @@ const OUT = { n: [0, 0, -1], s: [0, 0, 1], o: [-1, 0, 0], e: [1, 0, 0] };
 
 import { Huecos } from './colocahuecos.js';
 import { Altavoz } from './sonidos.js';
+/** Deja las caras de un volumen mirando hacia fuera: los rayos del paseo solo chocan por ese lado. */
+function derecha(g) {
+  const P = g.attributes.position.array; let v = 0; const x = P[0], y = P[1], z = P[2];
+  for (let i = 0; i < P.length; i += 9) { const a = P[i] - x, b = P[i + 1] - y, c = P[i + 2] - z, d = P[i + 3] - x, e = P[i + 4] - y, f = P[i + 5] - z, h = P[i + 6] - x, j = P[i + 7] - y, k = P[i + 8] - z; v += a * (e * k - f * j) - b * (d * k - f * h) + c * (d * j - e * h); }
+  if (v < 0) for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } return g;
+}
 export class Studio {
   hueco = null; poner = null; huecos = new Huecos(this);
   constructor(canvas, labels, on) {
@@ -114,6 +120,8 @@ export class Studio {
   olvida() { this.abiertos.clear(); this.enMarcha = false; }
   /** Estado de un objeto, o de '*' (puertas y ventanas de la casa): { todo, partes: Map(hueco → { t, meta }) }. */
   estado(id) { let e = this.abiertos.get(id); if (!e) this.abiertos.set(id, e = { todo: { t: 0, meta: 0 }, partes: new Map() }); return e; }
+  /** ¿Se está paseando por una casa? */
+  enCasa() { return !!this.paseo?.on && this.mode === 'house'; }
   /** ¿Está movido de como se dibuja? */
   movido(id) { const e = this.abiertos.get(id); return !!e && (!!e.todo.meta || [...e.partes.values()].some(p => p.meta)); }
   /** Mallas sueltas que se mueven, de un objeto o de la casa. */
@@ -135,19 +143,34 @@ export class Studio {
   abribles() { const L = this.shown().filter(i => this.items.get(i.id)?.userData.abre && this.items.get(i.id).visible).map(i => i.id); if ((this.scope === 'yard' || this.scope === 'room') && this.casaAbre) L.push('*'); return L; }
   /** En el paseo: la perilla, el tirador o la lámpara a la que apunta el centro de la vista: { texto, en, clave, luz, hacer }, o null. */
   apuntado() {
-    const ojo = this.camera.position, u = this.camera.getWorldDirection(new V3()), o = ojo.toArray(), dir = u.toArray(), v = new V3(), q4 = new THREE.Quaternion(); let best = null;
-    const prueba = (seg, margen, lejos, da) => { const [s, p, t] = apunta(o, dir, seg), n = s / (.1 + margen + t * .03); if (n >= 1 || t > lejos || best && n >= best.n) return; const h = this.paseo.hit(ojo, v.fromArray(p).sub(ojo).normalize().clone(), t + .01); if (h && h.point.distanceTo(v.fromArray(p)) > (margen ? .35 : .14)) return; best = { n, en: new V3(...p), ...da() }; };
-    for (const [id, g] of this.items) {
-      if (!g.visible || !g.userData.abre || g.position.distanceTo(ojo) > 30) continue;
+    const ojo = this.camera.position, u = this.camera.getWorldDirection(new V3()), o = ojo.toArray(), dir = u.toArray(), v = new V3(), q4 = new THREE.Quaternion(), casa = this.enCasa(), tapan = casa ? this.aLaVista() : undefined; let best = null;
+    const prueba = (seg, margen, lejos, da) => { const [s, p, t] = apunta(o, dir, seg), n = s / (.1 + margen + t * .03); if (n >= 1 || t > lejos || best && n >= best.n) return; const h = this.paseo.hit(ojo, v.fromArray(p).sub(ojo).normalize().clone(), t + .01, tapan); if (h && h.point.distanceTo(v.fromArray(p)) > (margen ? .35 : .14)) return; best = { n, en: new V3(...p), ...da() }; };
+    for (const [id, g] of [...this.items, ...(casa ? [['*', this.house]] : [])]) {
+      if (id === '*') this.asasCasa(); else if (!g.visible || !g.userData.abre || g.position.distanceTo(ojo) > (casa ? 5 : 30)) continue;
       if (!g.userData.asas) { const it = this.shown().find(i => i.id === id), M = new Map(); for (const m of itemMeshes(buildItem(it), it, null, true)) { const mv = m.userData.mv; if (mv) { M.has(mv.k) || M.set(mv.k, { mv, L: [] }); M.get(mv.k).L.push({ n: m.name, P: m.geometry.attributes.position.array.slice() }); } m.geometry.dispose(); } g.userData.asas = [...M.values()].map(({ mv, L }) => ({ mv, seg: asa(L, { e: mv.e?.toArray(), d: mv.d?.toArray(), paso: mv.paso }).map(p => new V3(...p)) })); }
       const e = this.abiertos.get(id);
       for (const { mv, seg } of g.userData.asas) { const k = grupoMv(mv), p = e && (e.partes.get(k) || e.todo), t = p ? p.t * p.t * (3 - 2 * p.t) : 0, S = seg.map(a => { const w = a.clone(); if (mv.e) w.applyQuaternion(q4.setFromAxisAngle(mv.e, mv.a * t * Math.PI / 180)); w.add(mv.p); if (mv.d) w.addScaledVector(mv.d, t); return g.localToWorld(w).toArray(); }); prueba(S, 0, 2.4, () => ({ clave: `${id}|${k}`, texto: `${(p ? p.meta : 0) > .5 !== mv.ab ? 'Cerrar' : 'Abrir'} ${NOMBRES[mv.s] || ''}`.trim(), hacer: () => this.alterna(id, k) })); }
     }
-    for (const it of this.shown()) if (seEnciende(it) && this.items.get(it.id)?.visible) for (const q of focos(it, DEF)) prueba([[q.x, q.z, -q.y], [q.x, q.z, -q.y]], .15, 3.6, () => ({ clave: `luz${it.id}`, luz: true, texto: encendido(it) ? 'Apagar' : 'Encender', hacer: () => { this.enciende([it], !encendido(it)); this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); this.on.commit?.(); } }));
+    for (const [it, en] of casa ? this.enSuSitio() : this.shown().map(i => [i, i])) if (seEnciende(it) && this.items.get(it.id)?.visible) for (const q of focos(en, DEF)) prueba([[q.x, q.z, -q.y], [q.x, q.z, -q.y]], .15, 3.6, () => ({ clave: `luz${it.id}`, luz: true, texto: encendido(it) ? 'Apagar' : 'Encender', hacer: () => { this.enciende([it], !encendido(it)); this.stuff.updateMatrixWorld(true); this.paseo.list = this.paseo.s.meshes(); this.on.commit?.(); } }));
     return best;
   }
+  /** Todo lo de la casa con su sitio de verdad: [[objeto, copia en coordenadas de la casa]]. */
+  enSuSitio() { const p = this.project; return [...p.rooms.flatMap(r => r.items.map(i => [i, { ...i, x: i.x + r.x, y: i.y + r.y, z: i.z + base(p, r.level) }])), ...p.yard.map(i => [i, i])]; }
+  /** Mallas opacas que tapan la vista en la casa. */
+  aLaVista() { return this.vista ||= [this.house, this.plot, ...[...this.stuff.children].filter(g => g.visible)].flatMap(g => g.children.filter(m => m.isMesh && m.visible && !m.material.transparent && m.name !== 'terreno')); }
+  /** Por dónde se agarra cada puerta, ventana y verja de la casa. */
+  asasCasa() {
+    const g = this.house, k = this.houseKey + this.plotKey; if (g.userData.para === k) return; g.userData.para = k; const M = new Map();
+    for (const G of [this.house, this.plot]) for (const m of G.children) { const mv = m.userData.mv; if (mv) { M.has(mv.k) || M.set(mv.k, { mv, L: [] }); M.get(mv.k).L.push({ n: m.name, P: m.geometry.attributes.position.array }); } }
+    g.userData.asas = [...M.values()].map(({ mv, L }) => ({ mv, seg: asa(L, { e: mv.e?.toArray(), d: mv.d?.toArray(), paso: mv.paso }).map(p => new V3(...p)) }));
+  }
+  /** Alumbran las lámparas más cercanas, primero las de la habitación en la que se está. */
+  lightHouse() {
+    const p = this.project, c = this.camera.position, r = p.rooms.find(r => { const z = c.y - base(p, r.level); return z > 0 && z < r.room.h + .2 && inside(rect(r), c.x, -c.z); }), R = r && rect(r);
+    this.alumbra(alumbran(this.enSuSitio().map(q => q[1]), DEF).map(q => [Math.hypot(q.x - c.x, -q.y - c.z, (q.z - c.y) * 2) - (R && inside(R, q.x, q.y) ? 6 : 0), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]), 2 + 2.5 * this.noche, 6);
+  }
   syncHouse() {
-    const p = this.project, h = p.house, suelto = this.abiertos.has('*'), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
+    const p = this.project, h = p.house, suelto = this.abiertos.has('*') || this.enCasa(), key = JSON.stringify([suelto, this.level, h.farol, h.roof, h.m, h.wear, h.deco, h.ruina && [h.ruina, h.relief, h.plot, [...p.yard, ...p.rooms.flatMap(r => r.items)].map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])], p.rooms.map(r => [r.x, r.y, r.level, r.room, r.items.filter(i => DEF[i.type].stair)])]), plot = JSON.stringify([suelto, h.plot, h.fence, h.wear, h.m.terreno, h.m.valla, h.m.postes, h.relief && [h.relief, p.rooms.map(r => [r.x, r.y, r.level, r.room.w, r.room.d]), p.yard.map(i => [i.type, i.x, i.y, i.rot, itemSize(i)])]]);
     if (key !== this.houseKey) { this.houseKey = key; this.casaAbre = this.mallas(this.house, buildHouse(p, this.level), suelto); }
     if (plot !== this.plotKey) { this.plotKey = plot; this.mallas(this.plot, buildPlot(p), suelto, m => { if (m.name === 'terreno') m.castShadow = !!h.relief; }); }
     this.posaHojas('*');
@@ -264,13 +287,18 @@ export class Studio {
     const a = this.canvas.parentElement.querySelector('#apunta'), m = this.canvas.parentElement.querySelector('#mira'); m.hidden = !this.paseo?.on; m.classList.toggle('si', !!q); a.hidden = !q; if (!q) return;
     a.firstElementChild.textContent = `E · ${q.texto}`; a.lastElementChild.style.visibility = q.luz ? 'hidden' : ''; a.lastElementChild.style.setProperty('--lleno', `${Math.round(k * 360)}deg`);
   }
-  /** Entra a pie en un punto del castillo. */
-  walk(x, y, z, rumbo) {
-    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name))), apunta: () => this.apuntado(), avisa: (q, k) => this.avisaUso(q, k), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
-    this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
-    this.paseo.on = true; this.refresh(); this.stuff.updateMatrixWorld(true); this.paseo.start(x, y, z, rumbo); this.on.walk?.(true);
+  /** Con qué se choca al pasear: en la casa, los volúmenes del juego y las puertas; en el castillo, lo que se ve. */
+  choques() {
+    if (this.enCasa()) return [...this.solidos, ...[this.house, this.plot].flatMap(G => G.children.filter(m => m.name === 'terreno' || m.userData.mv?.paso))];
+    return [...this.stuff.children].filter(g => g.visible).flatMap(g => g.children.filter(m => m.isMesh && m.visible && !/^(tela|imagen|vano|luz)/.test(m.name)));
   }
-  endWalk() { this.avisaUso(null); const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }
+  /** Entra a pie en un punto. `casa`: volúmenes de choque de la casa, como sólidos. */
+  walk(x, y, z, rumbo, casa = null) {
+    this.paseo ||= new Paseo({ canvas: this.canvas, camera: this.camera, meshes: () => this.choques(), apunta: () => this.apuntado(), avisa: (q, k) => this.avisaUso(q, k), draw: () => { const now = performance.now(); if (now - (this.lit || 0) > 250) { this.lit = now; if (this.mode === 'house') this.lightHouse(); else this.lightCastle(); } this.invalidate(); }, end: () => this.endWalk() });
+    this.level = null; this.tween = null; this.sel = null; this.antes ||= { at: this.camera.position.clone(), look: this.controls.target.clone(), fov: this.camera.fov, near: this.camera.near }; this.controls.enabled = false; Object.assign(this.camera, { fov: 68, near: .06 }); this.camera.updateProjectionMatrix();
+    this.solidos = casa ? casa.map(s => new THREE.Mesh(derecha(mergeSolids([s])))) : []; this.roomSel = null; this.paseo.on = true; this.refresh(); this.scene.updateMatrixWorld(true); const q = this.project.house.plot; this.paseo.start(x, y, z, rumbo, casa ? { paso: .32, limite: [q.w / 2 - .3, q.d / 2 - .3] } : {}); this.on.walk?.(true);
+  }
+  endWalk() { this.avisaUso(null); for (const m of this.solidos || []) m.geometry.dispose(); this.solidos = []; this.vista = null; const a = this.antes; this.antes = null; this.controls.enabled = true; Object.assign(this.camera, { fov: a.fov, near: a.near }); this.camera.position.copy(a.at); this.controls.target.copy(a.look); this.camera.updateProjectionMatrix(); this.refresh(); this.on.walk?.(false); }
   /** ¿Se ve una pieza con la planta elegida? El tejado de esa planta no, para poder trabajar dentro. */
   visibleKit(i) { return this.level === null || i.n <= this.level && !(i.n === this.level && this.level && MODULO[i.type].modulo.tejado); }
   refreshKit() {
@@ -290,6 +318,7 @@ export class Studio {
     const lit = alumbran(p.yard, DEF), dark = this.noche > .25; if (dark && this.level === null) lit.splice(3, 99, ...p.rooms.filter(r => !r.level && conLuces(r)).sort((a, b) => b.room.w * b.room.d - a.room.w * a.room.d).map(r => ({ x: r.x, y: r.y, z: 1.9, f: 1, c: '#ffd6a0' })));
     for (const c of this.house.children) if (c.name === 'vidrios') { c.userData.day ||= c.material; c.material = dark && p.rooms.some(conLuces) ? this.nightGlass : c.userData.day; } this.nightGlass.emissiveIntensity = .9 * this.noche;
     this.alumbra(lit, 1.6 + 7 * this.noche, 5 + 5 * this.noche);
+    this.vista = null; if (this.enCasa()) this.lightHouse();
     this.drawHelpers(); this.invalidate(true); this.on.status(this.bad);
   }
   /** Coloca el sol, o la luna, según la hora. En el taller siempre es de día. */

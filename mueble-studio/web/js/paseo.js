@@ -1,10 +1,10 @@
-// Paseo a pie por el castillo: mirar arrastrando, andar con W A S D o las flechas. Sube escaleras y no atraviesa muros.
+// Paseo a pie por una casa o un castillo: mirar arrastrando, andar con W A S D o las flechas. Sube escaleras y no atraviesa muros.
 import * as THREE from 'three';
 
 const ESPERA = 600, OJOS = 1.62, PASO = .5, CUERPO = .28, V = 2.6, V3 = THREE.Vector3, ABAJO = new V3(0, -1, 0);
 const TECLAS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], d: [1, 0], arrowleft: [-1, 0], arrowright: [1, 0] };
 export class Paseo {
-  /** s: { canvas, camera, meshes(): mallas que cuentan, draw(), end() } */
+  /** s: { canvas, camera, meshes(): mallas con las que se choca, draw(), end() }. paso: escalón que se sube; limite: hasta dónde se puede ir, [x, y]. */
   constructor(s) {
     this.s = s; this.on = false; this.keys = new Set(); this.ray = new THREE.Raycaster(); this.ray.layers.enableAll(); this.pie = new V3(); this.yaw = this.pitch = 0; this.vy = 0;
     const c = s.canvas; let last = null, toque = null; const stop = e => { if (this.on) { e.stopImmediatePropagation(); e.preventDefault(); } return this.on; };
@@ -25,14 +25,14 @@ export class Paseo {
   toca() { this.aprieta(); }
   mira() { if (this.on) this.s.avisa?.(this.s.apunta?.() || null, 0); }
   /** Entra en un punto (x, y, altura del suelo) mirando hacia `rumbo`, en radianes desde el norte. */
-  start(x, y, z, rumbo = 0) { this.on = true; this.pie.set(x, z, -y); this.yaw = rumbo; this.pitch = -.05; this.vy = 0; this.list = this.s.meshes(); this.fall(9); this.look(); }
+  start(x, y, z, rumbo = 0, { paso = PASO, limite = null } = {}) { this.on = true; this.paso = paso; this.limite = limite; this.pie.set(x, z, -y); this.yaw = rumbo; this.pitch = -.05; this.vy = 0; this.list = this.s.meshes(); this.fall(9); this.look(); }
   stop() { if (!this.on) return; this.on = false; this.dando = null; this.keys.clear(); cancelAnimationFrame(this.frame); this.frame = 0; this.s.end(); }
   look() { const c = this.s.camera; c.position.copy(this.pie); c.position.y += OJOS; c.quaternion.setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ')); c.updateMatrixWorld(); if (!this.dando && !this.turno) this.turno = setTimeout(() => { this.turno = 0; if (!this.dando) this.mira(); }, 60); this.s.draw(); }
-  hit(from, dir, far) { const r = this.ray; r.set(from, dir); r.near = 0; r.far = far; const q = this.list.filter(m => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const b = this.ball ||= new THREE.Sphere(); b.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); return b.center.distanceTo(from) < b.radius + far; }); return r.intersectObjects(q, false)[0] || null; }
+  hit(from, dir, far, L = this.list) { const r = this.ray; r.set(from, dir); r.near = 0; r.far = far; const q = L.filter(m => { m.geometry.boundingSphere || m.geometry.computeBoundingSphere(); const b = this.ball ||= new THREE.Sphere(); b.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld); return b.center.distanceTo(from) < b.radius + far; }); return r.intersectObjects(q, false)[0] || null; }
   /** Altura del suelo bajo los pies: hasta un escalón por encima. */
-  suelo(p, far) { const h = this.hit(new V3(p.x, p.y + PASO, p.z), ABAJO, PASO + far); return h ? h.point.y : p.y + PASO - far < 0 ? 0 : null; }
+  suelo(p, far) { const h = this.hit(new V3(p.x, p.y + this.paso, p.z), ABAJO, this.paso + far); return h ? h.point.y : p.y + this.paso - far < 0 ? 0 : null; }
   libre(p, dir) { // tres alturas y tres carriles: ni rodillas, ni hombros, ni cabeza
-    const lado = new V3(-dir.z, 0, dir.x); for (const h of [PASO + .06, 1.1, 1.7]) for (const k of [-1, 0, 1]) if (this.hit(new V3(p.x, p.y + h, p.z).addScaledVector(lado, k * CUERPO * .75), dir, CUERPO + .04)) return false; return true;
+    const lado = new V3(-dir.z, 0, dir.x); for (const h of [this.paso + .06, 1.1, 1.7]) for (const k of [-1, 0, 1]) if (this.hit(new V3(p.x, p.y + h, p.z).addScaledVector(lado, k * CUERPO * .75), dir, CUERPO + .04)) return false; return true;
   }
   fall(dt) { const y = this.suelo(this.pie, 30); if (y === null) { this.pie.y = Math.max(0, this.pie.y); return false; } if (y >= this.pie.y - .02) { const sube = y - this.pie.y; this.pie.y = y; this.vy = 0; return Math.abs(sube) > .001; } this.vy += 9.8 * dt; this.pie.y = Math.max(y, this.pie.y - Math.max(this.vy * dt, .02)); return this.pie.y > y; }
   /** Avanza un tiempo dt; dice si algo ha cambiado. */
@@ -41,6 +41,7 @@ export class Paseo {
     if (a || b) {
       const l = Math.hypot(a, b), s = Math.sin(this.yaw), c = Math.cos(this.yaw), d = new V3((-s * b + c * a) / l, 0, (-c * b - s * a) / l), n = Math.ceil(V * dt / .12);
       for (let i = 0; i < n; i++) for (const q of [d, new V3(d.x, 0, 0), new V3(0, 0, d.z)]) { const m = q.length(); if (m < .15) continue; const u = q.clone().divideScalar(m); if (!this.libre(this.pie, u)) continue; this.pie.addScaledVector(u, V * dt / n * m); moved = true; break; } // resbala junto al muro
+      if (this.limite) { const [x, y] = this.limite; this.pie.x = Math.max(-x, Math.min(x, this.pie.x)); this.pie.z = Math.max(-y, Math.min(y, this.pie.z)); }
     }
     return this.fall(dt) || moved;
   }

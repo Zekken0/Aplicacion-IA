@@ -1,6 +1,6 @@
 // ¿Se puede andar por la casa? Zonas que dejan libres puertas y escaleras, y colocación de escaleras que se usan de verdad.
 import { DEF, normalizeItem } from './catalog.js';
-import { rect, viewRoom, voids, gira4, on } from './house.js';
+import { rect, viewRoom, voids, gira4, on, base, ground } from './house.js';
 import { halfExtent, SLAB } from './room.js';
 import { accesos, plan, ajusta, FORMAS } from './escaleras.js';
 
@@ -46,4 +46,17 @@ export function ponEscalera(p, r, { formas = FORMAS, id = 1, base = {}, m = {}, 
     }
   }
   return null;
+}
+
+/** Por dónde se empieza a pasear: dentro de `r`, o fuera, delante de la puerta principal. { x, y, z, rumbo }. */
+export function llegada(p, r = null) {
+  const G = ground(p);
+  const mira = (x, y, a, b) => Math.atan2(-(a - x), b - y);
+  if (!r) {
+    const F = p.rooms.filter(q => !q.level).flatMap(q => viewRoom(p, q).openings.filter(o => o.kind === 'puerta').map(o => { const [nx, ny] = WALL[o.wall], x = q.x + (nx ? nx * q.room.w / 2 : o.pos), y = q.y + (ny ? ny * q.room.d / 2 : o.pos); return { x, y, nx, ny, o }; })).filter(d => !on(p, 0).some(q => { const [a, b, c, e] = rect(q), x = d.x + d.nx * .6, y = d.y + d.ny * .6; return x > a && x < c && y > b && y < e; }));
+    const d = F.sort((a, b) => (a.o.style === 'Garaje') - (b.o.style === 'Garaje') || (a.ny >= 0) - (b.ny >= 0) || b.o.w - a.o.w)[0]; if (d) { const { w, d: h } = p.house.plot; for (const l of [2.6, 1.9, 1.3, 3.4]) { const x = d.x + d.nx * l, y = d.y + d.ny * l; if (Math.abs(x) < w / 2 - .4 && Math.abs(y) < h / 2 - .4 && !p.yard.some(i => !bajo(i) && i.z < .3 && !DEF[i.type].colliders && !['porche', 'tarima', 'escalones', 'camino'].includes(i.type) && Math.hypot(...[0, 1].map(k => Math.max(0, Math.abs([x - i.x, y - i.y][k]) - halfExtent(i)[k]))) < .4)) return { x, y, z: (G ? G.at(x, y) : 0) + .35, rumbo: mira(x, y, d.x, d.y) }; } }
+    r = p.rooms.find(q => !q.level) || p.rooms[0];
+  }
+  const R = rect(r), malo = [...(r.level ? voids(p, r.level - 1).map(v => v.rect) : []), ...r.items.filter(i => !bajo(i)).map(i => huella(r, i))], cabe = ([x, y]) => x > R[0] + .35 && x < R[2] - .35 && y > R[1] + .35 && y < R[3] - .35 && !malo.some(([a, b, c, d]) => x > a - .33 && x < c + .33 && y > b - .33 && y < d + .33);
+  const L = [...puertas(p, r).map(d => d.punto), ...llegadas(p, r).map(centro)]; for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) L.push([R[0] + (R[2] - R[0]) * i / 12, R[1] + (R[3] - R[1]) * j / 12]); const [x, y] = L.find(cabe) || [r.x, r.y]; return { x, y, z: base(p, r.level) + .1, rumbo: mira(x, y, r.x, r.y) };
 }

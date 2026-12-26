@@ -41,3 +41,9 @@ test('ambiente de Godot y ruido en la escena', () => {
   const t = conFundido('', 'x', 3, [], null, [.4, .3]); assert.match(t['x_juego.tscn'], /variacion = Vector2\(0\.4, 0\.3\)/); assert.match(t['cambio_suave.gd'], /AO = texture\(mapa_ao/);
 });
 test('todas las superficies llevan rugosidad y oclusión si se piden', () => { for (const kind of ['wood', 'brick', 'e_wood', 'plaster', 'fabric']) { const r = surface({ kind, color: '#a08060', e: 0, m: 0, rough: .6, metal: 0, det: true }, 64); assert.ok(r.orm); let lo = 255, hi = 0; for (let i = 1; i < r.orm.length; i += 4) { lo = Math.min(lo, r.orm[i]); hi = Math.max(hi, r.orm[i]); } assert.ok(hi - lo > 8, `${kind}: el brillo varía`); } });
+test('el paseo empieza fuera, delante de la puerta y mirándola, o dentro de la habitación pedida', async () => {
+  const { llegada } = await import('../web/js/paso.js'), { rect, base } = await import('../web/js/house.js');
+  for (const estilo in EPOCAS) for (const semilla of [1, 6]) { const p = generate({ estilo, semilla, plantas: 2 }), q = llegada(p), t = `${estilo} ${semilla}`, en = (r, a) => { const [x0, y0, x1, y1] = rect(r); return a.x > x0 && a.x < x1 && a.y > y0 && a.y < y1; };
+    assert.ok([q.x, q.y, q.z, q.rumbo].every(Number.isFinite), t); assert.ok(!p.rooms.some(r => !r.level && en(r, q)), t); const mas = { x: q.x - Math.sin(q.rumbo) * 4.2, y: q.y + Math.cos(q.rumbo) * 4.2 }; assert.ok(p.rooms.some(r => !r.level && en(r, mas)), `${t}: mira a la casa`);
+    for (const r of p.rooms) { const a = llegada(p, r); assert.ok(en(r, a) && Math.abs(a.z - base(p, r.level)) < .2, `${t} ${r.name}`); } }
+});

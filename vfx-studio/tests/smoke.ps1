@@ -4,6 +4,7 @@ New-Item -ItemType Directory -Force $Dir | Out-Null
 Copy-Item "dist/VFX Studio.exe" $Dir
 if ($Mesa) {
   Copy-Item "$Mesa/*.dll" $Dir
+  $env:PATH = "$Dir;$env:PATH"      # PyOpenGL busca la DLL en PATH
   $env:GALLIUM_DRIVER = "llvmpipe"
 }
 $p = Start-Process -FilePath "$Dir/VFX Studio.exe" -ArgumentList "--smoke", "$Dir/humo" -PassThru

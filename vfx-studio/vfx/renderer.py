@@ -2,7 +2,12 @@
 import math
 from pathlib import Path
 
-from OpenGL import GL as gl
+import OpenGL
+
+# Consultar glGetError tras cada llamada frena mucho la vista previa. Los fallos
+# que importan (versión, sombreadores) se comprueban de forma explícita.
+OpenGL.ERROR_CHECKING = False
+from OpenGL import GL as gl  # noqa: E402
 from PySide6.QtCore import QElapsedTimer, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
@@ -127,6 +132,9 @@ class Preview(QOpenGLWidget):
     # ------------------------------------------------------------- OpenGL
     def initializeGL(self):
         try:
+            v = self.context().format().version()
+            if tuple(v) < (3, 3):
+                raise RuntimeError(f"El sistema solo ofrece OpenGL {v[0]}.{v[1]}.")
             self.p = Program(S.PARTICLE_VS, S.PARTICLE_FS)
             self.p_down = Program(S.SCREEN_VS, S.DOWN_FS)
             self.p_up = Program(S.SCREEN_VS, S.UP_FS)
@@ -199,10 +207,15 @@ class Preview(QOpenGLWidget):
         return proj * view, view, eye
 
     def paintGL(self):
-        if not self._ok:
-            gl.glClearColor(.05, .06, .09, 1)
-            gl.glClear(gl.GL_COLOR_BUFFER_BIT)
+        if not self._ok:        # aquí no es seguro llamar a OpenGL
             return
+        try:
+            self._paint()
+        except Exception as e:  # sin esto, un fallo del controlador se repetiría en cada cuadro
+            self._ok = False
+            QTimer.singleShot(0, lambda m=str(e): self.failed.emit(m))
+
+    def _paint(self):
         r = self.devicePixelRatioF()
         w, h = max(1, round(self.width() * r)), max(1, round(self.height() * r))
         gl.glBindVertexArray(self.vao)

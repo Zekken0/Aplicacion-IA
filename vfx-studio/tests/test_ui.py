@@ -138,3 +138,21 @@ def test_library_search(win):
     assert {win.library.item(i).text() for i in range(win.library.count())} >= {"Escudo de energía"}
     win.search.setText("zzz")
     assert win.library.count() == 1
+
+
+def test_app_survives_without_opengl(qapp, monkeypatch):
+    """Con un controlador insuficiente la app avisa una vez y sigue siendo usable."""
+    from vfx import renderer
+    errors = []
+    monkeypatch.setattr(A.Main, "_no_gl", lambda self, m: errors.append(m))
+
+    def broken(*_):
+        raise RuntimeError("sin OpenGL")
+    monkeypatch.setattr(renderer, "Program", broken)
+    w = A.Main()
+    w.show()
+    QTest.qWait(200)
+    w.rows["amount"].try_value(5)
+    assert errors == ["sin OpenGL"] and w.current()["amount"] == 5
+    w._saved = copy.deepcopy(w.effect)
+    w.close()

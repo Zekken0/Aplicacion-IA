@@ -1,0 +1,110 @@
+"""Biblioteca de materiales: textura + mezcla + color + comportamiento."""
+from .properties import PROPS
+
+GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
+          "Magia y símbolos", "Impacto", "Ciencia ficción"]
+
+# Propiedades que un material puede guardar y sobrescribir.
+KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker")
+# Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
+BASE = {k: PROPS[k].default for k in KEYS}
+
+
+def tint(start, mid, amount=.4):
+    """Tiñe el blanco puro hacia el color medio: brilla igual, pero conserva el tono."""
+    if start != "#ffffff" or mid == "#ffffff":
+        return start
+    m = [int(mid[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(255 + (v - 255) * amount):02x}" for v in m)
+
+
+def M(name, group, texture, colors, use, desc, **v):
+    a, b, c = colors
+    a = tint(a, b)
+    return dict(name=name, group=group, use=use, description=desc,
+                values=dict(texture=texture, color=a, color_mid=b, color_end=c, **v))
+
+
+ALL = [
+    # ----------------------------------------------------- Luz y energía
+    M("Resplandor cálido", 0, "resplandor", ("#fff0c4", "#ffa640", "#ff5a14"), "Halo de fogatas, antorchas y lámparas.", "Luz difusa sin bordes.", emission_power=1.4, opacity=.7),
+    M("Resplandor frío", 0, "resplandor", ("#e6fbff", "#58c8ff", "#2255ff"), "Halo de magia, hielo o tecnología.", "Luz difusa sin bordes.", emission_power=1.4, opacity=.7),
+    M("Punto de luz", 0, "punto", ("#fffbe8", "#ffd27a", "#ff9a3c"), "Motas, luciérnagas y brasas.", "Núcleo nítido con halo.", emission_power=2.5, core=.6),
+    M("Chispa incandescente", 0, "chispa", ("#fff6d8", "#ffb84a", "#ff5a14"), "Chispas de metal. Úsalo con geometría «Estirada».", "Trazo fino con centro caliente.", emission_power=4, core=.8),
+    M("Estrella brillante", 0, "estrella", ("#ffffff", "#ffe9a8", "#ffb347"), "Brillos de recompensa y curación.", "Destello de cuatro puntas.", emission_power=3, core=.7),
+    M("Lente cinematográfica", 0, "lente", ("#ffffff", "#9fd8ff", "#3f7dff"), "Destello de disparos y láseres.", "Línea horizontal de lente anamórfica.", emission_power=4, core=.8),
+    M("Rayos de sol", 0, "rayo_luz", ("#fff6d6", "#ffe39a", "#ffc860"), "Luz entre los árboles o por una ventana.", "Haz que se abre y se difumina.", opacity=.3),
+    M("Columna de luz", 0, "haz", ("#ffffff", "#ffe9a0", "#ffb84a"), "Subir de nivel o puntos de control. Úsalo en «Cilindro».", "Vetas verticales que fluyen hacia arriba.", emission_power=2, scroll_y=.6, tile_x=2, tile_y=.4, fresnel=-.5, soft_ends=.9),
+    M("Energía pura", 0, "energia", ("#ffffff", "#7fe0ff", "#3a6bff"), "Esferas y campos de fuerza.", "Red de filamentos luminosos.", emission_power=2.5, core=.6, scroll_y=.2, tile_x=2, distortion=.3),
+    # ----------------------------------------------------- Fuego y humo
+    M("Fuego realista", 1, "fuego", ("#ffe9a0", "#ff8a24", "#b81f05"), "Fogatas, antorchas e incendios.", "Lenguas animadas de 16 cuadros.", blend="Suave", emission_power=2.2, core=.5),
+    M("Fuego azul", 1, "fuego", ("#e4fbff", "#3fa8ff", "#1b2bd8"), "Fuego mágico, gas o espectros.", "Igual que el fuego realista, en frío.", emission_power=2.2, core=.6),
+    M("Fuego verde", 1, "fuego", ("#f3ffd0", "#5dff5a", "#0b8a3c"), "Brujería, veneno y maldiciones.", "Llama venenosa.", emission_power=2, core=.5),
+    M("Fuego oscuro", 1, "fuego", ("#ffc0f4", "#b02cff", "#2a0563"), "Magia prohibida y jefes finales.", "Llama violeta profunda.", emission_power=2.2, core=.45),
+    M("Llamas en columna", 1, "llamas", ("#fff0b0", "#ff7a1c", "#a01a04"), "Pilares y tornados de fuego. Úsalo en «Cilindro».", "Fuego repetible que sube sin parar.", emission_power=2.4, core=.5, scroll_y=1.1, tile_x=2, tile_y=.8, distortion=.5, fresnel=-.6, soft_ends=1, blend="Suave"),
+    M("Explosión de fuego", 1, "explosion", ("#ffb050", "#ff6a1c", "#6a200a"), "Bola de fuego que se convierte en humo.", "Animación completa de 16 cuadros.", blend="Suave", emission_power=3.2, core=.3),
+    M("Humo gris", 1, "humo", ("#8b8f96", "#6d7178", "#4a4d52"), "Fogatas, motores y restos.", "Humo suave con volumen.", blend="Alfa", opacity=.35),
+    M("Humo negro", 1, "humo", ("#3a3634", "#24211f", "#141210"), "Incendios, aceite y explosiones.", "Humo denso y oscuro.", blend="Alfa", opacity=.6),
+    M("Humo tóxico", 1, "humo", ("#c8ff6a", "#6fc832", "#2c5a14"), "Veneno, pantanos y alquimia.", "Nube verde.", blend="Alfa", opacity=.45, emission_power=1.1),
+    M("Humo mágico", 1, "humo", ("#e7c4ff", "#9a5cff", "#3a1a8a"), "Invocaciones y teletransportes.", "Humo que brilla.", emission_power=1.3, opacity=.4),
+    M("Ceniza", 1, "roca", ("#5a5550", "#3d3936", "#262321"), "Restos que flotan tras un incendio.", "Fragmentos oscuros.", blend="Alfa", flipbook=0, opacity=.9),
+    # ------------------------------------------------------ Agua y hielo
+    M("Gota de agua", 2, "gota", ("#e6f8ff", "#8fd4ff", "#4aa3e0"), "Salpicaduras y fuentes. Úsalo «Estirada».", "Gota con brillo.", blend="Alfa", opacity=.85, emission_power=1.2),
+    M("Burbuja", 2, "burbuja", ("#ffffff", "#b8ecff", "#7fd0ff"), "Mundo submarino y pociones.", "Esfera transparente con reflejo.", emission_power=1.1, opacity=.8),
+    M("Salpicadura", 2, "salpicadura", ("#f2fcff", "#a6dcff", "#5aaee6"), "Impactos contra el agua.", "Mancha líquida que se rompe.", blend="Alfa", erosion=.8, erosion_soft=.08, opacity=.85),
+    M("Agua ondulante", 2, "causticas", ("#ffffff", "#6fd0ff", "#1f7de0"), "Superficies, escudos y esferas de agua.", "Reflejos cáusticos en movimiento.", emission_power=1.5, scroll_y=.15, tile_x=2, distortion=.5),
+    M("Copo de nieve", 2, "copo", ("#ffffff", "#d6f2ff", "#a6dcff"), "Nevadas y golpes de hielo.", "Cristal hexagonal.", emission_power=1.4),
+    M("Fragmento de hielo", 2, "cristal", ("#f4fdff", "#9be4ff", "#4aa8f0"), "Explosiones y púas de hielo.", "Esquirla tallada.", blend="Alfa", flipbook=0, emission_power=1.25),
+    M("Niebla helada", 2, "humo", ("#f0fbff", "#bfe6ff", "#8cc4ee"), "Suelo congelado y aliento frío.", "Vapor muy tenue.", blend="Alfa", opacity=.22, emission_power=1.1),
+    # ------------------------------------------------------ Electricidad
+    M("Rayo celeste", 3, "rayo", ("#ffffff", "#8fdcff", "#3f7dff"), "Relámpagos y torres eléctricas.", "Rayos que cambian de forma sin parar.", emission_power=5, core=.9, flipbook=3, flicker=.5),
+    M("Rayo dorado", 3, "rayo", ("#ffffff", "#ffe25a", "#ff9a14"), "Trueno divino.", "Rayo cálido.", emission_power=5, core=.9, flipbook=3, flicker=.5),
+    M("Rayo violeta", 3, "rayo", ("#ffffff", "#d08cff", "#7a2cff"), "Magia oscura y tormentas mágicas.", "Rayo violeta.", emission_power=5, core=.8, flipbook=3, flicker=.5),
+    M("Arcos eléctricos", 3, "arcos", ("#ffffff", "#8fdcff", "#3f7dff"), "Objetos electrificados y cortocircuitos.", "Descargas que nacen del centro.", emission_power=4, core=.8, flipbook=2, flicker=.4),
+    # ------------------------------------------------ Naturaleza y tierra
+    M("Hoja verde", 4, "hoja", ("#9fdb5a", "#5fa832", "#3d7a24"), "Bosques y magia de la naturaleza.", "Hoja con nervadura.", blend="Alfa"),
+    M("Hoja de otoño", 4, "hoja", ("#ffc04a", "#e0702a", "#9a3a18"), "Viento otoñal.", "Hoja seca.", blend="Alfa"),
+    M("Pétalo de cerezo", 4, "petalo", ("#ffe6f0", "#ffb3d0", "#f58ab4"), "Escenas tranquilas y ataques elegantes.", "Pétalo rosado.", blend="Alfa"),
+    M("Pluma blanca", 4, "pluma", ("#ffffff", "#f2f0ea", "#d8d4cc"), "Ángeles, aves y saltos dobles.", "Pluma suave.", blend="Alfa"),
+    M("Roca", 4, "roca", ("#a08a70", "#7d6a54", "#5a4b3a"), "Escombros y magia de tierra.", "16 piedras talladas distintas.", blend="Alfa", flipbook=0),
+    M("Polvo de tierra", 4, "humo", ("#d8bf9a", "#b09875", "#85735a"), "Pisadas, aterrizajes y derrapes.", "Polvo suave con volumen.", blend="Alfa", opacity=.6),
+    M("Nube de caricatura", 4, "nube", ("#ffffff", "#ece8e0", "#c8c4bc"), "Saltos y desapariciones de estilo cartoon.", "Nubecilla redonda que se rompe.", blend="Alfa", flipbook=0, erosion=.9, erosion_soft=.05),
+    M("Polvo en el aire", 4, "polvo", ("#e0d2b4", "#c0ae8c", "#94866a"), "Tormentas de arena y ambiente.", "Velo granulado.", blend="Alfa", flipbook=0, opacity=.35),
+    M("Ráfaga de viento", 4, "viento", ("#ffffff", "#dff4ee", "#a8d8cc"), "Tornados y corrientes. Úsalo en «Cilindro».", "Trazos horizontales que se desplazan.", scroll_x=1.2, tile_x=1, tile_y=1, opacity=.6, soft_ends=.8),
+    # -------------------------------------------------- Magia y símbolos
+    M("Círculo mágico", 5, "circulo_magico", ("#ffffff", "#b98cff", "#6a35ff"), "Invocaciones y zonas de hechizo. Úsalo en «Suelo».", "Sello con runas y estrella.", emission_power=2.4, core=.3),
+    M("Sello arcano", 5, "sello_arcano", ("#ffffff", "#ffd47a", "#ff9a2a"), "Segundo anillo del círculo mágico.", "Reloj arcano de ocho puntas.", emission_power=2.2, core=.3),
+    M("Runas flotantes", 5, "runas", ("#ffffff", "#c79cff", "#7a45ff"), "Auras y portales.", "16 símbolos distintos.", emission_power=2.5, flipbook=0),
+    M("Vórtice", 5, "espiral", ("#ffffff", "#a56bff", "#3a14b8"), "Centro de portales y agujeros negros.", "Espiral de tres brazos.", emission_power=1.8, core=.4, distortion=.15),
+    M("Polvo de hadas", 5, "estrella", ("#ffffff", "#ffd9f4", "#c79cff"), "Curaciones y objetos encantados.", "Brillo titilante.", emission_power=2.6, flicker=.8),
+    # ----------------------------------------------------------- Impacto
+    M("Destello de golpe", 6, "destello", ("#ffffff", "#ffe6a0", "#ff9a3c"), "Primer instante de cualquier impacto.", "Explosión de rayos de luz.", emission_power=5, core=.8),
+    M("Onda de choque", 6, "onda", ("#ffffff", "#ffd9a0", "#ff9a4a"), "Expansión de explosiones y aterrizajes.", "Frente nítido con estela interior.", emission_power=2, erosion=.7, erosion_soft=.2),
+    M("Anillo limpio", 6, "anillo", ("#ffffff", "#a6e4ff", "#4a9cff"), "Pulsos, radares y golpes estilizados.", "Círculo fino.", emission_power=2.4),
+    M("Corte de espada", 6, "corte", ("#ffffff", "#bfe8ff", "#4a9cff"), "Ataques cuerpo a cuerpo.", "Media luna que se deshace.", emission_power=3, core=.6, erosion=.9, erosion_soft=.15),
+    M("Grietas de lava", 6, "grieta", ("#fff0b0", "#ff7a1c", "#8a1604"), "Golpes contra el suelo.", "Fisuras incandescentes.", emission_power=3, core=.5),
+    # --------------------------------------------------- Ciencia ficción
+    M("Escudo hexagonal", 7, "panel_hex", ("#c8fbff", "#42d9ff", "#1f7dff"), "Barreras de energía. Úsalo en «Esfera».", "Panal con borde brillante.", emission_power=1.8, tile_x=6, tile_y=3, fresnel=.8),
+    M("Holograma", 7, "holograma", ("#d6fff8", "#3fffd8", "#1fa8c8"), "Proyecciones e interfaces.", "Líneas de barrido.", emission_power=1.3, scroll_y=.4, flicker=.35, opacity=.6),
+    M("Rejilla digital", 7, "rejilla", ("#d6fbff", "#3fc8ff", "#1f5aff"), "Escaneos y realidad virtual.", "Malla técnica.", emission_power=1.8),
+    M("Hexágono", 7, "hexagono", ("#ffffff", "#5fe0ff", "#2f7dff"), "Fragmentos de escudo e interfaz.", "Marco hexagonal.", emission_power=2.2),
+    M("Bits digitales", 7, "digital", ("#ffffff", "#5affc8", "#14a88a"), "Teletransporte, pirateo y fallos.", "Bloques pixelados.", emission_power=2.2, flipbook=0, flicker=.5),
+    M("Haz de láser", 7, "haz", ("#ffffff", "#ff5a6a", "#ff1430"), "Armas de energía. Úsalo en «Cilindro».", "Haz veloz de centro blanco.", emission_power=4, core=.9, scroll_y=4, tile_x=1, tile_y=.4, fresnel=-1),
+    M("Llama de propulsor", 7, "haz", ("#ffffff", "#5ab4ff", "#3a35ff"), "Naves y mochilas propulsoras. Úsalo en «Cilindro».", "Chorro azul muy rápido.", emission_power=3.5, core=.8, scroll_y=3, tile_x=1, tile_y=.4, fresnel=-.9, soft_ends=1),
+]
+for _m in ALL:
+    _m["group"] = GROUPS[_m["group"]]
+BY_NAME = {m["name"]: m for m in ALL}
+
+
+def apply(layer, material):
+    """Aplica un material sobre una capa (modifica la capa)."""
+    layer.update(BASE)
+    layer.update(material["values"])
+    layer["material"] = material["name"]
+
+
+def capture(layer, name):
+    return dict(name=name, group="Mis materiales", use="Creado por ti.", description="Material propio.",
+                values={k: layer[k] for k in KEYS})

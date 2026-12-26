@@ -1,0 +1,37 @@
+name: VFX Studio
+
+on:
+  push:
+    paths: ["vfx-studio/**", ".github/workflows/vfx-studio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: vfx-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt pytest pyinstaller
+      - run: python -m pytest -q tests/test_model.py
+      - run: python build.py
+      - name: Comprobar que el ejecutable arranca
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist/VFX Studio.exe" -ArgumentList "--smoke", "$pwd/dist/humo" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "El ejecutable no terminó" }
+          Get-Content dist/humo.txt -Encoding utf8
+          if (-not (Select-String -Path dist/humo.txt -Pattern "prefabs=40")) { throw "Biblioteca incompleta" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VFX-Studio-Windows
+          path: vfx-studio/dist/
+          if-no-files-found: error

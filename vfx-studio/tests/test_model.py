@@ -1,0 +1,108 @@
+import copy
+import json
+
+import pytest
+
+from vfx import godot_export, guides, materials, model, prefabs
+from vfx.app import TEXTURES, THUMBS
+from vfx.properties import GROUPS, PROPS, TEXTURES as TEX
+
+V1 = {"name": "Fogata", "category": "Aventura", "description": "x", "amount": 180, "lifetime": 1.6, "speed": 95,
+      "gravity": -22, "size": 7, "color": "#ff8a24"}
+
+
+@pytest.mark.parametrize("p", PROPS.values(), ids=lambda p: p.key)
+def test_help_is_complete(p):
+    h = p.help
+    for text in (h.what, h.how, h.when, h.up, h.down, h.perf, h.tip):
+        assert len(text) > 12
+    assert p.group in GROUPS and len(p.samples) == 2
+    for v in (p.default, *p.samples):
+        model.check(p, v)
+    html = guides.help_html(p)
+    for q in ("¿Qué hace", "¿Cómo modifica", "¿Cuándo conviene", "¿Qué sucede si aumentas o disminuyes", "¿Cómo afecta al rendimiento"):
+        assert q in html
+
+
+def test_library_content():
+    assert len(prefabs.ALL) >= 40 and len(materials.ALL) >= 50
+    assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
+    for c in model.CATEGORIES:
+        assert sum(e["category"] == c for e in prefabs.ALL) >= 8
+    used = {m["values"]["texture"] for m in materials.ALL}
+    assert used <= set(TEX)
+    for t in TEX:
+        assert (TEXTURES / f"{t}.png").exists()
+
+
+@pytest.mark.parametrize("e", prefabs.ALL, ids=lambda e: e["name"])
+def test_prefab(e):
+    assert model.validate(copy.deepcopy(e)) == e
+    assert len(e["steps"]) >= 3 and e["tips"] and len(e["layers"]) >= 2
+    assert all(l["note"] for l in e["layers"])
+    assert (THUMBS / f"{model.slug(e['name'])}.png").exists()
+    # En un ciclo, ninguna ráfaga debe cortarse antes de terminar.
+    for l in e["layers"]:
+        if l["emission"] == "Ráfaga":
+            assert l["delay"] + l["lifetime"] * (2 - l["explosiveness"]) <= e["duration"] + 1e-6, l["name"]
+
+
+def test_v1_projects_still_open():
+    e = model.loads(json.dumps({"format": "vfx-studio", "version": 1, "effect": V1}))
+    l = e["layers"][0]
+    assert e["category"] == model.CATEGORIES[0]
+    assert (l["amount"], l["lifetime"], l["color"], l["speed"]) == (180, 1.6, "#ff8a24", .95)
+    assert l["gravity"] < 0          # sigue subiendo
+    for speed, gravity, size in ((2000, 2000, 200), (0, -2000, .1)):
+        model.migrate_v1(dict(V1, speed=speed, gravity=gravity, size=size))
+
+
+@pytest.mark.parametrize("text", ["[]", "{}", '{"layers": []}', '{"layers": [3]}', '{"layers": [{"amount": "NaN"}]}',
+                                  '{"layers": [{"amount": 1e9}]}', '{"layers": [{"color": "red"}]}', '{"layers": [{"render": "x"}]}',
+                                  '{"layers": [{"size": true}]}', '{"format": "vfx-studio", "version": 99, "effect": {}}', "no json"])
+def test_bad_projects_are_rejected(text):
+    with pytest.raises(ValueError):
+        model.loads(text)
+
+
+def test_round_trip_and_library(tmp_path):
+    e = prefabs.by_name("Portal mágico")
+    assert model.loads(model.dumps(e)) == e
+    model.save_user_effect(e)
+    (model.user_dir() / "efectos" / "roto.vfx.json").write_text("{")
+    assert [x["name"] for _, x in model.user_effects()] == ["Portal mágico"]
+    model.save_user_material(materials.capture(e["layers"][1], "Mío"))
+    model.save_user_material(materials.capture(e["layers"][2], "Mío"))
+    assert len(model.user_materials()) == 1
+
+
+def test_tools():
+    e = copy.deepcopy(prefabs.by_name("Fogata"))
+    model.scale(e, 20)
+    model.shift_hue(e, 120)
+    model.validate(e)
+    w = model.new_effect(layers=[model.new_layer(color="#ff0000", color_mid="#808080")])
+    model.shift_hue(w, 120)
+    assert (w["layers"][0]["color"], w["layers"][0]["color_mid"]) == ("#00ff00", "#808080")
+
+
+def test_performance_levels():
+    assert model.performance(prefabs.by_name("Impacto de espada"))[0] == 0
+    heavy = model.new_effect(layers=[model.new_layer(amount=5000, size=3)])
+    assert model.performance(heavy)[0] == 3 and model.performance(heavy)[3]
+
+
+@pytest.mark.parametrize("e", prefabs.ALL, ids=lambda e: e["name"])
+def test_godot_export(e, tmp_path):
+    path, folder = godot_export.export(e, tmp_path / "mi efecto", TEXTURES)
+    text = path.read_text(encoding="utf-8")
+    assert text.count('type="GPUParticles3D"') == len(e["layers"])
+    assert "nan" not in text and "inf " not in text
+    for l in e["layers"]:
+        assert (folder / f"{l['texture']}.png").exists()
+
+
+def test_godot_export_hostile_names(tmp_path):
+    e = model.new_effect('a"b/c:\\', layers=[model.new_layer('"'), model.new_layer('"')])
+    text = godot_export.export(e, tmp_path / "x.tscn", TEXTURES)[0].read_text(encoding="utf-8")
+    assert '[node name="abc" type="Node3D"]' in text and '"Capa 1"' in text and '"Capa 2"' in text

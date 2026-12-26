@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://montanas/agua_espejo.gdshader" id="1_0bi4o"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_ciov8"]
+frequency = 0.012
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_o2mnb"]
+noise = SubResource("FastNoiseLite_ciov8")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0bi4o")
+shader_parameter/ruido = SubResource("NoiseTexture2D_o2mnb")
+shader_parameter/color = Color(0.04, 0.24, 0.38, 1)
+shader_parameter/ondas = 0.2
+shader_parameter/transparencia = 3.0

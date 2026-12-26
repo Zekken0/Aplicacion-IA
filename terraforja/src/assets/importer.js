@@ -94,16 +94,18 @@ export function flattenParts(root) {
     for (const r of ranges) {
       const material = mats[r.materialIndex] || mats[0] || PLAIN, count = Math.min(r.count, total - r.start);
       if (count <= 0) continue;
-      const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2);
+      const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), uv = new Float32Array(count * 2), C = material?.vertexColors && src.attributes.color, col = material?.vertexColors ? new Float32Array(count * 3).fill(1) : null;
       const N = src.attributes.normal, U = src.attributes.uv, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld), flip = o.matrixWorld.determinant() < 0;
       for (let k = 0; k < count; k++) {
         const e = flip ? k - (k % 3) + (2 - (k % 3)) : k, i = index ? index.getX(r.start + e) : r.start + e;
         o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld).toArray(pos, k * 3);
         if (N) v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(nor, k * 3);
+        if (C) { col[k * 3] = C.getX(i); col[k * 3 + 1] = C.getY(i); col[k * 3 + 2] = C.getZ(i); }
         if (U) { uv[k * 2] = U.getX(i); uv[k * 2 + 1] = U.getY(i); }
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
       if (!N || o.isSkinnedMesh) g.computeVertexNormals();
       if (!groups.has(material)) groups.set(material, []);
       groups.get(material).push(g);

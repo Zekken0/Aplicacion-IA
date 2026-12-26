@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { addRelief, halfToFloat, RELIEF_INFO } from '../src/core/relief.js';
 import { describe, it, expect } from 'vitest';
 import { Terrain } from '../src/core/terrain.js';
 import { applyBrush, carveLake, SCULPT_TOOLS } from '../src/core/brushes.js';
@@ -9,6 +11,8 @@ import { ScatterGrid, scatterPoints } from '../src/core/scatter.js';
 import { grassTile, allGrass, GRASS_DEFAULT } from '../src/core/grass.js';
 import { History } from '../src/core/history.js';
 import { packProject, unpackProject, ENV_DEFAULT } from '../src/project.js';
+
+for (const id of Object.keys(RELIEF_INFO)) addRelief(id, new Uint8Array(readFileSync(new URL(`../public/relieves/${id}.f16`, import.meta.url))));
 
 const sumOk = (t) => { for (let i = 0; i < t.res * t.res; i++) { let s = 0; for (let l = 0; l < 8; l++) s += t.getWeight(i, l); if (s !== 255) return false; } return true; };
 const finite = (t) => t.heights.every(Number.isFinite);
@@ -88,3 +92,6 @@ describe('mapas para jugar', () => {
   it('los presets con agua tienen tierra y agua', () => { for (const p of PRESETS.filter((q) => q.sea !== null)) { const t = buildPreset(p, p.size || 512, 129), f = t.heights.filter((h) => h < t.seaLevel).length / t.heights.length; expect(f, p.name).toBeGreaterThan(0.02); expect(f, p.name).toBeLessThan(0.8); } });
   it('el lago queda por debajo del agua y su orilla por encima', () => { const t = generate(new Terrain(256, 257), { type: 'llano', seed: 2, height: 20 }), r = carveLake(t, { x: 10, z: 5, radius: 40, depth: 6, noise: createNoise(1) }); expect(t.heightAt(10, 5)).toBeLessThan(r.level - 4); for (let a = 0; a < 6.28; a += 0.2) expect(t.heightAt(10 + Math.cos(a) * 34, 5 + Math.sin(a) * 34)).toBeGreaterThan(r.level); expect(sumOk(t)).toBe(true); });
 });
+
+it('lee alturas de media precisión', () => { expect([0x3c00, 0xc000, 0x3800, 0x0001, 0].map(halfToFloat)).toEqual([1, -2, 0.5, 2 ** -24, 0]); });
+it('las murallas dejan un llano delante y montaña detrás', () => { const t = buildPreset(PRESETS.find((p) => p.relief === 'montana_cascadas'), 1024, 257); expect(t.slopeAt(0, 300)).toBeLessThan(10); expect(t.bounds().max).toBeGreaterThan(150); expect(t.heightAt(0, 300)).toBeLessThan(10); });

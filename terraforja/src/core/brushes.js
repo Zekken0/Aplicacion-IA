@@ -1,4 +1,5 @@
 import { clamp, lerp, smoothstep } from './noise.js';
+import { RELIEFS, reliefAt } from './relief.js';
 
 export const SCULPT_TOOLS = [
   { id: 'raise', name: 'Elevar', hint: 'Sube el terreno. Con Mayús lo baja.' },
@@ -15,12 +16,15 @@ export const SCULPT_TOOLS = [
 export const STAMPS = [
   { id: 'mountain', name: 'Montaña' }, { id: 'volcano', name: 'Volcán' }, { id: 'crater', name: 'Cráter' },
   { id: 'mesa', name: 'Meseta' }, { id: 'dune', name: 'Duna' }, { id: 'pit', name: 'Hoyo' }, { id: 'lake', name: 'Lago' },
+  { id: 'montana_cascadas', name: 'Muralla' }, { id: 'montana_nevada', name: 'Muralla alta' },
 ];
 
 // Perfil de cada sello en [-1, 1]; (u, v) va de -1 a 1 y n es ruido.
 export function stampShape(id, u, v, noise) {
   const d = Math.hypot(u, v);
   if (d >= 1) return 0;
+  const own = RELIEFS.get(id);
+  if (own) return Math.max(0, reliefAt(own, u, v)) / own.max;
   const edge = 1 - smoothstep(0.75, 1, d);
   switch (id) {
     case 'mountain': return Math.pow(1 - d, 1.4) * (0.75 + 0.6 * noise.ridged(u * 1.8 + 5, v * 1.8, 4)) * edge;

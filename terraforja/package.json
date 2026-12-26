@@ -1,7 +1,7 @@
 {
   "name": "terraforja",
   "productName": "TerraForja",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Editor de mapas y terrenos para Godot, Unity y Unreal",
   "author": "TerraForja",
   "private": true,
@@ -21,7 +21,11 @@
       "package.json",
       "!node_modules/**"
     ],
-    "electronLanguages": ["es", "es-419", "en-US"],
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -46,7 +50,13 @@
     },
     "portable": {
       "artifactName": "TerraForja-Portable-${version}.${ext}"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "herramientas",
+        "to": "herramientas"
+      }
+    ]
   },
   "dependencies": {
     "fflate": "^0.8.4",

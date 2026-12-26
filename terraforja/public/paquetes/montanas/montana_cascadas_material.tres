@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://montanas/montana.gdshader" id="1_awftt"]
+[ext_resource type="Texture2D" path="res://montanas/datos/montana_cascadas_mascara.png" id="2_8l25n"]
+[ext_resource type="Texture2D" path="res://montanas/datos/montana_cascadas_normal.png" id="3_6xydv"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_01r3q"]
+frequency = 0.012
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_udrxm"]
+noise = SubResource("FastNoiseLite_01r3q")
+seamless = true
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_awftt")
+shader_parameter/lado = 1600.0
+shader_parameter/nieve_desde = 236.0
+shader_parameter/bosque_hasta = 215.0
+shader_parameter/bosque_cantidad = 0.52
+shader_parameter/color_bosque = Color(0.2, 0.34, 0.22, 1)
+shader_parameter/color_pasto = Color(0.48, 0.62, 0.3, 1)
+shader_parameter/color_roca = Color(0.45, 0.46, 0.47, 1)
+shader_parameter/ruido = SubResource("NoiseTexture2D_udrxm")
+shader_parameter/normal = ExtResource("3_6xydv")
+shader_parameter/mascara = ExtResource("2_8l25n")

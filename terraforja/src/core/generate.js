@@ -1,4 +1,5 @@
 import { Terrain } from './terrain.js';
+import { RELIEFS, reliefAt } from './relief.js';
 import { createNoise, hashSeed, mulberry32, clamp, lerp, smoothstep } from './noise.js';
 
 export const TYPES = {
@@ -227,6 +228,10 @@ const GAME = 'Para juegos', WORLD = 'Lugares del mundo', RELIEF = 'Relieves';
 
 // Galería de semillas: puntos de partida ya probados.
 export const PRESETS = [
+  { group: 'Mis montañas', relief: 'fiordo', name: 'Fiordo', type: 'fiordo', seed: 1, size: 2048, res: 1025, palette: 'templado', sea: 0, snow: 0.62, slope: 52, trees: PINES, grass: 0.4, env: { ...NORTH, fog: 3 } },
+  { group: 'Mis montañas', relief: 'lago_entre_colinas', name: 'Lago entre colinas', type: 'lagos', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: 0, snow: 2, slope: 48, trees: PINES, grass: 0.6, env: { fog: 4, waterColor: '#1c5470' } },
+  { group: 'Mis montañas', relief: 'montana_cascadas', name: 'Llano con muralla verde', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 2, slope: 50, trees: LEAFY, grass: 0.6, env: { fog: 4 } },
+  { group: 'Mis montañas', relief: 'montana_nevada', name: 'Llano con muralla nevada', type: 'llano', seed: 1, size: 1024, res: 1025, palette: 'templado', sea: null, snow: 0.62, slope: 50, trees: PINES, grass: 0.6, env: { fog: 4 } },
   { group: GAME, name: 'Aventura: llano y montañitas', type: 'llano', seed: 21, height: 55, scale: 2.4, erosion: 0.15, palette: 'templado', sea: null, snow: 2, trees: LEAFY, grass: 0.6 },
   { group: GAME, name: 'Aventura: valle de los lagos', type: 'lagos', seed: 58, height: 45, scale: 2.4, erosion: 0.1, palette: 'templado', sea: 9, snow: 2, trees: LEAFY, grass: 0.6 },
   { group: GAME, name: 'Aventura: costa y mar', type: 'costa', seed: 130, height: 60, scale: 2.4, erosion: 0.2, palette: 'templado', sea: 9, snow: 2, trees: PALMS, grass: 0.5 },
@@ -254,7 +259,22 @@ export const PRESETS = [
   { group: RELIEF, name: 'Costa escarpada', trees: LEAFY, type: 'isla', seed: 8181, height: 130, scale: 4, erosion: 0.7, palette: 'templado', sea: 14, snow: 0.8 },
 ];
 
+// Montañas propias como mapa entero. Las murallas llevan un llano jugable delante.
+function fromRelief(p, size, res) {
+  const r = RELIEFS.get(p.relief), t = new Terrain(size, res), k = size / r.side, n = createNoise(hashSeed(p.seed));
+  for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) {
+    const u = (i / (res - 1)) * 2 - 1, v = (j / (res - 1)) * 2 - 1;
+    let h = reliefAt(r, u, r.wall ? v + 0.55 : v) * k;
+    if (r.wall) h = Math.max(h, 0) + 3 + 2.5 * n.fbm(u * 4, v * 4, 4);
+    t.heights[j * res + i] = h;
+  }
+  autoPaint(t, { seed: p.seed, palette: p.palette, sea: p.sea, snow: p.snow, slope: p.slope });
+  t.seaLevel = p.sea;
+  return t;
+}
+
 export function buildPreset(p, size, res) {
+  if (p.relief) return fromRelief(p, size, res);
   const t = new Terrain(size, res);
   generate(t, { ...p, height: p.height * (size / 512) ** 0.6 });
   const k = (size / 512) ** 0.6, sea = p.sea === null ? null : p.sea * k;

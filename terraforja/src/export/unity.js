@@ -29,7 +29,8 @@ export function buildUnity(ctx) {
       const o = { nombre: asset.name, tipo: asset.kind, modelo: '', prefab: ref, colision: !!asset.collision };
       if (drawn) {
         o.modelo = `modelos/${asset.file}.obj`;
-        const { obj, mtl, textures } = models.get(asset.id).obj;
+        const { obj, mtl, textures, materials } = models.get(asset.id).obj;
+        o.materiales = materials;
         files.set(o.modelo, obj).set(`modelos/${asset.file}.mtl`, mtl);
         for (const [f, b] of textures) files.set(`modelos/${f}`, b);
       }
@@ -45,8 +46,14 @@ export function buildUnity(ctx) {
     sol: { direccion: r(toUnity.pos(sunDirection(env))), color: env.sunColor, intensidad: round(env.sunIntensity / Math.PI) },
     niebla: { densidad: round(env.fog * 0.0001, 7), color: env.fogColor },
     agua: { activa: env.water, nivel: env.waterLevel, color: env.waterColor, opacidad: env.waterOpacity },
+    cieloPropio: !!(ctx.entorno && (env.entorno.cielo || env.entorno.clima)), aguaPropia: !!(ctx.entorno && env.entorno.agua),
     recursos: assets, objetos: objects,
   }));
+  if (ctx.entorno) {
+    const keep = (f) => (env.entorno.agua || !/Agua\.shader$/.test(f)) && (env.entorno.cielo || env.entorno.clima || !/Cielo\.shader$/.test(f));
+    for (const [f, b] of ctx.entorno) if (f.startsWith('unity/Entorno/') && keep(f)) files.set(ctx.inProject ? `raiz:Assets/${f.slice(6)}` : f.slice(6), b);
+    if (env.entorno.clima) warnings.push('En Unity el clima solo cambia los colores del cielo: lluvia, nieve y rayos son de la versión de Godot.');
+  }
   files.set('../Editor/TerraForjaImporter.cs', importer);
   return { files, warnings };
 }

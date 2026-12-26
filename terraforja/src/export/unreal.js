@@ -47,6 +47,10 @@ export function buildUnreal(ctx) {
     sol: { direccion: r(toUnreal.pos(sunDirection(env)).map((v) => v / 100)), color: env.sunColor, intensidad: round(env.sunIntensity * 3) },
     niebla: round(env.fog * 0.001, 5), agua: { activa: env.water, nivel: env.waterLevel * 100, tamano: t.size * 10, color: env.waterColor, opacidad: env.waterOpacity },
   }));
+  if (ctx.entorno) {
+    for (const [f, b] of ctx.entorno) if (f.startsWith('unreal/')) files.set(`entorno/${f.slice(7)}`, b);
+    warnings.push('En Unreal el cielo va como imagen HDR y el agua como lista de valores: mira entorno/LEEME.txt.');
+  }
   files.set('importar_en_unreal.py', script);
   files.set('LEEME.txt', `Mapa «${doc.name}» para Unreal Engine 5
 

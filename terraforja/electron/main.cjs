@@ -4,6 +4,7 @@ const { existsSync } = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
+const tools = require('./tools.cjs');
 const { projectInfo, refFor, refPath, insideDir } = require('./projects.cjs');
 
 const DIST = path.join(__dirname, '..', 'dist');
@@ -11,6 +12,8 @@ const MODELS = ['glb', 'gltf', 'fbx', 'obj', 'stl', 'dae'], PREFABS = ['prefab',
 const UA = { 'User-Agent': 'TerraForja/' + app.getVersion(), Accept: 'application/json, */*' };
 let win, dirty = false, forceClose = false, exportDir = null, pendingFile = null;
 const folders = new Map(); // carpetas que el usuario abrió: token -> ruta
+const photos = new Map(); // fotos elegidas: identificador -> ruta
+const SHARED = ['montanas', 'naturaleza', 'construcciones', 'entorno', 'Assets/Entorno']; // carpetas que van en la raíz del proyecto
 const savedPaths = new Set(); // proyectos elegidos en un diálogo durante esta sesión
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -111,6 +114,13 @@ handle('export:refs', (engine, root, refs) => Object.fromEntries(refs.map((r) =>
 handle('export:write', async (files, root, newGodot) => {
   if (!exportDir) throw new Error('Primero elige una carpeta.');
   for (const [rel, data] of files) {
+    if (rel.startsWith('raiz:')) {
+      const r = rel.slice(5), top = SHARED.find((d) => r.startsWith(d + '/')), p = path.resolve(root || '', r);
+      if (!root || !top || !insideDir(path.join(root, top), p)) throw new Error('Ruta de exportación no válida: ' + rel);
+      // Las montañas y árboles pueden estar ya en el juego, quizá retocados: no se pisan.
+      if (!/entorno$/i.test(top) && existsSync(p)) continue;
+      await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data); continue;
+    }
     const p = path.resolve(exportDir, rel), editor = rel === '../Editor/TerraForjaImporter.cs' && p === path.join(path.dirname(exportDir), 'Editor', 'TerraForjaImporter.cs');
     if (!editor && !insideDir(exportDir, p)) throw new Error('Ruta de exportación no válida: ' + rel);
     await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data);
@@ -118,6 +128,11 @@ handle('export:write', async (files, root, newGodot) => {
   if (newGodot && root && !existsSync(path.join(root, 'project.godot'))) await fs.writeFile(path.join(root, 'project.godot'), newGodot);
   return exportDir;
 });
+handle('tools:list', () => tools.available());
+handle('tools:plant', (o) => { if (o.photo && !photos.has(o.photo)) throw new Error('Elige la foto de nuevo.'); return tools.makePlant({ ...o, photo: photos.get(o.photo) }); });
+handle('tools:environment', (o) => tools.makeEnvironment(o));
+handle('tools:open', (t) => tools.open(t));
+handle('tools:photo', async () => { const [p] = await pick({ title: 'Foto de un árbol', properties: ['openFile'], filters: [{ name: 'Fotos', extensions: ['jpg', 'jpeg', 'png'] }] }); if (!p) return null; const id = randomUUID(); photos.set(id, p); return { id, name: path.basename(p, path.extname(p)) }; });
 handle('export:show', () => { if (exportDir) shell.openPath(exportDir); });
 handle('ui:confirm', async (message, detail, ok) => (await dialog.showMessageBox(win, { type: 'question', message, detail, buttons: [ok, 'Cancelar'], cancelId: 1, defaultId: 0 })).response === 0);
 
@@ -142,6 +157,7 @@ app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  tools.setBase(app.isPackaged ? path.join(process.resourcesPath, 'herramientas') : path.join(__dirname, '..', 'herramientas'));
   protocol.handle('app', serve);
   session.defaultSession.setPermissionRequestHandler((_, perm, cb) => cb(perm === 'pointerLock' || perm === 'fullscreen'));
   pendingFile = fromArgs(process.argv);

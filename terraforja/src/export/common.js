@@ -27,6 +27,13 @@ export function uniqueNamer() {
   return (n) => { const c = used.get(n) || 0; used.set(n, c + 1); return c ? `${n}_${c + 1}` : n; };
 }
 
+// Color del material con el promedio de los colores por vértice, que el OBJ no guarda.
+export function plainColor({ geometry, material }) {
+  const c = material.color.clone(), a = material.vertexColors && geometry.attributes.color;
+  if (a) { const s = [0, 0, 0]; for (let i = 0; i < a.count; i++) { s[0] += a.getX(i); s[1] += a.getY(i); s[2] += a.getZ(i); } c.r *= s[0] / a.count; c.g *= s[1] / a.count; c.b *= s[2] / a.count; }
+  return c;
+}
+
 // OBJ + MTL a partir de las piezas aplanadas (Unity no lee glTF de serie).
 export function partsToObj(parts, id, textureName) {
   const L = [`mtllib ${id}.mtl`, `o ${id}`], M = [];
@@ -40,7 +47,7 @@ export function partsToObj(parts, id, textureName) {
     const n = ix ? ix.count : P.count, v = (i) => { const a = (ix ? ix.getX(i) : i) + base; return `${a}/${a}/${a}`; };
     for (let i = 0; i + 2 < n; i += 3) L.push(`f ${v(i)} ${v(i + 1)} ${v(i + 2)}`);
     base += P.count;
-    const c = m.color ? m.color.clone().convertLinearToSRGB() : { r: 1, g: 1, b: 1 }, tex = textureName?.(k);
+    const c = m.color ? plainColor({ geometry: g, material: m }).convertLinearToSRGB() : { r: 1, g: 1, b: 1 }, tex = textureName?.(k);
     M.push(`newmtl ${mat}`, `Kd ${round(c.r, 4)} ${round(c.g, 4)} ${round(c.b, 4)}`, 'Ks 0 0 0', `d ${m.transparent ? round(m.opacity, 3) : 1}`, ...(tex ? [`map_Kd ${tex}`] : []), '');
   });
   return { obj: L.join('\n') + '\n', mtl: M.join('\n') };

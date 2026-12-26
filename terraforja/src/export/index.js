@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toGlb } from '../assets/importer.js';
 import { tuftGeometry } from '../view/grassView.js';
 import { LAYER_RES } from '../view/terrainView.js';
-import { flattenItems, partsToObj, slug } from './common.js';
+import { flattenItems, partsToObj, plainColor, slug } from './common.js';
 import { buildGodot } from './godot.js';
 import { buildUnity } from './unity.js';
 import { buildUnreal } from './unreal.js';
@@ -19,11 +19,11 @@ function textureCanvas(tex, max = 2048) {
 
 // Un solo objeto con un material por sección: Unreal lo importa como una única malla.
 function singleMesh(parts) {
-  const g = new THREE.BufferGeometry(), names = ['position', 'normal', 'uv'], arrays = names.map(() => []), mats = [];
+  const g = new THREE.BufferGeometry(), names = ['position', 'normal', 'uv', ...(parts.some((p) => p.material.vertexColors) ? ['color'] : [])], arrays = names.map(() => []), mats = [];
   let start = 0;
   for (const p of parts) {
     const s = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry, c = s.attributes.position.count;
-    names.forEach((n, i) => arrays[i].push(s.attributes[n]?.array || new Float32Array(c * (n === 'uv' ? 2 : 3))));
+    names.forEach((n, i) => arrays[i].push(s.attributes[n]?.array || new Float32Array(c * (n === 'uv' ? 2 : 3)).fill(n === 'color' ? 1 : 0)));
     g.addGroup(start, c, mats.length); start += c;
     const m = p.material; mats.push(m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, roughness: 0.9 }));
   }
@@ -72,7 +72,22 @@ function bladePng() {
   return canvasBytes(c, 'image/png');
 }
 
-export async function exportMap(engine, doc, view, { base, refOk, layerBytes }) {
+// Archivos que necesita una escena de los paquetes propios, siguiendo sus referencias.
+async function sharedPack(scene) {
+  const get = async (f) => new Uint8Array(await (await fetch(`paquetes/${f}`)).arrayBuffer()), index = await (await fetch('paquetes/indice.json')).json(), out = new Map();
+  const add = async (f) => {
+    if (out.has(f) || !index.includes(f)) return;
+    const b = await get(f); out.set(f, b);
+    for (const x of ['.import', '.uid']) await add(f + x);
+    if (/\.(tscn|tres)$/.test(f)) for (const m of new TextDecoder().decode(b).matchAll(/ path="([^"]+)"/g)) await add(m[1].startsWith('res://') ? m[1].slice(6) : f.replace(/[^/]*$/, '') + m[1]);
+  };
+  await add(scene);
+  // Las .scn son binarias: sus dependencias se sacaron con Godot (ResourceLoader.get_dependencies).
+  if (scene.endsWith('.scn')) for (const f of (await (await fetch('paquetes/dependencias.json')).json())[scene]) await add(f);
+  return { scene: `res://${scene}`, files: [...out].map(([f, b]) => [`raiz:${f}`, b]) };
+}
+
+export async function exportMap(engine, doc, view, { base, refOk, layerBytes, entorno, inProject }) {
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, ...o });
   if (engine === 'glb') {
     const map = new THREE.CanvasTexture(bakeColor(doc, view)); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace;
@@ -89,11 +104,13 @@ export async function exportMap(engine, doc, view, { base, refOk, layerBytes }) 
     return { files: new Map([[`${slug(doc.name)}.glb`, await toGlb(root)]]), warnings: doc.terrain.grass.some((g) => g) ? ['El pasto pintado no se incluye en el GLB: expórtalo a un motor para conservarlo.'] : [] };
   }
 
-  const used = new Set(flattenItems(doc).map((i) => i.asset)), models = new Map(), names = new Set();
+  const used = new Set(flattenItems(doc).map((i) => i.asset)), models = new Map(), packs = new Map(), names = new Set();
   for (const a of used) {
     let f = slug(a.name), k = 2; while (names.has(f.toLowerCase())) f = `${slug(a.name)}_${k++}`; names.add(f.toLowerCase()); a.file = f;
     if (a.kind !== 'mesh' && a.kind !== 'prefab') continue;
     const m = {};
+    if (engine === 'godot' && a.packScene) { packs.set(a.id, await sharedPack(a.packScene)); continue; }
+    if (engine === 'godot' && a.pack) { packs.set(a.id, { scene: `${base}/plantas/${a.scene}`, files: a.pack.map(([f, b]) => [`plantas/${f}`, b]) }); continue; }
     if (engine === 'godot') m.glb = a.glb || (await toGlb(singleMesh(a.parts)));
     if (engine === 'unreal') m.staticGlb = await toGlb(singleMesh(a.parts));
     if (engine === 'unity') {
@@ -103,12 +120,12 @@ export async function exportMap(engine, doc, view, { base, refOk, layerBytes }) 
         if (map?.image) { if (!cache.has(map)) { n = `${f}_t${cache.size}.png`; textures.set(n, await canvasBytes(textureCanvas(map), 'image/png')); cache.set(map, n); } n = cache.get(map); }
         tex.push(n);
       }
-      m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures };
+      m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures, materials: a.parts.map(({ material: p }, i) => ({ nombre: `${f}_${i}`, textura: tex[i] ? `modelos/${tex[i]}` : '', color: `#${plainColor(a.parts[i]).getHexString()}`, recorte: p.alphaTest || 0, dosCaras: p.side === THREE.DoubleSide, opacidad: p.transparent ? p.opacity : 1 })) };
     }
     models.set(a.id, m);
   }
   const layers = await Promise.all(doc.layers.map(async (l, i) => ({ name: l.name, slug: slug(l.name), tile: l.tile, bytes: await layerBytes(i) })));
-  const ctx = { doc, base, refOk, models, layers, slug: slug(doc.name) };
+  const ctx = { packs, entorno: entorno && new Map(entorno.map(([f, b]) => [f, new Uint8Array(b)])), inProject, doc, base, refOk, models, layers, slug: slug(doc.name) };
   if (engine === 'godot') return buildGodot(ctx);
   if (engine === 'unity') { ctx.grassPng = await bladePng(); return buildUnity(ctx); }
   ctx.terrainColor = await canvasBytes(bakeColor(doc, view)); ctx.terrainChunks = [];

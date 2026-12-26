@@ -23,7 +23,7 @@ export function terrainThumb(t, { sea = null, size = 256, dir = [0.8, 0.85, 1], 
   const url = thumbnail(o, { size, dir }); g.dispose(); m.dispose(); return url;
 }
 export function presetThumb(p) {
-  const t = buildPreset(p, 512, 129);
+  const t = buildPreset(p, p.relief ? p.size : 512, 129);
   for (let i = 0; i < t.heights.length; i++) t.heights[i] *= 1.15;
   return terrainThumb(t, { sea: p.sea !== null ? p.sea * 1.15 : null, tint: p.tint });
 }

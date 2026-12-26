@@ -45,7 +45,7 @@ export class App extends EventTarget {
     for (const a of doc.assets.values()) await this.hydrate(a);
     this.doc = doc; this.file = file; this.history.clear(); this.selection.clear(); this.placing = null; this.view.setGhost(null); this.path.points = [];
     this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
-    this.view.setTerrain(doc.terrain, doc.grass); this.view.setEnv(doc.env); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
+    this.view.setTerrain(doc.terrain, doc.grass); await this.view.setSky(doc.sky); this.view.setEnv(doc.env); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
     await Promise.all(doc.layers.map((_, i) => this.loadLayer(i)));
     this.view.updateLamps(doc.objects, doc.assets);
     this.brush.radius = Math.min(this.brush.radius, doc.terrain.size / 8);
@@ -53,7 +53,7 @@ export class App extends EventTarget {
     this.setDirty(false); this.emit('doc'); this.emit('selection'); this.emit('history');
   }
   blankDoc({ name = 'Mapa nuevo', terrain = new Terrain(512, 513), style = 'realista', env = {} } = {}) {
-    return { name, terrain, assets: new Map(), objects: new Map(), env: { ...ENV_DEFAULT, ...env }, grass: { ...GRASS_DEFAULT }, nextId: 1, layers: TEXTURE_SETS[style].ids.map((id, i) => ({ name: LAYER_NAMES[i], catalog: id, tile: style === 'realista' ? 7 : 6 })) };
+    return { name, terrain, assets: new Map(), objects: new Map(), env: { ...ENV_DEFAULT, ...env }, grass: { ...GRASS_DEFAULT }, nextId: 1, sky: null, layers: TEXTURE_SETS[style].ids.map((id, i) => ({ name: LAYER_NAMES[i], catalog: id, tile: style === 'realista' ? 7 : 6 })) };
   }
   setDirty(d = true) { this.dirtyFlag = d; window.api?.setDirty(d, this.doc.name); this.emit('dirty'); }
   async save(asNew = false) {
@@ -209,7 +209,7 @@ export class App extends EventTarget {
     const [src, key] = ref.split(':');
     if (src === 'base') { const b = BUILTINS[key]; return this.addAsset({ id: ref, name: b.name, kind: b.kind || 'mesh', cat: b.cat, builtin: key, collision: !b.kind && !b.noCollision, refs: {}, scale: 1 }); }
     const m = this.catalog.models.find((x) => x.id === key);
-    return this.addAsset({ id: ref, name: m.name, kind: 'mesh', cat: m.cat, catalog: key, collision: m.solid, refs: {}, scale: m.scale });
+    return this.addAsset({ id: ref, name: m.name, kind: 'mesh', cat: m.cat, catalog: key, collision: m.solid, refs: {}, scale: m.scale, packScene: m.pack });
   }
   async importFiles(files) {
     let last = null;
@@ -224,6 +224,25 @@ export class App extends EventTarget {
       } catch (e) { console.error(e); this.toast(`No se pudo importar «${f.name}»: ${e.message}`, 'error'); }
     }
     if (last) { this.emit('library', 'Importados'); this.toast(`Añadido a la biblioteca: ${last.name}`, 'ok'); }
+  }
+  // Planta hecha con el Generador de árboles: modelo para el editor y escena optimizada para Godot.
+  async createPlant(opts, name) {
+    const r = await window.api.makePlant(opts);
+    return this.addAsset({ id: `mio:p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, name, kind: 'mesh', cat: 'Mis plantas', glb: new Uint8Array(r.glb), pack: r.pack.map(([f, b]) => [f, new Uint8Array(b)]), scene: r.scene, collision: opts.kind === 'modelo', refs: {}, scale: 1 });
+  }
+  // Cielo de Entorno Studio: se guarda su panorama para verlo aquí; el resto se genera al exportar.
+  async setEntorno(e) {
+    if (!e.cielo && !e.clima && !e.agua) { this.doc.sky = null; this.doc.env.entorno = null; }
+    else {
+      const files = new Map((await window.api.makeEnvironment(e)).map(([f, b]) => [f, new Uint8Array(b)]));
+      const text = (f) => new TextDecoder().decode(files.get(f) || new Uint8Array()), sky = text('godot/entorno/cielo.tscn'), nums = (re) => sky.match(re)?.[1].split(',').map(Number);
+      const m = nums(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/), c = nums(/light_color = Color\(([^)]*)\)/), energy = Number(sky.match(/light_energy = ([\d.]+)/)?.[1] ?? 2);
+      this.doc.sky = m && files.has('godot/entorno/cielo_panorama.hdr') ? { hdr: files.get('godot/entorno/cielo_panorama.hdr'), dir: [m[2], m[5], m[8]], color: c.slice(0, 3), energy } : null;
+      this.doc.env.entorno = { ...e };
+      // Al añadir agua a un mapa seco, empieza en lo más bajo para no inundar el llano.
+      if (e.agua && !this.doc.env.water) { this.doc.env.water = true; this.doc.env.waterLevel = Math.round((this.doc.terrain.bounds().min + 0.5) * 10) / 10; }
+    }
+    await this.view.setSky(this.doc.sky); this.view.setEnv(this.doc.env); this.setDirty();
   }
   async groupSelected(name) {
     const list = this.selected; if (list.length < 2) return;

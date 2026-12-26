@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { TerrainView } from './terrainView.js';
 import { GrassView } from './grassView.js';
 import { ObjectsView, objMatrix } from './objectsView.js';
@@ -105,6 +106,22 @@ export class Viewport {
 
   setTerrain(t, grassCfg) { this.t = t; this.terrainView.setTerrain(t); this.grass.t = t; this.grass.setConfig(grassCfg); this.invalidateShadows(); }
 
+  // Panorama HDR de Entorno Studio como fondo; con null vuelve el cielo sencillo.
+  async setSky(s) {
+    this.scene.background?.dispose?.(); this.scene.background = null; this.skyInfo = null;
+    if (s) {
+      const url = URL.createObjectURL(new Blob([s.hdr]));
+      try {
+        const t = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url), d = t.image.data, w = t.image.width, hz = Math.floor(t.image.height * 0.49), sum = [0, 0, 0]; let mean = 0, n = 0;
+        for (let i = 0; i < w; i++) for (let k = 0; k < 3; k++) sum[k] += d[(hz * w + i) * 4 + k] / w;
+        for (let i = 0; i < (d.length / 2) - 4; i += 52) { mean += Math.min(4, (d[i] + d[i + 1] + d[i + 2]) / 3); n++; }
+        t.mapping = THREE.EquirectangularReflectionMapping; this.scene.background = t;
+        const k = Math.min(1.5, 0.55 / Math.max(mean / n, 0.02)); this.scene.backgroundIntensity = Math.max(k, 0.35); this.skyInfo = { ...s, horizon: new THREE.Color(...sum.map((v) => Math.min(1, v * this.scene.backgroundIntensity))) };
+      } finally { URL.revokeObjectURL(url); }
+    }
+    this.sky.visible = !this.skyInfo; this.invalidate();
+  }
+
   setEnv(e) {
     const el = THREE.MathUtils.degToRad(e.sunElevation), az = THREE.MathUtils.degToRad(e.sunAzimuth);
     this.sunDir = new THREE.Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
@@ -114,6 +131,11 @@ export class Viewport {
     const u = this.sky.material.uniforms; u.uTop.value.copy(top); u.uLow.value.copy(low); u.uSun.value.copy(this.sunDir); u.uGlow.value = day;
     this.hemi.color.copy(top).lerp(new THREE.Color('#fff').multiplyScalar(0.1 + 0.9 * day), 0.5); this.hemi.groundColor.set('#8a8272'); this.hemi.intensity = e.ambient;
     this.scene.fog = e.fog > 0 ? new THREE.FogExp2(low, e.fog * 0.0001) : null;
+    if (this.skyInfo) { // el sol y el horizonte los manda el panorama
+      const { dir, color, energy, horizon } = this.skyInfo, k = Math.min(1.2, energy / 2.2);
+      this.sunDir.fromArray(dir).normalize(); this.sun.color.setRGB(...color, THREE.SRGBColorSpace); this.sun.intensity = e.sunIntensity * k; this.hemi.color.copy(horizon).lerp(new THREE.Color('#fff'), 0.4); this.hemi.intensity = e.ambient * (0.35 + 0.65 * Math.min(1, k));
+      if (this.scene.fog) this.scene.fog.color.copy(horizon);
+    }
     this.water.visible = e.water; this.water.position.y = e.waterLevel; this.water.material.color.set(e.waterColor); this.water.material.opacity = e.waterOpacity;
     if (this.t) this.water.scale.set(this.t.size * 10, 1, this.t.size * 10);
     this.placeSun(); this.invalidateShadows();

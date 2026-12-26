@@ -17,11 +17,14 @@ npm start
 
 ## Qué incluye
 
-- **Semillas**: galería de 25 mapas con vista previa: para juegos (aventura, terror, ciudad, arena de monstruos), lugares del mundo (Noruega, Nueva Zelanda, Irlanda) y relieves clásicos. La misma semilla da siempre el mismo mapa.
+- **Semillas**: galería de 29 mapas con vista previa: para juegos (aventura, terror, ciudad, arena de monstruos), lugares del mundo (Noruega, Nueva Zelanda, Irlanda) y relieves clásicos. La misma semilla da siempre el mismo mapa.
 - **Escultura**: elevar, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y siete sellos, incluido uno de lago, más erosión de lluvia.
 - **Texturas**: 278 texturas CC0 realistas y estilizadas, catálogo en línea de Poly Haven y tus propias imágenes. Ocho capas por mapa.
 - **Pasto, vegetación, caminos y ríos**, con pincel o por todo el mapa.
 - **Modelos**: 300 modelos CC0 de Kenney y tus archivos GLB, GLTF, FBX, OBJ, DAE y STL.
+- **Generador de árboles integrado**: 56 árboles y 114 plantas con semilla, variaciones y árboles a partir de una foto (*Crear planta…*).
+- **Entorno Studio integrado**: 33 cielos, 67 climas y 19 aguas (*Ambiente > Entorno Studio*).
+- **Montañas propias**: cuatro relieves como mapa, dos como sello y las escenas originales como fondo.
 - **Prefabs del motor**: importa `.prefab`, `.tscn` o `.uasset`. Se ven como una caja, y al exportar se coloca el prefab original.
 - **Ambiente**: sol, niebla y agua. **Probar** (F5) permite recorrer el mapa a pie.
 
@@ -43,6 +46,19 @@ La guía de escultura y los atajos están dentro de la app (F1).
 - Los objetos iguales se dibujan juntos, y el pasto solo cerca de la cámara.
 - Si el equipo no llega a unos 30 fps, la resolución interna baja sola. Hay tres niveles de calidad.
 
+## Programas integrados
+
+`herramientas/` contiene `GeneradorArboles.exe` y `EntornoStudio.exe`, que la app ejecuta por línea de comandos (`electron/tools.cjs`). Solo funcionan en Windows; para probarlos en Linux, define `TERRAFORJA_WINE` con la ruta de un script que llame a Wine.
+
+| | Godot | Unity | Unreal |
+|---|---|---|---|
+| Plantas creadas | Versión para juegos: viento, sonido y niveles de detalle | Modelo con el detalle elegido | Modelo con el detalle elegido |
+| Cielo y agua | Completos | Cielo animado y superficie de agua (Built-in y URP) | Imagen HDR y lista de valores |
+| Clima | Completo | Solo colores del cielo | Solo imagen del cielo |
+| Montañas de fondo | Escena original, con cascadas | Malla con color | Malla con color |
+
+En Godot, las carpetas `montanas`, `naturaleza` y `construcciones` van en la raíz del proyecto y no se sustituyen si ya existen. `entorno` sí se sustituye en cada exportación.
+
 ## Recursos
 
-Todo el material incluido es CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py` es el script que preparó la biblioteca.
+Las texturas y los modelos de terceros son CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py` y después `tools/paquetes.py` preparan la biblioteca. Los árboles, piedras y montañas de `public/paquetes` y los dos programas de `herramientas/` son del autor del proyecto.

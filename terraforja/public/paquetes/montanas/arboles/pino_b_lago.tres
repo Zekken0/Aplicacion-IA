@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://montanas/arboles/bosque.gdshader" id="1_pdakr"]
+[ext_resource type="Texture2D" path="res://montanas/arboles/pino_b_lejos.png" id="2_gvvjk"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_pdakr")
+shader_parameter/dibujo = ExtResource("2_gvvjk")
+shader_parameter/tinte = Color(0.6, 0.7, 0.48, 1)

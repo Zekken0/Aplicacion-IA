@@ -4,8 +4,10 @@ import { buildUI } from './ui.js';
 import { BUILTINS } from './assets/builtin.js';
 import { thumbnail, partsGroup } from './view/viewport.js';
 import { h } from './dom.js';
+import { addRelief, RELIEF_INFO } from './core/relief.js';
 
 const catalog = await (await fetch('catalogo.json')).json();
+for (const id of Object.keys(RELIEF_INFO)) addRelief(id, new Uint8Array(await (await fetch(`relieves/${id}.f16`)).arrayBuffer()));
 const canvas = h('canvas', { tabIndex: 0 }), box = h('main.view', {}, canvas);
 document.getElementById('app').append(box);
 const app = new App(canvas, catalog);

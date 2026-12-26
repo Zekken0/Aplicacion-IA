@@ -37,7 +37,7 @@ export function buildUI(app) {
   for (const [m, label, key] of MODES) rail.append(h('button', { 'data-m': m, title: `${label} (${key})`, onclick: () => app.setMode(m) }, icon(m, ''), label));
 
   const run = (text, fn) => busy(text, fn).catch((e) => { console.error(e); app.toast(e.message, 'error'); });
-  const save = (as) => app.save(as).catch((e) => { app.toast(`No se pudo guardar: ${e.message}`, 'error'); return false; });
+  const save = (as) => busy('Guardando el mapa…', () => app.save(as)).catch((e) => { app.toast(`No se pudo guardar: ${e.message}`, 'error'); return false; });
   async function discard() { return !app.dirtyFlag || !window.api || window.api.confirm('Hay cambios sin guardar', 'Si continúas, se perderán.', 'Descartar cambios'); }
   async function openMap(file) { try { const f = file || (await window.api?.openProject()); if (f && (await discard())) await run('Abriendo el mapa…', () => app.open(f)); } catch (e) { app.toast(e.message, 'error'); } }
 
@@ -97,6 +97,7 @@ export function buildUI(app) {
       const preset = (o) => () => { app.setEnv(o); render(); };
       return [h('h2', {}, 'Ambiente'), h('.row', {}, h('button', { onclick: preset({ sunElevation: 9, sunAzimuth: 80, fog: 14, skyColor: '#6d9ccb', fogColor: '#dcd3c8' }) }, 'Amanecer'), h('button', { onclick: preset({ sunElevation: 55, sunAzimuth: 135, fog: 6, skyColor: '#5c96cf', fogColor: '#c6d8e2' }) }, 'Día'), h('button', { onclick: preset({ sunElevation: 6, sunAzimuth: 265, fog: 12, skyColor: '#5d7fae', fogColor: '#d9b7a0' }) }, 'Tarde'), h('button', { onclick: preset({ sunElevation: 30, sunAzimuth: 135, fog: 55, skyColor: '#9aa8b0', fogColor: '#b9c2c5' }) }, 'Niebla')),
         s('Altura del sol', 'sunElevation', { min: -5, max: 90, step: 1, unit: 'grados' }), s('Dirección del sol', 'sunAzimuth', { min: 0, max: 360, step: 1, unit: 'grados' }), s('Intensidad del sol', 'sunIntensity', { min: 0, max: 6 }), s('Luz ambiente', 'ambient', { min: 0, max: 4 }), s('Niebla', 'fog', { min: 0, max: 150, step: 1, curve: 2 }), c('Color del sol', 'sunColor'), c('Color del cielo', 'skyColor'), c('Horizonte y niebla', 'fogColor'),
+        sect('Entorno Studio', h('p.note', {}, e.entorno ? `En uso: ${['cielo', 'clima', 'agua'].filter((k) => e.entorno[k]).map((k) => `${k}, ${e.entorno[k].toLowerCase()}`).join('; ')}.` : 'Cielos con nubes en volumen, 67 climas y agua con olas, hechos con tu programa.'), h('.row', {}, h('button', { onclick: () => envDialog() }, e.entorno ? 'Cambiar…' : 'Elegir cielo, clima y agua…'), e.entorno && h('button', { onclick: () => run('Quitando…', async () => { await app.setEntorno({}); render(); }) }, 'Quitar'))),
         sect('Agua', check('Mostrar agua', e.water, (v) => { app.setEnv({ water: v }); render(); }), e.water && [s('Nivel', 'waterLevel', { min: -50, max: 200, step: 0.1, unit: 'm' }), s('Opacidad', 'waterOpacity', { min: 0.1, max: 1 }), c('Color', 'waterColor')])];
     },
   };
@@ -152,7 +153,7 @@ export function buildUI(app) {
   let cat = 'Todo', q = '', closed = false; const libGrid = h('.grid'), tabs = h('.tabs', { role: 'tablist' });
   const items = () => [...[...app.doc.assets.values()].filter((a) => a.id.startsWith('mio:')).map((a) => ({ ref: a.id, name: a.name, cat: a.cat, thumb: a.thumb })), ...app.catalog.models.map((m) => ({ ref: `cat:${m.id}`, name: m.name, cat: m.cat, thumb: `modelos/mini/${m.id}.webp` })), ...Object.entries(BUILTINS).map(([k, b]) => ({ ref: `base:${k}`, name: b.name, cat: b.cat, thumb: builtinThumb(k) }))];
   const bt = {}; const builtinThumb = (k) => (bt[k] ||= app.builtinThumb(k));
-  lib.append(h('header', {}, tabs, h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar modelo', oninput: (e) => { q = e.target.value.toLowerCase(); library(); } }), h('button', { onclick: importModels }, 'Importar…'), h('button.quiet', { onclick: (e) => { closed = !closed; lib.classList.toggle('closed', closed); e.target.textContent = closed ? 'Mostrar' : 'Ocultar'; } }, 'Ocultar')), libGrid);
+  lib.append(h('header', {}, tabs, h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar modelo', oninput: (e) => { q = e.target.value.toLowerCase(); library(); } }), h('button', { onclick: () => plantDialog() }, 'Crear planta…'), h('button', { onclick: importModels }, 'Importar…'), h('button.quiet', { onclick: (e) => { closed = !closed; lib.classList.toggle('closed', closed); e.target.textContent = closed ? 'Mostrar' : 'Ocultar'; } }, 'Ocultar')), libGrid);
   function library() {
     const all = items(), cats = ['Todo', ...new Set(all.map((i) => i.cat))]; if (!cats.includes(cat)) cat = 'Todo';
     tabs.replaceChildren(...cats.map((c) => h('button', { role: 'tab', class: c === cat ? 'on' : '', onclick: () => { cat = c; library(); libGrid.scrollTop = 0; } }, c)));
@@ -177,13 +178,48 @@ export function buildUI(app) {
     const d = dialog(`Textura para «${app.doc.layers[layer].name}»`, [h('.row', {}, seg({ Todas: 'Todas', Realista: 'Realistas', Estilizado: 'Estilizadas', web: 'Más en internet' }, 'Todas', (v) => { online = v === 'web'; if (!online) style = v; show(); }), kinds, h('input', { type: 'search', placeholder: 'Buscar textura…', oninput: (e) => { text = e.target.value.toLowerCase(); show(); } })), grid], { width: 1040, footer: [credit, h('button', { onclick: own }, 'Usar una imagen mía…')] }); show();
   }
 
+  // ---------- programas propios: Generador de árboles y Entorno Studio ----------
+  let lists = null; const toolData = async () => (lists ||= await (await fetch('herramientas/lista.json')).json());
+  const sprite = (sheet, i, total, ratio) => { const rows = Math.ceil(total / 8); return h('.sprite', { style: `aspect-ratio:${ratio};background-image:url(herramientas/${sheet}.webp);background-size:800% ${rows * 100}%;background-position:${((i % 8) / 7) * 100}% ${rows > 1 ? (Math.floor(i / 8) / (rows - 1)) * 100 : 0}%` }); };
+  const missing = async (tool) => { const ok = (await window.api?.tools())?.[tool]; if (!ok) app.toast('Esta herramienta solo está disponible en la versión de Windows.', 'warn'); return !ok; };
+  async function plantDialog() {
+    if (await missing('arboles')) return; const L = await toolData();
+    let kind = 'modelo', group = 'Todos', text = '', pick = 0, photo = null, detail = 'medio', count = 1, height = 10; const grid = h('.grid', { style: '--cell:112px;min-height:44vh' }), groups = h('span'), chosen = h('h2'), seed = h('input', { type: 'text', value: String(randomSeed()), 'aria-label': 'Semilla' });
+    const list = () => (kind === 'modelo' ? L.arboles : L.cesped), sheet = () => (kind === 'modelo' ? 'arboles' : 'cesped');
+    const label = () => { chosen.textContent = photo ? `Desde la foto «${photo.name}»` : list()[pick][0]; tall.style.display = photo ? '' : 'none'; };
+    const show = () => {
+      const all = list(); groups.replaceChildren(select(Object.fromEntries(['Todos', ...new Set(all.map((x) => x[1]))].map((g) => [g, g])), group, (v) => { group = v; show(); }, { style: 'width:150px' }));
+      grid.replaceChildren(...all.map(([n, g], i) => [n, g, i]).filter(([n, g]) => (group === 'Todos' || g === group) && (!text || n.toLowerCase().includes(text))).map(([n, g, i]) => { const c = h('button.card', { title: n, class: !photo && i === pick ? 'on' : '', onclick: () => { pick = i; photo = null; [...grid.children].forEach((x) => x.classList.toggle('on', x === c)); label(); }, ondblclick: () => make() }, sprite(sheet(), i, all.length, 1), h('span', {}, n), h('small', {}, g)); return c; })); label();
+    };
+    const make = async () => {
+      d.close(); const base = hashSeed(seed.value) % 1000000, name = photo ? photo.name : list()[pick][0]; let first = null;
+      await run('Creando la planta…', async (say) => {
+        for (let i = 0; i < count; i++) { if (count > 1) await say(`Creando la planta ${i + 1} de ${count}…`); const a = await app.createPlant({ kind, index: pick, seed: base + i * 101, detail, photo: photo?.id, height }, count > 1 ? `${name} ${i + 1}` : name); if (app.mode === 'scatter') app.scatter.assets.add(a.id); first ||= a; }
+      });
+      if (first) { app.emit('library', 'Mis plantas'); if (app.mode === 'scatter') render(); else if (count === 1) app.startPlacing(first.id); app.toast(count > 1 ? 'Variaciones añadidas. Usa Sembrar para repartirlas.' : 'Planta añadida a la biblioteca.', 'ok'); }
+    };
+    const tall = slider('Altura del árbol de la foto', height, { min: 1, max: 60, step: 0.5, unit: 'm' }, (v) => (height = v));
+    const d = dialog('Crear planta', h('.cols', {}, h('.stack', {}, h('.row', {}, seg({ modelo: 'Árboles', cesped: 'Césped, flores y arbustos' }, 'modelo', (v) => { kind = v; group = 'Todos'; pick = 0; photo = null; show(); }), groups, h('input', { type: 'search', placeholder: 'Buscar…', oninput: (e) => { text = e.target.value.toLowerCase(); show(); } })), grid),
+      h('.stack', { style: 'position:sticky;top:0' }, chosen, h('.field', {}, h('span', {}, 'Semilla'), h('.row', {}, seed, h('button', { style: 'flex:none', title: 'Otra semilla', 'aria-label': 'Otra semilla', onclick: () => (seed.value = randomSeed()) }, icon('dice')))), h('.field', {}, h('span', {}, 'Detalle en el editor'), seg({ alto: 'Alto', medio: 'Medio', ligero: 'Ligero' }, detail, (v) => (detail = v)), h('span.note', {}, 'Es el que llega a Unity y Unreal. A Godot va siempre la versión para juegos, con viento, sonido y varios niveles de detalle.')), slider('Variaciones', count, { min: 1, max: 6, step: 1 }, (v) => (count = v)), tall,
+        h('button', { onclick: async () => { const f = await window.api.pickPhoto(); if (f) { kind = 'modelo'; photo = f; show(); } } }, 'Árbol a partir de una foto…'), h('button', { onclick: () => window.api.openTool('arboles').catch((e) => app.toast(e.message, 'error')) }, 'Abrir el Generador completo'))), { width: 1060, footer: [h('button.primary', { onclick: () => make() }, 'Crear')] }); show();
+  }
+  async function envDialog() {
+    if (await missing('entorno')) return; const L = await toolData(), sel = { cielo: null, clima: null, agua: null, ...app.doc.env.entorno }; let tab = 'cielo'; const grid = h('.grid', { style: '--cell:158px;min-height:46vh' }), sum = h('span.note', { style: 'flex:1' });
+    const show = () => {
+      const none = h('button.card', { class: sel[tab] ? '' : 'on', onclick: () => { sel[tab] = null; show(); } }, h('.sprite', { style: 'aspect-ratio:208/132;background:#3a3f3b' }), h('span', {}, 'Ninguno'));
+      grid.replaceChildren(none, ...L[tab].map(([n], i) => h('button.card', { title: n, class: sel[tab] === n ? 'on' : '', onclick: () => { sel[tab] = n; show(); } }, sprite(tab, i, L[tab].length, '208/132'), h('span', {}, n))));
+      sum.textContent = ['cielo', 'clima', 'agua'].map((k) => `${k[0].toUpperCase() + k.slice(1)}: ${sel[k] || 'ninguno'}`).join(' · ');
+    };
+    const d = dialog('Cielo, clima y agua', [h('.row', {}, seg({ cielo: 'Cielo', clima: 'Clima', agua: 'Agua' }, tab, (v) => { tab = v; show(); }), h('button', { style: 'flex:none', onclick: () => window.api.openTool('entorno').catch((e) => app.toast(e.message, 'error')) }, 'Abrir Entorno Studio completo')), h('p.note', {}, 'Aquí ves el cielo y su luz. La lluvia, las nubes en movimiento y las olas aparecen en el juego, y completas solo en Godot.'), grid], { width: 1040, footer: [sum, h('button.primary', { onclick: () => { d.close(); run('Preparando el entorno…', async () => { await app.setEntorno(sel); render(); }); } }, 'Aplicar')] }); show();
+  }
+
   // ---------- galería de semillas ----------
   const thumbs = new Map(), seedKey = (p) => `${p.type}|${p.seed}|${p.height}|${p.scale}|${p.erosion}|${p.palette}|${p.sea}`;
   async function fill(jobs, alive) { for (const [img, p] of jobs) { if (!alive()) return; const k = seedKey(p); if (!thumbs.has(k)) { await nextFrame(); thumbs.set(k, presetThumb(p)); } img.src = thumbs.get(k); } }
   function newMap(first = false) {
-    let picked = PRESETS[0], res = 513, style = 'realista', open = true, trees = true; const mapName = h('input', { type: 'text', value: 'Mapa nuevo' }), seed = h('input', { type: 'text', value: picked.seed }), jobs = [], cards = [], size = select(SIZES, picked.size || 512, () => {});
-    const pick = (p, card) => { picked = p; seed.value = p.seed ?? ''; seed.disabled = !p.type; size.value = p.size || 512; cards.forEach((c) => c.classList.toggle('on', c === card)); };
-    const make = (p) => { const img = h(p.type ? 'img' : '.ph', { alt: '' }); if (p.type) jobs.push([img, p]); const c = h('button.card.wide', { title: p.name, class: p === picked ? 'on' : '', onclick: () => pick(p, c), ondblclick: () => create() }, img, h('span', {}, p.name), h('small', {}, p.type ? `Semilla ${p.seed}` : 'Desde cero')); cards.push(c); return c; };
+    let picked = PRESETS.find((p) => p.group === 'Para juegos'), res = 513, style = 'realista', open = true, trees = true; const mapName = h('input', { type: 'text', value: 'Mapa nuevo' }), seed = h('input', { type: 'text', value: picked.seed }), jobs = [], cards = [], detail = select(DETAIL, res, (v) => (res = +v)), size = select(SIZES, picked.size || 512, () => {});
+    const pick = (p, card) => { picked = p; seed.value = p.seed ?? ''; seed.disabled = !p.type || !!p.relief; size.value = p.size || 512; if (p.res) detail.value = res = p.res; cards.forEach((c) => c.classList.toggle('on', c === card)); };
+    const make = (p) => { const img = h(p.type ? 'img' : '.ph', { alt: '' }); if (p.type) jobs.push([img, p]); const c = h('button.card.wide', { title: p.name, class: p === picked ? 'on' : '', onclick: () => pick(p, c), ondblclick: () => create() }, img, h('span', {}, p.name), h('small', {}, p.type ? p.relief ? 'Relieve tuyo' : `Semilla ${p.seed}` : 'Desde cero')); cards.push(c); return c; };
     const groups = [...new Set(PRESETS.map((p) => p.group))].map((g, i, all) => [h('h2', {}, g), h('.grid', { style: '--cell:165px' }, PRESETS.filter((p) => p.group === g).map(make), i === all.length - 1 && make({ name: 'Terreno plano', type: null }))]);
     const create = async () => {
       if (!(await discard())) return; d.close();
@@ -193,12 +229,12 @@ export function buildUI(app) {
         Object.assign(doc.grass, p.blades); if (p.grass) coverGrass(terrain, p.grass, sea);
         if (style === 'realista') for (const [i, id] of Object.entries(p.layers || {})) doc.layers[i].catalog = id;
         await app.setDoc(doc);
-        if (p.type) Object.assign(gen, { type: p.type, seed: seed.value, height: Math.round(p.height * (m / 512) ** 0.6), scale: p.scale, erosion: p.erosion, palette: p.palette });
+        if (p.type) Object.assign(gen, { type: p.type, seed: seed.value, ...(p.relief ? { height: 60, scale: 3, erosion: 0.3 } : { height: Math.round(p.height * (m / 512) ** 0.6), scale: p.scale, erosion: p.erosion }), palette: p.palette });
         if (trees && p.trees) { await say('Sembrando vegetación…'); const c = app.scatter, keep = [c.spacing, c.assets]; c.assets = new Set(); for (const i of p.trees) c.assets.add((await app.ensureAsset(`cat:${i}`)).id); c.spacing = Math.max(7, m / 70); app.scatterAll(hashSeed(seed.value)); [c.spacing, c.assets] = keep; app.history.clear(); app.emit('history'); }
         app.setDirty(false); render();
       });
     };
-    const d = dialog('Nuevo mapa', h('.cols', {}, h('.stack', {}, groups), h('.stack', { style: 'position:sticky;top:0' }, h('.field', {}, h('span', {}, 'Nombre'), mapName), h('.field', {}, h('span', {}, 'Semilla'), seed, h('span.note', {}, 'Número o palabra. Cámbiala para obtener otro mapa del mismo tipo.')), h('.field', {}, h('span', {}, 'Tamaño'), size), h('.field', {}, h('span', {}, 'Detalle'), select(DETAIL, res, (v) => (res = +v))), h('.field', {}, h('span', {}, 'Texturas'), seg(Object.fromEntries(Object.entries(TEXTURE_SETS).map(([k, s]) => [k, s.name])), style, (v) => (style = v))), check('Añadir árboles y rocas', trees, (v) => (trees = v)))), { width: 1060, onclose: () => (open = false), footer: [!first && h('button', { onclick: () => d.close() }, 'Cancelar'), h('button', { onclick: () => { d.close(); openMap(); } }, 'Abrir un mapa…'), h('button.primary', { onclick: create }, 'Crear mapa')].filter(Boolean) });
+    const d = dialog('Nuevo mapa', h('.cols', {}, h('.stack', {}, groups), h('.stack', { style: 'position:sticky;top:0' }, h('.field', {}, h('span', {}, 'Nombre'), mapName), h('.field', {}, h('span', {}, 'Semilla'), seed, h('span.note', {}, 'Número o palabra. Cámbiala para obtener otro mapa del mismo tipo.')), h('.field', {}, h('span', {}, 'Tamaño'), size), h('.field', {}, h('span', {}, 'Detalle'), detail), h('.field', {}, h('span', {}, 'Texturas'), seg(Object.fromEntries(Object.entries(TEXTURE_SETS).map(([k, s]) => [k, s.name])), style, (v) => (style = v))), check('Añadir árboles y rocas', trees, (v) => (trees = v)))), { width: 1060, onclose: () => (open = false), footer: [!first && h('button', { onclick: () => d.close() }, 'Cancelar'), h('button', { onclick: () => { d.close(); openMap(); } }, 'Abrir un mapa…'), h('button.primary', { onclick: create }, 'Crear mapa')].filter(Boolean) });
     fill(jobs, () => open);
   }
   function variations() {
@@ -215,7 +251,8 @@ export function buildUI(app) {
       if (target.exists && !(await window.api.confirm('Ya hay un mapa exportado con este nombre', 'Se sustituirán sus archivos. Los cambios que hayas hecho dentro de ellos se perderán.', 'Sustituir'))) return;
       if (engine !== 'glb' && engine !== 'godot' && !target.found && !(await window.api.confirm(`Esa carpeta no parece un proyecto de ${ENGINES[engine]}`, 'Se exportará igualmente y podrás copiar la carpeta a tu proyecto.', 'Exportar aquí'))) return;
       const refs = [...app.doc.assets.values()].map((a) => a.refs?.[engine]).filter(Boolean), found = target.found ? await window.api.refsExist(engine, target.root, refs) : {};
-      await say('Preparando modelos y texturas…'); const { files, warnings } = await exportMap(engine, app.doc, app.view.terrainView, { base: target.base, refOk: (r) => !!found[r], layerBytes: (i) => app.layerJpg(i) });
+      let entorno = null; if (app.doc.env.entorno && engine !== 'glb') { await say('Preparando cielo, clima y agua…'); entorno = await window.api.makeEnvironment(app.doc.env.entorno); }
+      await say('Preparando modelos y texturas…'); const { files, warnings } = await exportMap(engine, app.doc, app.view.terrainView, { base: target.base, refOk: (r) => !!found[r], layerBytes: (i) => app.layerJpg(i), entorno, inProject: !!target.root });
       await say('Escribiendo archivos…'); await window.api.writeExport([...files], target.root, engine === 'godot' && !target.found ? `config_version=5\n\n[application]\n\nconfig/name=${JSON.stringify(app.doc.name)}\nrun/main_scene="${target.base}/mapa.tscn"\nconfig/features=PackedStringArray("4.3")\n` : null);
       d.close(); const steps = { godot: `Abre el proyecto en Godot y usa la escena ${target.base}/mapa.tscn. Si quieres añadir cosas en Godot, instánciala dentro de otra escena: así podrás volver a exportar sin perder tu trabajo.`, unity: 'En Unity, espera a que termine de importar y elige el menú TerraForja > Importar mapa… Después selecciona el archivo mapa.json de la carpeta exportada.', unreal: 'En Unreal, activa el plugin Python Editor Script Plugin y ejecuta importar_en_unreal.py desde Herramientas > Ejecutar script de Python. En LEEME.txt tienes los valores para un Landscape nativo.', glb: 'Ya puedes abrir el archivo en Blender o en cualquier visor.' }[engine];
       dialog(`Exportado para ${ENGINES[engine]}`, [h('p', {}, steps), h('p.note', { style: 'user-select:text;overflow-wrap:anywhere' }, target.dir), ...warnings.map((w) => h('p', { style: 'color:var(--warn)' }, w))], { width: 560, footer: [h('button.primary', { onclick: () => window.api.showFolder() }, 'Abrir carpeta')] });

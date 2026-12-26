@@ -39,6 +39,7 @@ h2 { font-size: 13px; font-weight: 600; } h3 { font-size: 12px; font-weight: 600
 .card { background: var(--raised); border: 2px solid transparent; border-radius: var(--r); padding: 0; overflow: hidden; display: flex; flex-direction: column; text-align: left; position: relative; }
 .card img, .card .ph { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #3a3f3b; } .card span { padding: 4px 7px 5px; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .card small { color: var(--dim); padding: 0 7px 6px; }
 .card:hover { border-color: #6b7264; } .card.on { border-color: var(--accent); background: var(--raised); color: var(--text); }
+.sprite { width: 100%; background-repeat: no-repeat; }
 .wide img, .wide .ph { aspect-ratio: 8/5; }
 .tools { --cell: 76px; } .tools .card img { aspect-ratio: 4/3; }
 .seg { display: flex; background: var(--field); border-radius: var(--r); padding: 2px; gap: 2px; } .seg button { flex: 1; background: none; padding: 4px 9px; }

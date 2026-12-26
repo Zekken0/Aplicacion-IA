@@ -3,3 +3,5 @@ build/
 dist/
 *.spec
 .pytest_cache/
+humo-*/
+mesa/

@@ -23,15 +23,25 @@ jobs:
       - run: pip install -r requirements.txt pytest pyinstaller
       - run: python -m pytest -q tests/test_model.py
       - run: python build.py
-      - name: Comprobar que el ejecutable arranca
+      - name: Comprobar que el ejecutable arranca sin gráfica
         shell: pwsh
+        run: ./tests/smoke.ps1 -Dir "$pwd/humo-sin-gl"
+      - name: Comprobar la vista 3D con OpenGL por software
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $p = Start-Process -FilePath "dist/VFX Studio.exe" -ArgumentList "--smoke", "$pwd/dist/humo" -PassThru
-          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "El ejecutable no terminó" }
-          Get-Content dist/humo.txt -Encoding utf8
-          if (-not (Select-String -Path dist/humo.txt -Pattern "prefabs=40")) { throw "Biblioteca incompleta" }
+          gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir mesa
+          7z x (Get-Item mesa/*.7z).FullName -omesa -y | Out-Null
+          ./tests/smoke.ps1 -Dir "$pwd/humo-con-gl" -Mesa "$pwd/mesa/x64" -NeedGL
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostico
+          path: vfx-studio/humo-*/humo*
       - uses: actions/upload-artifact@v4
         with:
           name: VFX-Studio-Windows
-          path: vfx-studio/dist/
+          path: vfx-studio/dist/VFX Studio.exe
           if-no-files-found: error

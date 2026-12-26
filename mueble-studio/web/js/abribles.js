@@ -30,7 +30,7 @@ signal cambiado(hueco: int, abierto: bool)
 @export_range(0.5, 6.0, 0.1) var distancia := 2.2
 ## Segundos que tarda en abrirse.
 @export_range(0.1, 4.0, 0.05) var tiempo := 0.7
-## Enseña «E · Abrir puerta» junto a la perilla a la que apuntas.
+## Enseña «E · Abrir puerta» bajo el punto de mira al apuntar a una perilla.
 @export var aviso := true
 ## Quita esto si solo vas a abrir las cosas desde tu código.
 @export var con_tecla := true
@@ -63,7 +63,8 @@ static var _voces := 0
 var _cartel: Label
 var _capa: CanvasLayer
 var _caja_cartel: VBoxContainer
-var _barra: ProgressBar
+var _anillo: Control
+var _lleno := 0.0 # de 0 a 1
 var _punto: Label
 var _cerca: Array = [] # lo que hay al alcance, esté o no en la mira
 var _carga := 0.0
@@ -328,7 +329,7 @@ func _process(dt: float) -> void: # solo trabaja uno, aunque haya cien modelos
 	_usar(q, dt)
 	_pintar(q)
 
-## La tecla se mantiene hasta llenar la barra; si se suelta o se deja de apuntar, se cancela.
+## La tecla se mantiene hasta llenar el círculo; si se suelta o se deja de apuntar, se cancela.
 func _usar(q: Dictionary, dt: float) -> void:
 	var aprieta := false
 	var foco := get_viewport().gui_get_focus_owner()
@@ -370,14 +371,15 @@ func _pintar(q: Dictionary) -> void:
 	_punto.visible = mira
 	_punto.modulate.a = 1.0 if ver else 0.45
 	_caja_cartel.visible = ver
+	_anillo.visible = ver and _tarda(q) > 0.0
 	if not ver: return
 	_cartel.text = _texto(q)
-	var tarda := _tarda(q)
-	_barra.modulate.a = 1.0 if tarda > 0.0 else 0.0
-	_barra.value = _carga / maxf(tarda, 0.01)
+	_lleno = clampf(_carga / maxf(_tarda(q), 0.01), 0.0, 1.0)
+	_anillo.queue_redraw()
 	_caja_cartel.reset_size()
 	var pantalla := get_viewport().get_visible_rect().size
-	var sitio := get_viewport().get_camera_3d().unproject_position(q.punto) + Vector2(-_caja_cartel.size.x / 2.0, 26.0)
+	_anillo.position = (pantalla - _anillo.size) / 2.0
+	var sitio := pantalla / 2.0 + Vector2(-_caja_cartel.size.x / 2.0, 34.0)
 	_caja_cartel.position = sitio.clamp(Vector2(8, 8), (pantalla - _caja_cartel.size - Vector2(8, 8)).max(Vector2(8, 8)))
 
 func _crear_cartel() -> void:
@@ -387,17 +389,11 @@ func _crear_cartel() -> void:
 	_cartel = Label.new()
 	_cartel.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cartel.add_theme_font_size_override("font_size", 22)
-	_barra = ProgressBar.new()
-	_barra.max_value = 1.0
-	_barra.step = 0.0
-	_barra.show_percentage = false
-	_barra.custom_minimum_size = Vector2(150, 8)
-	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for par in [["background", Color(0, 0, 0, 0.55)], ["fill", Color(1.0, 0.82, 0.36)]]:
-		var f := StyleBoxFlat.new()
-		f.bg_color = par[1]
-		f.set_corner_radius_all(4)
-		_barra.add_theme_stylebox_override(par[0], f)
+	_anillo = Control.new()
+	_anillo.custom_minimum_size = Vector2(56, 56)
+	_anillo.size = Vector2(56, 56)
+	_anillo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anillo.draw.connect(_dibujar_anillo)
 	_punto = Label.new()
 	_punto.text = "•"
 	_punto.add_theme_font_size_override("font_size", 26)
@@ -409,10 +405,17 @@ func _crear_cartel() -> void:
 		t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 		t.add_theme_constant_override("outline_size", 8)
 	_caja_cartel.add_child(_cartel)
-	_caja_cartel.add_child(_barra)
+	_capa.add_child(_anillo)
 	_capa.add_child(_punto)
 	_capa.add_child(_caja_cartel)
 	add_child(_capa)
+
+## El círculo que se rellena mientras se mantiene la tecla: empieza arriba y gira como un reloj.
+func _dibujar_anillo() -> void:
+	var c := _anillo.size / 2.0
+	_anillo.draw_arc(c, 22.0, 0.0, TAU, 64, Color(0, 0, 0, 0.5), 8.0, true)
+	_anillo.draw_arc(c, 22.0, 0.0, TAU, 64, Color(1, 1, 1, 0.35), 4.0, true)
+	if _lleno > 0.0: _anillo.draw_arc(c, 22.0, -PI / 2.0, -PI / 2.0 + TAU * _lleno, 64, Color(1.0, 0.82, 0.36), 5.0, true)
 
 func _quitar_cartel() -> void:
 	_capa.queue_free()
@@ -510,7 +513,7 @@ func _hasta(n: Node3D, tope: Node) -> Transform3D:
 `;
 /** Lo que se explica en el LEEME. */
 export const GUIA_ABRIR = {
-  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, apunta a la perilla o al tirador y mantén E hasta que se llene la barra; si sueltas antes, no se abre. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, el tiempo de espera («Espera»; en 0 abre al instante), lo fino que hay que apuntar («Punteria»), el punto de mira, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
+  Godot: 'Puertas, ventanas, cajones y tapas se abren: acércate, apunta a la perilla o al tirador y mantén E hasta que se llene el círculo; si sueltas antes, no se abre. Dentro de la escena _juego.tscn, el nodo «Abribles» deja cambiar la tecla, el tiempo de espera («Espera»; en 0 abre al instante), lo fino que hay que apuntar («Punteria»), el punto de mira, la distancia, la velocidad y el aviso, suena al abrir y cerrar («Con Sonido» y «Volumen»; en «Sonidos» puedes poner los tuyos) y avisa con la señal «cambiado». Las puertas cerradas no se atraviesan. Desde tu código: $Abribles.abrir(n), cerrar(n), alternar(n) o alternar_todo().\n\nLámparas, fuegos, pantallas y neones se encienden y se apagan con la misma tecla, y salen como los dejaste en la app. En «Abribles»: «Alumbra» y «Fuerza Luz» regulan la luz, «Luces A La Vez» limita cuántas alumbran a la vez para gastar poco, y «Sombras» hace que las paredes las tapen, a cambio de gastar más. Desde tu código: $Abribles.encender_todo(true) o false.',
   Unity: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material desde un script. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra: gíralos o muévelos desde un script. Los GLB traen además una animación «Abrir» por hueco, que al revés cierra.',
   'Unreal Engine': 'Lo que se enciende va en mallas llamadas Luz_001, Luz_002…, tal como lo dejaste en la app: pon ahí una luz puntual y cambia la emisión de su material. Lo que se abre va aparte en _LOD0, en mallas llamadas Abre_001, Abre_002… con el origen en su bisagra, y con una animación «Abrir» por hueco. Impórtalo sin unir las mallas.',
   Otro: 'Lo que se enciende va en objetos llamados Luz_001, Luz_002…, tal como lo dejaste en la app. Lo que se abre va aparte en _LOD0, en objetos llamados Abre_001, Abre_002… con el origen en su bisagra. Los GLB traen una animación «Abrir» por hueco.',

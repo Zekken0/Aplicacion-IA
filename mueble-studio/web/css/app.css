@@ -160,10 +160,10 @@ header h1{font-size:16px}#nuevo{display:flex;align-items:center;gap:6px;padding:
 #aspectos button{display:flex;align-items:center;gap:11px;padding:5px;background:none;text-align:left;min-height:0}#aspectos button:hover{background:var(--soft)}#aspectos button[aria-pressed=true]{background:var(--soft);outline:2px solid var(--accbg);outline-offset:-2px}#aspectos .faz{width:96px}
 @media(max-width:1600px){#aspecto{top:106px}#aspectos{top:156px;max-height:calc(100% - 168px)}[data-modo=item] #aspecto{top:58px}[data-modo=item] #aspectos{top:108px}}
 
-/* Paseo: punto de mira y aviso junto a la perilla */
+/* Paseo: punto de mira, círculo que se rellena y aviso debajo */
 #mira { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; opacity: .5; box-shadow: 0 0 0 2px rgb(0 0 0 / .45); pointer-events: none; }
 #mira.si { opacity: 1; background: #ffd15c; }
-#apunta { position: absolute; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 16px; }
+#apunta { position: absolute; left: 50%; top: 50%; pointer-events: none; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; font-size: 16px; }
 #apunta[hidden], #mira[hidden] { display: none; }
-#apunta i { display: block; width: 130px; height: 7px; border-radius: 4px; background: rgb(0 0 0 / .55); overflow: hidden; }
-#apunta u { display: block; height: 100%; width: 0; background: #ffd15c; }
+#apunta b { position: absolute; top: 34px; transform: translateX(-50%); white-space: nowrap; }
+#apunta i { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: conic-gradient(#ffd15c var(--lleno, 0deg), rgb(255 255 255 / .35) 0); -webkit-mask: radial-gradient(closest-side, #0000 79%, #000 82%); mask: radial-gradient(closest-side, #0000 79%, #000 82%); }

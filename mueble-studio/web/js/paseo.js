@@ -15,7 +15,7 @@ export class Paseo {
     addEventListener('keydown', e => { if (!this.on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === 'escape') { e.stopImmediatePropagation(); return this.stop(); } if (k === 'e') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) this.aprieta(); return; } if (!TECLAS[k]) return; e.preventDefault(); e.stopImmediatePropagation(); this.keys.add(k); this.go(); }, true);
     addEventListener('keyup', e => { const k = e.key.toLowerCase(); this.keys.delete(k); if (k === 'e') this.deja(); }); addEventListener('blur', () => { this.keys.clear(); this.deja(); });
   }
-  /** Mantener E llena la barra; al soltar o dejar de apuntar, se cancela. Las luces van al instante. */
+  /** Mantener E llena el círculo; al soltar o dejar de apuntar, se cancela. Las luces van al instante. */
   aprieta() {
     const q = this.s.apunta?.(); if (!q) return; if (q.luz) { q.hacer(); return this.mira(); } this.dando = { clave: q.clave, t: performance.now(), k: 0 };
     const f = now => { if (!this.on || !this.dando) return; const a = this.s.apunta(); if (a?.clave !== this.dando.clave) return this.deja(); const k = this.dando.k = Math.min(1, this.dando.k + Math.min(150, Math.max(0, now - this.dando.t)) / ESPERA); this.dando.t = now; if (k >= 1) { this.dando = null; a.hacer(); return this.mira(); } this.s.avisa?.(a, k); requestAnimationFrame(f); }; requestAnimationFrame(f);

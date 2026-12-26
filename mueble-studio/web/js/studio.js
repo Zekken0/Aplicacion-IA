@@ -259,10 +259,10 @@ export class Studio {
     const L = this.project.castle.items, p = this.camera.position, on = this.paseo?.on || this.level !== null, lit = on ? alumbran(L.filter(i => this.paseo?.on || this.items.get(i.id)?.visible), DEF).map(q => [Math.hypot(q.x - p.x, -q.y - p.z, (q.z - p.y) * 2), q]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(q => q[1]) : [];
     this.alumbra(lit, 5, 9);
   }
-  /** Enseña qué se puede usar, junto a la perilla, y cuánto falta. */
+  /** Enseña qué se puede usar, bajo el punto de mira, y en un círculo cuánto falta. */
   avisaUso(q, k = 0) {
     const a = this.canvas.parentElement.querySelector('#apunta'), m = this.canvas.parentElement.querySelector('#mira'); m.hidden = !this.paseo?.on; m.classList.toggle('si', !!q); a.hidden = !q; if (!q) return;
-    const p = q.en.clone().project(this.camera), W = this.canvas.clientWidth, H = this.canvas.clientHeight; a.firstElementChild.textContent = `E · ${q.texto}`; a.lastElementChild.style.visibility = q.luz ? 'hidden' : ''; a.lastElementChild.firstElementChild.style.width = `${Math.round(k * 100)}%`; a.style.left = `${Math.max(90, Math.min(W - 90, (p.x + 1) / 2 * W))}px`; a.style.top = `${Math.max(10, Math.min(H - 60, (1 - p.y) / 2 * H + 26))}px`;
+    a.firstElementChild.textContent = `E · ${q.texto}`; a.lastElementChild.style.visibility = q.luz ? 'hidden' : ''; a.lastElementChild.style.setProperty('--lleno', `${Math.round(k * 360)}deg`);
   }
   /** Entra a pie en un punto del castillo. */
   walk(x, y, z, rumbo) {

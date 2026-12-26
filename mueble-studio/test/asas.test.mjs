@@ -19,6 +19,6 @@ test('cajón: el tirador si lo hay; un tirador largo se agarra por cualquier par
 });
 test('apuntar: vale el rayo, no la cercanía', () => { const seg = [[0, 1, -1], [0, 1, -1]]; assert.ok(apunta([0, 1, 0], [0, 0, -1], seg)[0] < 1e-9); assert.ok(apunta([0, 1, 0], [Math.sin(.4), 0, -Math.cos(.4)], seg)[0] > .3); assert.equal(apunta([0, 1, 0], [0, 0, 1], seg)[0], Infinity); });
 test('Godot: hay que mantener la tecla sobre la perilla y cada pieza lleva la suya', () => {
-  assert.match(guionAbrir, /var espera := 0\.6/); assert.match(guionAbrir, /ProgressBar/); assert.ok(!/undefined|\$\{|_unhandled_key_input/.test(guionAbrir)); for (const s of SUENAN) if (!['luz', 'fuego'].includes(s)) assert.ok(NOMBRES[s] && guionAbrir.includes(`"${s}": "${NOMBRES[s]}"`), s);
+  assert.match(guionAbrir, /var espera := 0\.6/); assert.match(guionAbrir, /draw_arc/); assert.ok(!/undefined|\$\{|_unhandled_key_input/.test(guionAbrir)); for (const s of SUENAN) if (!['luz', 'fuego'].includes(s)) assert.ok(NOMBRES[s] && guionAbrir.includes(`"${s}": "${NOMBRES[s]}"`), s);
   assert.match(piezasGodot([{ nombre: 'Abre_001', eje: [0, 1, 0], grados: 90, salto: null, grupo: 0, sonido: 'puerta', asa: [[.8, 1, 0], [.8, 1, 0]] }]), /"asa": PackedVector3Array\(0\.8, 1, 0, 0\.8, 1, 0\)/);
 });

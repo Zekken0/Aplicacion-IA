@@ -3,6 +3,7 @@ const m = (id, name, group, color, rough, metal, tex, bob, extra = {}) =>
   ({ id, name, group, color, rough, metal, tex, bob, ...extra });
 
 const foto = (id, name, archivo, size, medio, rough, hiladas = false) => m(id, name, 'Realista', '#ffffff', rough, 0, null, '"concrete"', { foto: { archivo, size, medio, hiladas } });
+const tela = (id, name, archivo, size, color, rough) => m(id, name, 'Telas reales', color, rough, 0, null, '"fabric", roughness=0.9', { foto: { archivo: `telas/${archivo}`, size, medio: '#d9d9d9' } });
 
 import { aspecto, variante, vestir, tono, plano } from './aspecto.js';
 export const MATERIALS = [
@@ -56,6 +57,20 @@ export const MATERIALS = [
   foto('r_losas', 'Losas de piedra', 'realista/monastery_stone_floor', 1.8, '#897667', .85),
   foto('r_adoquin', 'Adoquín', 'realista/cobblestone_floor_08', 2, '#928b80', .85),
   foto('r_tablones', 'Tablones viejos', 'realista/weathered_planks', 2, '#50433b', .8),
+  // Telas de Poly Haven (CC0) en img/telas, aclaradas para que las tiña cualquier color; mimbre y rejilla son dibujos propios.
+  tela('t_borrego', 'Borreguito', 'curly_teddy_natural', 0.5, '#efe4d2', 0.95),
+  tela('t_pana', 'Pana', 'ribbed_corduroy', 0.42, '#9a8a6c', 0.95),
+  tela('t_terciopelo', 'Terciopelo', 'velour_velvet', 0.6, '#2f5d56', 0.75),
+  tela('t_lino', 'Lino grueso', 'rough_linen', 0.42, '#e2d9c8', 0.95),
+  tela('t_arpillera', 'Arpillera', 'hessian_230', 0.4, '#c9ad7c', 0.95),
+  tela('t_espiga', 'Lana de espiga', 'poly_wool_herringbone', 0.42, '#8d8a84', 0.95),
+  tela('t_brocado', 'Brocado', 'floral_jacquard', 0.6, '#7c2f2a', 0.95),
+  tela('t_vaquero', 'Vaquera', 'denim_fabric_04', 0.42, '#5b7796', 0.95),
+  tela('t_piel', 'Piel', 'brown_leather', 0.6, '#8d5433', 0.5),
+  tela('t_cuadros', 'Lana de cuadros', 'wool_boucle', 0.5, '#ffffff', 0.95),
+  tela('t_vichy', 'Cuadros vichy', 'gingham_check', 0.5, '#ffffff', 0.95),
+  tela('t_mimbre', 'Mimbre', 'mimbre', 0.3, '#d8b27a', 0.7),
+  tela('t_rejilla', 'Rejilla', 'rejilla', .2, '#e2c48d', 0.65),
   // Internos: no se ofrecen en el selector.
   m('hoja', 'Hoja', '', '#4b7d4a', .7, 0, null, '"hoja", roughness=0.65'),
   m('hojareal', 'Hoja natural', '', '#ffffff', .55, 0, null, '"hoja", roughness=0.55', { atlas: true }), // la foto de img/hojas.jpg; el color la tiñe

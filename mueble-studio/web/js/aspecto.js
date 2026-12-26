@@ -15,7 +15,7 @@ export const plano = () => actual === 'Toon' || actual === 'Cartoon';
 export const variante = kind => { const k = (VAR[actual] || '') + kind; return TILE[k] ? k : kind; };
 
 // Las fotos se sustituyen por su acabado dibujado cuando el aspecto no es fotográfico.
-const DIBUJADO = { r_sillar: 'sillar', r_caliza: 'sillar', r_lajas: 'piedra', r_mamposteria: 'piedra', r_musgo: 'piedra', r_ladrillo: 'ladrillo', r_teja: 'teja', r_tejavieja: 'teja', r_pizarra: 'pizarra', r_pizarrafina: 'pizarra', r_roca: 'hormigon', r_losas: 'piedra', r_adoquin: 'piedra', r_tablones: 'tablavertical' };
+const DIBUJADO = { r_sillar: 'sillar', r_caliza: 'sillar', r_lajas: 'piedra', r_mamposteria: 'piedra', r_musgo: 'piedra', r_ladrillo: 'ladrillo', r_teja: 'teja', r_tejavieja: 'teja', r_pizarra: 'pizarra', r_pizarrafina: 'pizarra', r_roca: 'hormigon', r_losas: 'piedra', r_adoquin: 'piedra', r_tablones: 'tablavertical', t_borrego: 'lana', t_pana: 'lana', t_terciopelo: 'terciopelo', t_lino: 'lino', t_arpillera: 'lino', t_espiga: 'lana', t_vaquero: 'lino', t_piel: 'cuero' }; // los cuadros, el brocado, el mimbre y la rejilla son su dibujo: se quedan
 const TONO = { Realista: [.92, 0, 0], Estilizado: [1.3, .06, .02], Toon: [1.25, .04, .05], Cartoon: [1.6, .1, .06] }; // saturación ×, +, luz +
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), hex = a => '#' + a.map(v => Math.round(clamp(v) * 255).toString(16).padStart(2, '0')).join('');
 /** Color tal como se ve en el aspecto actual. */

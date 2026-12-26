@@ -6,6 +6,7 @@ import { CASA } from './casa.js';
 import { conSonido } from './sonidos.js';
 import { conLuz, normalizaLuz } from './luces.js';
 import './camas.js';
+import './asientos.js';
 import './exterior.js';
 import './arte.js';
 import './lamparas.js';
@@ -337,7 +338,7 @@ const BASE = [
     slots: [slot('textil', 'Borde', 'lana', '#b5533a'), slot('centro', 'Centro', 'lino', '#e3d6c1')] },
 ];
 const META = {
-  silla: { cat: 'Comedor' }, mesa: { cat: 'Comedor', top: p => p.h }, cama: { cat: 'Dormitorio' }, armario: { cat: 'Dormitorio', top: p => p.h }, sofa: { cat: 'Salón' },
+  silla: { cat: 'Comedor' }, mesa: { cat: 'Comedor', top: p => p.h }, cama: { cat: 'Dormitorio' }, armario: { cat: 'Dormitorio', top: p => p.h }, sofa: { cat: 'Sofás y sillones' },
   estanteria: { cat: 'Salón', top: p => p.h }, lampara: { cat: 'Iluminación', light: p => p.h * .82 }, alfombra: { cat: 'Decoración', img: true },
 };
 for (const d of BASE) Object.assign(d, { mount: 'suelo' }, META[d.id]);
@@ -362,8 +363,8 @@ const MORE = [
   variant('mesa', 'mesacentro', 'Mesa de centro', 'Salón', { w: 1.05, d: .6, h: .38, forma: 'Ovalada' }, { tablero: ['nogal'], patas: ['nogal'] }),
   variant('mesa', 'mesaauxiliar', 'Mesa auxiliar', 'Salón', { w: .45, d: .45, h: .5, grosor: .025, forma: 'Redonda', patas: 'Pedestal' }, { tablero: ['marmol'], patas: ['negro'] }),
   variant('mesa', 'mesilla', 'Mesilla de noche', 'Dormitorio', { w: .45, d: .4, h: .5, grosor: .025, patas: 'Rectas', cajon: true }, { tablero: ['nogal'], patas: ['nogal'] }),
-  variant('silla', 'butaca', 'Butaca', 'Salón', { w: .72, d: .74, h: .8, asiento: .4, respaldo: 'Tapizado', brazos: true }, { estructura: ['nogal'], asiento: ['terciopelo', '#c0563b'] }),
-  variant('sofa', 'sillon', 'Sillón', 'Salón', { w: .98, plazas: 1 }, { tapizado: ['lana', '#b8a68c'], cojines: ['lana', '#b8a68c'] }),
+  variant('silla', 'butaca', 'Butaca', 'Sofás y sillones', { w: .72, d: .74, h: .8, asiento: .4, respaldo: 'Tapizado', brazos: true }, { estructura: ['nogal'], asiento: ['terciopelo', '#c0563b'] }),
+  variant('sofa', 'sillon', 'Sillón', 'Sofás y sillones', { w: .98, plazas: 1 }, { tapizado: ['lana', '#b8a68c'], cojines: ['lana', '#b8a68c'] }),
   variant('cama', 'camahierro', 'Cama de hierro', 'Dormitorio', { colchon: 1.35, h: 1.15, base: .36, cabecero: 'Barrotes', piecero: 'Barrotes', ropa: 'Con manta' }, { estructura: ['negro'], cabecero: ['negro'], edredon: ['lino', '#e4ddcf'], manta: ['lana', '#6f8a8c'] }),
   variant('cama', 'camaplataforma', 'Cama de plataforma', 'Dormitorio', { colchon: 1.6, h: .8, base: .27, cabecero: 'Panel', pie: 'Plataforma', ropa: 'Con manta' }, { estructura: ['nogal'], cabecero: ['nogal'], edredon: ['lino', '#d9d3c7'], manta: ['lana', '#4d5a52'] }),
   variant('cama', 'camacapitone', 'Cama capitoné', 'Dormitorio', { colchon: 1.8, h: 1.35, cabecero: 'Capitoné', pie: 'Plataforma', ropa: 'Con todo' }, { estructura: ['terciopelo', '#35565a'], cabecero: ['terciopelo', '#35565a'], edredon: ['lino', '#e9e4da'], manta: ['terciopelo', '#b98d4f'] }),
@@ -375,7 +376,7 @@ const MORE = [
 ];
 /** Todo el catálogo. `hidden`: solo se crea desde una imagen. */
 export const CATALOG = [...BASE, ...MORE, ...PLANTAS, ...CASA, ...PIEZAS, CONJUNTO];
-export const CATEGORIES = ['Salón', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Figuras', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Castillo', 'Modular'];
+export const CATEGORIES = ['Salón', 'Sofás y sillones', 'Comedor', 'Dormitorio', 'Cocina', 'Baño', 'Electrónica', 'Clima', 'Iluminación', 'Decoración', 'Figuras', 'Plantas', 'Recibidor', 'Lavadero', 'Trabajo', 'Ocio', 'Construcción', 'Exterior', 'Medieval', 'Futurista', 'Castillo', 'Modular'];
 export const CARDS = CATALOG.filter(d => !d.hidden).sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat));
 export const DEF = Object.fromEntries(CATALOG.map(d => [d.id, d]));
 

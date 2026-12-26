@@ -182,6 +182,13 @@ const ADORNOS = {
 const aire = e => /Moderno|Futurista|moderna|negra/i.test(e) ? 'moderno' : /campo|roja|chalet/i.test(e) ? 'clasico' : 'rustico';
 /** Lámparas de techo que van con cada aire. */
 const TECHO = { moderno: ['lineal', 'aros', 'racimo', 'globoscolgantes', 'lamparapapel', 'carril', 'colgante'], clasico: ['aranaclasica', 'aranavelas', 'aranacristal', 'aranalamp', 'colgante'], rustico: ['colgante', 'industrialtecho', 'racimo', 'farolcolgante', 'lamparapapel', 'farolchino'] };
+/** Sofás, sillones y comedores que van con cada aire. */
+const ASIENTOS = {
+  moderno: { sofa: ['sofacurvo', 'sofabajo', 'sofarinconera', 'sofa', 'sofanordico'], sillon: ['sillonbarril', 'sillonhuevo', 'sillonmariposa', 'sillonrelax', 'sillonclub'], comedor: ['comedortulipan', 'comedorelegante', 'comedorrejilla', 'comedorindustrial', 'comedorbistro'] },
+  clasico: { sofa: ['sofafunda', 'sofachester', 'sofaantiguo', 'sofavintage', 'sofa'], sillon: ['orejero', 'sillonchester', 'sillonfunda', 'sillaverde', 'sillonmimbre'], comedor: ['comedorgranja', 'comedornordico', 'comedorbistro', 'rinconcomedor', 'comedor'] },
+  rustico: { sofa: ['sofanordico', 'sofafunda', 'sofareclinable', 'sofachester', 'sofa'], sillon: ['mecedora', 'orejero', 'sillonreclinable', 'sillonnordico', 'papasan'], comedor: ['comedorgranja', 'comedorindustrial', 'comedornordico', 'comedorbistro'], banco: ['escano', 'bancopintado'] },
+  medieval: { comedor: ['comedormedieval', 'mesalarga'], banco: ['escano', 'sitial', 'bancotosco'] },
+};
 const FORMA_ARTE = ['Aro', 'Ola', 'Nudo', 'Arcos', 'Infinito', 'Piedras en equilibrio'];
 /** Cuadros, figuras y recuerdos en salones, dormitorios y pasillos. Lleva su propio azar: no cambia el resto de la casa. */
 function decora(p, estilo, E, semilla, nuevo) {
@@ -254,7 +261,10 @@ export function generate({ estilo = 'Medieval', tam = 'Mediana', plantas = 2, se
     for (const h of p.rooms.filter(r => r.level === l && r.name !== 'Baño' && r.name !== 'Garaje').sort((a, b) => sala(b) - sala(a))) if (ponEscalera(p, h, { formas: [...formas, 'Recta', 'Dos tramos', 'En L compensada', 'Caracol'], id, base: { w: .9, d: 2.1, obra }, m, alAzar: R })) { id++; settle(h); break; }
   }
   const CAMAS = E.camas || (E.wood ? ['cama', 'camatroncos', 'camahierro', 'camatrineo'] : ['cama', 'camaplataforma', 'camacapitone', 'camaarco', 'camaestantes']); let cual = semilla;
-  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; for (const t of E.rooms[k] || []) { const it = (t === 'cama' && place(r, view, CAMAS[cual++ % CAMAS.length], id, R, E.wood)) || place(r, view, t, id, R, E.wood); if (it) { r.items.push(it); if (transitable(p, r)) id++; else r.items.pop(); } } settle(r); }
+  const M = random(semilla * 6151 + 29), baraja = L => L.map(q => [M(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  if (muebles) for (const r of p.rooms) { const view = viewRoom(p, r), k = r.name === 'Distribuidor' ? 'Vestíbulo' : r.name; for (const t of E.rooms[k] || []) { const uno = L => { for (const q of L) { const it = place(r, view, q, id, R, E.wood); if (!it) continue; r.items.push(it); if (transitable(p, r)) { id++; return true; } r.items.pop(); } return false; };
+      const V = !E.ruina && (estilo === 'Medieval' ? ASIENTOS.medieval : estilo !== 'Futurista' && ASIENTOS[aire(estilo)]), otros = k => V?.[k] ? baraja(V[k]).slice(0, 3) : [];
+      if (t === 'cama') uno([CAMAS[cual++ % CAMAS.length], t]); else if (t === 'sofa') { if (uno([...otros('sofa'), t]) && V && Math.min(r.room.w, r.room.d) > 3.4) uno(otros('sillon').slice(0, 2)); } else if (t === 'mesa+' || t === 'mesalarga+') uno([...otros('comedor').map(q => q + '+'), t]); else if (t === 'bancotosco' && V) uno([...otros('banco').slice(0, 1), t]); else uno([t]); } settle(r); }
   // jardín: camino hasta la puerta, chimenea o antena y lo propio del estilo
   const south = Math.min(...p.rooms.filter(r => !r.level).map(r => r.y - r.room.d / 2)) - .22, G0 = p.rooms.filter(r => !r.level), X0 = Math.min(...G0.map(r => r.x - r.room.w / 2)), X1 = Math.max(...G0.map(r => r.x + r.room.w / 2)), hondo = E.frente === 'porche' ? 1.8 : E.frente ? 2.8 : 0, len0 = p.house.plot.d / 2 + south - .35, put = raw => { const it = normalizeItem(raw, id); if (!it) return null; id++; return it; }, clash = q => p.yard.some(o => o !== q && overlaps(q, o));
   if (house.relief || p.house.relief) { // la terraza y el camino quedan en llano: las lomas empiezan más allá

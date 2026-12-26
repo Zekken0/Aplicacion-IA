@@ -386,7 +386,7 @@ P("Golpe crítico", CO, "Impacto exagerado de estilo anime.", 1.1, [
 ], ["Debilidad elemental: cambia la paleta según el elemento.", "Añade una pausa de 2–3 fotogramas en el juego al golpear: multiplica el impacto."],
   L("Estrella de fondo", "Forma gráfica grande.", texture="estrella", c=("#fff04a", "#ff9a14", "#ff3c14"), base=dict(UNA, lifetime=.3), height=1.1, size=4.6, size_start=1.1, size_end=.7, angle=18, erosion=.9, erosion_soft=.04, fade_out=.1, emission_power=1.6),
   L("Estrella blanca", "Centro del golpe.", texture="estrella", c="#ffffff", base=dict(UNA, lifetime=.18), height=1.1, size=3.2, size_end=.3, angle=-14, emission_power=3, fade_out=.2),
-  L("Anillo", "Expansión limpia.", "Onda de choque", c=("#ffffff", "#ffd23c", "#ff5a14"), base=dict(UNA, lifetime=.4), height=1.1, size=4.2, size_start=.1, size_ease=5, erosion=1, erosion_soft=.04, fade_out=.1),
+  L("Anillo", "Expansión limpia.", "Onda de choque", c=("#ffffff", "#ffd23c", "#ff5a14"), base=dict(UNA, lifetime=.4), height=1.1, size=2.6, size_start=.1, size_ease=5, erosion=1, erosion_soft=.04, fade_out=.1),
   L("Líneas de velocidad", "Recurso clásico del manga.", texture="chispa", c=("#ffffff", "#ffe04a", "#ff7a14"), base=dict(GOLPE, drag=7), render="Estirada", amount=22, lifetime=.35, height=1.1, radius=.5, shape="Superficie de esfera", speed=16, speed_random=.5, spread=0, size=.13, aspect=2, stretch=.06, emission_power=2),
   L("Trozos", "Formas pequeñas que permanecen.", "Estrella brillante", c=("#ffffff", "#ffe04a", "#ff7a14"), base=dict(GOLPE, drag=3), amount=16, lifetime=.8, height=1.1, speed=7, speed_random=.5, gravity=6, size=.34, angle_random=1, spin=200),
   view=(.1, 5, 1.1, 6))
@@ -436,7 +436,7 @@ P("Bloqueo perfecto", CO, "Defensa en el momento justo: seco, limpio y brillante
     "Chispas en abanico desde el punto de contacto.",
 ], ["Bloqueo normal: quita la onda y reduce el destello a la mitad.", "Contraataque: cambia la paleta a dorado y añade «Corte de espada» 0.2 s después."],
   L("Panel", "Superficie que detiene el golpe.", "Hexágono", c=("#ffffff", "#5ad0ff", "#1f6aff"), base=dict(UNA, lifetime=.5), height=1.1, size=2.4, size_start=.7, size_ease=6, angle=30, erosion=1, erosion_soft=.06, fade_out=.2, emission_power=3),
-  L("Panel exterior", "Eco que se expande.", "Hexágono", c=("#b8f0ff", "#3f9cff", "#1f3aff"), base=dict(UNA, lifetime=.4), delay=.04, height=1.1, size=3.8, size_start=.4, size_ease=5, angle=30, fade_out=.8, emission_power=1.6),
+  L("Panel exterior", "Eco que se expande.", "Hexágono", c=("#b8f0ff", "#3f9cff", "#1f3aff"), base=dict(UNA, lifetime=.4), delay=.04, height=1.1, size=2.7, size_start=.4, size_ease=5, angle=30, fade_out=.8, emission_power=1.6),
   L("Destello", "Contacto.", "Lente cinematográfica", base=dict(UNA, lifetime=.22), height=1.1, size=4.6, size_end=.2, fade_out=.6),
   L("Rayos", "Fuerza rechazada.", "Destello de golpe", c=("#ffffff", "#a8e8ff", "#3f7dff"), base=dict(UNA, lifetime=.13), height=1.1, size=2.6, fade_out=.6),
   L("Chispas", "Metal contra metal.", "Chispa incandescente", c=("#ffffff", "#ffe08a", "#ff9a2a"), base=dict(GOLPE, drag=2.5), render="Estirada", amount=50, lifetime=.55, height=1.1, speed=9, speed_random=.75, gravity=12, size=.05, stretch=.05),

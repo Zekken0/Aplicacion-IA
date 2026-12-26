@@ -23,7 +23,7 @@ class PlantViewer {
     const b = new THREE.Box3().setFromObject(this.model); this.size = Math.max(b.getSize(new THREE.Vector3()).length() / 2, 0.02); this.box = b; if (!keep || !this.framed) { b.getCenter(this.center); this.zoom = 1; this.framed = true; } this.sketch(); this.draw();
   }
   // Acerca la cámara al tronco, que es donde se pinta.
-  trunk() { const b = new THREE.Box3(); this.surface?.forEach((m) => b.expandByObject(m)); this.center.set(0, b.min.y + (b.max.y - b.min.y) * 0.15, 0); this.zoom = 0.17; // el árbol nace en el origen this.pitch = 0.05; this.draw(); }
+  trunk() { const b = new THREE.Box3(); this.surface?.forEach((m) => b.expandByObject(m)); this.center.set(0, b.min.y + (b.max.y - b.min.y) * 0.15, 0); this.zoom = 0.17; this.pitch = 0.05; this.draw(); }
   draw() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); this.renderer.setSize(w, h, false);
     const d = (this.size || 1) * 3.7 * this.zoom, c = Math.cos(this.pitch); this.camera.aspect = w / h; this.camera.near = d / 100; this.camera.far = d + (this.size || 1) * 20; this.camera.position.set(this.center.x + Math.sin(this.yaw) * c * d, this.center.y + Math.sin(this.pitch) * d, this.center.z + Math.cos(this.yaw) * c * d); this.camera.lookAt(this.center); this.camera.updateProjectionMatrix(); this.renderer.render(this.scene, this.camera);

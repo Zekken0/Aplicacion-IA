@@ -13,7 +13,7 @@ const UA = { 'User-Agent': 'TerraForja/' + app.getVersion(), Accept: 'applicatio
 let win, dirty = false, forceClose = false, exportDir = null, pendingFile = null;
 const folders = new Map(); // carpetas que el usuario abrió: token -> ruta
 const photos = new Map(); // fotos elegidas: identificador -> ruta
-const SHARED = ['montanas', 'naturaleza', 'construcciones', 'entorno', 'Assets/Entorno']; // carpetas que van en la raíz del proyecto
+const SHARED = ['Assets/Entorno']; // carpeta de Unity común a todos los mapas
 const savedPaths = new Set(); // proyectos elegidos en un diálogo durante esta sesión
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
@@ -117,8 +117,6 @@ handle('export:write', async (files, root, newGodot) => {
     if (rel.startsWith('raiz:')) {
       const r = rel.slice(5), top = SHARED.find((d) => r.startsWith(d + '/')), p = path.resolve(root || '', r);
       if (!root || !top || !insideDir(path.join(root, top), p)) throw new Error('Ruta de exportación no válida: ' + rel);
-      // Las montañas y árboles pueden estar ya en el juego, quizá retocados: no se pisan.
-      if (!/entorno$/i.test(top) && existsSync(p)) continue;
       await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, data); continue;
     }
     const p = path.resolve(exportDir, rel), editor = ['../Editor/TerraForjaImporter.cs', '../CicloAmbiente.cs', '../SeguirCamara.cs', '../LuzViva.cs', '../ZonasAmbiente.cs'].includes(rel); // guiones comunes a todos los mapas de Unity

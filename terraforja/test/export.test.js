@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { PRESETS } from '../src/core/generate.js';
 import { SETS, replacement } from '../src/core/species.js';
+import { makePortable } from '../src/export/portable.js';
 import { waterShader, waterProps } from '../src/export/unity.js';
 import { sunBasis, waterFiles } from '../src/export/godotMoments.js';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -62,4 +63,15 @@ it('guardar y abrir conserva cada zona de agua con sus ajustes', async () => {
   const a = { id: 'agua:1', name: 'Lago', kind: 'water', refs: {}, scale: 1, zone: { seed: [1, 2], level: 3 }, water: { estilo: 'Río', propia: { Río: { flow_speed: 4 } } } }, env = ENV_DEFAULT(); env.alrededores.tipo = 'montanas';
   const d = unpackProject(packProject({ name: 'x', terrain: new Terrain(128, 129), layers: [], assets: new Map([[a.id, a]]), objects: new Map([['o1', { id: 'o1', asset: a.id, p: [0, 3, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env, grass: { ...GRASS_DEFAULT }, nextId: 2 }));
   expect(d.assets.get(a.id)).toMatchObject({ zone: a.zone, water: a.water }); expect(d.env.alrededores).toEqual(env.alrededores);
+});
+
+describe('mapas de Godot que se pueden mover', () => {
+  const b = 'res://mapas/M', f = new Map([['mapa.tscn', '[gd_scene format=3 uid="uid://abc"]\n[ext_resource type="Script" uid="uid://x" path="res://mapas/M/mapa.gd" id="1"]\n[ext_resource type="PackedScene" path="res://construcciones/rocas.tscn" id="2"]\n[ext_resource type="PackedScene" path="res://casas/mia.tscn" id="3"]\nclima = "res://mapas/M/ambiente/1_clima.tscn"\n'], ['mapa.gd', 'extends Node\n'], ['ambiente/1_clima.tscn', '[ext_resource path="res://entorno/clima/clima.gd" id="1"]'], ['raiz:entorno/clima/clima.gd', new TextEncoder().encode('class_name Clima\nextends Node\n')], ['raiz:entorno/clima/clima.gd.uid', 'uid://z'], ['raiz:construcciones/rocas.tscn', '[ext_resource path="res://construcciones/r.glb" id="1"]'], ['raiz:construcciones/r.glb', new Uint8Array([1])], ['raiz:construcciones/r.glb.import', '[remap]\nimporter="scene"\nuid="uid://q"\npath="res://.godot/x"\n\n[deps]\nsource_file="res://construcciones/r.glb"\n\n[params]\na=1\n']]);
+  const o = makePortable(f, b);
+  it('todo queda dentro de la carpeta y con rutas relativas', () => {
+    expect([...o.keys()].some((k) => k.startsWith('raiz:') || k.endsWith('.uid'))).toBe(false); const m = o.get('mapa.tscn'); expect(m).toContain('path="mapa.gd"'); expect(m).toContain('path="construcciones/rocas.tscn"'); expect(m).toContain('clima = "ambiente/1_clima.tscn"'); expect(m).not.toContain('uid://');
+    expect(o.get('ambiente/1_clima.tscn')).toContain('path="../entorno/clima/clima.gd"'); expect(o.get('construcciones/rocas.tscn')).toContain('path="r.glb"'); expect(o.get('entorno/clima/clima.gd')).toBe('extends Node\n');
+  });
+  it('los prefabs del propio juego conservan su ruta', () => expect(o.get('mapa.tscn')).toContain('path="res://casas/mia.tscn"'));
+  it('los .import conservan solo sus ajustes', () => expect(o.get('construcciones/r.glb.import')).toBe('[remap]\nimporter="scene"\n\n[params]\na=1\n'));
 });

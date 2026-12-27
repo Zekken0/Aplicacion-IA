@@ -73,6 +73,7 @@ function terrainPieces(t, material, per = 4) {
 
 // Archivos que necesita una escena de los paquetes propios, siguiendo sus referencias.
 async function sharedPack(scene) {
+  scene = scene.replace(/\.scn$/, '.tscn'); // mapas guardados antes de la 0.8.2
   const get = async (f) => new Uint8Array(await (await fetch(`paquetes/${f}`)).arrayBuffer()), index = await (await fetch('paquetes/indice.json')).json(), out = new Map();
   const add = async (f) => {
     if (out.has(f) || !index.includes(f)) return;
@@ -81,8 +82,6 @@ async function sharedPack(scene) {
     if (/\.(tscn|tres)$/.test(f)) for (const m of new TextDecoder().decode(b).matchAll(/ path="([^"]+)"/g)) await add(m[1].startsWith('res://') ? m[1].slice(6) : f.replace(/[^/]*$/, '') + m[1]);
   };
   await add(scene);
-  // Las .scn son binarias: sus dependencias se sacaron con Godot (ResourceLoader.get_dependencies).
-  if (scene.endsWith('.scn')) for (const f of (await (await fetch('paquetes/dependencias.json')).json())[scene]) await add(f);
   return { scene: `res://${scene}`, files: [...out].map(([f, b]) => [`raiz:${f}`, b]) };
 }
 
@@ -152,7 +151,7 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
   const horizonModels = [...new Set(places.map((p) => p.model))];
   if (engine === 'godot') {
     if (hasGrass) { const k = await plantScene({ kind: 'cesped', text: doc.grass.source }, 'pasto_del_mapa'); ctx.grassPack = { scene: k.scene, files: k.files.map(([f, b]) => [f, new Uint8Array(b)]) }; }
-    if (places.length || farGround) { const hp = new Map(); for (const m of horizonModels) hp.set(m, await sharedPack(`montanas/${m}.scn`)); ctx.horizon = { places, packs: hp, ground: farGround && (await toGlb(farGround)) }; }
+    if (places.length || farGround) { const hp = new Map(); for (const m of horizonModels) hp.set(m, await sharedPack(`montanas/${m}.tscn`)); ctx.horizon = { places, packs: hp, ground: farGround && (await toGlb(farGround)) }; }
     return buildGodot(ctx);
   }
   const objOf = async (parts, f) => { const textures = new Map(), tex = []; for (const p of parts) { let n = null; if (p.material.map?.image) { n = `${f}_t${textures.size}.png`; textures.set(n, await canvasBytes(textureCanvas(p.material.map), 'image/png')); } tex.push(n); } return { ...partsToObj(parts, f, (i) => tex[i]), textures, materials: parts.map((p, i) => materialInfo(p, f, i, tex[i])) }; };

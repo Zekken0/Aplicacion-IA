@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT } from '../core/zones.js';
+import { makePortable } from './portable.js';
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
 import { pitchOf, gameGrass } from '../core/grass.js';
 import { zoneMesh, zoneRects } from '../core/waterZones.js';
@@ -63,7 +64,7 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
     cache.set(a.id, r); return r;
   };
 
-  // Biblioteca de Entorno Studio, común a todos los mapas del proyecto.
+  // Biblioteca de Entorno Studio.
   const slugs = new Map(env.momentos.map((m, i) => [m.id, `${i + 1}_${slug(m.name).toLowerCase()}`])), shared = (f, b) => { if (!/\/(demo\.tscn|fondo_demo\.gd|camara_libre\.gd|objeto\.tscn)$/.test(f)) files.set(`raiz:${f}`, b); };
   for (const { files: e } of ctx.moments) for (const [f, b] of e) if (f.startsWith('godot/entorno/')) shared(f.slice(6), b);
   // Cada momento del día, en su propia escena.
@@ -141,5 +142,5 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
   }
   if (['gi', 'volfog', 'reflections', 'dof'].some((k) => ctx.fx[k].on)) warnings.push('Iluminación global, niebla volumétrica, reflejos y profundidad de campo necesitan el modo Forward+ de Godot.');
   files.set('mapa.tscn', `[gd_scene load_steps=${ext.length + sub.length + 1} format=3]\n\n${ext.join('\n')}\n\n${sub.join('\n\n')}\n\n${nodes.join('\n\n')}\n`);
-  return { files, warnings };
+  return { files: makePortable(files, base), warnings };
 }

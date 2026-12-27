@@ -121,7 +121,7 @@ func _poner_clima(ruta: String) -> void:
 		_clima = null
 	if ruta.is_empty():
 		return
-	_clima = (load(ruta) as PackedScene).instantiate()
+	_clima = (load(ruta if ruta.contains("://") else (get_script() as Script).resource_path.get_base_dir().path_join(ruta)) as PackedScene).instantiate()
 	# El cielo, el sol y la niebla ya los mezcla este nodo.
 	_clima.cielo_clima = {}
 	_clima.entorno_clima = {}

@@ -28,10 +28,12 @@ function refPath(engine, root, ref) {
   if (engine === 'unreal' && ref.startsWith('/Game/')) return path.join(root, 'Content', ref.slice(6) + '.uasset');
   return null;
 }
+// Windows no distingue mayúsculas, pero Godot sí: se usa el nombre tal como está en el disco.
+function realName(dir, name) { try { const l = readdirSync(dir); return l.includes(name) ? name : l.find((f) => f.toLowerCase() === name.toLowerCase()) || name; } catch { return name; } }
 function projectInfo(engine, dir, slug) {
   if (engine === 'glb') return { dir, root: null, found: true };
   const root = findRoot(engine, dir);
-  if (engine === 'godot') { const r = root || dir; return { dir: path.join(r, 'mapas', slug), root: r, found: !!root, base: `res://mapas/${slug}` }; }
+  if (engine === 'godot') { const r = root || dir, folder = realName(r, 'mapas'), map = realName(path.join(r, folder), slug); return { dir: path.join(r, folder, map), root: r, found: !!root, base: `res://${folder}/${map}` }; }
   if (engine === 'unity') return { dir: root ? path.join(root, 'Assets', 'TerraForja', slug) : path.join(dir, 'TerraForja', slug), root, found: !!root };
   return { dir: path.join(root || dir, 'TerraForja', slug), root, found: !!root };
 }

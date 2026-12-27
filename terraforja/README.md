@@ -62,7 +62,7 @@ La guía de escultura y los atajos están dentro de la app (F1).
 | Clima | Completo | Solo colores del cielo | Solo imagen del cielo |
 | Montañas de fondo | Escena original, con cascadas | Malla con color | Malla con color |
 
-En Godot, las carpetas `montanas`, `naturaleza` y `construcciones` van en la raíz del proyecto y no se sustituyen si ya existen. `entorno` sí se sustituye en cada exportación.
+En Godot, cada mapa es una carpeta completa con rutas relativas: puedes copiarla a otro proyecto, moverla o cambiarle el nombre. Cópiala entera y, si ya existía, la exportación la sustituye.
 
 ## Recursos
 

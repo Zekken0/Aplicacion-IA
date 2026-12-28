@@ -12,8 +12,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); PUB = f'{
 moji = lambda s: s.encode().decode('latin1')
 
 
-def export(d, cielo, clima=None):
-    r = subprocess.run([WINE, f'{ROOT}/herramientas/EntornoStudio.exe', '--estilo', moji(cielo), *(['--clima', moji(clima)] if clima else []), '--exportar', 'e'], cwd=d, capture_output=True, text=True, errors='replace', timeout=90)
+def export(d, cielo, clima=None, mezcla=1):
+    r = subprocess.run([WINE, f'{ROOT}/herramientas/EntornoStudio.exe', '--estilo', moji(cielo), *(['--clima', moji(clima)] if clima else []), *(['--mezcla', str(mezcla)] if mezcla < 1 else []), '--exportar', 'e'], cwd=d, capture_output=True, text=True, errors='replace', timeout=90)
     if r.returncode: raise SystemExit(f'{cielo}: {r.stdout}{r.stderr}')
     return lambda f: open(f'{d}/e/godot/entorno/{f}', encoding='utf8').read()
 
@@ -71,8 +71,11 @@ with tempfile.TemporaryDirectory() as d:
     json.dump({'clima': [{'titulo': t, 'campos': [field(clima, *f) for f in l]} for t, l in CLIMA], 'capa': [field(capa, *f) for f in CAPA]}, open(f'{PUB}/clima_ajustes.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     shutil.copy(f'{d}/e/godot/entorno/ruido_nubes.png', f'{PUB}/ruido_nubes.png')
 L = json.load(open(f'{PUB}/cielos.json'))
+# Un clima neutro, que no cambia el cielo: los cielos listos lo usan para llevar aurora, partículas o sonidos.
+if not any(x.get('mezcla') == 0 for x in L):
+    day = next(x for x in L if x['cielo'] == 'Día despejado' and not x['clima']); L.append({**day, 'clima': 'Despejado', 'mezcla': 0})
 for x in L:
     with tempfile.TemporaryDirectory() as d:
-        read = export(d, x['cielo'], x['clima']); x['entorno'] = read('cielo_environment.tres')
+        read = export(d, x['cielo'], x['clima'], x.get('mezcla', 1)); x['entorno'] = read('cielo_environment.tres')
         if x['clima']: x['tiempo'] = read('clima.tscn')
 json.dump(L, open(f'{PUB}/cielos.json', 'w'), ensure_ascii=False)

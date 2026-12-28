@@ -38,7 +38,7 @@ export class LiveSky {
     for (const [k, v] of Object.entries(eff.cielo)) if (this.uniforms[k]) out[k] = Array.isArray(v) ? lin(v) : Number(v);
     const on = c ? c.intensidad : 0; for (const k of ['aurora', 'arcoiris', 'tornado']) out[k] = (c?.[k] || 0) * on;
     if (c) { for (const k of ['aurora_color_a', 'aurora_color_b', 'rayos_color']) out[k] = lin(c[k]); out.tornado_azimut = c.tornado_azimut; for (const k of ['tornado_claro', 'tornado_oscuro']) out[k] = new THREE.Vector3(...c[k].slice(1)); out.niebla_color = lin(c.niebla_color).multiplyScalar(c.claridad); }
-    out.niebla_cielo = c?.niebla_activa ? c.niebla_cielo * on : 0; out.destello = 0; return out;
+    out.niebla_cielo = c?.niebla_activa ? c.niebla_cielo * on : 0; out.destello = 0; out.rayo_azimut = 0; out.rayo_semilla = 0; return out;
   }
   use(values, steps, size, time) {
     for (const [k, v] of Object.entries(values)) { const u = this.uniforms[k]; if (v?.isVector3) u.value.copy(v); else u.value = v; }
@@ -76,7 +76,8 @@ export class LiveSky {
   // Vista pequeña de un cielo, mirando un poco al lado del sol o de la luna.
   thumb(eff, sun, look, gain, canvas) {
     const w = 208, h = 132, rt = (this.view ||= new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, depthBuffer: false })), px = new Float32Array(w * h * 4), lon = Math.atan2(look.z, look.x) / 6.28318531 + 0.75; rt.scissorTest = true;
-    this.use(this.values(eff, sun), 22, w, 0); this.uniforms.uMedida.value.set(w, h); this.uniforms.uVista.value.set(lon - 0.1, 0.5, 0.3, 0.38); this.paint(rt, 0, 1); this.uniforms.uVista.value.set(0, 0, 1, 1);
+    const v = this.values(eff, sun); if (eff.clima?.rayos_activos) Object.assign(v, { destello: 0.8, rayo_azimut: Math.atan2(look.x, look.z) - 0.55, rayo_semilla: 5 }); // en la miniatura, un rayo
+    this.use(v, 22, w, 0); this.uniforms.uMedida.value.set(w, h); this.uniforms.uVista.value.set(lon - 0.1, 0.5, 0.3, 0.38); this.paint(rt, 0, 1); this.uniforms.uVista.value.set(0, 0, 1, 1);
     this.renderer.readRenderTargetPixels(rt, 0, 0, w, h, px); let mean = 0; for (let i = 0; i < px.length; i += 4) mean += Math.min(3, (px[i] + px[i + 1] + px[i + 2]) / 3); mean /= w * h; const k = gain(mean), im = new ImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = (y * w + x) * 4, b = ((h - 1 - y) * w + x) * 4; for (let c = 0; c < 3; c++) { const v = Math.min(1, px[a + c] * k); im.data[b + c] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055); } im.data[b + 3] = 255; }
     canvas.width = w; canvas.height = h; canvas.getContext('2d').putImageData(im, 0, 0);

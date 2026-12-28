@@ -363,7 +363,7 @@ export function buildUI(app) {
       body.append(grid); for (const [v, c] of jobs) { await new Promise((r) => requestAnimationFrame(r)); if (!open || mine !== turn) return; try { await app.skyThumb(v, c); } catch (e) { console.error(e); app.toast('No se pudieron dibujar las vistas previas. Los cielos se pueden elegir igual.', 'warn'); return; } }
     };
     const show = () => { const mine = ++turn; if (tab === 'azar') { body.replaceChildren(h('.row', {}, select(Object.fromEntries(RANDOM_KINDS.map((k) => [k, k])), ui.skyKind || 'Cualquiera', (x) => { ui.skyKind = x; show(); }), h('button.primary', { onclick: () => show() }, 'Aleatorizar otra vez'))); fill(Array.from({ length: 12 }, () => randomSky(ui.skyKind)), mine); } else { body.replaceChildren(); fill(SKY_GROUPS[tab], mine); } };
-    const d = dialog(`Cielos para «${app.moment.name}»`, [seg(tabs, tab, (x) => { tab = x; show(); }), h('p.note', {}, 'Elige uno y después retócalo en Ambiente. Sustituye el cielo y quita el clima de este momento. Ctrl+Z vuelve al anterior.'), body], { width: 1080, onclose: () => { open = false; } }); show();
+    const d = dialog(`Cielos para «${app.moment.name}»`, [seg(tabs, tab, (x) => { tab = x; show(); }), h('p.note', {}, 'Elige uno y después retócalo en Ambiente. Sustituye el cielo y el clima de este momento. Los rayos y los sonidos salen en el juego. Ctrl+Z vuelve al anterior.'), body], { width: 1080, onclose: () => { open = false; } }); show();
   }
   async function skyDialog(start = 'cielo') {
     if (await missing('entorno')) return; const v = app.moment.values, sel = { cielo: v.cielo, clima: v.clima }; let tab = start; const grid = h('.grid', { style: '--cell:158px;min-height:46vh' }), sum = h('span.note', { style: 'flex:1' });

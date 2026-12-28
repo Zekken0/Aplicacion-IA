@@ -65,7 +65,7 @@ export function tuneWaterBy(v, w) {
 
 // Ambientes de un clic. `dia` son los valores del momento activo; el resto, efectos encendidos.
 // La altura de la bruma se cuenta desde el suelo del mapa.
-const day = (cielo, x) => ({ cielo, clima: null, sunElevation: null, sunAzimuth: null, sunColor: null, sunIntensity: 1, ambient: 1, fog: 5, fogColor: null, ...x });
+const day = (cielo, x) => ({ cielo, clima: null, sunElevation: null, sunAzimuth: null, sunColor: null, sunIntensity: 1, ambient: 1, fog: 5, fogColor: null, mezcla: 1, ajustes: null, titulo: null, ...x });
 export const PRESETS = [
   { id: 'sunny', name: 'Sunny Day', note: 'Día soleado', dia: day('Nubes de verano', { sunElevation: 52, sunIntensity: 1.15, ambient: 1.05, fog: 3 }), fx: { gi: { rebote: 0.7, oclusion: 0.9 }, aerial: { fuerza: 0.45, distancia: 1200 }, bloom: { intensidad: 0.25, umbral: 0.9 }, grading: { contraste: 1.06, saturacion: 1.18, temperatura: 0.08 }, wind: { fuerza: 0.3 }, pbr: {}, normal: {} } },
   { id: 'golden', name: 'Golden Hour', note: 'Atardecer dorado', dia: day('Atardecer', { sunElevation: 12, sunIntensity: 1.5, sunColor: '#ffc48a', ambient: 1.15, fog: 7, fogColor: '#efc3a0' }), fx: { gi: {}, volfog: { densidad: 0.1, altura: 3, caida: 10, rayos: 1.2, color: '#ffe4c6' }, aerial: { fuerza: 0.4, distancia: 1200, color: '#eec0a0' }, bloom: { intensidad: 0.6, umbral: 0.7, radio: 0.75 }, grading: { contraste: 1.06, saturacion: 1.1, brillo: 1.12, temperatura: 0.15 }, vignette: { fuerza: 0.3 }, wind: { fuerza: 0.25 }, particles: { tipo: 'polen', cantidad: 0.35, color: '#ffdf9e' }, pbr: {}, normal: {} } },

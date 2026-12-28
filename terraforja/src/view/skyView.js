@@ -52,7 +52,10 @@ export class SkyView {
       fragmentShader: `varying vec3 vD;${SKY_GLSL}\nvoid main() { gl_FragColor = vec4(cielo(normalize(vD)), 1.0);\n#include <colorspace_fragment>\n}` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = -10;
   }
+  // La imagen de un cielo en vivo cambia sola al ir mejorando.
+  refresh() { if (this.last) this.set(...this.last); }
   set(a, b, mix) {
+    this.last = [a, b, mix];
     const u = this.uniforms, put = (s, t, v) => { t.value = s?.sky ? s.sky.tex : this.blank; v.value.set(s?.sky && !this.plain ? s.sky.gain : 0, (s?.turn || 0) / 360, 0, 0); };
     put(a, u.uCieloA, u.uAjusteA); put(b, u.uCieloB, u.uAjusteB); u.uMezcla.value = b ? mix : 0;
   }

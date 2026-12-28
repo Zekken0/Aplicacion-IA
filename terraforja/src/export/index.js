@@ -1,3 +1,4 @@
+import { tuneSkyFiles } from '../core/skyTune.js';
 import * as THREE from 'three';
 import { toGlb } from '../assets/importer.js';
 import { localEffect, LOCAL } from '../core/zones.js';
@@ -92,7 +93,7 @@ function grassPart(parts, keep) {
   const { geometry: s, material } = parts[0], b = blades(s.attributes.position.array, s.index?.array), g = s.clone(); g.setIndex(b.list.filter((x) => keep(x, b.extent)).flatMap((x) => x.tri)); return g.index.count ? [{ geometry: g.toNonIndexed(), material }] : null;
 }
 const flatColor = (w) => new THREE.Color().setRGB(...['shallow_color', 'deep_color'].map((k) => w[k].slice(1)).reduce((a, b) => a.map((v, i) => (v + b[i]) / 2)), THREE.SRGBColorSpace);
-export async function exportMap(engine, map, view, { base, refOk, layerBytes, environments, inProject, water: w, waterOf, bodies, seaCut, around, farTrees, horizonParts, grassParts, plantScene, look, looks }) {
+export async function exportMap(engine, map, view, { base, refOk, layerBytes, environments, skyLabels, inProject, water: w, waterOf, bodies, seaCut, around, farTrees, horizonParts, grassParts, plantScene, look, looks }) {
   waterColor = flatColor(w);
   // Copia con lo que rodea al mapa: árboles lejanos y, si alguna zona cae en el mar, el mar recortado.
   const doc = { ...map, assets: new Map(map.assets), objects: new Map(map.objects), env: { ...map.env } }, limits = map.env.alrededores.limites ? map.terrain.size / 2 : 0;
@@ -145,7 +146,7 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
     models.set(a.id, m);
   }
   const layers = await Promise.all(doc.layers.map(async (l, i) => ({ name: l.name, slug: slug(l.name), tile: l.tile, bytes: await layerBytes(i) })));
-  const moments = environments.map(({ moment, files }) => ({ moment, files: new Map(files.map(([f, b]) => [f, b instanceof Uint8Array ? b : new Uint8Array(b)])) })), hasGrass = doc.terrain.grass.some((v) => v > 0);
+  const moments = environments.map(({ moment, files, hdr }) => ({ moment, files: tuneSkyFiles(new Map(files.map(([f, b]) => [f, b instanceof Uint8Array ? b : new Uint8Array(b)])), moment.values, skyLabels, hdr) })), hasGrass = doc.terrain.grass.some((v) => v > 0);
   const volumes = [...doc.objects.values()].filter((o) => o.amb && !o.hidden).sort((a, b) => b.s[0] * b.s[1] * b.s[2] - a.s[0] * a.s[1] * a.s[2]).map((o) => ({ nombre: o.name, p: o.p, q: o.q, s: o.s.map(Math.abs), transicion: o.amb.transicion, clima: o.amb.clima, efectos: Object.fromEntries(LOCAL.map((id) => [id, localEffect(o.amb, id)]).filter(([, e]) => e)) }));
   const ctx = { volumes, fx: Object.defineProperty(readEffects(doc.env), 'volfogZonas', { value: volumes.some((o) => o.efectos.volfog?.on) }), waters, limits, packs, moments, water: w, waterColor: `#${waterColor.getHexString()}`, inProject, places, look, looks, doc, base, refOk, models, layers, slug: slug(doc.name) };
   const horizonModels = [...new Set(places.map((p) => p.model))];

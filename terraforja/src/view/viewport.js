@@ -4,6 +4,8 @@ import { TerrainView } from './terrainView.js';
 import { GrassView } from './grassView.js';
 import { ObjectsView, objMatrix } from './objectsView.js';
 import { SkyView } from './skyView.js';
+import { LiveSky } from './liveSky.js';
+import { ClimateView } from './climateView.js';
 import { WaterView } from './waterView.js';
 import { UnderwaterView } from './underwaterView.js';
 import { waveHeight } from '../core/waves.js';
@@ -34,11 +36,11 @@ export class Viewport {
     this.terrainView = new TerrainView(); this.objects = new ObjectsView();
     this.sun = new THREE.DirectionalLight('#fff', 2); this.hemi = new THREE.HemisphereLight('#fff', '#666', 1);
     this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.6;
-    this.sky = new SkyView(); this.water = new WaterView(this.sky); connect(this.sky.uniforms, { sol_dir: this.water.uniforms.sol_dir, sol_luz: this.water.uniforms.sol_luz }); this.weather = new WeatherView(); this.fire = new EmittersView(); this.fx = null; this.zones = []; this.weights = new Map(); this.lights = []; this.grass = new GrassView(this.water.uniforms); this.under = new UnderwaterView(this.water); this.waterAt = () => null; /* agua en un punto: { level, values } */ this.horizon = new HorizonView(); this.around = new SurroundView(this.terrainView); this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.sky = new SkyView(); this.water = new WaterView(this.sky); connect(this.sky.uniforms, { sol_dir: this.water.uniforms.sol_dir, sol_luz: this.water.uniforms.sol_luz }); this.weather = new WeatherView(); this.live = new LiveSky(this.renderer); this.climate = new ClimateView(); this.ground = [0, 0, 0]; this.fire = new EmittersView(); this.fx = null; this.zones = []; this.weights = new Map(); this.lights = []; this.grass = new GrassView(this.water.uniforms); this.under = new UnderwaterView(this.water); this.waterAt = () => null; /* agua en un punto: { level, values } */ this.horizon = new HorizonView(); this.around = new SurroundView(this.terrainView); this.sunDir = new THREE.Vector3(0, 1, 0);
     this.ghost = new THREE.Group(); this.overlay = new THREE.Group();
     // Número fijo de luces: cambiarlo obligaría a recompilar los materiales.
     this.lamps = Array.from({ length: 8 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
-    this.scene.add(this.sky.mesh, this.horizon.group, this.around.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.weather.group, this.fire.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
+    this.scene.add(this.sky.mesh, this.horizon.group, this.around.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.weather.group, this.climate.group, this.fire.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
     const self = this;
     this.rig = new CameraRig(this.camera, canvas, { world: { ground: (x, z) => (this.t ? this.t.heightAt(x, z) : 0), water: (x, z) => this.waterSurface(x, z), get limit() { return self.t ? self.t.size / 2 : 100; } }, changed: () => { this.moved = true; this.invalidate(); } });
     this.gizmo = new TransformControls(this.camera, canvas); this.pivot = new THREE.Object3D();
@@ -70,6 +72,7 @@ export class Viewport {
     // Lluvia, viento o nubes: hasta 30 imágenes por segundo, y se paran igual que el agua.
     if (this.fxMoves && (this.heavy || 0) < 4 && document.hasFocus() && now - this.lastInput < 8000 && now - (this.lastFx || 0) > 32) { this.lastFx = now; this.onlyWater = !this.need; this.need = true; }
     this.fxTime = (this.fxTime || 0) + dt;
+    if (this.live.step(now, dt, document.hasFocus() && now - this.lastInput < 60000)) { this.sky.refresh(); this.need = true; }
     const a = this.rig.tick(dt), b = this.onFrame(dt);
     if (!this.need && !a && !b) { this.streak = 0; return; }
     if (this.fxMoves) this.advance(Math.min((now - (this.lastDraw || now)) / 1000, 0.1)); this.lastDraw = now;
@@ -90,7 +93,7 @@ export class Viewport {
 
   render() {
     const c = this.camera.position;
-    this.sky.mesh.position.copy(c); this.sky.uniforms.uOjoNubes.value.copy(c); for (const m of this.weather.group.children) m.material.uniforms.uOjo.value.copy(c); this.water.update(c);
+    this.sky.mesh.position.copy(c); this.sky.uniforms.uOjoNubes.value.copy(c); for (const m of this.weather.group.children) m.material.uniforms.uOjo.value.copy(c); this.climate.place(c, this.pixel); this.water.update(c);
     this.terrainView.updateLod(c); this.grass.update(c);
     if (this.objects.update(c, this.rig.active ? c : this.rig.target, this.rig.active ? 0 : this.rig.dist * 1.2)) this.renderer.shadowMap.needsUpdate = true;
     if (this.q.shadow) {
@@ -104,7 +107,7 @@ export class Viewport {
     this.placeLamps(); for (const m of this.objects.group.children) if (m.userData.volume) m.visible = m.count > 0 && !this.rig.walking;
     const level = this.waterSurface(c.x, c.z);
     this.wet = level !== null && c.y < level + 0.2;
-    this.weather.group.visible = !this.wet; // bajo el agua no llueve
+    this.weather.group.visible = this.climate.group.visible = !this.wet; // bajo el agua no llueve
     const R = this.renderer, draw = (out) => { if (this.wet) { const w = this.waterAt(c.x, c.z); return this.under.render(R, this.scene, this.camera, w.level, w.values, out); } R.setRenderTarget(out); R.render(this.scene, this.camera); return null; };
     if (!this.post) draw(null);
     else {
@@ -135,7 +138,7 @@ export class Viewport {
     const L = this.look, f = blendZones({ ...this.fxBase, fog: { on: true, cantidad: L.fog * 1e4, color: `#${L.haze.getHexString()}` } }, list), u = this.water.uniforms; this.fx = f; const d = f.fog.on ? f.fog.cantidad * 1e-4 : 0;
     if (d > 0) { this.scene.fog ||= new THREE.FogExp2(); this.scene.fog.color.set(f.fog.color); this.scene.fog.density = d; } else this.scene.fog = null; u.uNiebla.value.set(f.fog.color); u.uDensidad.value = d;
     if (needsPost(this.fxBase) || zonesNeedPost(this.zones)) this.post ||= new PostView(); else { this.post?.free(); this.post = null; }
-    this.weather.set(f, windVector(f), Math.min(1, 0.35 + L.power * 0.25)); this.fire.uniforms.uAire.value.set(...windVector(f)); this.fxMoves = moves(f) || this.fire.mesh.visible || this.lights.some((l) => l.parpadeo > 0);
+    this.weather.set(f, windVector(f), Math.min(1, 0.35 + L.power * 0.25)); this.fire.uniforms.uAire.value.set(...windVector(f)); this.fxMoves = moves(f) || this.climate.on || this.fire.mesh.visible || this.lights.some((l) => l.parpadeo > 0);
   }
   // Luces y efectos pegados a los objetos, además de las zonas.
   updateExtras(objects, assets) {
@@ -155,17 +158,24 @@ export class Viewport {
   advance(dt) {
     this.fire.uniforms.uT.value += dt; for (const l of this.lamps) { const o = l.userData.o; if (o?.parpadeo > 0) l.intensity = o.fuerza * flicker(this.fxTime || 0, o.seed, o.parpadeo); }
     const f = this.fx, u = this.sky.uniforms.uNubes2.value, [x, z] = windVector(f), k = f.clouds.velocidad * dt * 6; surface.uFxT.value += dt;
-    u.x -= (f.wind.on ? x * 3 + 0.4 : 1) * k; u.y -= (f.wind.on ? z * 3 : 0.5) * k; this.weather.update(dt, this.camera.position);
+    u.x -= (f.wind.on ? x * 3 + 0.4 : 1) * k; u.y -= (f.wind.on ? z * 3 : 0.5) * k; this.weather.update(dt, this.camera.position); this.climate.update(dt, this.camera.position, this.pixel);
   }
   // Reparte los valores de Environment Settings por la escena.
   setEffects(f) {
     this.fxBase = this.fx = f; const [x, z] = windVector(f), c = new THREE.Color(), U = this.sky.uniforms;
-    surface.uFxViento.value.set(x, z, 0, f.wind.rachas); surface.uFxClima.value.set(f.rain.on ? f.rain.mojado : 0, f.snow.on ? f.snow.cuajada : 0, f.rain.on ? f.rain.charcos : 0, 0); surface.uFxLuz.value.set(f.pbr.on ? f.pbr.brillo : 0, Math.max(f.reflections.on ? f.reflections.fuerza : 0, f.rain.on && f.rain.mojado + f.rain.charcos > 0 ? 0.6 : 0), 0, 0);
+    this.wetGround(); surface.uFxViento.value.set(x, z, 0, f.wind.rachas); surface.uFxLuz.value.set(f.pbr.on ? f.pbr.brillo : 0, Math.max(f.reflections.on ? f.reflections.fuerza : 0, (f.rain.on && f.rain.mojado + f.rain.charcos > 0) || this.ground[0] + this.ground[2] > 0 ? 0.6 : 0), 0, 0);
     for (const [k, v] of [['suelo', surface.uFxSuelo], ['objetos', surface.uFxObjeto]]) v.value.set(hits(f.roughness, k) ? f.roughness.valor : -1, hits(f.metallic, k) ? f.metallic.valor : -1, hits(f.normal, k) ? f.normal.fuerza : 0, 0);
     c.set(f.sky.tinte); U.uCieloTono.value.set(c.r * f.sky.brillo, c.g * f.sky.brillo, c.b * f.sky.brillo, f.sky.saturacion); this.sky.plain = !f.sky.on;
     U.uNubes.value.set(f.clouds.on ? f.clouds.cantidad : 0, f.clouds.altura, f.clouds.tamano, f.clouds.opacidad); U.uNubes2.value.z = f.clouds.sombra;
     if (this.look) this.mix();
     this.setShadows(); this.shadowAt.set(1e9, 0, 0); this.invalidateShadows();
+  }
+  get pixel() { return (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.canvas.height); } // lo que mide un píxel a un metro
+  // Suelo mojado, nieve y charcos: lo que pidan el clima del cielo o los efectos, lo mayor de los dos.
+  wetGround() { const f = this.fxBase, g = this.ground; if (f) surface.uFxClima.value.set(Math.max(g[0], f.rain.on ? f.rain.mojado : 0), Math.max(g[1], f.snow.on ? f.snow.cuajada : 0), Math.max(g[2], f.rain.on ? f.rain.charcos : 0), 0); }
+  setClimate(eff, look, gain) {
+    const c = eff?.clima, k = c?.intensidad || 0; this.climate.set(eff, [look.sun.r, look.sun.g, look.sun.b].map((x) => (x * look.power) / Math.PI), gain); this.ground = c ? [c.humedad * k, c.nieve_suelo * k, c.charcos * k] : [0, 0, 0];
+    if (this.fxBase) this.setEffects(this.fxBase); if (c) this.climate.update(0, this.camera.position, this.pixel); this.invalidate();
   }
   setShadows() { const f = this.fx?.shadows, s = this.sun.shadow; this.renderer.shadowMap.enabled = this.sun.castShadow = this.q.shadow > 0 && f?.on !== false; s.intensity = f?.fuerza ?? 1; s.radius = f?.suavidad ?? 1; }
   // Altura del agua con su ola en un punto, o null si ahí no hay.
@@ -180,7 +190,7 @@ export class Viewport {
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.need = true;
   }
   setQuality(id) {
-    const q = (this.q = QUALITY[id] || QUALITY.media);
+    const q = (this.q = QUALITY[id] || QUALITY.media); this.live.setQuality(QUALITY[id] ? id : 'media');
     this.baseRatio = this.ratio = q.ratio === 0.75 ? 0.75 : Math.min(devicePixelRatio, q.ratio);
     this.renderer.setPixelRatio(this.ratio);
     this.terrainView.lodScale = q.lod; this.grass.far = q.grass; this.grass.reset(); this.objects.vegFar = q.veg; this.objects.cam.x = 1e9; this.water.uniforms.lod_distance.value = q.water;

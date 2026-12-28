@@ -1,7 +1,7 @@
 import { SURROUND_DEFAULT } from './surround.js';
 
 // Momentos del día: cada uno guarda su propia configuración de sol, cielo y niebla.
-export const VALUES = { cielo: 'Día despejado', clima: null, sunElevation: null, sunAzimuth: null, sunIntensity: 1, sunColor: null, ambient: 1, fog: 5, fogColor: null };
+export const VALUES = { cielo: 'Día despejado', clima: null, sunElevation: null, sunAzimuth: null, sunIntensity: 1, sunColor: null, ambient: 1, fog: 5, fogColor: null, mezcla: 1, ajustes: null, titulo: null }; // mezcla: cuánto cambia el clima tu cielo; ajustes: valores propios del cielo y del clima; titulo: nombre del cielo listo
 export const defaultMoments = () => [
   { id: 'amanecer', name: 'Amanecer', values: { ...VALUES, cielo: 'Amanecer de ensueño', fog: 9 } },
   { id: 'dia', name: 'Día', values: { ...VALUES } },
@@ -9,7 +9,7 @@ export const defaultMoments = () => [
   { id: 'niebla', name: 'Niebla', values: { ...VALUES, clima: 'Niebla densa', fog: 45 } },
 ];
 export const ENV_DEFAULT = () => ({ water: false, waterLevel: 4, waterStyle: 'Lago', momentos: defaultMoments(), momento: 'dia', ciclo: { on: false, segundos: 60, cambio: 0.3 }, horizonte: null, alrededores: { ...SURROUND_DEFAULT }, aguaPropia: {}, inicio: null, efectos: {} }); // aguaPropia: estilo -> valores cambiados; inicio: dónde empieza Probar
-export const skyKey = (v) => `${v.cielo}|${v.clima || ''}`;
+export const skyKey = (v) => `${v.cielo}|${v.clima || ''}${v.clima && (v.mezcla ?? 1) < 1 ? `|${v.mezcla}` : ''}`;
 
 // Entornos de versiones anteriores: un solo ambiente con los valores sueltos.
 export function upgradeEnv(old = {}) {

@@ -13,7 +13,7 @@ export function packProject(doc) {
   let n = 0;
   // Panoramas de los cielos en uso: el mapa se ve igual en otro equipo.
   const used = new Set(doc.env.momentos.map((m) => skyKey(m.values))), skies = [];
-  for (const [key, s] of doc.skies || []) if (used.has(key) && !s.bundled) { files[`cielos/${skies.length}.hdr`] = [s.hdr, { level: 1 }]; skies.push({ key, scene: s.scene }); }
+  for (const [key, s] of doc.skies || []) if (used.has(key) && !s.bundled) { files[`cielos/${skies.length}.hdr`] = [s.hdr, { level: 1 }]; skies.push({ key, scene: s.scene, entorno: s.entorno, tiempo: s.tiempo }); }
   if (doc.grass.glb) files['cesped.glb'] = [doc.grass.glb, opt];
   for (const a of doc.assets.values()) {
     const { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half, zone, water } = a, rec = { id, name, kind, cat, builtin, catalog, refs, collision, scale, size, children, scene, packScene, plant, points, half, zone, water };
@@ -39,6 +39,6 @@ export function unpackProject(bytes) {
   return {
     name: j.name, terrain: t, assets, layers: j.layers.slice(0, LAYERS).map((l, i) => ({ ...l, bytes: z[`texturas/${i}.img`] })),
     objects: new Map(j.objects.filter((o) => assets.has(o.asset)).map((o) => [o.id, o])), env: upgradeEnv(j.env), grass: { ...GRASS_DEFAULT, ...(j.version >= 2 ? j.grass : {}), glb: z['cesped.glb'] }, nextId: j.nextId, version: j.version,
-    skies: new Map((j.skies || []).map((s, i) => [s.key, { scene: s.scene, hdr: z[`cielos/${i}.hdr`] }])),
+    skies: new Map((j.skies || []).map((s, i) => [s.key, { scene: s.scene, entorno: s.entorno, tiempo: s.tiempo, hdr: z[`cielos/${i}.hdr`] }])),
   };
 }

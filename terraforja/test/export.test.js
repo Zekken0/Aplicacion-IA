@@ -60,8 +60,9 @@ it('los cambios del agua llegan a Godot y a Unity', () => {
 it('en Unity el rumbo del agua se refleja con el mapa', () => { const p = waterProps({ flow_direction: 30, wave_direction: 10, deep_color: ['c', 0, 0.5, 1] }); expect(p.find((x) => x.nombre === 'flow_direction').v).toEqual([-30]); expect(p.find((x) => x.nombre === 'deep_color')).toEqual({ nombre: 'deep_color', color: true, v: [0, 0.5, 1, 1] }); });
 it('guardar y abrir conserva cada zona de agua con sus ajustes', async () => {
   const { packProject, unpackProject } = await import('../src/project.js'), { Terrain } = await import('../src/core/terrain.js'), { ENV_DEFAULT } = await import('../src/core/moments.js'), { GRASS_DEFAULT } = await import('../src/core/grass.js');
-  const a = { id: 'agua:1', name: 'Lago', kind: 'water', refs: {}, scale: 1, zone: { seed: [1, 2], level: 3 }, water: { estilo: 'Río', propia: { Río: { flow_speed: 4 } } } }, env = ENV_DEFAULT(); env.alrededores.tipo = 'montanas';
-  const d = unpackProject(packProject({ name: 'x', terrain: new Terrain(128, 129), layers: [], assets: new Map([[a.id, a]]), objects: new Map([['o1', { id: 'o1', asset: a.id, p: [0, 3, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env, grass: { ...GRASS_DEFAULT }, nextId: 2 }));
+  const a = { id: 'agua:1', name: 'Lago', kind: 'water', refs: {}, scale: 1, zone: { seed: [1, 2], level: 3 }, water: { estilo: 'Río', propia: { Río: { flow_speed: 4 } } } }, env = ENV_DEFAULT(); env.alrededores.tipo = 'montanas'; env.momentos[1].values.ajustes = { cielo: { cloud_speed: 7, cloud_color: ['c', 1, 0, 0.5] }, clima: { viento_fuerza: 3 }, capasNuevas: 1 }; const skies = new Map([['Día despejado|', { hdr: new Uint8Array([1, 2]), scene: 's', entorno: 'e', tiempo: 't' }]]);
+  const d = unpackProject(packProject({ name: 'x', terrain: new Terrain(128, 129), layers: [], assets: new Map([[a.id, a]]), objects: new Map([['o1', { id: 'o1', asset: a.id, p: [0, 3, 0], q: [0, 0, 0, 1], s: [1, 1, 1] }]]), env, grass: { ...GRASS_DEFAULT }, nextId: 2, skies }));
+  expect(d.env.momentos[1].values.ajustes).toEqual(env.momentos[1].values.ajustes); expect(d.skies.get('Día despejado|')).toMatchObject({ entorno: 'e', tiempo: 't' });
   expect(d.assets.get(a.id)).toMatchObject({ zone: a.zone, water: a.water }); expect(d.env.alrededores).toEqual(env.alrededores);
 });
 

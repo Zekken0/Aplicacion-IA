@@ -10,6 +10,8 @@ import { ScatterGrid, scatterPoints } from './core/scatter.js';
 import { sampleCurve, carvePath, ribbon } from './core/path.js';
 import { GRASS_DEFAULT } from './core/grass.js';
 import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
+import { parseSky, effectiveSky, hasTuning, flip, MOON } from './core/skyTune.js';
+import { dirOf } from './view/liveSky.js';
 import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
 import { ZONES, newZone, localEffect } from './core/zones.js';
 import { readValues, writeProject } from './core/paint.js';
@@ -327,11 +329,11 @@ export class App extends EventTarget {
     const key = skyKey(v); if (this.skies.has(key)) return this.skies.get(key);
     const own = this.doc.skies?.get(key), base = this.bundledSkies.find((s) => skyKey(s) === key); let raw = null;
     try {
-      if (own?.hdr) raw = own;
-      else if (base) raw = { hdr: new Uint8Array(await (await fetch(`entorno/cielos/${base.archivo}.hdr`)).arrayBuffer()), scene: base.escena, bundled: true };
-      else { const r = await window.api.makeSky({ cielo: v.cielo, clima: v.clima }); raw = { hdr: new Uint8Array(r.hdr), scene: r.scene }; }
-      const nums = (re) => raw.scene.match(re)[1].split(',').map(Number), m = nums(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/), c = nums(/light_color = Color\(([^)]*)\)/), dir = new THREE.Vector3(m[2], m[5], m[8]).normalize();
-      const s = { ...raw, sky: await loadSky(raw.hdr), color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), energy: Number(raw.scene.match(/light_energy = ([\d.]+)/)?.[1] ?? 2), elevation: Math.round(Math.asin(dir.y) * 57.2958), azimuth: Math.round((Math.atan2(dir.x, dir.z) * 57.2958 + 360) % 360) };
+      if (own?.hdr && (own.entorno || !window.api)) raw = own;
+      else if (base) raw = { hdr: new Uint8Array(await (await fetch(`entorno/cielos/${base.archivo}.hdr`)).arrayBuffer()), scene: base.escena, entorno: base.entorno, tiempo: base.tiempo, bundled: true };
+      else { try { const r = await window.api.makeSky({ cielo: v.cielo, clima: v.clima, mezcla: v.clima ? v.mezcla ?? 1 : 1 }); raw = { hdr: new Uint8Array(r.hdr), scene: r.scene, entorno: r.entorno, tiempo: r.tiempo }; } catch (e) { if (!own?.hdr) throw e; raw = own; } } // mapa antiguo sin el programa: solo la imagen
+      const nums = (re) => raw.scene.match(re)[1].split(',').map(Number), w = raw.tiempo || '', wn = (re) => w.match(re)?.[1].split(',').map(Number), m = wn(/^sol_base = Basis\(([^)]*)\)/m) || nums(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/), c = wn(/^sol_color = Color\(([^)]*)\)/m) || nums(/light_color = Color\(([^)]*)\)/), dir = new THREE.Vector3(m[2], m[5], m[8]).normalize();
+      const s = { ...raw, sky: await loadSky(raw.hdr), color: new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace), energy: Number(w.match(/^sol_energia = ([\d.]+)/m)?.[1] ?? raw.scene.match(/light_energy = ([\d.]+)/)?.[1] ?? 2), parsed: raw.entorno ? parseSky(raw.entorno, w) : null, elevation: Math.round(Math.asin(dir.y) * 57.2958), azimuth: Math.round((Math.atan2(dir.x, dir.z) * 57.2958 + 360) % 360) };
       this.skies.set(key, s); return s;
     } catch (e) { console.error(e); this.toast(`No se pudo preparar el cielo «${v.cielo}»: ${e.message}`, 'error'); return null; }
   }
@@ -362,12 +364,64 @@ export class App extends EventTarget {
     const go = async (s) => { e.efectos = structuredClone(s.fx); e.ambiente = s.name; const t = e.momentos.find((x) => x.id === id); if (t) t.values = { ...s.v }; this.applyEffects(); await this.applyEnv(); this.restyleWaters(); this.emit('env'); };
     await go(b); this.record({ label: `ambiente ${p.name}`, undo: () => go(a), redo: () => go(b) });
   }
-  async exportLook(m) { const l = this.lookOf(m.values, await this.getSky(m.values)), hex = (c) => `#${c.getHexString()}`; return { nombre: m.name, id: m.id, dir: l.dir.toArray(), sun: hex(l.sun), power: l.power, haze: hex(l.haze), fog: l.fog }; }
+  async exportLook(m) { const st = await this.skyState(m), l = this.lookOf(st.v, st.s), hex = (c) => `#${c.getHexString()}`; return { nombre: m.name, id: m.id, dir: l.dir.toArray(), sun: hex(l.sun), power: l.power, haze: hex(l.haze), fog: l.fog }; }
   mixLook(a, b, k) { const c = (n) => a[n].clone().lerp(b[n], k), f = (n) => a[n] + (b[n] - a[n]) * k; return { dir: c('dir').normalize(), sun: c('sun'), power: f('power'), up: c('up'), down: c('down'), ambient: f('ambient'), haze: c('haze'), fog: f('fog') }; }
+  // Estado de un momento con sus ajustes: qué luz, qué imagen de cielo y qué clima tiene.
+  // El cielo se dibuja en vivo si se ha cambiado algo o si se mueven las nubes; si no, basta su panorama.
+  async skyState(m) {
+    const v = m.values, base = await this.getSky(v); if (!base?.parsed) return { v, s: base, eff: null };
+    const eff = effectiveSky(base.parsed, v), k = eff.cielo; let vv = v, s = base;
+    if (eff.night) { vv = { ...v, sunElevation: k.moon_elevation, sunAzimuth: flip(k.moon_azimuth) }; s = { ...s, energy: MOON, color: new THREE.Color().setRGB(...k.moon_color.slice(1), THREE.SRGBColorSpace) }; }
+    if (hasTuning(v) || eff.night || this.view.live.moving || (v.sunElevation != null && k.follow_light && Math.abs(v.sunElevation - base.elevation) > 1)) {
+      const live = this.view.live; if (!live.ready) { live.load().then(() => { if (this.doc && live.ready) this.applyEnv(); }).catch((e) => { if (!live.failed) { live.failed = true; console.error(e); this.toast('Tu tarjeta gráfica no pudo dibujar el cielo en vivo. Los cambios se guardan y se ven en el juego.', 'warn'); } }); return { v: vv, s, eff }; }
+      const e = live.prepare(m.id, eff, this.skySun(eff, vv, s)), gain = base.sky.gain * (eff.night && m.values.ajustes?.cielo?.exposicion === undefined ? 1 : k.exposicion / effectiveSky(base.parsed).cielo.exposicion) * Math.min(3, (base.sky.mean / Math.max(e.mean, 0.004)) ** 0.35);
+      s = { ...s, elevation: vv.sunElevation ?? s.elevation, azimuth: vv.sunAzimuth ?? s.azimuth, sky: { get tex() { return e.tex; }, gain, mean: e.mean, horizon: new THREE.Color(...e.low.map((x) => Math.min(1, x * gain))), entry: e } };
+    }
+    return { v: vv, s, eff };
+  }
+  skySun(eff, v, s) { const k = eff.cielo; return k.follow_light ? dirOf(v.sunElevation ?? s.elevation, v.sunAzimuth ?? s.azimuth) : dirOf(k.sun_elevation, flip(k.sun_azimuth)); }
+  // Panorama de un momento con cambios, para los motores que no leen el cielo en vivo.
+  async bakeSky(m) {
+    const st = await this.skyState(m); if (!st.eff || !(hasTuning(m.values) || m.values.sunElevation != null || m.values.sunAzimuth != null)) return null;
+    try { await this.view.live.load(); return this.view.live.bake(st.eff, this.skySun(st.eff, st.v, st.s)); } catch (e) { console.error(e); return null; }
+  }
+  // Valores que se están viendo, sin esperar a nada.
+  skyNow() { const v = this.moment.values, s = this.skies.get(skyKey(v)); if (!s?.parsed) return null; const e = effectiveSky(s.parsed, v), k = e.cielo; if (k.follow_light) { k.sun_elevation = v.sunElevation ?? s.elevation; k.sun_azimuth = flip(v.sunAzimuth ?? s.azimuth); } return e; }
+  // Dibuja en un lienzo cómo quedaría un cielo listo o al azar.
+  async skyThumb(values, canvas) {
+    const live = this.view.live, base = await this.getSky(values); await live.load(); const eff = effectiveSky(base.parsed, values), k = eff.cielo, sun = this.skySun(eff, values, base);
+    live.thumb(eff, sun, eff.night ? dirOf(k.moon_elevation, flip(k.moon_azimuth)) : sun, (mean) => base.sky.gain * Math.min(3, (base.sky.mean / Math.max(mean, 0.004)) ** 0.35), canvas);
+  }
+  // Pone un cielo listo o al azar en el momento activo. Se puede deshacer.
+  async applySky(values, label = 'cielo') {
+    this.stopCycle(); const id = this.moment.id, a = structuredClone(this.moment.values), b = { ...a, ...structuredClone(values) }, go = async (v) => { const m = this.doc.env.momentos.find((x) => x.id === id); if (m) m.values = structuredClone(v); this.setDirty(); await this.applyEnv(); this.emit('env'); };
+    await go(b); this.record({ label, undo: () => go(a), redo: () => go(b) });
+  }
+  setSkyMotion(on) { this.view.live.setMoving(on); return this.applyEnv(); }
+  // Cambia valores del cielo (`cielo`), del clima (`clima`) o de una capa de partículas (`capa`, número).
+  async tuneSky(kind, patch, layer = 0) {
+    const eff = this.skyNow(), v = this.moment.values, a = (v.ajustes = { ...v.ajustes }), sun = {}; if (!eff) return;
+    if (kind === 'cielo') {
+      patch = { ...patch }; const el = eff.cielo.follow_light || eff.night;
+      if (el) { if ('sun_elevation' in patch) { sun.sunElevation = patch.sun_elevation; delete patch.sun_elevation; } if ('sun_azimuth' in patch) { sun.sunAzimuth = Math.round((flip(patch.sun_azimuth) + 360) % 360); delete patch.sun_azimuth; } }
+      else { if ('moon_elevation' in patch) sun.sunElevation = patch.moon_elevation; if ('moon_azimuth' in patch) sun.sunAzimuth = Math.round((flip(patch.moon_azimuth) + 360) % 360); } // de noche la luz de la escena es la luna
+      a.cielo = { ...a.cielo, ...patch };
+    } else if (kind === 'clima') a.clima = { ...a.clima, ...patch }; else { a.capas = [...(a.capas || [])]; a.capas[layer] = { ...a.capas[layer], ...patch }; for (let i = 0; i < layer; i++) a.capas[i] ||= {}; }
+    // Al tocar el movimiento, que se vea.
+    if (['cloud_speed', 'cloud_direction', 'cloud_evolve'].some((k) => k in patch) && !this.view.live.moving) { this.view.live.setMoving(true); this.emit('sky-motion'); }
+    Object.assign(v, sun); this.setDirty(); await this.applyEnv();
+  }
+  // Vuelve a lo que trae el cielo o el clima elegido.
+  async resetSkyTuning(kind) {
+    const v = this.moment.values, a = { ...v.ajustes }; if (kind === 'cielo') { delete a.cielo; Object.assign(v, { sunElevation: null, sunAzimuth: null }); } else { delete a.clima; delete a.capas; delete a.capasNuevas; } v.ajustes = a; this.setDirty(); await this.applyEnv();
+  }
+  async addClimateLayer() { const v = this.moment.values; v.ajustes = { ...v.ajustes, capasNuevas: (v.ajustes?.capasNuevas || 0) + 1 }; this.setDirty(); await this.applyEnv(); }
+  async removeClimateLayer() { const v = this.moment.values, a = (v.ajustes = { ...v.ajustes }), had = (await this.getSky(v)).parsed.clima.capas.length; if (!a.capasNuevas) return; a.capasNuevas--; if (a.capas) a.capas = a.capas.slice(0, had + a.capasNuevas); this.setDirty(); await this.applyEnv(); }
   slot(v, s) { return { sky: s?.sky, turn: s && v.sunAzimuth != null ? v.sunAzimuth - s.azimuth : 0 }; }
   async applyEnv() {
-    const doc = this.doc, m = this.moment, s = await this.getSky(m.values); if (doc !== this.doc || m !== this.moment) return;
-    this.view.setLook(this.lookOf(m.values, s), this.slot(m.values, s)); this.applyWater(); this.view.invalidateShadows();
+    const doc = this.doc, m = this.moment, st = await this.skyState(m), { v, s } = st; if (doc !== this.doc || m !== this.moment) return;
+    this.view.live.active = [s?.sky.entry].filter(Boolean); this.view.live.forget(new Set(doc.env.momentos.map((x) => x.id)));
+    const look = this.lookOf(v, s); this.view.setLook(look, this.slot(v, s)); this.view.setClimate(st.eff, look, s?.sky.gain ?? 1); this.applyWater(); this.view.invalidateShadows();
   }
   // ---------- aguas ----------
   // El mar general y cada zona, lago o río tienen su propio estilo y sus propios ajustes.
@@ -513,12 +567,17 @@ export class App extends EventTarget {
   lookWater() { const b = this.deepest(); if (!b) return this.toast('Esta agua queda por debajo del suelo: sube su nivel.', 'warn'); this.view.rig.pitch = -0.45; this.view.rig.focus(new THREE.Vector3(b.x, b.l, b.z), Math.max(30, this.doc.terrain.size * 0.16)); }
   // Cambia la configuración del momento activo y solo esa.
   async setMoment(patch) {
-    const v = this.moment.values; Object.assign(v, patch);
+    const v = this.moment.values, was = { cielo: v.cielo, clima: v.clima }; Object.assign(v, patch);
+    // Otro cielo empieza de cero. Otro clima conserva lo cambiado en el cielo, salvo lo que trae él.
+    if ('cielo' in patch || 'clima' in patch) {
+      if (was.clima !== v.clima) v.mezcla = 1; if (was.cielo !== v.cielo || !v.titulo) v.titulo = null; const a = v.ajustes, next = {}; if (a?.cielo && was.cielo === v.cielo) { const own = v.clima ? (await this.getSky(v))?.parsed?.clima?.cielo || {} : {}; next.cielo = Object.fromEntries(Object.entries(a.cielo).filter(([k]) => !(k in own))); }
+      if (a && was.clima === v.clima) Object.assign(next, { clima: a.clima, capas: a.capas, capasNuevas: a.capasNuevas }); v.ajustes = Object.keys(next).length ? JSON.parse(JSON.stringify(next)) : null;
+    }
     if ('cielo' in patch || 'clima' in patch) Object.assign(v, { sunElevation: null, sunAzimuth: null, sunColor: null, fogColor: null });
     this.setDirty(); await this.applyEnv();
   }
   async selectMoment(id) { this.stopCycle(); this.doc.env.momento = id; this.setDirty(); await this.applyEnv(); this.emit('env'); }
-  addMoment(name) { const id = `m${Date.now().toString(36)}`; this.doc.env.momentos.push({ id, name, values: { ...this.moment.values } }); return this.selectMoment(id); }
+  addMoment(name) { const id = `m${Date.now().toString(36)}`; this.doc.env.momentos.push({ id, name, values: structuredClone(this.moment.values) }); return this.selectMoment(id); }
   removeMoment() { const e = this.doc.env; if (e.momentos.length < 2) return; e.momentos = e.momentos.filter((m) => m.id !== e.momento); return this.selectMoment(e.momentos[0].id); }
   moveMoment(d) { const l = this.doc.env.momentos, i = l.indexOf(this.moment), j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; this.setDirty(); this.emit('env'); }
   setWaterOptions(patch) {
@@ -528,14 +587,14 @@ export class App extends EventTarget {
     Object.assign(e, patch); this.applyWater(); this.setDirty(); if ('water' in patch || 'waterLevel' in patch) this.surroundSoon();
   }
   async playCycle() {
-    const l = this.doc.env.momentos, skies = []; for (const m of l) skies.push(await this.getSky(m.values));
-    const start = l.indexOf(this.moment) * this.doc.env.ciclo.segundos; this.cycle = { time: start, looks: l.map((m, i) => this.lookOf(m.values, skies[i])), slots: l.map((m, i) => this.slot(m.values, skies[i])), last: 0 }; this.emit('env');
+    const l = this.doc.env.momentos, st = []; for (const m of l) st.push(await this.skyState(m)); this.view.live.active = st.map((x) => x.s?.sky.entry).filter(Boolean);
+    const start = l.indexOf(this.moment) * this.doc.env.ciclo.segundos; this.cycle = { time: start, looks: st.map((x) => this.lookOf(x.v, x.s)), slots: st.map((x) => this.slot(x.v, x.s)), eff: st.map((x) => x.eff), gains: st.map((x) => x.s?.sky.gain ?? 1), last: 0 }; this.emit('env');
   }
   stopCycle() { if (!this.cycle) return; this.cycle = null; if (this.doc) this.applyEnv(); this.emit('env'); }
   stepCycle(dt) {
     const c = this.cycle, e = this.doc.env.ciclo; c.time += dt * (e.rapido || 1); c.last += dt; if (c.last < 0.05) return false; c.last = 0;
     const { from, to, k } = cycleAt(e, c.looks.length, c.time); this.view.setLook(k > 0 ? this.mixLook(c.looks[from], c.looks[to], k) : c.looks[from], c.slots[from], c.slots[to], k);
-    if (c.from !== from) { c.from = from; this.emit('cycle', this.doc.env.momentos[from]); this.view.invalidateShadows(); } return true;
+    if (c.from !== from) { c.from = from; this.view.setClimate(c.eff[from], c.looks[from], c.gains[from]); this.emit('cycle', this.doc.env.momentos[from]); this.view.invalidateShadows(); } return true;
   }
 
   // ---------- horizonte ----------

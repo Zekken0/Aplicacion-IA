@@ -1,14 +1,13 @@
 import { round } from './common.js';
+import { sunBasis } from '../core/sun.js';
+import { NIGHT } from '../core/skyTune.js';
+export { sunBasis };
 
 // Una escena de Godot por momento del día, a partir de lo que exporta Entorno Studio.
 const text = (b) => (typeof b === 'string' ? b : new TextDecoder().decode(b));
 const line = (s, key, value) => s.replace(new RegExp(`^${key} = .*$`, 'm'), `${key} = ${value}`);
 const col = (hex) => { const n = parseInt(hex.slice(1), 16); return `Color(${round((n >> 16) / 255, 4)}, ${round(((n >> 8) & 255) / 255, 4)}, ${round((n & 255) / 255, 4)}, 1.0)`; };
 
-export function sunBasis(el, az) {
-  const e = (el * Math.PI) / 180, a = (az * Math.PI) / 180, z = [Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)], h = Math.hypot(z[0], z[2]) || 1e-6, x = [z[2] / h, 0, -z[0] / h], y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]];
-  return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]].map((v) => round(v, 6));
-}
 const density = (v) => round(v.fog * 0.00024, 6);
 
 // Ajusta sol y niebla del momento sobre los del estilo elegido.
@@ -16,7 +15,7 @@ function tune(moment, files, fx) {
   const v = !fx ? moment.values : { ...moment.values, ...(fx.directional.on ? {} : { sunIntensity: 0 }), ...(fx.ambient.on ? {} : { ambient: 0 }), ...(fx.fog.on ? {} : { fog: 0 }) }, get = (f) => { const b = files.get(`godot/entorno/${f}`); return b && text(b); };
   let sky = get('cielo.tscn'), environment = get('cielo_environment.tres'), weather = get('clima.tscn');
   const energy = (s, key) => line(s, key, round(Number(s.match(new RegExp(`^${key} = ([\\d.]+)`, 'm'))?.[1] ?? 1) * v.sunIntensity, 5));
-  const basis = v.sunElevation !== null || v.sunAzimuth !== null, was = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').map(Number);
+  const night = v.sunElevation !== null && v.sunElevation < NIGHT && /^shader_parameter\/follow_light = false/m.test(environment), basis = !night && (v.sunElevation !== null || v.sunAzimuth !== null), was = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').map(Number);
   if (basis) {
     const el = v.sunElevation ?? (Math.asin(was[5]) * 180) / Math.PI, az = v.sunAzimuth ?? (Math.atan2(was[2], was[8]) * 180) / Math.PI, b = sunBasis(el, az).join(', ');
     sky = sky.replace(/(type="DirectionalLight3D"[\s\S]*?Transform3D\()[^)]*\)/, `$1${b}, 0, 50, 0)`); if (weather) weather = line(weather, 'sol_base', `Basis(${b})`);
@@ -26,7 +25,8 @@ function tune(moment, files, fx) {
   environment = line(line(environment, 'fog_density', density(v)), 'ambient_light_energy', round(v.ambient, 4));
   if (weather) weather = weather.replace(/("fog_density": )[\d.]+/, `$1${density(v)}`);
   if (v.fogColor) { environment = line(environment, 'fog_light_color', col(v.fogColor)); if (weather) weather = weather.replace(/("fog_light_color": )Color\([^)]*\)/, `$1${col(v.fogColor)}`); }
-  if (fx) { environment = bake(environment, fx); sky = shadows(sky, fx.shadows); }
+  if (weather) { weather = line(weather, 'niebla_densidad', density(v)); if (v.fogColor) weather = line(weather, 'niebla_color', col(v.fogColor)); }
+  if (fx) { environment = bake(environment, fx, v.ajustes?.cielo); sky = shadows(sky, fx.shadows); }
   return { sky, environment, weather };
 }
 
@@ -35,11 +35,12 @@ const white = (c) => c.toLowerCase() === '#ffffff';
 // Sombras de Environment Settings en la luz del sol.
 const shadows = (sky, f) => sky.replace(/^shadow_enabled = .*$/m, `shadow_enabled = ${f.on}\nshadow_opacity = ${round(f.fuerza)}\nshadow_blur = ${round(f.suavidad)}`).replace(/^directional_shadow_max_distance = .*$/m, `directional_shadow_max_distance = ${round(200 * f.distancia)}`);
 // Lo demás va en el propio Environment: Godot lo aplica también en su editor.
-function bake(s, f) {
+function bake(s, f, own = {}) {
   const set = (o) => { for (const [k, v] of Object.entries(o)) s = put(s, k, typeof v === 'number' ? round(v, 5) : v); }, param = (o) => { for (const [k, v] of Object.entries(o)) s = line(s, `shader_parameter/${k}`, typeof v === 'number' ? round(v, 5) : v); }, num = (k, d = 1) => Number(s.match(new RegExp(`^${k} = ([\\d.]+)`, 'm'))?.[1] ?? d);
   if (!f.sky.on) param({ sky_stylize: 1, cloud_cover: 0, cirrus_amount: 0, puffs_amount: 0, tower_amount: 0 });
   if (f.sky.brillo !== 1) set({ background_energy_multiplier: f.sky.brillo }); if (f.sky.saturacion !== 1) param({ sky_saturation: num('shader_parameter/sky_saturation') * f.sky.saturacion }); if (!white(f.sky.tinte)) param({ sky_tint: col(f.sky.tinte) });
-  if (f.clouds.on) param({ cloud_cover: f.clouds.cantidad, cloud_scale: Math.min(8, 2.4 * f.clouds.tamano), cloud_height: Math.min(6, Math.max(0.4, f.clouds.altura / 420)), cloud_density: Math.max(0.05, 1.3 * f.clouds.opacidad), cloud_speed: f.clouds.velocidad, cloud_shadow: f.clouds.sombra, cloud_color: col(f.clouds.color), ...(f.wind.on ? { cloud_direction: ((f.wind.direccion + 180) % 360) - 180 } : {}) });
+  // Lo que se ha cambiado a mano en el cielo manda sobre la capa de nubes.
+  if (f.clouds.on) param(Object.fromEntries(Object.entries({ cloud_cover: f.clouds.cantidad, cloud_scale: Math.min(8, 2.4 * f.clouds.tamano), cloud_height: Math.min(6, Math.max(0.4, f.clouds.altura / 420)), cloud_density: Math.max(0.05, 1.3 * f.clouds.opacidad), cloud_speed: f.clouds.velocidad, cloud_shadow: f.clouds.sombra, cloud_color: col(f.clouds.color), ...(f.wind.on ? { cloud_direction: ((f.wind.direccion + 180) % 360) - 180 } : {}) }).filter(([k]) => own?.[k] === undefined)));
   if (!white(f.ambient.color)) set({ ambient_light_color: col(f.ambient.color), ambient_light_sky_contribution: 0.4 });
   if (f.gi.on) set({ ssao_enabled: true, ssao_radius: f.gi.radio, ssao_intensity: 2 * f.gi.oclusion, ssil_enabled: f.gi.rebote > 0, ssil_radius: f.gi.radio * 2, ssil_intensity: f.gi.rebote, sdfgi_enabled: f.gi.rebote > 0, sdfgi_use_occlusion: true, sdfgi_energy: f.gi.rebote });
   // Densidad base casi nula: la bruma baja la pone un FogVolume del tamaño del mapa.
@@ -56,8 +57,10 @@ function bake(s, f) {
 export const groundParams = (f) => { const at = (x) => x.on && x.donde !== 'objetos', o = {}; if (at(f.roughness)) o.rugosidad = f.roughness.valor; else if (f.pbr.on) o.rugosidad = 0.85; if (at(f.metallic)) o.metal = f.metallic.valor; if (at(f.normal)) o.relieve = f.normal.fuerza; if (f.pbr.on) o.brillo = Math.min(1, 0.5 * f.pbr.brillo); if (f.rain.on) Object.assign(o, { mojado: f.rain.mojado, charcos: f.rain.charcos }); if (f.snow.on) o.nieve = f.snow.cuajada; return o; };
 
 export function momentScene(moment, files, dir, name, fx) {
-  const { sky, environment, weather } = tune(moment, files, fx), out = [[`${name}_cielo.tres`, environment]];
-  let scene = sky.replace('res://entorno/cielo_environment.tres', `${dir}/${name}_cielo.tres`).replace('[node name="Cielo"', '[node name="Ambiente"');
+  const { sky, environment, weather } = tune(moment, files, fx), shade = files.get('godot/entorno/sombra_nubes_material.tres'), out = [[`${name}_cielo.tres`, environment]];
+  // La sombra de las nubes usa los mismos valores que su cielo.
+  if (shade) out.push([`${name}_sombra.tres`, text(shade).replace(/^shader_parameter\/(\w+) = (?!ExtResource).*$/gm, (l, k) => environment.match(new RegExp(`^shader_parameter\\/${k} = .*$`, 'm'))?.[0] ?? l)]);
+  let scene = (shade ? sky.replace('res://entorno/sombra_nubes_material.tres', `${dir}/${name}_sombra.tres`) : sky).replace('res://entorno/cielo_environment.tres', `${dir}/${name}_cielo.tres`).replace('[node name="Cielo"', '[node name="Ambiente"');
   if (weather) {
     out.push([`${name}_clima.tscn`, weather]);
     scene = scene.replace('\n[ext_resource', `\n[ext_resource type="PackedScene" path="${dir}/${name}_clima.tscn" id="clima"]\n[ext_resource`) + '\n[node name="Clima" parent="." instance=ExtResource("clima")]\n';
@@ -72,7 +75,7 @@ export function cycleData(moment, files, weatherPath, fx) {
   const params = [...environment.matchAll(/^shader_parameter\/(\w+) = (?!ExtResource)(.+)$/gm)].map((m) => [m[1], m[2]]);
   const body = environment.slice(environment.lastIndexOf('[resource]')), values = [...body.matchAll(/^(fog_\w+|ambient_light_energy|tonemap_exposure) = ([\d.]+|Color\([^)]*\))$/gm)].map((m) => [m[1], m[2]]);
   const pick = (s, k) => s.match(new RegExp(`^${k} = (.+)$`, 'm'))?.[1], t = sky.match(/type="DirectionalLight3D"[\s\S]*?Transform3D\(([^)]*)\)/)[1].split(',').slice(0, 9).join(',');
-  return `{"nombre": ${JSON.stringify(moment.name)}, "cielo": ${dict(params)}, "entorno": ${dict(values)}, "cielo_clima": ${(weather && pick(weather, 'cielo_clima')) || '{}'}, "entorno_clima": ${(weather && pick(weather, 'entorno_clima')) || '{}'}, "sol_color": ${weather ? pick(weather, 'sol_color') : pick(sky, 'light_color')}, "sol_energia": ${weather ? pick(weather, 'sol_energia') : pick(sky, 'light_energy')}, "sol_base": ${weather ? pick(weather, 'sol_base') : `Basis(${t})`}, "clima": "${weather ? weatherPath : ''}"}`;
+  return `{"nombre": ${JSON.stringify(moment.name)}, "cielo": ${dict(params)}, "entorno": ${dict(values)}, "cielo_clima": ${(weather && pick(weather, 'cielo_clima')?.replace(/^\{/, /^cambia_astro = true/m.test(weather) ? '{"follow_light": false, ' : '{').replace(', }', '}')) || '{}'}, "entorno_clima": ${(weather && pick(weather, 'entorno_clima')) || '{}'}, "sol_color": ${weather ? pick(weather, 'sol_color') : pick(sky, 'light_color')}, "sol_energia": ${weather ? pick(weather, 'sol_energia') : pick(sky, 'light_energy')}, "sol_base": ${weather ? pick(weather, 'sol_base') : `Basis(${t})`}, "clima": "${weather ? weatherPath : ''}"}`;
 }
 
 // Escena y materiales del agua con los valores del mapa.

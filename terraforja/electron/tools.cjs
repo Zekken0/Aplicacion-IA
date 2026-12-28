@@ -93,8 +93,8 @@ async function makePlantScene(o, name) {
 // Entorno Studio espera los argumentos en UTF-8, pero Windows se los da en la página de
 // códigos del sistema. Si no reconoce un nombre con tilde, se envía ya codificado.
 const mojibake = (s) => Buffer.from(s, 'utf8').toString('latin1');
-function makeEnvironment({ cielo, clima, agua }) {
-  const args = (f) => [...(cielo ? ['--estilo', f(cielo)] : []), ...(agua ? ['--estilo', f(`agua:${agua}`)] : []), ...(clima ? ['--clima', f(clima)] : []), '--exportar', 'e'];
+function makeEnvironment({ cielo, clima, agua, mezcla = 1 }) {
+  const args = (f) => [...(cielo ? ['--estilo', f(cielo)] : []), ...(agua ? ['--estilo', f(`agua:${agua}`)] : []), ...(clima ? ['--clima', f(clima)] : []), ...(clima && mezcla < 1 ? ['--mezcla', String(Number(mezcla))] : []), '--exportar', 'e'];
   return inTemp(async (dir) => {
     try { await run('entorno', args((s) => s), dir); }
     catch (e) { if (!e.tool || !/No existe el/.test(e.message)) throw e; await run('entorno', args(mojibake), dir); }
@@ -102,9 +102,10 @@ function makeEnvironment({ cielo, clima, agua }) {
   });
 }
 // Solo lo que necesita el editor para enseñar un cielo.
-async function makeSky({ cielo, clima }) {
-  const [hdr, scene] = await cached('cielos', `${cielo}\n${clima || ''}`, ['hdr', 'tscn'], async () => { const f = new Map(await makeEnvironment({ cielo, clima })); return [f.get('godot/entorno/cielo_panorama.hdr'), f.get('godot/entorno/cielo.tscn')]; });
-  return { hdr, scene: scene.toString('utf8') };
+async function makeSky({ cielo, clima, mezcla = 1 }) {
+  const names = ['cielo_panorama.hdr', 'cielo.tscn', 'cielo_environment.tres', 'clima.tscn'];
+  const [hdr, scene, entorno, tiempo] = await cached('cielos', `${cielo}\n${clima || ''}\n${clima ? mezcla : 1}`, ['hdr', 'tscn', 'tres', 'clima'], async () => { const f = new Map(await makeEnvironment({ cielo, clima, mezcla })); return names.map((n) => f.get(`godot/entorno/${n}`) || Buffer.alloc(0)); });
+  return { hdr, scene: scene.toString('utf8'), entorno: entorno.toString('utf8'), tiempo: tiempo.toString('utf8') };
 }
 const open = (tool) => { launch(tool, [], { detached: true, stdio: 'ignore', cwd: os.homedir() }).unref(); };
 module.exports = { setBase, available, makePlant, makePlantScene, makeEnvironment, makeSky, open, mojibake };

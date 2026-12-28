@@ -21,7 +21,7 @@ npm start
 - **Escultura**: elevar, hundir, lagos, suavizar, aplanar, altura fija, rugosidad, terrazas, acantilado, desgaste y ocho sellos, más erosión de lluvia.
 - **Caminos y ríos**: se trazan por puntos. Los ríos se llenan de agua y siempre bajan.
 - **Sembrar y Pasto**: los 70 árboles, 132 plantas y 41 rocas del Generador de árboles 0.18, con todos sus ajustes, sus proyectos (`.arbol`, `.cesped`, `.roca`), árboles desde una foto y pintura o texto sobre rocas y troncos.
-- **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos y 67 climas de Entorno Studio.
+- **Ambiente**: momentos del día con configuración propia (sol, cielo, clima y niebla), que se guardan por separado y pueden ir cambiando solos. 33 cielos y 67 climas de Entorno Studio con todos sus ajustes (sol, colores, nubes, viento, noche, lluvia, rayos, aurora…), que se ven en vivo, más 44 cielos listos y un generador al azar.
 - **Environment Settings** (Entorno): ocho ambientes de un clic (Sunny Day, Golden Hour, Cloudy, Foggy Forest, Rainy, Snowy, Night y Fantasy) y 26 efectos en cinco pestañas, cada uno con su interruptor y sus valores.
 - **Zonas y objetos con ambiente propio**: cajas invisibles (casa, taberna, cueva, bosque, mazmorra o vacía) que se mezclan al entrar, y luz, material, emisión y fuego por objeto.
 - **Agua**: mar general y todas las zonas, lagos y ríos que quieras, cada uno con su nivel, estilo (19 de Entorno Studio), corriente y sonido. Se llena un hueco con un clic o se dibuja el contorno.
@@ -66,4 +66,4 @@ En Godot, cada mapa es una carpeta completa con rutas relativas: puedes copiarla
 
 ## Recursos
 
-Las texturas y los modelos de terceros son CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py`, `tools/paquetes.py`, `tools/ajustes.py` y `tools/entorno.py`, en ese orden, preparan la biblioteca. Los árboles, piedras y montañas de `public/paquetes` y los dos programas de `herramientas/` son del autor del proyecto.
+Las texturas y los modelos de terceros son CC0. La lista de autores está en [CREDITOS.md](CREDITOS.md). `tools/recursos.py`, `tools/paquetes.py`, `tools/ajustes.py`, `tools/entorno.py` y `tools/cielo.py`, en ese orden, preparan la biblioteca. Los árboles, piedras y montañas de `public/paquetes` y los dos programas de `herramientas/` son del autor del proyecto.

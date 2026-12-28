@@ -71,6 +71,7 @@ RELEVANT = {
     "terrain_depth": lambda l: l["render"] == "Terreno",
     "terrain_rim": lambda l: l["render"] == "Terreno",
     "terrain_rough": lambda l: l["render"] == "Terreno",
+    "surface": lambda l: l["render"] in ("Terreno", "Bloque"),
     "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro"),
     "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro"),
@@ -300,7 +301,8 @@ class Main(QMainWindow):
         tabs.addTab(self.recipe, "Cómo se hace")
         tabs.addTab(self._build_combo(), "Combo")
         guide = QTextBrowser()
-        guide.setHtml(guides.GUIDE + guides.SHORTCUTS)
+        guide.setHtml(guides.GUIDE + guides.SHORTCUTS + guides.CREDITS)
+        guide.setOpenExternalLinks(True)
         tabs.addTab(guide, "Guía de VFX")
         w = QWidget()
         g = QVBoxLayout(w)

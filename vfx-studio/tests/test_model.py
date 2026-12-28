@@ -25,7 +25,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 60 and len(materials.ALL) >= 70
+    assert len(prefabs.ALL) >= 86 and len(materials.ALL) >= 99
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 8
@@ -149,3 +149,20 @@ def test_yaw_moves_layers_around_the_enemy():
 def test_bad_hits(hits):
     with pytest.raises(ValueError):
         model.loads('{"layers": [{}], "hits": %s}' % hits)
+
+
+def test_imported_assets_are_consistent():
+    from PySide6.QtGui import QImage
+
+    from vfx.properties import FLIPBOOKS, SURFACES, VARIANTS
+    assert VARIANTS <= set(FLIPBOOKS) <= set(TEX)
+    credits = (TEXTURES.parent / "CREDITOS.md").read_text(encoding="utf-8")
+    for name, (cx, cy) in FLIPBOOKS.items():
+        img = QImage(str(TEXTURES / f"{name}.png"))
+        assert not img.isNull() and img.width() >= cx * 50 and img.height() >= cy * 50, name
+    for file in filter(None, SURFACES.values()):
+        assert (TEXTURES / f"{file}.png").exists() and file in credits
+    # Todo lo que no genera make_textures.py debe estar acreditado.
+    own = (TEXTURES.parent.parent / "tools" / "make_textures.py").read_text(encoding="utf-8")
+    for p in TEXTURES.glob("*.png"):
+        assert f'"{p.stem}"' in own or p.stem in credits, p.stem

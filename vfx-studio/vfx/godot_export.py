@@ -8,8 +8,8 @@ import shutil
 from pathlib import Path
 
 from .model import slug, validate, write_atomic
-from .properties import FLIPBOOKS
-from .renderer import _FIXED_FRAMES, rotation
+from .properties import FLIPBOOKS, GLOWING, SURFACES, VARIANTS
+from .renderer import rotation
 
 SCRIPT = '''extends Node3D
 ## Reproduce un efecto creado con VFX Studio.
@@ -148,6 +148,11 @@ uniform float flip_mix = 0.0;
 uniform float lift = 0.0;
 uniform vec2 scroll = vec2(0.0);
 uniform vec2 tile = vec2(1.0);
+uniform vec2 cells = vec2(1.0);
+uniform float heat = 0.0;
+uniform vec3 hot = vec3(1.0);
+uniform vec3 warm = vec3(1.0);
+uniform vec3 cold = vec3(1.0);
 varying float age;
 varying float boost;
 %(uniforms)svarying float rnd;
@@ -160,8 +165,8 @@ void vertex() {
 
 vec4 pick(vec2 p) { return texture(tex, vec2(p.x, 1.0 - p.y)); }
 vec4 frame(vec2 p, float f) {
-	float i = mod(floor(f), 16.0);
-	vec2 q = (vec2(mod(i, 4.0), 3.0 - floor(i / 4.0)) + clamp(p, 0.004, 0.996)) * 0.25;
+	float i = mod(floor(f), cells.x * cells.y);
+	vec2 q = (vec2(mod(i, cells.x), cells.y - 1.0 - floor(i / cells.x)) + clamp(p, 0.006, 0.994)) / cells;
 	return textureLod(tex, vec2(q.x, 1.0 - q.y), 0.0);
 }
 
@@ -182,8 +187,10 @@ void fragment() {
 	float fl = 0.5 + 0.5 * sin(TIME * 23.0 + rnd * 50.0) * sin(TIME * 37.0 + rnd * 70.0 + 1.0);
 	vec4 tint = %(tint)s;
 	vec3 c = pow(tint.rgb, vec3(2.2));
+	float m = max(t.r, max(t.g, t.b)) * smoothstep(0.0, 0.9, t.a);
+	c = mix(c, pow(m < 0.5 ? mix(cold, warm, m * 2.0) : mix(warm, hot, m * 2.0 - 1.0), vec3(2.2)), heat);
 	c = mix(c, vec3(1.0), core * smoothstep(0.45, 1.0, body) * (1.0 - age * 0.6));
-	ALBEDO = c * t.r * emission_power;
+	ALBEDO = c * mix(t.rgb, vec3(1.0), heat * 0.6) * emission_power;
 	ALPHA = clamp(a * tint.a * boost * (1.0 - flicker * fl), 0.0, 1.0);
 }
 '''
@@ -226,6 +233,9 @@ varying float age;
 varying float rnd;
 varying float dig;
 varying vec3 spot;
+uniform sampler2D surf : filter_linear_mipmap, repeat_enable;
+uniform bool use_surface = false;
+uniform float surface_glow = 0.0;
 '''
 _TERRAIN = _SOLID_HEAD + '''uniform sampler2D ramp : repeat_disable;
 uniform float depth = 0.4;
@@ -264,8 +274,10 @@ void fragment() {
 	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
 	ROUGHNESS = 1.0;
 	float g = texture(tex, vec2(spot.x, 1.0 - spot.y)).a;
-	ALBEDO = pow(earth, vec3(2.2)) * (0.65 + 0.7 * texture(noise, spot.xy * reach * 0.7).a) * (1.0 - 0.7 * dig);
-	EMISSION = pow(mix(crack_hot, crack_cold, smoothstep(0.0, 0.8, age)), vec3(2.2)) * g * emission_power * (1.0 - smoothstep(0.25, 1.0, age) * 0.85);
+	vec4 s = use_surface ? texture(surf, spot.xy * reach * 0.6) : vec4(vec3(0.33 + 0.35 * texture(noise, spot.xy * reach * 0.7).a), 0.0);
+	ALBEDO = pow(earth * s.rgb * 2.0, vec3(2.2)) * (1.0 - 0.7 * dig);
+	EMISSION = pow(mix(crack_hot, crack_cold, smoothstep(0.0, 0.8, age)), vec3(2.2)) * g * emission_power * (1.0 - smoothstep(0.25, 1.0, age) * 0.85)
+		+ s.rgb * s.a * surface_glow * emission_power * (1.0 - smoothstep(0.3, 1.0, age) * 0.9);
 	ALPHA = clamp(opacity * (1.0 - smoothstep(0.72, 0.98, spot.z)) * (1.0 - smoothstep(1.0 - max(fade_out, 0.001), 1.0, age)), 0.0, 1.0);
 }
 '''
@@ -308,9 +320,16 @@ void fragment() {
 	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 	NORMAL = dot(n, VIEW) < 0.0 ? -n : n;
 	ROUGHNESS = 1.0;
-	vec3 c = pow(tint.rgb, vec3(2.2)) * (0.65 + 0.7 * texture(noise, spot.xy * 0.5 + rnd).a);
+	vec4 s = vec4(vec3(0.33 + 0.35 * texture(noise, spot.xy * 0.5 + rnd).a), 0.0);
+	if (use_surface) {
+		vec3 w = pow(abs(normalize(spot)), vec3(5.0));
+		w /= w.x + w.y + w.z;
+		vec3 q = spot * 0.55 + rnd;
+		s = texture(surf, q.zy) * w.x + texture(surf, q.xz) * w.y + texture(surf, q.xy) * w.z;
+	}
+	vec3 c = pow(tint.rgb * s.rgb * 2.0, vec3(2.2));
 	ALBEDO = c;
-	EMISSION = c * max(emission_power - 1.0, 0.0) * 2.0;
+	EMISSION = c * max(emission_power - 1.0, 0.0) * 2.0 + s.rgb * s.a * surface_glow * emission_power * (1.0 - age * 0.8);
 	ALPHA = clamp(tint.a * 1.6, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.35;
 }
@@ -324,8 +343,10 @@ def shader_code(layer):
     if r == "Bloque":
         return _BLOCK
     if layer["texture"] in FLIPBOOKS:
-        sample = ("\tfloat f = flipbook <= 0.0 ? floor(rnd * 15.99) : age * flipbook * 16.0 + (flipbook > 1.0 ? floor(rnd * 15.99) : 0.0);\n"
-                  "\tvec4 t = mix(frame(fract(q), f), frame(fract(q), f + 1.0), flip_mix * fract(f));")
+        sample = ("\tfloat count = cells.x * cells.y;\n"
+                  "\tfloat f = flipbook <= 0.0 ? floor(rnd * count * 0.999) : (flipbook > 1.0 ? age * flipbook * count + floor(rnd * count * 0.999) : min(age * flipbook * count, count - 1.001));\n"
+                  "\tfloat g = flipbook > 1.0 ? f + 1.0 : min(f + 1.0, count - 1.0);\n"
+                  "\tvec4 t = mix(frame(fract(q), f), frame(fract(q), g), flip_mix * fract(f));")
     else:
         sample = "\tvec4 t = pick(q);"
     return _SHADER % dict(
@@ -440,18 +461,27 @@ def _layer_node(doc, l, index, ext, name):
     shader = doc.add("Shader", f"code = {_s(shader_code(l))}\n")
     height = size * l["aspect"]
     p = dict(emission_power=l["emission_power"], core=l["core"], erosion=l["erosion"], erosion_soft=l["erosion_soft"],
-             distortion=l["distortion"], fresnel=l["fresnel"], soft_ends=l["soft_ends"], flicker=l["flicker"], flipbook=l["flipbook"],
-             flip_mix=0 if l["texture"] in _FIXED_FRAMES or l["flipbook"] <= 0 else 1,
+             distortion=l["distortion"], heat=l["heat"], fresnel=l["fresnel"], soft_ends=l["soft_ends"], flicker=l["flicker"], flipbook=l["flipbook"],
+             flip_mix=0 if l["texture"] in VARIANTS or l["flipbook"] <= 0 else 1,
              lift=height / 2 if l["render"] == "Cilindro" else 0)
-    r, refs = l["render"], []
+    r = l["render"]
+    vec = lambda v: f"Vector3({', '.join(map(_n, v))})"
+    cx, cy = FLIPBOOKS.get(l["texture"], (1, 1))
+    refs = [f"shader_parameter/cells = Vector2({_n(cx)}, {_n(cy)})"]
+    if l["heat"] > 0:
+        refs += [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("hot", "warm", "cold"), c)]
     if r == "Arco":
         p.update(arc=math.radians(l["arc"]), thickness=l["thickness"], sweep=l["sweep"], reach=size / 2)
-        refs = [f"shader_parameter/ramp = {ramp}"]
+        refs.append(f"shader_parameter/ramp = {ramp}")
     elif r == "Terreno":
         p = dict(emission_power=l["emission_power"], depth=l["terrain_depth"], rim=l["terrain_rim"], rough=l["terrain_rough"], reach=size / 2, fade_out=l["fade_out"], opacity=l["opacity"])
-        refs = [f"shader_parameter/{k} = Vector3({', '.join(map(_n, v))})" for k, v in zip(("earth", "crack_hot", "crack_cold"), c)]
+        refs = [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("earth", "crack_hot", "crack_cold"), c)]
     elif r == "Bloque":
         p = dict(emission_power=l["emission_power"], tall=l["aspect"], tumble=l["angle_random"])
+        refs = []
+    if r in ("Bloque", "Terreno") and SURFACES[l["surface"]]:
+        refs += [f'shader_parameter/surf = ExtResource("{ext[SURFACES[l["surface"]]]}")', "shader_parameter/use_surface = true",
+                 f"shader_parameter/surface_glow = {_n(l['surface'] in GLOWING)}"]
     mat = doc.add("ShaderMaterial", "\n".join(
         [f"render_priority = {min(127, index)}", f"shader = {shader}", f'shader_parameter/tex = ExtResource("{ext[l["texture"]]}")',
          f'shader_parameter/noise = ExtResource("{ext["ruido"]}")', f"shader_parameter/scroll = Vector2({_n(l['scroll_x'])}, {_n(l['scroll_y'])})",
@@ -508,7 +538,7 @@ def _layer_node(doc, l, index, ext, name):
 def build(effect, folder):
     """Devuelve (texto de la escena, texturas usadas). Las rutas son relativas a la escena."""
     e = validate(effect)
-    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"})
+    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
     ext = {t: f"tex_{t}" for t in textures}
     doc, nodes, names = _Doc(), [], set()
     for i, l in enumerate(e["layers"]):

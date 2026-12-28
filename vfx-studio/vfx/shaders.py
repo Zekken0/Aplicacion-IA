@@ -12,9 +12,9 @@ uniform int uShape, uDir, uRender; uniform ivec2 uGrid;
 uniform float uLife, uLifeR, uExpl, uRadius, uShapeH, uSpeed, uSpeedR, uSpread, uGravity, uDrag;
 uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uTaper, uStretch;
 uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
-uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
+uniform int uFrames; uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
 uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
-out vec3 vPos; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
+out vec3 vPos, vObj; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
 const float TAU = 6.28318530718;
 
 uint pcg(uint v){ uint s=v*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return (w>>22u)^w; }
@@ -102,7 +102,7 @@ void main(){
   else { float x=(uT-birth)/uLife; k=int(floor(x)); age=fract(x)*uLife; if(x<0.0) age=-1.0; }
   gKey=pcg(uint(id)+pcg(uint(k)*1973u+uint(uSeed)*9277u));
   float life=uLife*(1.0-uLifeR*rnd(0u)*.95);
-  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0; vPos=vec3(0); vDig=0.0;
+  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0; vPos=vec3(0); vObj=vec3(0); vDig=0.0;
   if(age<0.0||age>=life) return;
   setup();
   float u=age/life;
@@ -156,7 +156,7 @@ void main(){
     uint vk=pcg(gKey+uint(pole?97*g.y:g.x*13+g.y*131)); float hr=float(vk>>8)/16777216.0;
     float a=float(g.x)/float(uGrid.x)*TAU, t=(float(g.y)/float(uGrid.y)-.5)*3.14159265;
     vec3 n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); n/=mix(1.0,max(abs(n.x),max(abs(n.y),abs(n.z))),.7);
-    vec3 l=n*s*.5*(.72+.4*hr); l.y*=uAspect;
+    vec3 l=n*s*.5*(.72+.4*hr); l.y*=uAspect; vObj=l;
     if(uAngleR>0.0) l=turn(normalize(vec3(rnd(20u),rnd(21u),rnd(22u))-.5),ang)*l;
     else { vec3 y=length(gV0)>1e-3?normalize(gV0):vec3(0,1,0), x=normalize(cross(y,vec3(.31,.2,.93))); l=mat3(x,y,cross(x,y))*turn(vec3(0,1,0),rnd(20u)*TAU)*l; }
     W=C+uRot*l;
@@ -172,31 +172,50 @@ void main(){
   float f=smoothstep(0.0,max(uFadeIn,1e-4),u+(uFadeIn<=0.0?1.0:0.0))*(uFadeOut<=0.0?1.0:1.0-smoothstep(1.0-uFadeOut,1.0,u));
   float fl=.5+.5*sin(uClock*23.0+vSeed.x*50.0)*sin(uClock*37.0+vSeed.y*70.0+1.0);
   vAlpha=f*extra*(1.0-uFlicker*fl);
-  vFrame=uFlip<=0.0 ? floor(rnd(18u)*16.0) : mod(u*uFlip*16.0+(uFlip>1.0?floor(rnd(18u)*16.0):0.0),16.0);
+  float N=float(uFrames);
+  vFrame=uFlip<=0.0 ? floor(rnd(18u)*N) : uFlip>1.0 ? mod(u*uFlip*N+floor(rnd(18u)*N),N) : min(u*uFlip*N,N-1.001);
   vWorldY=W.y; gl_Position=uVP*vec4(W,1);
 }
 """
 
 PARTICLE_FS = """#version 330 core
-in vec3 vPos; in float vDig; in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
+in vec3 vPos, vObj; in float vDig; in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
 uniform sampler2D uTex, uNoise; uniform vec3 uC0, uC1, uC2;
 uniform float uOpacity, uEmit, uCore, uErosion, uErosionSoft, uDistort, uFresnel, uEnds, uAdd, uClock;
 uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
-vec2 cell(vec2 uv, float f){ float i=mod(floor(f),16.0); return (vec2(mod(i,4.0),3.0-floor(i/4.0))+clamp(uv,.004,.996))*.25; }
+uniform vec2 uCells; uniform float uFlip, uHeat; uniform sampler2D uSurf; uniform int uSurface;
+vec2 cell(vec2 uv, float f){
+  float i=mod(floor(f),uCells.x*uCells.y);
+  return (vec2(mod(i,uCells.x),uCells.y-1.0-floor(i/uCells.x))+clamp(uv,.006,.994))/uCells;
+}
+float next(float f){ return uFlip>1.0 ? f+1.0 : min(f+1.0,uCells.x*uCells.y-1.0); }
+vec4 surface(vec3 n){
+  if(uRender==7) return texture(uSurf,vPos.xz*.3);
+  vec3 w=pow(abs(normalize(vObj)),vec3(5.0)); w/=w.x+w.y+w.z; vec3 q=vObj*.55+vSeed.xyx;
+  return texture(uSurf,q.zy)*w.x+texture(uSurf,q.xz)*w.y+texture(uSurf,q.xy)*w.z;
+}
 void main(){
   if(vAlpha<=0.0||((uRender==4||uRender==8)&&vWorldY<0.0)) discard;   // esferas y bloques se cortan en el suelo
   if(uRender>=7){                        // superficies sólidas: caras planas con luz
     vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos))); if(n.y<0.0&&uRender==7) n=-n;
     float grain=texture(uNoise,uRender==7?vPos.xz*.35:vPos.xy*.5+vSeed).a;
+    vec4 sf=vec4(.5,.5,.5,0);
+    if(uSurface>0){
+      sf=surface(n); if(uSurface==1) sf.a=0.0;   // solo la lava emite luz
+      float h=dot(sf.rgb,vec3(.333));
+      vec3 sx=dFdx(vPos), sy=dFdy(vPos), r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1);
+      n=normalize(abs(det)*n-.05*sign(det)*(dFdx(h)*r1+dFdy(h)*r2)); grain=.5;
+    }
     vec3 ramp=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);
     float lit=.32+.85*max(dot(n,normalize(vec3(.45,.75,.5))),0.0)+.18*max(-n.x,0.0);
     float al=min(1.0,vAlpha*uOpacity*(uRender==8?1.6:1.0));
-    vec3 c=(uRender==7?uC0:ramp)*(.65+.7*grain)*lit;
+    vec3 c=(uRender==7?uC0:ramp)*sf.rgb*2.0*(.65+.7*grain)*lit;
     if(uRender==7){                      // fisuras: del color medio al final al enfriarse
       float g=texture(uTex,vUV).a; c*=1.0-.55*vDig;
       c+=mix(uC1,uC2,smoothstep(0.0,.8,vU))*g*uEmit*(1.0-smoothstep(.25,1.0,vU)*.85);
     } else c*=uEmit;
+    c+=sf.rgb*sf.a*2.0*uEmit*(1.0-smoothstep(.3,1.0,vU)*.9);   // superficies con luz propia
     if(al<.01) discard;
     frag=vec4(c*al,al); return;
   }
@@ -205,7 +224,7 @@ void main(){
                             texture(uNoise,vUV*.7+vec2(uClock*.13,vSeed.y-uClock*.27)).a)-.5)*uDistort*.6;
   if(uRender==6) uv.y=clamp(uv.y,.01,.99);   // el filo no debe repetirse por arriba
   // Los flipbooks no usan mipmaps: evita que se mezclen cuadros vecinos.
-  vec4 t = uFlipbook==1 ? mix(textureLod(uTex,cell(fract(uv),vFrame),0.0),textureLod(uTex,cell(fract(uv),vFrame+1.0),0.0),FRAMEMIX)
+  vec4 t = uFlipbook==1 ? mix(textureLod(uTex,cell(fract(uv),vFrame),0.0),textureLod(uTex,cell(fract(uv),next(vFrame)),0.0),FRAMEMIX)
                         : texture(uTex,uv);
   float a=t.a;
   if(uErosion>0.0){
@@ -221,7 +240,9 @@ void main(){
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;
   vec3 c=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);
-  c=mix(c,vec3(1),uCore*smoothstep(.45,1.0,body)*(1.0-vU*.6))*t.r*uEmit;
+  float heat=max(t.r,max(t.g,t.b))*smoothstep(0.0,.9,t.a);
+  c=mix(c,heat<.5?mix(uC2,uC1,heat*2.0):mix(uC1,uC0,heat*2.0-1.0),uHeat);
+  c=mix(c,vec3(1),uCore*smoothstep(.45,1.0,body)*(1.0-vU*.6))*mix(t.rgb,vec3(1),uHeat*.6)*uEmit;
   frag=vec4(c*a, a*uAdd);            // alfa premultiplicado: 0 = suma pura
 }
 """.replace("FRAMEMIX", "uFlipMix*fract(vFrame)").replace("uniform vec2 uScroll", "uniform float uFlipMix; uniform vec2 uScroll")

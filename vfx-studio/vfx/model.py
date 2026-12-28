@@ -12,7 +12,7 @@ from .properties import DURATION, HIT_PROPS, PROPS
 FORMAT, FORMAT_VERSION = "vfx-studio", 3
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
-              "Combos de espada", "Terreno y destrucción"]
+              "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],

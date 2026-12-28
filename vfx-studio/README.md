@@ -1,7 +1,7 @@
-# VFX Studio 3
+# VFX Studio 4
 
-Editor de efectos de partículas para aprender y producir: 60 prefabs por capas, 72 materiales,
-47 texturas propias y ayuda en cada parámetro.
+Editor de efectos de partículas para aprender y producir: 86 prefabs por capas, 99 materiales,
+95 texturas, 7 acabados de superficie y ayuda en cada parámetro.
 
 ## Ejecutar
 
@@ -54,11 +54,17 @@ y la mezcla «Suave» se exporta como aditiva.
 | Añadir un prefab | `vfx/prefabs.py` y después `python tools/make_thumbs.py "Nombre"` |
 | Añadir un combo o destruir terreno | `vfx/combos.py` |
 | Añadir un material | `vfx/materials.py` |
-| Añadir una textura | `tools/make_textures.py` y el nombre en `TEXTURES` de `vfx/properties.py` |
+| Añadir un efecto realista o una base | `vfx/realistas.py` |
+| Añadir una textura | PNG en `data/textures` (o `tools/make_textures.py`) y el nombre en `TEXTURES` de `vfx/properties.py` |
 | Cambiar textos de ayuda | `vfx/properties.py` |
 | Cambiar la guía | `vfx/guides.py` |
 
 Tus efectos y materiales guardados están en `%APPDATA%\VFX Studio`.
+
+## Licencias de los recursos
+
+Las simulaciones de fuego, humo y explosiones, y parte de las texturas, son recursos **CC0 (dominio público)** de Unity Labs,
+Kenney, OpenGameArt y ambientCG. La lista completa, con enlaces, está en `data/CREDITOS.md`.
 
 ## Pruebas
 

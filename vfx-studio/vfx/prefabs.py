@@ -68,8 +68,8 @@ P("Humo", AV, "Columna de humo suave que asciende y se dispersa.", 6, [
     "Haz que nazca pequeño y crezca al subir, y reparte ángulos al azar para que no se note la repetición.",
     "Baja la opacidad y sube la cantidad hasta que las partículas se fundan entre sí.",
 ], ["Chimenea: radio 0.1 y velocidad 1.5.", "Señal de humo: cambia los tres colores a rojo o verde.", "Más realista: añade una segunda capa más oscura y pequeña en la base."],
-  L("Humo de fondo", "Masa grande y muy tenue: da volumen.", "Humo gris", c=("#6a6d73", "#55585e", "#3d4045"), amount=26, lifetime=5, radius=.2, shape="Disco", speed=.8, speed_random=.3, spread=10, size=1.1, size_start=.5, size_end=2.8, turbulence=.6, turbulence_scale=.4, angle_random=1, spin=10, fade_in=.2, fade_out=.7, opacity=.5),
-  L("Humo con detalle", "Volutas más claras y pequeñas que marcan la forma.", "Humo gris", c=("#c4c7cc", "#9a9da3", "#777a80"), amount=34, lifetime=3.6, radius=.14, shape="Disco", speed=.9, speed_random=.3, spread=8, size=.65, size_start=.45, size_end=2.2, turbulence=.45, turbulence_scale=.6, angle_random=1, spin=18, fade_in=.15, fade_out=.65, opacity=.55),
+  L("Humo de fondo", "Masa grande y muy tenue: da volumen.", "Nube densa", c=("#6a6d73", "#55585e", "#3d4045"), amount=26, lifetime=5, radius=.2, shape="Disco", speed=.8, speed_random=.3, spread=10, size=1.1, size_start=.5, size_end=2.8, turbulence=.6, turbulence_scale=.4, angle_random=1, spin=10, fade_in=.2, fade_out=.7, opacity=.5),
+  L("Humo con detalle", "Volutas más claras y pequeñas que marcan la forma.", "Humo vaporoso", c=("#c4c7cc", "#9a9da3", "#777a80"), amount=34, lifetime=3.6, radius=.14, shape="Disco", speed=.9, speed_random=.3, spread=8, size=.65, size_start=.45, size_end=2.2, turbulence=.45, turbulence_scale=.6, angle_random=1, spin=18, fade_in=.15, fade_out=.65, opacity=.55),
   view=(5, 5.6, 1.7, 6))
 
 P("Polvo mágico", AV, "Motas brillantes que flotan en el ambiente.", 5, [
@@ -87,7 +87,7 @@ P("Hojas al viento", AV, "Hojas de otoño arrastradas por una brisa.", 6, [
     "Añade trazos de viento casi invisibles para explicar por qué se mueven.",
 ], ["Primavera: aplica «Pétalo de cerezo» y baja la gravedad.", "Vendaval: velocidad 6 y estirado de las rachas a 0.4."],
   L("Hojas", "Protagonistas del efecto.", "Hoja de otoño", amount=34, lifetime=4.5, shape="Caja", radius=2.2, shape_height=2.6, height=.4, speed=1.1, spread=18, direction="Adelante", gravity=.18, turbulence=1, turbulence_scale=.9, size=.34, size_random=.5, angle_random=1, spin=160, fade_in=.12, fade_out=.2),
-  L("Hojas verdes", "Un segundo color evita la monotonía.", "Hoja verde", amount=10, lifetime=4.5, shape="Caja", radius=2.2, shape_height=2.4, height=.4, speed=1.3, spread=18, direction="Adelante", gravity=.15, turbulence=1, size=.3, size_random=.5, angle_random=1, spin=200, fade_in=.12, fade_out=.2),
+  L("Hojas verdes", "Un segundo color evita la monotonía.", "Hoja natural", amount=10, lifetime=4.5, shape="Caja", radius=2.2, shape_height=2.4, height=.4, speed=1.3, spread=18, direction="Adelante", gravity=.15, turbulence=1, size=.3, size_random=.5, angle_random=1, spin=200, fade_in=.12, fade_out=.2),
   L("Rachas de viento", "Hacen visible el aire.", texture="resplandor", render="Estela", amount=7, lifetime=2.2, shape="Caja", radius=2, shape_height=2.2, height=.4, direction="Adelante", speed=2.2, spread=5, turbulence=.7, turbulence_scale=.6, stretch=.7, size=.035, fade_in=.3, fade_out=.5, opacity=.28, c="#cfe4ea"),
   view=(5, 4.6, 1.5, 10))
 
@@ -182,7 +182,7 @@ P("Círculo de invocación", MA, "Sello en el suelo que se dibuja y libera pilar
     "Runas y motas suben para llenar el espacio vertical.",
 ], ["Zona de daño: paleta roja y sin pilares.", "Invocar enemigo: añade «Humo mágico» en el centro al segundo 1.5."],
   suelo(5.5, "#7a24ff", **dict(emission="Ráfaga", explosiveness=1, amount=1, lifetime=3.8, fade_in=.15, fade_out=.25)),
-  L("Sello exterior", "Aviso visual principal.", "Sello arcano", c=("#e8c8ff", "#c070ff", "#7a24ff"), base=dict(UNA, lifetime=3.8), render="Suelo", size=4, size_start=.2, size_ease=9, spin=-14, fade_in=.08, fade_out=.2),
+  L("Sello exterior", "Aviso visual principal.", "Sello floral", c=("#e8c8ff", "#c070ff", "#7a24ff"), base=dict(UNA, lifetime=3.8), render="Suelo", size=4, size_start=.2, size_ease=9, spin=-14, fade_in=.08, fade_out=.2),
   L("Sello interior", "Gira al contrario para dar profundidad.", "Círculo mágico", c=("#ffffff", "#e09cff", "#9a45ff"), base=dict(UNA, lifetime=3.6), delay=.15, render="Suelo", height=.03, size=2.6, size_start=.2, size_ease=9, spin=26, fade_in=.08, fade_out=.2),
   L("Muro de luz", "Volumen que delimita la zona.", "Columna de luz", c=("#f0d0ff", "#b45cff", "#6a1ae0"), base=dict(UNA, lifetime=3), delay=.5, render="Cilindro", size=3.8, aspect=.55, fresnel=0, tile_x=6, tile_y=.5, scroll_y=.5, emission_power=1.4, fade_in=.15, fade_out=.4, opacity=.7),
   L("Pilares", "Líneas de luz que suben.", render="Estirada", texture="chispa", c=("#ffffff", "#d08cff", "#7a24ff"), emission="Ráfaga", explosiveness=.2, delay=.6, amount=46, lifetime=1.2, shape="Disco", radius=1.8, speed=2.4, spread=0, size=.06, aspect=6, stretch=.25, fade_in=.2, emission_power=2.6),
@@ -547,4 +547,4 @@ def by_name(name):
     return next(e for e in ALL if e["name"] == name)
 
 
-from . import combos  # noqa: E402,F401  (añade combos y terreno a ALL)
+from . import combos, realistas  # noqa: E402,F401  (añaden sus prefabs a ALL)

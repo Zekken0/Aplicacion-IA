@@ -3,11 +3,11 @@ from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
           "Magia y símbolos", "Impacto", "Ciencia ficción",
-          "Espada y combate", "Terreno"]
+          "Espada y combate", "Terreno", "Realistas"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
-        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker")
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface")
 # Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
 BASE = {k: PROPS[k].default for k in KEYS}
 
@@ -103,13 +103,41 @@ ALL = [
     M("Estocada de luz", 8, "estocada", ("#ffffff", "#8fd8ff", "#2f6aff"), "Estocadas y lanzas. Úsalo con «Estirada».", "Punta afilada con estrías.", emission_power=3, core=.7),
     M("Polígono roto", 8, "poligono", ("#ffffff", "#6ad8ff", "#2a6aff"), "Enemigos que se deshacen en cristales de datos.", "16 fragmentos de vidrio digital.", emission_power=1.8, flipbook=0),
     # ----------------------------------------------------------- Terreno
-    M("Tierra quebrada", 9, "grieta", ("#6b5a48", "#2a1c10", "#120b06"), "Cráteres naturales. Úsalo en «Terreno».", "El color inicial es la tierra; el medio y el final, sus fisuras.", blend="Alfa", emission_power=.6),
-    M("Magma", 9, "grieta", ("#3a2a24", "#ff7a1c", "#7a1404"), "Cráteres ardientes. Úsalo en «Terreno».", "Roca oscura con fisuras que se enfrían.", blend="Alfa", emission_power=4),
+    M("Tierra quebrada", 9, "grieta", ("#6b5a48", "#2a1c10", "#120b06"), "Cráteres naturales. Úsalo en «Terreno».", "El color inicial es la tierra; el medio y el final, sus fisuras.", blend="Alfa", emission_power=.6, surface="Tierra"),
+    M("Magma", 9, "grieta", ("#3a2a24", "#ff7a1c", "#7a1404"), "Cráteres ardientes. Úsalo en «Terreno».", "Roca oscura con fisuras que se enfrían.", blend="Alfa", emission_power=4, surface="Roca oscura"),
     M("Suelo arcano", 9, "energia", ("#2a2440", "#a56bff", "#2a14a0"), "Cráteres mágicos. Úsalo en «Terreno».", "Roca oscura con vetas de energía.", blend="Alfa", emission_power=3),
     M("Fisura ardiente", 9, "fisura", ("#fff0b0", "#ff7a1c", "#6a1004"), "Grietas que avanzan en línea. Úsalo en «Suelo».", "Corte recto con ramas.", emission_power=3, core=.5),
-    M("Bloque de roca", 9, "roca", ("#8a7a66", "#80705c", "#6e6050"), "Escombros con volumen. Úsalo en «Bloque».", "Piedra con luz y sombra.", blend="Alfa"),
-    M("Bloque de hielo", 9, "roca", ("#c8f0ff", "#9adcff", "#6ab8f0"), "Púas y pilares helados. Úsalo en «Bloque».", "Hielo claro y facetado.", blend="Alfa", emission_power=1.35),
-    M("Bloque incandescente", 9, "roca", ("#ffb04a", "#c8401a", "#3a2420"), "Restos de meteorito. Úsalo en «Bloque».", "Roca al rojo que se enfría.", blend="Alfa", emission_power=1.8),
+    M("Bloque de roca", 9, "roca", ("#8a7a66", "#80705c", "#6e6050"), "Escombros con volumen. Úsalo en «Bloque».", "Piedra con luz y sombra.", blend="Alfa", surface="Roca"),
+    M("Bloque de hielo", 9, "roca", ("#c8f0ff", "#9adcff", "#6ab8f0"), "Púas y pilares helados. Úsalo en «Bloque».", "Hielo claro y facetado.", blend="Alfa", emission_power=1.35, surface="Hielo"),
+    M("Bloque incandescente", 9, "roca", ("#ffb04a", "#c8401a", "#3a2420"), "Restos de meteorito. Úsalo en «Bloque».", "Roca al rojo que se enfría.", blend="Alfa", emission_power=1.8, surface="Lava"),
+    # --------------------------------------------------------- Realistas
+    M("Explosión cinematográfica", 10, "explosion_real", ("#fffefa", "#fffefa", "#fffefa"), "Explosiones principales. Con 1–4 partículas basta.", "Simulación de 25 cuadros: fuego que se vuelve humo.", blend="Alfa", emission_power=2.2),
+    M("Explosión sucia", 10, "explosion_sucia", ("#fffefa", "#fffefa", "#fffefa"), "Combustible, bombas y vehículos.", "Mucho humo negro con fuego interior.", blend="Alfa", emission_power=2),
+    M("Humo de explosión", 10, "humo_explosion", ("#d8d4ce", "#a8a49e", "#77736e"), "Derrumbes y restos de explosión.", "Humo denso que se expande. Admite cualquier tinte.", blend="Alfa", opacity=.9),
+    M("Bola de fuego real", 10, "bola_fuego", ("#fff4c0", "#ff8a1c", "#7a1204"), "Hechizos de fuego y proyectiles.", "64 cuadros de fuego que hierve.", blend="Alfa", emission_power=1.25, heat=1),
+    M("Llama grande", 10, "llama_grande", ("#fff4c0", "#ff8a1c", "#7a1204"), "Hogueras, incendios y lanzallamas. Usa proporción 2.", "64 cuadros de llama alta.", blend="Suave", emission_power=2.2, heat=1),
+    M("Llama viva", 10, "llama_real", ("#fff4c0", "#ff8a1c", "#7a1204"), "Antorchas, velas y objetos en llamas. Usa proporción 2.", "60 cuadros de llama fina.", blend="Suave", emission_power=2.2, heat=1),
+    M("Llama desgarrada", 10, "llama_hueca", ("#fff4c0", "#ff8a1c", "#7a1204"), "Bordes de incendios y auras. Usa proporción 1.6.", "80 cuadros de llama hueca y rota.", emission_power=1.8, heat=1),
+    M("Fuego espectral", 10, "llama_real", ("#f0ffff", "#3fb8ff", "#1a1aa8"), "Fantasmas y magia fría. Usa proporción 2.", "Llama real con paleta azul.", emission_power=2.2, heat=1),
+    M("Fuego maldito", 10, "llama_grande", ("#f4ffd0", "#4aff5a", "#0a4a2a"), "Veneno, brujería y no muertos. Usa proporción 2.", "Llama real con paleta verde.", emission_power=2, heat=1),
+    M("Nebulosa", 10, "nebulosa", ("#ffe8ff", "#c04aff", "#2a0a8a"), "Portales, magia cósmica y orbes.", "Gas filamentoso en movimiento.", emission_power=1.6, heat=1),
+    M("Nube densa", 10, "nube_real", ("#f4f4f2", "#d4d4d0", "#aaaaa6"), "Polvo, vapor y nieve.", "Volumen redondo con luz real.", blend="Alfa", opacity=.7),
+    M("Columna de humo", 10, "humo_columna", ("#b8bac0", "#93969c", "#6f7278"), "Chimeneas y fogatas. Usa proporción 2.", "Humo que sube, 64 cuadros.", blend="Alfa", opacity=.7),
+    M("Humo de vela", 10, "humo_vela", ("#d8dce4", "#b0b6c0", "#8a909a"), "Incienso, velas y cañones de arma. Usa proporción 2.5.", "Hilo de humo delicado.", blend="Alfa", opacity=.8),
+    M("Humo vaporoso", 10, "humo_fino", ("#c4c8ce", "#9ca0a8", "#74787f"), "Niebla, vapor y ambiente.", "Humo ligero de 64 cuadros.", blend="Alfa", opacity=.55),
+    M("Jirones de humo", 10, "jirones", ("#d4d8de", "#a8acb4", "#7c8088"), "Finales de efecto y magia.", "Humo que se deshilacha.", blend="Alfa", opacity=.6),
+    M("Tierra suelta", 10, "tierra_suelta", ("#8a6e4e", "#6e5640", "#4e3e30"), "Impactos de bala y pisadas.", "Terrones y grava.", blend="Alfa", flipbook=0),
+    M("Descarga ramificada", 10, "chispazos", ("#ffffff", "#8fd8ff", "#3a6aff"), "Objetos electrificados y orbes.", "Cuatro redes de rayos.", emission_power=3.5, core=.6, flipbook=2, flicker=.4),
+    M("Relámpago grueso", 10, "rayo_grueso", ("#ffffff", "#a8d8ff", "#4a7aff"), "Tormentas y castigo divino. Usa proporción 4.", "Haces de rayos trenzados.", emission_power=4, core=.7, flipbook=3, flicker=.4),
+    M("Haz eléctrico", 10, "haz_electrico", ("#ffffff", "#8fd8ff", "#3a5aff"), "Cadenas eléctricas y armas. Úsalo en «Estela».", "Corriente continua repetible.", emission_power=3.5, core=.6),
+    M("Fogonazo", 10, "fogonazo", ("#fff8e0", "#ffc060", "#ff7a1c"), "Cañones, géiseres y chorros. Usa «Estirada».", "Chorro con base que salpica.", emission_power=3.5, core=.7),
+    M("Quemadura", 10, "quemadura", ("#1c1512", "#14100e", "#0e0b0a"), "Marca en el suelo tras una explosión. Úsalo en «Suelo».", "Mancha radial oscura.", blend="Alfa", opacity=.85),
+    M("Sello floral", 10, "sello_flor", ("#ffffff", "#8affc8", "#1fb87a"), "Magia de la vida. Úsalo en «Suelo».", "Círculo rúnico con la flor de la vida.", emission_power=2.2, core=.3),
+    M("Sello lunar", 10, "sello_luna", ("#ffffff", "#b8c8ff", "#4a5aff"), "Magia lunar y del tiempo. Úsalo en «Suelo».", "Círculo rúnico de lunas crecientes.", emission_power=2.2, core=.3),
+    M("Sello de ocho puntas", 10, "sello_octogono", ("#ffffff", "#ff8a6a", "#d01a2a"), "Invocaciones y magia de sangre. Úsalo en «Suelo».", "Círculo rúnico con estrella.", emission_power=2.2, core=.3),
+    M("Hoja natural", 10, "hojas_reales", ("#ffffff", "#ffffff", "#e8e0c0"), "Bosques realistas.", "Ocho hojas fotografiadas.", blend="Alfa", flipbook=0),
+    M("Zarpazo", 10, "aranazo", ("#ffffff", "#ff5a4a", "#8a0a14"), "Bestias, garras y heridas.", "Tres marcas paralelas.", emission_power=3, core=.6, erosion=.8, erosion_soft=.15),
+    M("Corazón", 10, "corazon", ("#ffe0ec", "#ff6aa0", "#e02a6a"), "Afecto, curas y mascotas.", "Símbolo limpio.", emission_power=1.6),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

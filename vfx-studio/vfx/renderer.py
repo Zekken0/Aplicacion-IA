@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from . import shaders as S
-from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, RENDERS, SHAPES, TEXTURES
+from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS
 
 GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4)}
 SOLID = {"Terreno", "Bloque"}        # escriben profundidad
@@ -23,11 +23,10 @@ _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness"
                uTurb="turbulence", uTurbS="turbulence_scale", uSize="size", uSizeR="size_random", uS0="size_start",
                uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
-               uEmit="emission_power", uCore="core", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
+               uEmit="emission_power", uCore="core", uHeat="heat", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
                uFresnel="fresnel", uEnds="soft_ends")
 _ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uArc="arc")
 _ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0}
-_FIXED_FRAMES = {"roca", "cristal", "runas", "nube", "poligono", "digital", "polvo", "rayo", "arcos"}
 
 
 def surface_format():
@@ -175,7 +174,7 @@ class Preview(QOpenGLWidget):
             self.p_ground = Program(S.GROUND_VS, S.GROUND_FS)
             self.p_dummy = Program(S.DUMMY_VS, S.DUMMY_FS)
             self.vao = gl.glGenVertexArrays(1)
-            self.tex = {n: self._texture(n) for n in TEXTURES}
+            self.tex = {n: self._texture(n) for n in (*TEXTURES, *filter(None, SURFACES.values()))}
             self._fbo = self._size = None
             self._ok = True
         except Exception as e:  # controladores sin OpenGL 3.3: la app sigue sin vista previa
@@ -300,6 +299,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform3f(p["uUp"], up.x(), up.y(), up.z())
         gl.glUniform1i(p["uTex"], 0)
         gl.glUniform1i(p["uNoise"], 1)
+        gl.glUniform1i(p["uSurf"], 2)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex["ruido"])
         gl.glActiveTexture(gl.GL_TEXTURE0)
@@ -339,8 +339,17 @@ class Preview(QOpenGLWidget):
             gl.glUniform1f(p["uAdd"], _ADD[l["blend"]])
             gl.glUniform2f(p["uScroll"], l["scroll_x"], l["scroll_y"])
             gl.glUniform2f(p["uTile"], l["tile_x"], l["tile_y"])
+            cx, cy = FLIPBOOKS.get(l["texture"], (1, 1))
+            gl.glUniform2f(p["uCells"], cx, cy)
+            gl.glUniform1i(p["uFrames"], cx * cy)
+            surf = SURFACES[l["surface"]] if l["render"] in SOLID else None
+            gl.glUniform1i(p["uSurface"], 0 if surf is None else 2 if l["surface"] in GLOWING else 1)
+            if surf:
+                gl.glActiveTexture(gl.GL_TEXTURE2)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex[surf])
+                gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glUniform1i(p["uFlipbook"], int(l["texture"] in FLIPBOOKS))
-            gl.glUniform1f(p["uFlipMix"], 0.0 if l["texture"] in _FIXED_FRAMES or l["flipbook"] <= 0 else 1.0)
+            gl.glUniform1f(p["uFlipMix"], 0.0 if l["texture"] in VARIANTS or l["flipbook"] <= 0 else 1.0)
             gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex[l["texture"]])
             gl.glDrawArraysInstanced(gl.GL_TRIANGLES, 0, gx * gy * 6, l["amount"])
         gl.glDepthMask(gl.GL_TRUE)

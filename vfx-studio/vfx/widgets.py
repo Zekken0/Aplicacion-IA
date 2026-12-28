@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QApplication, QColorDialog, QComboBox, QDialog, Q
                                QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from .guides import help_html
-from .properties import FLIPBOOKS, HIT_PROPS, PROPS
+from .properties import FLIPBOOKS, HIT_PROPS, PROPS, VARIANTS
 
 STEPS = 1000
 PALETTE = ["#5aa9ff", "#ff9d5a", "#7be08a", "#d08cff", "#ffd45a", "#5ae0d8", "#ff7a9a", "#a8b4c8"]
@@ -348,9 +348,10 @@ def texture_icon(folder, name, colors=("#ffffff", "#ffffff"), size=96):
     """Miniatura de una textura o material sobre fondo oscuro."""
     img = QImage(str(folder / f"{name}.png")).convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     if name in FLIPBOOKS:
-        w = img.width() // 4
-        n = 5 if name in ("fuego", "explosion", "humo") else 0
-        img = img.copy(n % 4 * w, n // 4 * w, w, w)
+        cx, cy = FLIPBOOKS[name]
+        w, h = img.width() // cx, img.height() // cy
+        n = 0 if name in VARIANTS else cx * cy // 3
+        img = img.copy(n % cx * w, n // cx * h, w, h)
     img = img.scaled(size, size, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
     q = QPainter(img)
     q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceAtop)

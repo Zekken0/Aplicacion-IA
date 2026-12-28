@@ -47,8 +47,27 @@ TEXTURES = (
     "salpicadura", "rayo_luz", "circulo_magico", "sello_arcano", "runas", "humo", "fuego", "explosion", "rayo",
     "arcos", "nube", "polvo", "digital", "ruido", "panel_hex", "energia", "causticas", "haz", "llamas",
     "holograma", "rejilla", "viento", "filo", "estocada", "fisura", "poligono",
+    # recursos CC0 importados (ver data/CREDITOS.md)
+    "explosion_real", "explosion_sucia", "humo_explosion", "bola_fuego", "nebulosa", "llama_grande", "llama_real", "llama_hueca",
+    "nube_real", "humo_columna", "humo_vela", "humo_fino", "jirones", "humo_variado", "anillo_humo", "estela_humeante", "velos", "brasero",
+    "fogonazo", "fogonazo_suave", "quemadura", "estallido", "tierra_suelta", "chispazos", "rayo_grueso", "haz_electrico", "hilo_energia",
+    "estrella_fina", "estrella_mira", "brillo_lente", "energia_suave", "halo_doble", "remolino", "remolino_suave", "sello_estrella", "sello_sol",
+    "constelacion", "pentagono", "sello_luna", "sello_heptagono", "sello_flor", "sello_octogono", "aranazo", "zarpazo_dragon", "cortes_multiples",
+    "corazon", "estrella_solida", "hojas_reales",
 )
-FLIPBOOKS = {"runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"}
+FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
+    **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
+    **dict.fromkeys(("explosion_real", "explosion_sucia", "humo_explosion"), (5, 5)),
+    **dict.fromkeys(("bola_fuego", "nebulosa", "nube_real", "humo_fino", "jirones"), (8, 8)),
+    "llama_grande": (16, 4), "llama_real": (15, 4), "llama_hueca": (16, 5), "humo_columna": (16, 4), "humo_vela": (20, 4),
+    "velos": (2, 2), "chispazos": (2, 2), "tierra_suelta": (2, 2), "humo_variado": (4, 2), "hojas_reales": (4, 2), "rayo_grueso": (4, 1),
+}
+# Cuadros sueltos: son variantes, no una secuencia, y no deben fundirse entre sí.
+VARIANTS = {"roca", "cristal", "runas", "nube", "poligono", "digital", "polvo", "rayo", "arcos", "velos", "chispazos", "tierra_suelta",
+            "humo_variado", "hojas_reales", "rayo_grueso"}
+SURFACES = {"Lisa": None, "Roca": "sup_roca", "Roca oscura": "sup_roca_oscura", "Tierra": "sup_tierra", "Lava": "sup_lava", "Hielo": "sup_hielo",
+            "Nieve": "sup_nieve"}
+GLOWING = {"Lava"}          # su canal alfa indica qué zonas emiten luz
 
 RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
@@ -521,10 +540,10 @@ _P = [
     Prop("texture", "Texture", "Textura", "Material", "enum", "resplandor", H(
         "Imagen que se dibuja en cada partícula.",
         "Da la forma y el detalle: es lo que diferencia una llama de una burbuja.",
-        "Elígela según lo que represente la capa. Las animadas (fuego, humo, explosión) traen 16 cuadros.",
+        "Elígela según lo que represente la capa. Las animadas (fuego, humo, explosión) traen entre 16 y 80 cuadros.",
         "Texturas con detalle atraen la mirada.",
         "Texturas suaves sirven de fondo y de relleno.",
-        1, "Todas son pequeñas (256–512 px). Reutilizar la misma textura en varias capas ahorra memoria.",
+        1, "La mayoría son pequeñas (256–512 px); las animadas realistas llegan a 1536 px y ocupan más memoria. Reutilizar la misma textura en varias capas ahorra memoria.",
         "La forma más rápida de empezar es elegir un material completo en la biblioteca y ajustarlo después."),
         options=TEXTURES, basic=True, samples=("punto", "estrella")),
     Prop("blend", "Blend Mode", "Modo de mezcla", "Material", "enum", "Aditiva", H(
@@ -554,6 +573,24 @@ _P = [
         0, "No tiene coste.",
         "Centro casi blanco y borde saturado: así se pinta la energía en casi todos los juegos."),
         0, 1, samples=(0, 1)),
+    Prop("heat", "Heat Gradient", "Degradado por calor", "Material", "float", 0.0, H(
+        "Elige el color según el brillo de cada punto de la textura, en vez de según la edad de la partícula.",
+        "Las zonas claras toman el color inicial, las intermedias el medio y las oscuras el final.",
+        "En llamas, bolas de fuego, nebulosas y humo mágico: una sola partícula muestra toda la paleta.",
+        "Núcleo claro y bordes de otro color dentro de cada llama: aspecto realista.",
+        "Color uniforme en toda la partícula, que cambia con el tiempo.",
+        0, "No tiene coste.",
+        "Con 1 y una paleta amarillo, naranja y granate consigues fuego real; con blanco, celeste y azul, fuego espectral."),
+        0, 1, samples=(0, 1)),
+    Prop("surface", "Surface", "Superficie", "Terreno", "enum", "Lisa", H(
+        "Foto de un material real que cubre los bloques y el terreno. Solo afecta a «Bloque» y «Terreno».",
+        "Añade grano, vetas y relieve. El color de la capa lo tiñe.",
+        "Cuando la cámara se acerque a los escombros o quieras un acabado realista.",
+        "Superficies con contraste (Lava, Roca) atraen la mirada.",
+        "«Lisa» da un acabado de dibujo, limpio y estilizado.",
+        1, "Una textura de 512 px más por material. Bajo.",
+        "«Lava» brilla por sí sola: sube la intensidad de brillo para que ilumine."),
+        options=tuple(SURFACES), samples=("Lisa", "Roca")),
     Prop("erosion", "Erosion / Dissolve", "Erosión", "Material", "float", 0.0, H(
         "Deshace la partícula con ruido a medida que envejece.",
         "En lugar de volverse transparente, se rompe en jirones.",
@@ -636,7 +673,7 @@ _P = [
         "En columnas de energía usa 0.6–1. En cúpulas de escudo, 0."),
         0, 1, samples=(0, 1)),
     Prop("flipbook", "Flipbook Cycles", "Ciclos de animación", "Material", "float", 1.0, H(
-        "Cuántas veces se reproduce la animación de una textura de 16 cuadros durante la vida de la partícula.",
+        "Cuántas veces se reproduce la animación de una textura animada durante la vida de la partícula.",
         "Con 0, cada partícula muestra un cuadro fijo elegido al azar.",
         "1 para fuego, humo y explosiones; 0 para rocas, runas y nubes; 2 o más para rayos que cambian sin parar.",
         "Animación más rápida.",

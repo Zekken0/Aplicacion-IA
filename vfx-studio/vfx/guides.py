@@ -113,6 +113,22 @@ SHORTCUTS = """
 """
 
 
+CREDITS = """
+<h2>Créditos</h2>
+<p>Además de las texturas propias, la aplicación incluye recursos en dominio público
+(<a href='https://creativecommons.org/publicdomain/zero/1.0/deed.es'>CC0</a>). Puedes usarlos en juegos comerciales sin pedir permiso;
+citar a sus autores es opcional, pero se agradece.</p>
+<ul>
+<li><b>Unity Labs París:</b> <a href='https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks'>simulaciones de fuego, humo y explosiones</a></li>
+<li><b>Kenney:</b> <a href='https://kenney.nl/assets/particle-pack'>Particle Pack</a></li>
+<li><b>lukerustltd:</b> <a href='https://opengameart.org/content/4-summoning-circles'>4 Summoning Circles</a></li>
+<li><b>wreaderror:</b> <a href='https://opengameart.org/content/lightning'>Lightning</a></li>
+<li><b>metashinryu:</b> <a href='https://opengameart.org/content/slash-effect-collection'>Slash Effect Collection</a></li>
+<li><b>ambientCG:</b> <a href='https://ambientcg.com'>superficies de roca, tierra, lava, hielo y nieve, y hojas</a></li>
+</ul>
+"""
+
+
 def help_html(p, heading=True):
     h = p.help
     head = f"<h2 style='margin-bottom:0'>{p.en}</h2><p style='color:#9fb4cc;margin-top:2px'>{p.es}</p>" if heading else ""

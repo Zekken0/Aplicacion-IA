@@ -248,9 +248,11 @@ _MESH = '''	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 
 
 _REFRACT = '''	float mask = ALPHA;
-	vec2 slope = vec2(dFdx(mask), dFdy(mask)) * VIEWPORT_SIZE.y * 0.012;
+	vec2 du = vec2(pick(q + vec2(0.025, 0.0)).a - pick(q - vec2(0.025, 0.0)).a, pick(q + vec2(0.0, 0.025)).a - pick(q - vec2(0.0, 0.025)).a) / 0.05;
+	vec2 slope = vec2(dot(du, dFdx(p * tile)), dot(du, dFdy(p * tile))) * tint.a * VIEWPORT_SIZE.y * 0.012;
 	slope /= 1.0 + length(slope);
-	vec2 off = slope * emission_power * 0.035 * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
+	float reach_px = min(0.045, 0.05 / max(length(vec2(dFdx(p.x), dFdy(p.x))) * VIEWPORT_SIZE.y, 0.0001));
+	vec2 off = slope * emission_power * reach_px * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
 	ALBEDO = vec3(texture(screen, SCREEN_UV - off * 1.15).r, texture(screen, SCREEN_UV - off).g, texture(screen, SCREEN_UV - off * 0.85).b);
 	ALPHA = smoothstep(0.0, 0.12, mask);
 '''

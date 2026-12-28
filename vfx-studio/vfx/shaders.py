@@ -245,9 +245,15 @@ void main(){
   }
   if(uRefract==1){                       // desplaza la imagen de detrás según la pendiente de la textura
     vec2 px=vec2(textureSize(uScene,0)); float m=a*vAlpha*uOpacity;
-    vec2 g=vec2(dFdx(m),dFdy(m))*px.y*.02; g/=1.0+length(g);
+    vec2 g=vec2(dFdx(m),dFdy(m));
+    if(uFlipbook==0){                    // pendiente en la textura llevada a pantalla: sin ruido de píxel
+      const float e=.025; vec2 d=vec2(texture(uTex,uv+vec2(e,0)).a-texture(uTex,uv-vec2(e,0)).a, texture(uTex,uv+vec2(0,e)).a-texture(uTex,uv-vec2(0,e)).a)/(2.0*e);
+      g=vec2(dot(d,dFdx(vUV*uTile)),dot(d,dFdy(vUV*uTile)))*vAlpha*uOpacity;
+    }
+    g*=px.y*.02; g/=1.0+length(g);
     float k=smoothstep(0.0,.12,m); if(k<.01) discard;
-    vec2 o=g*uEmit*.05*vec2(px.y/px.x,1.0), s=gl_FragCoord.xy/px;
+    float reach=min(.06,.08/max(length(vec2(dFdx(vUV.x),dFdy(vUV.x)))*px.y,1e-4));   // proporcional al tamaño en pantalla
+    vec2 o=g*uEmit*reach*vec2(px.y/px.x,1.0), s=gl_FragCoord.xy/px;
     vec3 c=vec3(texture(uScene,s-o*1.15).r,texture(uScene,s-o).g,texture(uScene,s-o*.85).b);
     frag=vec4(c*k,k); return;
   }

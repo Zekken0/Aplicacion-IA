@@ -25,8 +25,9 @@ signal hit(index: int, hit_name: String)
 @export var free_when_finished := false
 @export var camera_shake := true
 @export var hit_stop := true
+@export var impact_frames := true
 
-## [segundo, sacudida, pausa, nombre]
+## [segundo, sacudida, pausa, nombre, fotograma de impacto]
 var hits: Array = %s
 
 var _run := 0
@@ -93,6 +94,8 @@ func _run_hits(run: int) -> void:
 		if camera_shake and h[1] > 0.0:
 			_shake = h[1]
 			_camera = get_viewport().get_camera_3d()
+		if impact_frames and h[4] > 0.0:
+			_flash(h[4])
 		if hit_stop and h[2] > 0.0 and not _frozen:
 			_freeze(h[2])
 
@@ -103,6 +106,32 @@ func _freeze(seconds: float) -> void:
 	Engine.time_scale = 0.02
 	await get_tree().create_timer(seconds, true, false, true).timeout
 	_unfreeze()
+
+
+func _flash(strength: float) -> void:
+	var code := Shader.new()
+	code.code = """shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, filter_nearest;
+uniform float strength = 1.0;
+void fragment() {
+	vec3 c = texture(screen, SCREEN_UV).rgb;
+	float l = dot(c, vec3(0.3, 0.55, 0.15));
+	COLOR = vec4(mix(c, mix(vec3(0.93, 0.94, 0.97), vec3(0.02, 0.02, 0.04), smoothstep(0.3, 0.38, l)), strength), 1.0);
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = code
+	material.set_shader_parameter("strength", strength)
+	var rect := ColorRect.new()
+	rect.material = material
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	layer.add_child(rect)
+	add_child(layer)
+	await get_tree().create_timer(0.07, true, false, true).timeout
+	layer.queue_free()
 
 
 func _unfreeze() -> void:
@@ -150,7 +179,8 @@ uniform vec2 scroll = vec2(0.0);
 uniform vec2 tile = vec2(1.0);
 uniform vec2 cells = vec2(1.0);
 uniform float heat = 0.0;
-uniform vec3 hot = vec3(1.0);
+uniform float toon = 0.0;
+%(refdecl)suniform vec3 hot = vec3(1.0);
 uniform vec3 warm = vec3(1.0);
 uniform vec3 cold = vec3(1.0);
 varying float age;
@@ -183,7 +213,12 @@ void fragment() {
 		float th = erosion * age * (1.0 + erosion_soft) - erosion_soft;
 		a *= smoothstep(th, th + erosion_soft, texture(noise, p * 0.8 + vec2(rnd, rnd * 3.7)).a);
 	}
-%(mesh)s	float body = a;
+%(mesh)s	if (toon > 0.0) {
+		float e = fwidth(a) * 0.75 + 0.012;
+		a = mix(a, 0.52 * smoothstep(0.24 - e, 0.24 + e, a) + 0.48 * smoothstep(0.56 - e, 0.56 + e, a), toon);
+		t.rgb = mix(t.rgb, (floor(t.rgb * 2.99) + 0.5) / 2.5, toon);
+	}
+	float body = a;
 	float fl = 0.5 + 0.5 * sin(TIME * 23.0 + rnd * 50.0) * sin(TIME * 37.0 + rnd * 70.0 + 1.0);
 	vec4 tint = %(tint)s;
 	vec3 c = pow(tint.rgb, vec3(2.2));
@@ -192,7 +227,7 @@ void fragment() {
 	c = mix(c, vec3(1.0), core * smoothstep(0.45, 1.0, body) * (1.0 - age * 0.6));
 	ALBEDO = c * mix(t.rgb, vec3(1.0), heat * 0.6) * emission_power;
 	ALPHA = clamp(a * tint.a * boost * (1.0 - flicker * fl), 0.0, 1.0);
-}
+%(refract)s}
 '''
 _BILLBOARD = '''	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
 	float s = sin(INSTANCE_CUSTOM.x);
@@ -212,6 +247,13 @@ _MESH = '''	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 '''
 
 
+_REFRACT = '''	float mask = ALPHA;
+	vec2 slope = vec2(dFdx(mask), dFdy(mask)) * VIEWPORT_SIZE.y * 0.012;
+	slope /= 1.0 + length(slope);
+	vec2 off = slope * emission_power * 0.035 * vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0);
+	ALBEDO = vec3(texture(screen, SCREEN_UV - off * 1.15).r, texture(screen, SCREEN_UV - off).g, texture(screen, SCREEN_UV - off * 0.85).b);
+	ALPHA = smoothstep(0.0, 0.12, mask);
+'''
 _ARC = '''	float y = 1.0 - UV.y;
 	float a = INSTANCE_CUSTOM.x + arc * (UV.x - 0.5);
 	float w = thickness * pow(max(sin(3.14159265 * clamp(UV.x, 0.02, 0.98)), 0.0), 0.6);
@@ -350,7 +392,9 @@ def shader_code(layer):
     else:
         sample = "\tvec4 t = pick(q);"
     return _SHADER % dict(
-        blend="blend_mix" if layer["blend"] == "Alfa" else "blend_add",
+        blend="blend_mix" if layer["blend"] in ("Alfa", "Refracción") else "blend_add",
+        refdecl="uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;\n" if layer["blend"] == "Refracción" else "",
+        refract=_REFRACT if layer["blend"] == "Refracción" else "",
         trails=", particle_trails" if r == "Estela" else "",
         vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC}.get(r, ""),
         uniforms=_ARC_UNIFORMS if r == "Arco" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" else "COLOR",
@@ -461,7 +505,7 @@ def _layer_node(doc, l, index, ext, name):
     shader = doc.add("Shader", f"code = {_s(shader_code(l))}\n")
     height = size * l["aspect"]
     p = dict(emission_power=l["emission_power"], core=l["core"], erosion=l["erosion"], erosion_soft=l["erosion_soft"],
-             distortion=l["distortion"], heat=l["heat"], fresnel=l["fresnel"], soft_ends=l["soft_ends"], flicker=l["flicker"], flipbook=l["flipbook"],
+             distortion=l["distortion"], heat=l["heat"], toon=l["toon"], fresnel=l["fresnel"], soft_ends=l["soft_ends"], flicker=l["flicker"], flipbook=l["flipbook"],
              flip_mix=0 if l["texture"] in VARIANTS or l["flipbook"] <= 0 else 1,
              lift=height / 2 if l["render"] == "Cilindro" else 0)
     r = l["render"]
@@ -483,7 +527,7 @@ def _layer_node(doc, l, index, ext, name):
         refs += [f'shader_parameter/surf = ExtResource("{ext[SURFACES[l["surface"]]]}")', "shader_parameter/use_surface = true",
                  f"shader_parameter/surface_glow = {_n(l['surface'] in GLOWING)}"]
     mat = doc.add("ShaderMaterial", "\n".join(
-        [f"render_priority = {min(127, index)}", f"shader = {shader}", f'shader_parameter/tex = ExtResource("{ext[l["texture"]]}")',
+        [f"render_priority = {-100 if l['blend'] == 'Refracción' else min(127, index)}", f"shader = {shader}", f'shader_parameter/tex = ExtResource("{ext[l["texture"]]}")',
          f'shader_parameter/noise = ExtResource("{ext["ruido"]}")', f"shader_parameter/scroll = Vector2({_n(l['scroll_x'])}, {_n(l['scroll_y'])})",
          f"shader_parameter/tile = Vector2({_n(l['tile_x'])}, {_n(l['tile_y'])})"]
         + [f"shader_parameter/{k} = {_n(v)}" for k, v in p.items()] + refs) + "\n")
@@ -548,7 +592,7 @@ def build(effect, folder):
             name, k = f"{base} {k}", k + 1
         names.add(name)
         nodes.append(_layer_node(doc, l, i, ext, name))
-    hits = "[" + ", ".join(f"[{_n(h['time'])}, {_n(h['shake'])}, {_n(h['stop'])}, {_s(h['name'])}]" for h in e["hits"]) + "]"
+    hits = "[" + ", ".join(f"[{_n(h['time'])}, {_n(h['shake'])}, {_n(h['stop'])}, {_s(h['name'])}, {_n(h['flash'])}]" for h in e["hits"]) + "]"
     if any(l["collision"] != "Atraviesa" for l in e["layers"]):
         nodes.append('[node name="ColisionSuelo" type="GPUParticlesCollisionBox3D" parent="."]\n'
                      "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)\nsize = Vector3(60, 1, 60)\n")

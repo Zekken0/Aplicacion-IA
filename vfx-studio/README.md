@@ -1,7 +1,7 @@
-# VFX Studio 4
+# VFX Studio 5
 
-Editor de efectos de partículas para aprender y producir: 86 prefabs por capas, 99 materiales,
-95 texturas, 7 acabados de superficie y ayuda en cada parámetro.
+Editor de efectos de partículas para aprender y producir: 116 prefabs por capas, 117 materiales,
+106 texturas, 7 acabados de superficie y ayuda en cada parámetro.
 
 ## Ejecutar
 
@@ -40,7 +40,8 @@ El resultado queda en `dist/VFX Studio.exe`. GitHub Actions también lo compila 
 - Desde código: `efecto.loop = false`, `efecto.autoplay = false` y `efecto.play()` en el momento del golpe.
 
 - Combos: conecta la señal `hit(index, hit_name)` para aplicar daño o sonido en cada golpe.
-  `camera_shake` y `hit_stop` se pueden desactivar (la pausa cambia `Engine.time_scale` un instante).
+  `camera_shake`, `hit_stop` e `impact_frames` se pueden desactivar (la pausa cambia `Engine.time_scale` un instante).
+- Refracción: en Godot solo dobla los objetos opacos; los demás efectos se dibujan por encima, sin deformarse.
 - Cráteres: como el suelo de tu escena taparía el hueco, este se simula con sombra. Si tu terreno tiene un
   agujero real debajo, pon `above_ground` en `false` en el material de la capa.
 
@@ -53,6 +54,7 @@ y la mezcla «Suave» se exporta como aditiva.
 |---|---|
 | Añadir un prefab | `vfx/prefabs.py` y después `python tools/make_thumbs.py "Nombre"` |
 | Añadir un combo o destruir terreno | `vfx/combos.py` |
+| Añadir un estilo de juego | `vfx/estilos.py` |
 | Añadir un material | `vfx/materials.py` |
 | Añadir un efecto realista o una base | `vfx/realistas.py` |
 | Añadir una textura | PNG en `data/textures` (o `tools/make_textures.py`) y el nombre en `TEXTURES` de `vfx/properties.py` |
@@ -62,6 +64,9 @@ y la mezcla «Suave» se exporta como aditiva.
 Tus efectos y materiales guardados están en `%APPDATA%\VFX Studio`.
 
 ## Licencias de los recursos
+
+Los efectos de «Estilo anime», «Estilo soulslike» y «Acción y leyendas» son diseños propios inspirados en el lenguaje visual
+de juegos conocidos. No incluyen archivos, logotipos ni símbolos de esos juegos.
 
 Las simulaciones de fuego, humo y explosiones, y parte de las texturas, son recursos **CC0 (dominio público)** de Unity Labs,
 Kenney, OpenGameArt y ambientCG. La lista completa, con enlaces, está en `data/CREDITOS.md`.

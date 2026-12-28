@@ -23,10 +23,10 @@ _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness"
                uTurb="turbulence", uTurbS="turbulence_scale", uSize="size", uSizeR="size_random", uS0="size_start",
                uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
-               uEmit="emission_power", uCore="core", uHeat="heat", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
+               uEmit="emission_power", uCore="core", uHeat="heat", uToon="toon", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
                uFresnel="fresnel", uEnds="soft_ends")
 _ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uArc="arc")
-_ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0}
+_ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0, "Refracción": 1.0}
 
 
 def surface_format():
@@ -93,7 +93,7 @@ class Preview(QOpenGLWidget):
         self.effect, self.elapsed, self.speed = None, 0.0, 1.0
         self.solo = frozenset()        # capas aisladas; vacío = todas
         self.impact = True             # sacudida y pausa de los golpes
-        self._freeze, self._shake, self._shake_age = 0.0, 0.0, 9.0
+        self._freeze, self._shake, self._shake_age, self._flash = 0.0, 0.0, 9.0, 0.0
         self.background = "#0b1018"
         self.bloom, self.show_grid, self.show_dummy = .8, True, False
         self.reset_camera()
@@ -153,11 +153,11 @@ class Preview(QOpenGLWidget):
         if self.impact and self.effect:
             d = max(.1, self.effect["duration"])
             base = self.elapsed // d * d
-            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"]) for h in self.effect["hits"] for k in (0, 1))
-            for t, stop, shake in marks:
-                if self.elapsed < t <= new and (stop > 0 or shake > 0):
+            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"], h["flash"]) for h in self.effect["hits"] for k in (0, 1))
+            for t, stop, shake, flash in marks:
+                if self.elapsed < t <= new and (stop > 0 or shake > 0 or flash > 0):
                     new, self._freeze = t, stop
-                    self._shake, self._shake_age = shake, 0.0
+                    self._shake, self._shake_age, self._flash = shake, 0.0, flash
                     break
         self.elapsed = new
 
@@ -228,6 +228,7 @@ class Preview(QOpenGLWidget):
         chain = [self._target(w, h, True)]
         for i in range(1, 7):
             chain.append(self._target(max(1, w >> i), max(1, h >> i)))
+        chain.append(self._target(w, h))       # copia de la escena para la refracción
         self._fbo, self._size = chain, (w, h)
 
     def _camera(self, w, h):
@@ -300,6 +301,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform1i(p["uTex"], 0)
         gl.glUniform1i(p["uNoise"], 1)
         gl.glUniform1i(p["uSurf"], 2)
+        gl.glUniform1i(p["uScene"], 3)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex["ruido"])
         gl.glActiveTexture(gl.GL_TEXTURE0)
@@ -350,6 +352,16 @@ class Preview(QOpenGLWidget):
                 gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glUniform1i(p["uFlipbook"], int(l["texture"] in FLIPBOOKS))
             gl.glUniform1f(p["uFlipMix"], 0.0 if l["texture"] in VARIANTS or l["flipbook"] <= 0 else 1.0)
+            refract = l["blend"] == "Refracción" and l["render"] not in SOLID
+            gl.glUniform1i(p["uRefract"], int(refract))
+            if refract:
+                f, scene, w, h, _ = self._fbo[-1]
+                gl.glBindFramebuffer(gl.GL_DRAW_FRAMEBUFFER, f)
+                gl.glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.GL_COLOR_BUFFER_BIT, gl.GL_NEAREST)
+                gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, self._fbo[0][0])
+                gl.glActiveTexture(gl.GL_TEXTURE3)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, scene)
+                gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex[l["texture"]])
             gl.glDrawArraysInstanced(gl.GL_TRIANGLES, 0, gx * gy * 6, l["amount"])
         gl.glDepthMask(gl.GL_TRUE)
@@ -361,7 +373,7 @@ class Preview(QOpenGLWidget):
         if self.bloom > 0:
             self.p_down.use()
             gl.glUniform1i(self.p_down["uSrc"], 0)
-            for i in range(1, len(self._fbo)):
+            for i in range(1, len(self._fbo) - 1):
                 _, t, sw, sh, _ = self._fbo[i - 1]
                 f, _, dw, dh, _ = self._fbo[i]
                 gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, f)
@@ -374,7 +386,7 @@ class Preview(QOpenGLWidget):
             gl.glUniform1i(self.p_up["uSrc"], 0)
             gl.glEnable(gl.GL_BLEND)
             gl.glBlendFunc(gl.GL_ONE, gl.GL_ONE)
-            for i in range(len(self._fbo) - 1, 1, -1):
+            for i in range(len(self._fbo) - 2, 1, -1):
                 _, t, sw, sh, _ = self._fbo[i]
                 f, _, dw, dh, _ = self._fbo[i - 1]
                 gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, f)
@@ -388,6 +400,8 @@ class Preview(QOpenGLWidget):
         self.p_final.use()
         gl.glUniform1i(self.p_final["uSrc"], 0)
         gl.glUniform1i(self.p_final["uBloom"], 1)
+        flash = self._flash if self.impact and self._shake_age < .07 else 0.0
+        gl.glUniform1f(self.p_final["uFlash"], flash)
         gl.glUniform1f(self.p_final["uAmt"], self.bloom * .28)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self._fbo[1][1])

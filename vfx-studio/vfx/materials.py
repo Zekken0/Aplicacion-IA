@@ -3,11 +3,11 @@ from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
           "Magia y símbolos", "Impacto", "Ciencia ficción",
-          "Espada y combate", "Terreno", "Realistas"]
+          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
-        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface")
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon")
 # Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
 BASE = {k: PROPS[k].default for k in KEYS}
 
@@ -138,6 +138,25 @@ ALL = [
     M("Hoja natural", 10, "hojas_reales", ("#ffffff", "#ffffff", "#e8e0c0"), "Bosques realistas.", "Ocho hojas fotografiadas.", blend="Alfa", flipbook=0),
     M("Zarpazo", 10, "aranazo", ("#ffffff", "#ff5a4a", "#8a0a14"), "Bestias, garras y heridas.", "Tres marcas paralelas.", emission_power=3, core=.6, erosion=.8, erosion_soft=.15),
     M("Corazón", 10, "corazon", ("#ffe0ec", "#ff6aa0", "#e02a6a"), "Afecto, curas y mascotas.", "Símbolo limpio.", emission_power=1.6),
+    # -------------------------------------------------- Estilos de juegos
+    M("Fuego anime", 11, "llama_grande", ("#fff6c8", "#ff9a2a", "#e0301a"), "Juegos de estilo anime. Usa proporción 2.", "Llama en tres bandas de color planas.", blend="Alfa", emission_power=1.35, heat=1, toon=1),
+    M("Bola de fuego anime", 11, "bola_fuego", ("#fff6c8", "#ff9a2a", "#e0301a"), "Hechizos y explosiones estilizadas.", "Fuego hirviente recortado.", blend="Alfa", emission_power=1.3, heat=1, toon=1),
+    M("Humo anime", 11, "nube_real", ("#ffffff", "#c8d4e4", "#8a9ab4"), "Polvo y explosiones de dibujos.", "Nube en dos tonos.", blend="Alfa", heat=1, toon=1),
+    M("Viento anime", 11, "viento", ("#ffffff", "#7affd0", "#1fb89a"), "Remolinos y tajos de aire. Úsalo en «Cilindro».", "Trazos nítidos que giran.", blend="Suave", scroll_x=1.2, soft_ends=.7, toon=1, emission_power=1.4),
+    M("Ola japonesa", 11, "ola", ("#ffffff", "#5ab0e8", "#1a3a8a"), "Técnicas de agua. Úsalo en «Arco».", "Franjas y espuma de grabado japonés.", blend="Alfa", heat=1, erosion=.7, erosion_soft=.05, emission_power=1.15),
+    M("Pincelada", 11, "pincel", ("#101014", "#0a0a0e", "#050508"), "Tajos y caligrafía. Úsalo en «Cartel».", "Trazo de tinta seca.", blend="Alfa", flipbook=0, erosion=.8, erosion_soft=.1),
+    M("Mancha de tinta", 11, "tinta", ("#101014", "#0a0a0e", "#050508"), "Golpes de estilo sumi-e. Tíñelo de rojo para sangre estilizada.", "Salpicadura densa.", blend="Alfa", flipbook=0, erosion=.8, erosion_soft=.08),
+    M("Mariposa de luz", 11, "mariposa", ("#fff0f0", "#ff5a4a", "#a01028"), "Magia delicada y almas.", "Aletea en cuatro cuadros.", emission_power=2.4, core=.4, flipbook=6),
+    M("Llama negra", 11, "llama_grande", ("#040206", "#1c0a16", "#ff4a2a"), "Fuego maldito de jefes. Usa proporción 2.", "Cuerpo negro con borde encendido.", blend="Alfa", heat=1, emission_power=1.3),
+    M("Espacio roto", 11, "vidrio_roto", ("#ffffff", "#8ab8ff", "#3a4aff"), "Cortes dimensionales y barreras que se rompen.", "Grietas de cristal.", emission_power=2.4, core=.5),
+    M("Onda de refracción", 11, "anillo", ("#ffffff", "#ffffff", "#ffffff"), "Ondas de choque que doblan el aire.", "No pinta: deforma el fondo.", blend="Refracción", emission_power=1.6),
+    M("Lente de refracción", 11, "resplandor", ("#ffffff", "#ffffff", "#ffffff"), "Calor, gravedad y burbujas de tiempo.", "Curva suavemente el fondo.", blend="Refracción", emission_power=1.6, distortion=.3),
+    M("Disco de acreción", 11, "acrecion", ("#fffaf0", "#ffb05a", "#b02a0a"), "Agujeros negros y portales oscuros. Úsalo en «Suelo».", "Anillo de materia en rotación.", emission_power=2.4, core=.4),
+    M("Cruz de luz", 11, "cruz_luz", ("#ffffff", "#ffe08a", "#5a9aff"), "Magia sagrada y cargas definitivas.", "Cruz alargada con halo.", emission_power=3, core=.6),
+    M("Líneas de velocidad", 11, "lineas_velocidad", ("#ffffff", "#ffffff", "#c8d8ff"), "Fondo de golpes definitivos.", "Líneas radiales de manga.", blend="Suave", emission_power=1.2, opacity=.7),
+    M("Espada espectral", 11, "espada", ("#ffffff", "#7ab0ff", "#2a3aff"), "Espadas invocadas. Usa «Estirada» y proporción 4.", "Hoja de luz apuntando hacia delante.", emission_power=2.6, core=.5),
+    M("Sello pétreo", 11, "sello_geo", ("#fff4d0", "#ffc04a", "#c0780a"), "Magia de tierra y escudos de piedra.", "Rombos geométricos concéntricos.", emission_power=2, core=.3),
+    M("Aviso de peligro", 11, "sello_peligro", ("#ffe0d8", "#ff2a1a", "#8a0508"), "Ataques que no se pueden bloquear.", "Símbolo de alerta a pinceladas.", emission_power=2.6, core=.3),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

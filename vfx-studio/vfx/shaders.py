@@ -185,6 +185,7 @@ uniform float uOpacity, uEmit, uCore, uErosion, uErosionSoft, uDistort, uFresnel
 uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
 uniform vec2 uCells; uniform float uFlip, uHeat; uniform sampler2D uSurf; uniform int uSurface;
+uniform float uToon; uniform int uRefract; uniform sampler2D uScene;
 vec2 cell(vec2 uv, float f){
   float i=mod(floor(f),uCells.x*uCells.y);
   return (vec2(mod(i,uCells.x),uCells.y-1.0-floor(i/uCells.x))+clamp(uv,.006,.994))/uCells;
@@ -237,6 +238,19 @@ void main(){
     a*= mix(1.0,smoothstep(0.0,.12,vHeight)*(1.0-smoothstep(.35,1.0,vHeight)),uEnds);
   }
   if(uRender!=2&&uRender!=4&&uRender!=7) a*=smoothstep(-.14,.02,vWorldY);   // se funde al tocar el suelo
+  if(uToon>0.0){                         // bandas de color con borde nítido
+    float w=fwidth(a)*.75+.012;
+    a=mix(a,.52*smoothstep(.24-w,.24+w,a)+.48*smoothstep(.56-w,.56+w,a),uToon);
+    t.rgb=mix(t.rgb,(floor(t.rgb*2.99)+.5)/2.5,uToon);
+  }
+  if(uRefract==1){                       // desplaza la imagen de detrás según la pendiente de la textura
+    vec2 px=vec2(textureSize(uScene,0)); float m=a*vAlpha*uOpacity;
+    vec2 g=vec2(dFdx(m),dFdy(m))*px.y*.02; g/=1.0+length(g);
+    float k=smoothstep(0.0,.12,m); if(k<.01) discard;
+    vec2 o=g*uEmit*.05*vec2(px.y/px.x,1.0), s=gl_FragCoord.xy/px;
+    vec3 c=vec3(texture(uScene,s-o*1.15).r,texture(uScene,s-o).g,texture(uScene,s-o*.85).b);
+    frag=vec4(c*k,k); return;
+  }
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;
   vec3 c=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);
@@ -261,12 +275,16 @@ vec3 s(float x,float y){ return texture(uSrc,uv+vec2(x,y)*uPx).rgb; }
 void main(){ o=vec4((s(-1,-1)+s(1,-1)+s(-1,1)+s(1,1)+2.0*(s(0,-1)+s(0,1)+s(-1,0)+s(1,0))+4.0*s(0,0))/16.0,1); }
 """
 FINAL_FS = """#version 330 core
-in vec2 uv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uAmt;
+in vec2 uv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uAmt, uFlash;
 void main(){
   vec3 c=texture(uSrc,uv).rgb+texture(uBloom,uv).rgb*uAmt;
   // Comprime por el canal más fuerte para conservar el tono; solo la luz extrema tiende a blanco.
   float m=max(c.r,max(c.g,c.b)), k=.65, n=m<k?m:k+(1.0-k)*(1.0-exp(-(m-k)/(1.0-k)*.45));
   c*=n/max(m,1e-4); c=mix(c,vec3(n),.75*smoothstep(1.6,9.0,m));
+  if(uFlash>0.0){                        // fotograma de impacto: dos tonos
+    float l=dot(texture(uSrc,uv).rgb,vec3(.3,.55,.15));
+    c=mix(c,mix(vec3(.93,.94,.97),vec3(.02,.02,.04),smoothstep(.16,.22,l)),uFlash);
+  }
   o=vec4(c,1);
 }
 """

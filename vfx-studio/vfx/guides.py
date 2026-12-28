@@ -90,13 +90,33 @@ Evita el blanco puro como color inicial; el brillo ya lo aclara. Prueba el efect
 </ol>
 <p>Para que una grieta avance, repite el mismo tramo más lejos y un poco más tarde (0.08–0.12 s). Nada viaja de verdad: lo hace el retraso.</p>
 
-<h3>10. Rendimiento</h3>
+<h3>10. Leer el estilo de tus juegos favoritos</h3>
+<p>Copiar un efecto enseña poco; entender por qué funciona enseña mucho. Las categorías <b>Estilo anime</b>, <b>Estilo soulslike</b> y
+<b>Acción y leyendas</b> recrean esos lenguajes con diseños propios. No contienen archivos de los juegos.</p>
+<table cellpadding="5">
+<tr><td><b>Anime</b></td><td>Bandas de color planas, siluetas claras y nubes que se encogen en vez de desvanecerse. Usa «Estilo anime» y «Degradado por calor».</td></tr>
+<tr><td><b>Soulslike</b></td><td>Casi todo es oscuro y sobrio; un solo color intenso avisa del peligro. Anticipación larga y consecuencias en el suelo.</td></tr>
+<tr><td><b>Acción rápida</b></td><td>Efectos de menos de medio segundo, muy contrastados. Refracción y fotograma de impacto solo en los remates.</td></tr>
+<tr><td><b>Tinta y grabado</b></td><td>Dos o tres colores, formas de pincel y mucho espacio vacío.</td></tr>
+</table>
+<ul>
+<li><b>Prepara, golpea, relaja:</b> preparación larga, golpe de un instante y relajación larga. Es el ritmo de la animación japonesa.</li>
+<li><b>Primario y secundario:</b> lo que indica el peligro va nítido y contrastado; el adorno, borroso y tenue.</li>
+<li><b>Fotograma de impacto:</b> una imagen en alto contraste durante unas centésimas. Uno por combo basta.</li>
+<li><b>Refracción:</b> dobla el aire sin añadir brillo. Resulta ideal cuando la pantalla ya está llena de luz.</li>
+</ul>
+<p>Para aprender más: <a href='https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/'>guía de VFX de League of Legends</a>,
+<a href='https://80.lv/articles/creating-stylized-combat-vfx-in-the-zelda-style/'>VFX al estilo Zelda</a>,
+<a href='https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/'>el viento de Ghost of Tsushima</a> y
+<a href='https://jbsiraudin.github.io/blog/demon-slayer-visual-grammar'>la gramática visual de Demon Slayer</a>.</p>
+
+<h3>11. Rendimiento</h3>
 <p>Lo que más cuesta no es el número de partículas, sino <b>cuántos píxeles pintan unas encima de otras</b>.
 Diez nubes de humo que llenan la pantalla pesan más que mil chispas. Por orden, prueba a: reducir tamaño, reducir cantidad, acortar duración y unir capas parecidas.</p>
 
-<h3>11. Accesibilidad</h3>
+<h3>12. Accesibilidad</h3>
 <p>Evita más de tres destellos por segundo a pantalla completa, ya que pueden afectar a personas fotosensibles.
-Ofrece en tu juego opciones para quitar la sacudida y la pausa de impacto. No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
+Ofrece en tu juego opciones para quitar la sacudida, la pausa y el fotograma de impacto. No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
 """
 
 SHORTCUTS = """
@@ -167,7 +187,7 @@ def recipe(effect):
         for h in effect["hits"]:
             gap = "" if last is None else f"{h['time'] - last:.2f} s después"
             last = h["time"]
-            out.append(f"<tr><td>{h['time']:.2f} s</td><td><b>{e(h['name'])}</b></td><td>{gap}</td><td>pausa {h['stop']:.2f} s</td><td>sacudida {h['shake']:.2f}</td>"
+            out.append(f"<tr><td>{h['time']:.2f} s</td><td><b>{e(h['name'])}</b></td><td>{gap}</td><td>pausa {h['stop']:.2f} s</td><td>sacudida {h['shake']:.2f}</td><td>{'fotograma de impacto' if h['flash'] else ''}</td>"
                        f"<td><a href='hit:{h['id']}'>ver solo</a></td></tr>")
         out.append("</table>")
     seen = set()

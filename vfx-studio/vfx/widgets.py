@@ -399,7 +399,7 @@ class HitDialog(QDialog):
         inner = QWidget()
         v = QVBoxLayout(inner)
         self.rows = {}
-        for k in ("time", "shake", "stop", "scale", "hue"):
+        for k in ("time", "shake", "stop", "flash", "scale", "hue"):
             self.rows[k] = PropRow(HIT_PROPS[k])
         for k in self.PLACE:
             self.rows[k] = PropRow(PROPS[k])
@@ -434,7 +434,7 @@ class HitDialog(QDialog):
         self.ok.setEnabled(e is not None)
         n = len(e["hits"]) if e else 0
         # Un combo dentro de otro conserva sus propias sacudidas y pausas.
-        for k in ("shake", "stop"):
+        for k in ("shake", "stop", "flash"):
             self.rows[k].setEnabled(n == 0)
         self.info.setText(f"Este prefab ya trae {n} golpe{'s' if n > 1 else ''} con su propia sacudida y pausa." if n else "El golpe se coloca respecto al enemigo, que está en el centro.")
 
@@ -444,4 +444,4 @@ class HitDialog(QDialog):
 
     def values(self):
         v = {k: r.value for k, r in self.rows.items()}
-        return dict(time=v["time"], shake=v["shake"], stop=v["stop"], scale_by=v["scale"], hue=v["hue"], x=v["pos_x"], y=v["height"], z=v["pos_z"], yaw=v["yaw"], roll=v["roll"])
+        return dict(time=v["time"], shake=v["shake"], stop=v["stop"], flash=v["flash"], scale_by=v["scale"], hue=v["hue"], x=v["pos_x"], y=v["height"], z=v["pos_z"], yaw=v["yaw"], roll=v["roll"])

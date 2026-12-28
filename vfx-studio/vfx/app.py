@@ -265,7 +265,7 @@ class Main(QMainWindow):
         menu = QMenu(view)
         menu.setToolTipsVisible(True)
         for text, attr, on, tip in (("Resplandor (bloom)", "bloom", True, "Simula el efecto bloom de los juegos"), ("Rejilla de 1 metro", "show_grid", True, "Cada cuadro mide 1 metro"),
-                                    ("Sacudida y pausa de impacto", "impact", True, "Desactívalo si el movimiento te molesta"),
+                                    ("Sacudida, pausa y fotograma de impacto", "impact", True, "Desactívalo si el movimiento o los destellos te molestan"),
                                     ("Maniquí de 1.8 m", "show_dummy", False, "Figura para comparar la escala; en los combos hace de enemigo")):
             c = QAction(text, menu)
             c.setCheckable(True)
@@ -349,7 +349,7 @@ class Main(QMainWindow):
         self.hit_name.textEdited.connect(self._hit_rename)
         v.addWidget(self.hit_name)
         self.hit_rows = {}
-        for k in ("time", "shake", "stop"):
+        for k in ("time", "shake", "stop", "flash"):
             r = PropRow(HIT_PROPS[k])
             r.changed.connect(self._hit_changed)
             self.hit_rows[k] = r

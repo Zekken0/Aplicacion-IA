@@ -25,7 +25,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 86 and len(materials.ALL) >= 99
+    assert len(prefabs.ALL) >= 116 and len(materials.ALL) >= 117
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 8

@@ -9,10 +9,11 @@ from pathlib import Path
 
 from .properties import DURATION, HIT_PROPS, PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 3
+FORMAT, FORMAT_VERSION = "vfx-studio", 4
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
-              "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar"]
+              "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
+              "Estilo anime", "Estilo soulslike", "Acción y leyendas"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -100,7 +101,7 @@ def validate(d):
         if not isinstance(raw, dict) or not isinstance(raw.get("id"), int) or raw["id"] < 1 or raw["id"] in {h["id"] for h in out["hits"]}:
             raise ValueError("Hay un golpe no válido en el combo.")
         out["hits"].append({"id": raw["id"], "name": str(raw.get("name") or f"Golpe {raw['id']}"),
-                            **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop")}})
+                            **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop", "flash")}})
     ids = {h["id"] for h in out["hits"]}
     out["layers"] = []
     for i, raw in enumerate(d["layers"], 1):
@@ -294,7 +295,7 @@ def _fit_duration(effect):
     effect["duration"] = min(DURATION.hi, max(effect["duration"], round(end + .3, 2)))
 
 
-def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05):
+def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05, flash=0.0):
     """Añade una copia de `prefab` como golpe en el instante `time`. Devuelve los id nuevos.
 
     Si el prefab ya es un combo, sus golpes se conservan, desplazados.
@@ -314,7 +315,7 @@ def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, ro
         hits = [dict(h, id=ids[h["id"]], time=min(60.0, h["time"] + time)) for h in p["hits"]]
     else:
         ids = {}
-        hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop))]
+        hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop), flash=float(flash))]
     a = math.radians(yaw)
     for l in p["layers"]:
         px, pz = l["pos_x"], l["pos_z"]

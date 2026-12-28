@@ -16,12 +16,12 @@ DORADO = ("#ffffff", "#ffc84a", "#e0700a")
 TIERRA = ("#d8bf9a", "#b09875", "#85735a")
 
 
-def golpe(name, layers, contact=0.0, shake=.15, stop=.04):
+def golpe(name, layers, contact=0.0, shake=.15, stop=.04, flash=0.0):
     """Efecto de un solo golpe; `contact` es el instante en que toca al enemigo."""
     e = new_effect(name, CB, "", layers, .1)
     for l in layers:
         l["hit"] = 1
-    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop)]
+    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop, flash=flash)]
     return e
 
 
@@ -31,7 +31,7 @@ def chispas(pal, n=26, power=9, height=1.15, delay=0.0, **v):
         render="Estirada", amount=n, lifetime=.5, delay=delay, height=height, speed=power, speed_random=.75, gravity=11, size=.055, stretch=.05, collision="Rebota"), **v})
 
 
-def tajo(pal=CELESTE, name="Tajo", roll=0, size=3.0, arc=165, thick=.5, life=.36, x=-1.1, height=1.15, shake=.15, stop=.04, n=20, heavy=False):
+def tajo(pal=CELESTE, name="Tajo", roll=0, size=3.0, arc=165, thick=.5, life=.36, x=-1.1, height=1.15, shake=.15, stop=.04, n=20, heavy=False, flash=0.0, toon=0.0):
     """Corte básico: cuerpo de color, filo blanco, marca de contacto y chispas."""
     hit = life * .16
     ls = [
@@ -46,7 +46,9 @@ def tajo(pal=CELESTE, name="Tajo", roll=0, size=3.0, arc=165, thick=.5, life=.36
     if heavy:
         ls.insert(0, L("Sombra del tajo", "Capa oscura debajo: hace que el color destaque también con fondo claro.", "Filo sombrío", base=dict(UNA, lifetime=life * 1.25), render="Arco",
                        pos_x=x, height=height, size=size * 1.06, arc=arc, thickness=min(1, thick * 1.15), sweep=.27, roll=roll, fade_out=.5))
-    return golpe(name, ls, hit, shake, stop)
+    for l in ls[:-1]:
+        l["toon"] = float(toon)
+    return golpe(name, ls, hit, shake, stop, flash)
 
 
 def estocada(pal=CELESTE, name="Estocada", size=.6, length=5.0, height=1.15, shake=.15, stop=.04, rings=1, n=16):
@@ -65,14 +67,14 @@ def poligonos(pal=CELESTE, n=70, delay=0.0, power=5):
              radius=.4, shape_height=1.7, speed=power, speed_random=.8, gravity=-1.1, size=.34, size_random=.7, angle_random=1, spin=220, fade_out=.5)
 
 
-def remate(pal, size=5.0, shake=.8, stop=.16, name="Remate", height=1.1, shards=True):
+def remate(pal, size=5.0, shake=.8, stop=.16, name="Remate", height=1.1, shards=True, flash=0.0):
     ls = [L("Fogonazo", "El fotograma más brillante de todo el combo.", "Destello de golpe", c=pal, base=dict(UNA, lifetime=.2), height=height, size=size, size_start=.6, size_ease=3, fade_out=.8, emission_power=6),
           L("Onda esférica", "Presión en el aire.", "Anillo limpio", c=pal, base=dict(UNA, lifetime=.34), height=height, size=min(size * .95, height * 2.4), size_start=.1, size_ease=4, fade_out=.8, emission_power=2),
           L("Onda en el suelo", "Lleva la fuerza al escenario.", "Onda de choque", c=pal, base=dict(UNA, lifetime=.6), render="Suelo", height=.03, size=size * 1.3, size_start=.08, size_ease=4, fade_out=.8, opacity=.75),
           chispas(pal, 80, 13, height, 0, spread=150, lifetime=.8)]
     if shards:
         ls.append(poligonos(pal, 60, .04))
-    return golpe(name, ls, 0, shake, stop)
+    return golpe(name, ls, 0, shake, stop, flash)
 
 
 def crater(size=4.0, depth=.5, rim=.3, tierra="Tierra quebrada", life=3.0, delay=0.0, blocks=26, small=60, power=6, hit_shake=.8, stop=.14, dust=TIERRA, block="Bloque de roca", name="Cráter", c=None):
@@ -192,7 +194,7 @@ combo("Torbellino estelar", "Dieciséis golpes con dos espadas que aceleran hast
                                                           shake=.06 + .012 * i, stop=.015, n=10), dict(z=(.22, -.22)[i % 2], yaw=(8, -8)[i % 2])) for i in range(14)]
       + [(1.62, tajo(CELESTE, "Remate derecho", roll=-45, size=4.4, arc=230, thick=.7, life=.6, shake=.5, stop=.07, n=40, heavy=True), {}),
          (1.74, tajo(VIOLETA, "Remate izquierdo", roll=45, size=4.6, arc=230, thick=.7, life=.6, shake=.6, stop=.09, n=40), {}),
-         (1.86, remate(CELESTE, 6.5, 1, .22, "Estallido estelar"), {})], (1.8, 7.6, 1.4, 14, 26))
+         (1.86, remate(CELESTE, 6.5, 1, .22, "Estallido estelar", flash=.85), {})], (1.8, 7.6, 1.4, 14, 26))
 
 _cruz = [(-.55, .55), (-.28, .28), (0, 0), (.28, -.28), (.55, -.55), (.55, .55), (.28, .28), (0, .02), (-.28, -.28), (-.55, -.55)]
 combo("Cruz de estocadas", "Diez estocadas violetas que forman una X y un golpe final en el centro.", [

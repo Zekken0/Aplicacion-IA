@@ -213,3 +213,31 @@ def test_hitstop_and_shake(win):
     p.seek(h["time"] - .01)
     p.advance(.05)
     assert p.elapsed == pytest.approx(h["time"] + .04)
+
+
+def test_impact_frame_refraction_and_toon(win):
+    p = win.preview
+    p.play(False)
+    p.effect = e = copy.deepcopy(prefabs.by_name("Impacto anime"))
+    t = e["hits"][0]["time"]
+    p.seek(t - .01)
+    p.advance(.02)
+    hot = p.grabFramebuffer()
+    p.impact = False
+    assert p.grabFramebuffer() != hot
+    # La refracción deforma la rejilla; sin nada detrás que deformar no pinta nada.
+    ring = model.new_layer(texture="anillo", blend="Refracción", size=3, height=1, lifetime=5, fade_in=0, amount=1, speed=0, radius=0)
+    p.effect = None
+    p.elapsed = 1
+    p.pitch = 40
+    base = p.grabFramebuffer()
+    p.effect = model.new_effect(layers=[ring])
+    assert p.grabFramebuffer() != base
+    p.show_grid = False
+    # Estilo anime cambia el resultado sin apagar la capa.
+    for toon in (0, 1):
+        p.effect = model.new_effect(layers=[model.new_layer(texture="humo", amount=1, speed=0, size=2, height=1, toon=toon, lifetime=5)])
+        shot = p.grabFramebuffer()
+        base, previous = shot, base
+    assert base != previous
+    assert not win.errors

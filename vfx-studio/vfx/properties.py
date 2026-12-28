@@ -54,16 +54,19 @@ TEXTURES = (
     "estrella_fina", "estrella_mira", "brillo_lente", "energia_suave", "halo_doble", "remolino", "remolino_suave", "sello_estrella", "sello_sol",
     "constelacion", "pentagono", "sello_luna", "sello_heptagono", "sello_flor", "sello_octogono", "aranazo", "zarpazo_dragon", "cortes_multiples",
     "corazon", "estrella_solida", "hojas_reales",
+    # estilos de juegos (generadas)
+    "pincel", "tinta", "ola", "mariposa", "vidrio_roto", "acrecion", "cruz_luz", "lineas_velocidad", "espada", "sello_geo", "sello_peligro",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
+    "pincel": (2, 2), "tinta": (2, 2), "mariposa": (2, 2),
     **dict.fromkeys(("explosion_real", "explosion_sucia", "humo_explosion"), (5, 5)),
     **dict.fromkeys(("bola_fuego", "nebulosa", "nube_real", "humo_fino", "jirones"), (8, 8)),
     "llama_grande": (16, 4), "llama_real": (15, 4), "llama_hueca": (16, 5), "humo_columna": (16, 4), "humo_vela": (20, 4),
     "velos": (2, 2), "chispazos": (2, 2), "tierra_suelta": (2, 2), "humo_variado": (4, 2), "hojas_reales": (4, 2), "rayo_grueso": (4, 1),
 }
 # Cuadros sueltos: son variantes, no una secuencia, y no deben fundirse entre sí.
-VARIANTS = {"roca", "cristal", "runas", "nube", "poligono", "digital", "polvo", "rayo", "arcos", "velos", "chispazos", "tierra_suelta",
+VARIANTS = {"pincel", "tinta", "roca", "cristal", "runas", "nube", "poligono", "digital", "polvo", "rayo", "arcos", "velos", "chispazos", "tierra_suelta",
             "humo_variado", "hojas_reales", "rayo_grueso"}
 SURFACES = {"Lisa": None, "Roca": "sup_roca", "Roca oscura": "sup_roca_oscura", "Tierra": "sup_tierra", "Lava": "sup_lava", "Hielo": "sup_hielo",
             "Nieve": "sup_nieve"}
@@ -74,7 +77,7 @@ SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
 DIRECTIONS = ("Arriba", "Abajo", "Hacia fuera", "Hacia dentro", "Adelante")
 EMISSIONS = ("Continuo", "Ráfaga")
 COLLISIONS = ("Atraviesa", "Se posa", "Rebota")
-BLENDS = ("Aditiva", "Suave", "Alfa")
+BLENDS = ("Aditiva", "Suave", "Alfa", "Refracción")
 
 H = Help
 _P = [
@@ -548,11 +551,11 @@ _P = [
         options=TEXTURES, basic=True, samples=("punto", "estrella")),
     Prop("blend", "Blend Mode", "Modo de mezcla", "Material", "enum", "Aditiva", H(
         "Cómo se combina la partícula con lo que tiene detrás.",
-        "Aditiva suma luz. Alfa tapa el fondo. Suave queda en medio: brilla sin quemarse tanto.",
-        "Aditiva: fuego, magia, electricidad. Alfa: humo, rocas, hojas, polvo. Suave: fuego denso y energía sobre fondos claros.",
+        "Aditiva suma luz. Alfa tapa el fondo. Suave queda en medio: brilla sin quemarse tanto. Refracción no pinta: deforma lo que hay detrás.",
+        "Aditiva: fuego, magia, electricidad. Alfa: humo, rocas, hojas, polvo. Suave: fuego denso y energía sobre fondos claros. Refracción: ondas de choque, calor y cortes en el espacio.",
         "Aditiva: al superponerse se acerca al blanco y brilla.",
         "Alfa: se comporta como un objeto opaco y admite colores oscuros.",
-        1, "Las tres cuestan parecido. La Aditiva no necesita ordenar partículas, así que evita errores visuales.",
+        1, "Aditiva, Suave y Alfa cuestan parecido. Refracción es más cara, porque copia la pantalla: usa una o dos capas. La Aditiva no necesita ordenar partículas, así que evita errores visuales.",
         "Los efectos aditivos casi no se ven sobre fondos claros: añade debajo una capa Alfa oscura."),
         options=BLENDS, basic=True, samples=("Alfa", "Aditiva")),
     Prop("emission_power", "Emission Strength", "Intensidad de brillo", "Material", "float", 1.0, H(
@@ -572,6 +575,15 @@ _P = [
         "Color uniforme en toda la partícula.",
         0, "No tiene coste.",
         "Centro casi blanco y borde saturado: así se pinta la energía en casi todos los juegos."),
+        0, 1, samples=(0, 1)),
+    Prop("toon", "Toon Shading", "Estilo anime", "Material", "float", 0.0, H(
+        "Convierte los degradados suaves en bandas de color con bordes nítidos.",
+        "Pasa de un aspecto realista a uno dibujado a mano, como en los juegos de estilo anime.",
+        "Fuego, humo, viento y agua estilizados. Úsalo en todas las capas principales para que el conjunto sea coherente.",
+        "Bandas duras y silueta recortada.",
+        "Transiciones suaves y difusas.",
+        0, "No tiene coste apreciable.",
+        "Combínalo con «Degradado por calor» en 1: cada banda toma uno de los tres colores."),
         0, 1, samples=(0, 1)),
     Prop("heat", "Heat Gradient", "Degradado por calor", "Material", "float", 0.0, H(
         "Elige el color según el brillo de cada punto de la textura, en vez de según la edad de la partícula.",
@@ -725,6 +737,15 @@ HIT_PROPS = {p.key: p for p in (
         0, "No tiene coste.",
         "A 60 fotogramas por segundo: ligero 0.03–0.06 s, medio 0.08–0.13 s y remate 0.13–0.33 s. Ajústalo a ojo."),
         0, .6, 2, "s", True, 2, samples=(0, .3)),
+    Prop("flash", "Impact Frame", "Fotograma de impacto", "Combo", "float", 0.0, H(
+        "Convierte la imagen en alto contraste durante unas centésimas al golpear.",
+        "Imita los fotogramas en blanco y negro de la animación japonesa.",
+        "Solo en remates y técnicas definitivas: una vez por combo como mucho.",
+        "Fotograma muy marcado, casi en blanco y negro.",
+        "Impacto sin alterar la imagen.",
+        0, "Coste mínimo. Accesibilidad: es un destello a pantalla completa. Limítalo a uno por segundo y ofrece una opción para quitarlo.",
+        "Úsalo junto a una pausa de impacto de 0.12 s o más, para que dé tiempo a verlo."),
+        0, 1, basic=True, samples=(0, 1)),
     Prop("scale", "Hit Scale", "Escala del golpe", "Combo", "float", 1.0, H(
         "Multiplica el tamaño del prefab al insertarlo.",
         "Hace que el mismo prefab sirva para un golpe menor o para un remate.",

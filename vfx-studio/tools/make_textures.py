@@ -496,7 +496,138 @@ def combat():
     book("poligono", poly)
 
 
+
+# ---------------------------------------------------------- estilos de juegos
+def styles():
+    x, y, r, th = grid()
+
+    def brush(i, n):
+        g = np.random.default_rng(60 + i)
+        x, y, r, th = grid(n)
+        c = .22 * np.sin((x + 1) * 1.5 + i) - .1
+        v = (y - c) / (.24 * np.sin(np.pi * np.clip((x + 1) / 2, 0, 1)) ** .4 + .03)
+        bristle = np.interp((v + 1) / 2 * 255 + (fbm(n, 4, 70 + i) - .5) * 14, np.arange(256), norm(fbm(256, 32, 71 + i, 3)[10]))
+        dry = ss(-1, 1, x)
+        a = ss(1.05, .85, np.abs(v)) * ss(dry * .75 - .25, dry * .75 + .05, bristle)
+        for _ in range(12):
+            p = g.uniform(-.9, .9), g.uniform(-.7, .7)
+            a = np.maximum(a, ss(.03, 0, np.hypot(x - p[0], y - p[1]) - g.uniform(.004, .03)))
+        return a, None
+
+    def ink(i, n):
+        g = np.random.default_rng(90 + i)
+        x, y, r, th = grid(n)
+        k = norm(np.interp((th + np.pi) / TAU * 255, np.arange(256), norm(fbm(256, 16, 91 + i, 4)[33]), period=256))
+        a = ss(.03, -.02, r - (.2 + .55 * k ** 3))
+        for _ in range(30):
+            t, q = g.random() * TAU, g.uniform(.35, .92)
+            a = np.maximum(a, ss(.02, 0, np.hypot(x - np.cos(t) * q, y - np.sin(t) * q) - g.uniform(.004, .05) * (1.2 - q)))
+        return a, None
+
+    def two(name, fn, n=256):
+        A = np.zeros((n * 2, n * 2))
+        for i in range(4):
+            q, c = divmod(i, 2)
+            A[q * n:q * n + n, c * n:c * n + n] = fn(i, n)[0] * border(n)
+        save(name, A)
+    two("pincel", brush)
+    two("tinta", ink)
+
+    # ola: x recorre el arco (repetible); arriba, garras de espuma; debajo, franjas
+    N2 = 512
+    u = np.arange(N2) / N2
+    v = 1 - (np.arange(256) + .5) / 256
+    U, V = np.meshgrid(u, v)
+    wob = .03 * np.sin(U * TAU * 3) + .02 * np.sin(U * TAU * 7 + 1)
+    W = V + wob
+    bands = (np.sin(W * 34) > -.15) * .42 + .1
+    teeth = .74 + .13 * np.abs(np.sin(U * np.pi * 11)) ** .5 + .05 * np.abs(np.sin(U * np.pi * 29))
+    foam = (W > teeth - .1) & (W < teeth + .05)
+    lum = np.where(foam, 1.0, bands)
+    for k in range(70):
+        g = np.random.default_rng(500 + k)
+        d = np.hypot((U - g.random()) * 2, V - g.uniform(.83, .97))
+        s = g.uniform(.006, .018)
+        lum = np.where(d < s, 1.0, lum)
+        foam = foam | (d < s)
+    a = np.where(foam, 1.0, ss(.0, .5, V) * (W < teeth))
+    im = Image.fromarray((np.dstack([lum, a]) * 255).astype(np.uint8), "LA").filter(ImageFilter.GaussianBlur(.7))
+    im.save(OUT / "ola.png", optimize=True)
+
+    def fly(i, n):
+        s = [1, .72, .34, .66][i]
+        x, y, r, th = grid(n)
+        X = np.abs(x) / s
+        t, q = np.arctan2(y, X), np.hypot(X, y)
+        up = ss(.03, -.03, q - .92 * np.clip(np.cos((t - .62) * 1.55), 0, 1) ** .6)
+        lo = ss(.03, -.03, q - .66 * np.clip(np.cos((t + .75) * 1.8), 0, 1) ** .6)
+        w = np.maximum(up, lo)
+        vein = .55 + .45 * np.abs(np.sin(t * 9)) ** .4
+        edge = ss(.45, .9, q)
+        return np.clip(w * (vein * .65 + edge * .5) + np.exp(-(x / .035) ** 2) * ss(.5, .35, np.abs(y)), 0, 1), None
+    two("mariposa", fly, 128)
+
+    # vidrio roto: grietas radiales y anillos irregulares
+    rng = np.random.default_rng(17)
+
+    def glass(d, s):
+        c, k = s / 2, 13
+        an = np.sort(rng.random(k) * .6 + np.arange(k)) / k * TAU
+        rings = [np.r_[rng.uniform(.8, 1.2, k) * q] for q in (.07, .17, .31, .46)]
+        P = [[(c + s * q[j] * np.cos(an[j]), c + s * q[j] * np.sin(an[j])) for j in range(k)] for q in rings]
+        for j in range(k):
+            d.line([(c, c)] + [p[j] for p in P], fill=255, width=int(s * .006))
+            for m, p in enumerate(P[:3]):
+                if rng.random() < .8:
+                    d.line([p[j], p[(j + 1) % k]], fill=220, width=int(s * .004))
+                if rng.random() < .5:
+                    d.line([p[j], P[m + 1][(j + 1) % k]], fill=170, width=int(s * .003))
+    save("vidrio_roto", glow_line(draw(glass, 512, scale=2), 1, 5) * ss(1, .8, grid(512)[2]))
+
+    n = norm(np.interp(r * 200 % 255, np.arange(256), norm(fbm(256, 16, 41, 4)[9])))
+    sw = .55 + .45 * np.sin(th * 2 + r * 14)
+    save("acrecion", ss(.34, .42, r) * ss(1, .5, r) ** 1.4 * (.3 + .9 * n) * (.45 + .75 * sw) + np.exp(-((r - .4) / .025) ** 2))
+    cr = np.exp(-(x / .035) ** 2) * ss(1, .1, np.abs(y)) ** 1.5 + np.exp(-((y - .28) / .03) ** 2) * ss(.6, .05, np.abs(x)) ** 1.5
+    save("cruz_luz", np.clip(cr + .55 * np.exp(-(x / .09) ** 2) * ss(1, 0, np.abs(y)) ** 2 + .7 * np.exp(-(x ** 2 + (y - .28) ** 2) * 26), 0, 1) * border())
+    X, Y, R, T = grid(512)
+    k = np.interp((T + np.pi) / TAU * 1023, np.arange(1024), norm(np.random.default_rng(3).random(1024) ** 5), period=1024)
+    k2 = np.interp((T + np.pi) / TAU * 255, np.arange(256), np.random.default_rng(6).random(256), period=256)
+    save("lineas_velocidad", ss(.12, .3, k) * ss(.42 + .3 * k2, .7 + .3 * k2, R) * ss(1, .93, R))
+
+    def sword(d, s):
+        P = lambda q: [(s * (.5 + a), s * b) for a, b in q]
+        d.polygon(P([(0, .03), (.055, .16), (.05, .7), (-.05, .7), (-.055, .16)]), fill=235)
+        d.polygon(P([(-.17, .69), (.17, .69), (.13, .735), (-.13, .735)]), fill=255)
+        d.polygon(P([(-.025, .73), (.025, .73), (.02, .9), (-.02, .9)]), fill=200)
+        d.ellipse([s * .465, s * .885, s * .535, s * .955], fill=255)
+        d.line(P([(0, .06), (0, .69)]), fill=130, width=int(s * .012))
+    save("espada", glow_line(draw(sword), 1, 6) * border())
+
+    def geo(d, s):
+        c = s / 2
+        sq = lambda q, o: [(c + s * q * np.cos(o + j * TAU / 4), c + s * q * np.sin(o + j * TAU / 4)) for j in range(5)]
+        for q, o, w in ((.47, 0, .012), (.40, 0, .005), (.33, np.pi / 4, .01), (.24, 0, .008), (.17, np.pi / 4, .006), (.09, 0, .012)):
+            d.line(sq(q, o), fill=255, width=int(s * w), joint="curve")
+        for j in range(4):
+            a = j * TAU / 4
+            d.line([(c + s * .24 * np.cos(a), c + s * .24 * np.sin(a)), (c + s * .40 * np.cos(a), c + s * .40 * np.sin(a))], fill=255, width=int(s * .008))
+            b = a + np.pi / 4
+            d.polygon([(c + s * (.30 * np.cos(b) + e * np.cos(b + f)), c + s * (.30 * np.sin(b) + e * np.sin(b + f))) for e, f in ((.04, 0), (.04, np.pi / 2), (.04, np.pi), (.04, -np.pi / 2))], fill=255)
+    save("sello_geo", glow_line(draw(geo, 512, scale=3), 1, 6))
+
+    # símbolo propio de alerta, a pinceladas
+    def danger(d, s):
+        for q, w in (([(.5, .1), (.17, .82)], .06), ([(.5, .1), (.83, .82)], .055), ([(.12, .8), (.88, .8)], .065), ([(.5, .34), (.5, .58)], .07)):
+            pts = [np.array(q[0]) + (np.array(q[1]) - q[0]) * t for t in np.linspace(-.04, 1.04, 160)]
+            for t, p in zip(np.linspace(0, 1, 160), pts):
+                m = s * w * (.55 + .5 * np.sin(np.pi * (.15 + .75 * t))) * .62
+                d.ellipse([p[0] * s - m, p[1] * s - m, p[0] * s + m, p[1] * s + m], fill=255)
+        d.ellipse([s * .455, s * .64, s * .545, s * .73], fill=255)
+    a = draw(danger)
+    save("sello_peligro", glow_line(a * ss(.24, .4, fbm(N, 16, 5, 3) + .1), .8, 7) * border())
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles()
     print(len(list(OUT.glob("*.png"))), "texturas")

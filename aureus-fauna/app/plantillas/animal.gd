@@ -9,6 +9,7 @@ extends Node3D
 
 signal movimiento_terminado(nombre: String)
 signal movimiento_iniciado(nombre: String)
+signal modelo_puesto(modelo: Node3D)
 
 ## Modelo completo, el que se carga al acercarte.
 @export_file("*.glb") var modelo_completo := ""
@@ -137,6 +138,7 @@ func _cargar() -> void:
 	_ultimo_cuadro = Engine.get_process_frames()
 	_cerca = _escena.instantiate()
 	_jug_cerca = _preparar(_cerca)
+	modelo_puesto.emit(_cerca)
 	_mat_cerca = _fundido(_cerca)
 	_mezclar()
 	add_child(_cerca)
@@ -210,11 +212,12 @@ func _fundido(n: Node3D) -> Array:
 	var lista := []
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
-			var original := m.mesh.surface_get_material(i)
+			var puesto := m.get_surface_override_material(i)
+			var original := puesto if puesto != null else m.mesh.surface_get_material(i)
 			if original is BaseMaterial3D:
 				var copia: BaseMaterial3D = original.duplicate()
 				copia.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
-				lista.append([m, i, copia])
+				lista.append([m, i, copia, puesto])
 	return lista
 
 
@@ -223,7 +226,7 @@ func _opacidad(lista: Array, n: Node3D, a: float) -> void:
 		return
 	for x in lista:
 		x[2].albedo_color.a = a
-		x[0].set_surface_override_material(x[1], null if a >= 1.0 else x[2])
+		x[0].set_surface_override_material(x[1], x[3] if a >= 1.0 else x[2])
 
 
 func _animar(delta: float) -> void:

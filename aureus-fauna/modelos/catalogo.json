@@ -7,7 +7,7 @@
 "medida": 2.1,
 "centro": [
 -0.0002,
-0.0269,
+0.2551,
 -0.0778
 ],
 "caja": [
@@ -17,11 +17,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
 "ligera": true,
-"voz": true
+"voz": true,
+"patas": 0.2282,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.468,
+"hondo": 0.2027,
+"cuerpo_r": 0.085,
+"en_pies": true
 },
 {
 "id": "arpia",
@@ -31,7 +48,7 @@
 "medida": 2.0,
 "centro": [
 -0.0002,
-0.0198,
+0.2742,
 -0.1866
 ],
 "caja": [
@@ -41,10 +58,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.2544,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.5537,
+"hondo": 0.225,
+"cuerpo_r": 0.098,
+"en_pies": true
 },
 {
 "id": "halcon_peregrino",
@@ -54,7 +88,7 @@
 "medida": 1.02,
 "centro": [
 0.0,
-0.0007,
+0.121,
 -0.0551
 ],
 "caja": [
@@ -64,10 +98,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.1203,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2262,
+"hondo": 0.1029,
+"cuerpo_r": 0.058,
+"en_pies": true
 },
 {
 "id": "condor_andino",
@@ -77,7 +128,7 @@
 "medida": 3.0,
 "centro": [
 -0.0001,
-0.035,
+0.3619,
 -0.1284
 ],
 "caja": [
@@ -87,9 +138,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.3269,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.6475,
+"hondo": 0.2864,
+"cuerpo_r": 0.135,
+"en_pies": true
 },
 {
 "id": "buho_real",
@@ -99,7 +167,7 @@
 "medida": 1.7,
 "centro": [
 -0.0001,
--0.0026,
+0.2126,
 -0.0659
 ],
 "caja": [
@@ -109,10 +177,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.2152,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.5298,
+"hondo": 0.1807,
+"cuerpo_r": 0.115,
+"en_pies": true
 },
 {
 "id": "lechuza",
@@ -122,7 +207,7 @@
 "medida": 0.9,
 "centro": [
 0.0,
--0.0009,
+0.1378,
 -0.0209
 ],
 "caja": [
@@ -132,10 +217,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.1387,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2819,
+"hondo": 0.1222,
+"cuerpo_r": 0.055,
+"en_pies": true
 },
 {
 "id": "albatros",
@@ -145,7 +247,7 @@
 "medida": 3.1,
 "centro": [
 0.0,
-0.0122,
+0.3477,
 0.0159
 ],
 "caja": [
@@ -155,9 +257,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.3355,
+"paso": 0.4135,
+"flota": true,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.5558,
+"hondo": 0.2935,
+"cuerpo_r": 0.14,
+"en_pies": true
 },
 {
 "id": "gaviota",
@@ -167,7 +287,7 @@
 "medida": 1.38,
 "centro": [
 0.0,
-0.0045,
+0.1811,
 -0.0451
 ],
 "caja": [
@@ -177,10 +297,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.1766,
+"paso": 0.292,
+"flota": true,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2621,
+"hondo": 0.1562,
+"cuerpo_r": 0.068,
+"en_pies": true
 },
 {
 "id": "pelicano",
@@ -190,7 +328,7 @@
 "medida": 2.1,
 "centro": [
 -0.0001,
-0.0081,
+0.2425,
 0.1493
 ],
 "caja": [
@@ -200,9 +338,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.2344,
+"paso": 0.3142,
+"flota": true,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.4668,
+"hondo": 0.1999,
+"cuerpo_r": 0.115,
+"en_pies": true
 },
 {
 "id": "fragata",
@@ -212,7 +368,7 @@
 "medida": 2.25,
 "centro": [
 0.0,
-0.0205,
+0.137,
 -0.228
 ],
 "caja": [
@@ -222,9 +378,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.1165,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2417,
+"hondo": 0.0931,
+"cuerpo_r": 0.078,
+"en_pies": true
 },
 {
 "id": "flamenco",
@@ -234,7 +407,7 @@
 "medida": 1.55,
 "centro": [
 -0.0001,
-0.0052,
+0.6277,
 -0.0675
 ],
 "caja": [
@@ -244,10 +417,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.6225,
+"paso": 0.7034,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 1.0702,
+"hondo": 0.597,
+"cuerpo_r": 0.085,
+"en_pies": true
 },
 {
 "id": "garza_azulada",
@@ -257,7 +448,7 @@
 "medida": 1.9,
 "centro": [
 -0.0001,
-0.0171,
+0.4212,
 -0.0608
 ],
 "caja": [
@@ -267,9 +458,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.4041,
+"paso": 0.4949,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.6443,
+"hondo": 0.3795,
+"cuerpo_r": 0.082,
+"en_pies": true
 },
 {
 "id": "anade_real",
@@ -279,7 +488,7 @@
 "medida": 0.9,
 "centro": [
 0.0,
--0.0059,
+0.1218,
 0.0061
 ],
 "caja": [
@@ -289,10 +498,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.1277,
+"paso": 0.2259,
+"flota": true,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.228,
+"hondo": 0.1079,
+"cuerpo_r": 0.066,
+"en_pies": true
 },
 {
 "id": "cisne",
@@ -302,7 +529,7 @@
 "medida": 2.25,
 "centro": [
 -0.0001,
-0.0061,
+0.2927,
 0.1881
 ],
 "caja": [
@@ -312,10 +539,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.2866,
+"paso": 0.3724,
+"flota": true,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.8165,
+"hondo": 0.2461,
+"cuerpo_r": 0.135,
+"en_pies": true
 },
 {
 "id": "pinguino_rey",
@@ -347,7 +592,7 @@
 "medida": 0.67,
 "centro": [
 0.0,
--0.0039,
+0.0866,
 -0.0396
 ],
 "caja": [
@@ -357,10 +602,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.0905,
+"paso": 0.1764,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.1617,
+"hondo": 0.0761,
+"cuerpo_r": 0.048,
+"en_pies": true
 },
 {
 "id": "guacamayo",
@@ -370,7 +633,7 @@
 "medida": 1.05,
 "centro": [
 0.0,
--0.0002,
+0.1038,
 -0.2322
 ],
 "caja": [
@@ -380,10 +643,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.104,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2435,
+"hondo": 0.0848,
+"cuerpo_r": 0.064,
+"en_pies": true
 },
 {
 "id": "tucan",
@@ -393,7 +673,7 @@
 "medida": 0.6,
 "centro": [
 -0.0,
--0.0046,
+0.1233,
 -0.011
 ],
 "caja": [
@@ -403,10 +683,27 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.1279,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2201,
+"hondo": 0.1129,
+"cuerpo_r": 0.05,
+"en_pies": true
 },
 {
 "id": "ave_del_paraiso",
@@ -416,7 +713,7 @@
 "medida": 0.56,
 "centro": [
 0.0,
--0.0336,
+0.076,
 -0.1438
 ],
 "caja": [
@@ -426,9 +723,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.1096,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.1753,
+"hondo": 0.0976,
+"cuerpo_r": 0.04,
+"en_pies": true
 },
 {
 "id": "colibri",
@@ -438,7 +752,7 @@
 "medida": 0.105,
 "centro": [
 0.0,
--0.001,
+0.0121,
 -0.0013
 ],
 "caja": [
@@ -448,9 +762,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.0131,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.0315,
+"hondo": 0.0105,
+"cuerpo_r": 0.0088,
+"en_pies": true
 },
 {
 "id": "vencejo",
@@ -482,7 +813,7 @@
 "medida": 0.33,
 "centro": [
 0.0,
--0.0002,
+0.0362,
 -0.0723
 ],
 "caja": [
@@ -492,9 +823,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.0364,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.069,
+"hondo": 0.0305,
+"cuerpo_r": 0.0195,
+"en_pies": true
 },
 {
 "id": "cuervo",
@@ -504,7 +852,7 @@
 "medida": 1.3,
 "centro": [
 -0.0001,
-0.0092,
+0.2047,
 -0.0675
 ],
 "caja": [
@@ -514,33 +862,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
-},
-{
-"id": "gorrion",
-"nombre": "Gorrión común",
-"cient": "Passer domesticus",
-"grupo": "Aves",
-"medida": 0.23,
-"centro": [
-0.0,
--0.0022,
--0.019
+"voz": true,
+"patas": 0.1955,
+"paso": 0.3024,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
 ],
-"caja": [
-0.2303,
-0.0455,
-0.1667
-],
-"clips": [
-"planear",
-"aletear"
-],
-"anime": true,
-"voz": true
+"alto": 0.3226,
+"hondo": 0.1733,
+"cuerpo_r": 0.074,
+"en_pies": true
 },
 {
 "id": "pavo_real",
@@ -550,7 +893,7 @@
 "medida": 1.45,
 "centro": [
 -0.0001,
--0.0032,
+0.3397,
 -0.5161
 ],
 "caja": [
@@ -560,10 +903,28 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"caminar",
 "aletear"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.3429,
+"paso": 0.4437,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.6523,
+"hondo": 0.3099,
+"cuerpo_r": 0.11,
+"en_pies": true
 },
 {
 "id": "martin_pescador",
@@ -573,7 +934,7 @@
 "medida": 0.25,
 "centro": [
 0.0,
--0.0023,
+0.0344,
 0.0115
 ],
 "caja": [
@@ -583,9 +944,26 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.0367,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.0793,
+"hondo": 0.0303,
+"cuerpo_r": 0.0215,
+"en_pies": true
 },
 {
 "id": "picamaderos",
@@ -595,7 +973,7 @@
 "medida": 0.72,
 "centro": [
 -0.0,
-0.0026,
+0.0908,
 -0.0371
 ],
 "caja": [
@@ -605,48 +983,110 @@
 ],
 "clips": [
 "planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"patas": 0.0882,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar"
+],
+"alto": 0.2396,
+"hondo": 0.0744,
+"cuerpo_r": 0.046,
+"en_pies": true
 },
 {
 "id": "petirrojo",
 "nombre": "Petirrojo europeo",
 "cient": "Erithacus rubecula",
 "grupo": "Aves",
-"medida": 0.157,
-"eje": "largo",
+"medida": 0.219,
 "centro": [
-0.0013,
-0.057,
--0.0388
+0.0,
+0.0646,
+-0.0067
 ],
 "caja": [
-0.0718,
-0.1139,
-0.1639
+0.2186,
+0.1715,
+0.1757
 ],
 "clips": [
-"mirar",
-"saltar",
+"planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
 "despegar",
 "aterrizar",
-"volar",
-"reposo"
+"saltar",
+"aletear"
 ],
+"anime": true,
+"voz": true,
+"patas": 0.0435,
+"paso": 0.0,
+"flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"saltar"
 ],
-"credito": {
-"autor": "Nestaeric",
-"perfil": "https://sketchfab.com/Nestaeric",
-"titulo": "Eurasian Robin ( Free download )",
-"fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
-"licencia": "CC-BY-4.0"
+"alto": 0.1026,
+"hondo": 0.036,
+"cuerpo_r": 0.024,
+"en_pies": true
 },
+{
+"id": "gorrion",
+"nombre": "Gorrión común",
+"cient": "Passer domesticus",
+"grupo": "Aves",
+"medida": 0.248,
+"centro": [
+0.0,
+0.07,
+-0.0057
+],
+"caja": [
+0.2476,
+0.1955,
+0.1859
+],
+"clips": [
+"planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
+"despegar",
+"aterrizar",
+"saltar",
+"aletear"
+],
 "anime": true,
-"voz": true
+"voz": true,
+"patas": 0.047,
+"paso": 0.0,
+"flota": false,
+"una": [
+"despegar",
+"aterrizar",
+"saltar"
+],
+"alto": 0.1101,
+"hondo": 0.0389,
+"cuerpo_r": 0.0259,
+"en_pies": true
 },
 {
 "anime": true,
@@ -760,120 +1200,126 @@
 "nombre": "Azulejo gorjicanelo",
 "cient": "Sialia sialis",
 "grupo": "Aves",
-"medida": 0.197,
-"eje": "largo",
+"medida": 0.321,
 "centro": [
-0.0031,
-0.0701,
--0.0517
+0.0,
+0.0776,
+-0.0115
 ],
 "caja": [
-0.0882,
-0.1446,
-0.2012
+0.3207,
+0.2584,
+0.2094
 ],
 "clips": [
-"mirar",
-"saltar",
+"planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
 "despegar",
 "aterrizar",
-"volar",
-"reposo"
+"saltar",
+"aletear"
 ],
+"anime": true,
+"voz": true,
+"patas": 0.0513,
+"paso": 0.0,
+"flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"saltar"
 ],
-"credito": {
-"autor": "Nestaeric",
-"perfil": "https://sketchfab.com/Nestaeric",
-"titulo": "Eurasian Robin ( Free download )",
-"fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
-"licencia": "CC-BY-4.0",
-"variante": true
-},
-"anime": true,
-"voz": true
+"alto": 0.1252,
+"hondo": 0.0425,
+"cuerpo_r": 0.0283,
+"en_pies": true
 },
 {
 "id": "mirlo",
 "nombre": "Mirlo común",
 "cient": "Turdus merula",
 "grupo": "Aves",
-"medida": 0.268,
-"eje": "largo",
+"medida": 0.388,
 "centro": [
-0.0042,
-0.0954,
--0.0704
+0.0,
+0.1012,
+-0.0251
 ],
 "caja": [
-0.1199,
-0.1966,
-0.2736
+0.3883,
+0.31,
+0.3038
 ],
 "clips": [
-"mirar",
-"saltar",
+"planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
 "despegar",
 "aterrizar",
-"volar",
-"reposo"
+"saltar",
+"aletear"
 ],
+"anime": true,
+"voz": true,
+"patas": 0.0674,
+"paso": 0.0,
+"flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"saltar"
 ],
-"credito": {
-"autor": "Nestaeric",
-"perfil": "https://sketchfab.com/Nestaeric",
-"titulo": "Eurasian Robin ( Free download )",
-"fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
-"licencia": "CC-BY-4.0",
-"variante": true
-},
-"anime": true,
-"voz": true
+"alto": 0.1555,
+"hondo": 0.0558,
+"cuerpo_r": 0.0372,
+"en_pies": true
 },
 {
 "id": "canario",
 "nombre": "Canario",
 "cient": "Serinus canaria",
 "grupo": "Aves",
-"medida": 0.15,
-"eje": "largo",
+"medida": 0.213,
 "centro": [
-0.0023,
-0.0533,
--0.0393
+0.0,
+0.0603,
+-0.0106
 ],
 "caja": [
-0.067,
-0.1099,
-0.1529
+0.2132,
+0.1683,
+0.162
 ],
 "clips": [
-"mirar",
-"saltar",
+"planear",
+"posado",
+"acicalarse",
+"dormir",
+"beber",
 "despegar",
 "aterrizar",
-"volar",
-"reposo"
+"saltar",
+"aletear"
 ],
+"anime": true,
+"voz": true,
+"patas": 0.0405,
+"paso": 0.0,
+"flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"saltar"
 ],
-"credito": {
-"autor": "Nestaeric",
-"perfil": "https://sketchfab.com/Nestaeric",
-"titulo": "Eurasian Robin ( Free download )",
-"fuente": "https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57",
-"licencia": "CC-BY-4.0",
-"variante": true
-},
-"anime": true,
-"voz": true
+"alto": 0.0943,
+"hondo": 0.0335,
+"cuerpo_r": 0.0223,
+"en_pies": true
 },
 {
 "anime": true,

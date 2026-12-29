@@ -1,12 +1,14 @@
 # Creado por Aureus Fauna. El comportamiento del animal: mira a su alrededor y decide que hacer segun su especie.
 #
-# Pasea, come, descansa, sigue a su manada, huye de sus depredadores y del jugador, o caza.
+# Pasea, come, bebe, duerme, descansa, sigue a su manada, huye de sus depredadores y del jugador, o caza.
 # Rodea las paredes, no se tira por los barrancos y no se mete en el agua si no sabe estar en ella.
 # Los peces se quedan dentro del agua y las aves vuelan por encima de las cosas.
 #
 # Que necesita tu escena:
 #   Casas, arboles, suelo...  con colision (StaticBody3D). Sin colision, para el animal no existen.
 #   Agua       cualquier nodo cuyo nombre lleve agua, lago, rio, mar, water, lake... o que este en el grupo "agua".
+#   Sol        una DirectionalLight3D: cuando baja del horizonte es de noche, y cada especie duerme o se activa.
+#              Tambien puedes decidirlo tu: preload("cerebro.gd").noche = 1 (de noche), 0 (de dia) o -1 (segun el sol).
 #   Jugador    en el grupo "jugador" o "player".
 #   Otras cosas que asusten (un coche, una hoguera), en el grupo "asusta".
 #
@@ -36,6 +38,10 @@ enum Jugador { HUIR, IGNORAR, DEFENDERSE }
 @export_range(0.0, 1000.0, 1.0, "or_greater", "suffix:m") var territorio := 35.0
 ## Persigue a sus presas de vez en cuando.
 @export var cazar := true
+## Cada uno sale un poco distinto: tamano, tono y caracter. 0 = todos iguales.
+@export_range(0.0, 2.0, 0.05) var variacion := 1.0
+## Duerme y se activa segun la hora.
+@export var dia_y_noche := true
 ## Tiene cuerpo: ni el jugador ni otros animales lo atraviesan.
 @export var solido := true
 @export_flags_3d_physics var capas_obstaculos := 1
@@ -58,6 +64,15 @@ enum Jugador { HUIR, IGNORAR, DEFENDERSE }
 ## Velocidad nadando por encima del agua, y cuanto se hunde.
 @export var nado := 0.0
 @export var calado := 0.0
+## Aves que se posan: cuantos segundos vuelan seguidos, donde les gusta parar (0 suelo, 1 da igual, 2 en alto) y el ancho del cuerpo sin contar las alas.
+@export var ratos_de_vuelo := Vector2.ZERO
+@export_range(0, 2) var percha := 0
+@export var radio_suelo := 0.0
+## 0 = de dia, 1 = de noche, 2 = a cualquier hora.
+@export_range(0, 2) var actividad := 0
+## Movimientos con los que bebe y duerme.
+@export var bebe := ""
+@export var duerme := ""
 ## Las crias siguen a estas especies.
 @export var sigue_a := PackedStringArray()
 @export var ganas_de_andar := 0.5
@@ -73,6 +88,12 @@ static var _todos: Array = []
 static var _aguas: Array = []  # [caja, nodo]
 static var _aguas_en := -100000
 static var _cuerpos: Array[RID] = []  # los de todos los animales: nadie se sube encima de otro
+static var noche := -1  # -1 = lo dice el sol
+static var _es_noche := false
+static var _sol: DirectionalLight3D
+static var _tapas := {}  # obstaculos en los que posarse: id -> [caja, capa]
+static var _vistas := {}  # los ya mirados, para no volver a medirlos
+static var _tenidos := {}
 static var _sustos: Array = []
 static var _sustos_en := -100000
 
@@ -126,6 +147,15 @@ var _cada := 0.0
 var _dp := 0.016
 var _inercia := Vector3.ZERO
 var _ultimo_techo := -INF
+var _sed := 0.0
+var _al_llegar: Array = []  # [movimiento, segundos, hacia donde mira] cuando llegue a su destino
+var _encara := Vector3.ZERO
+var _en_alto := false  # posado en una rama o un poste: no puede andar
+var _vuela_resta := 0.0
+var _curioso := false
+var _tono := Color.WHITE
+var _p0 := Vector3.ZERO  # aterrizaje: de donde sale y a que velocidad
+var _v0 := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -140,12 +170,14 @@ func _ready() -> void:
 
 
 func _empezar() -> void:
+	_ser_uno_mismo()
 	_escala = maxf(_yo.global_basis.get_scale().x, 0.001)
 	_hogar = _yo.global_position
 	_antes = _hogar
 	_rumbo = _plano(_yo.global_basis.z, Vector3.BACK)
 	_hacia = _rumbo
 	_hambre = randf_range(15.0, 50.0)
+	_sed = randf_range(20.0, 120.0)
 	_aliento = 1.0
 	_piensa = randf() * 0.3
 	_plano_cuesta = cos(deg_to_rad(cuesta_maxima))
@@ -168,6 +200,14 @@ func _empezar() -> void:
 		_fuera.append(c.get_rid())
 		_cuerpos.append(c.get_rid())
 		_cuerpo = c.get_rid()
+	if ratos_de_vuelo.y > 0.0:
+		var bajo := _rayo(_hogar, 300.0, 1.0)
+		if bajo.is_empty() or _hogar.y - bajo.position.y > maxf(alto * _escala * 2.0, 2.0) and not (agua == Agua.FLOTA and _agua_en(_hogar) > _hogar.y - 2.0):
+			_vuelo = 4  # lo pusiste en el aire: empieza volando
+			_vuela_resta = randf_range(ratos_de_vuelo.x, ratos_de_vuelo.y)
+			velocidad_actual = correr * _escala
+			estado = "volar"
+			return
 	if tipo == Tipo.VUELA or tipo == Tipo.NADA:
 		estado = "volar" if tipo == Tipo.VUELA else "nadar"
 		_quiere = andar
@@ -180,6 +220,50 @@ func _exit_tree() -> void:
 	_cuerpos.erase(_cuerpo)
 
 
+# Tamano, tono y caracter propios.
+func _ser_uno_mismo() -> void:
+	if variacion <= 0.0:
+		return
+	_yo.scale *= 1.0 + clampf(randfn(0.0, 0.05), -0.11, 0.11) * variacion
+	miedo *= pow(randf_range(0.7, 1.35), variacion)
+	ganas_de_andar = clampf(ganas_de_andar * pow(randf_range(0.75, 1.3), variacion), 0.0, 1.0)
+	var brio := pow(randf_range(0.93, 1.07), variacion)
+	andar *= brio
+	trotar *= brio
+	correr *= brio
+	_curioso = randf() < 0.25 * variacion
+	# Pocos tonos distintos, para que los materiales se compartan.
+	var luz := 1.0 - 0.045 * float(randi_range(-1, 3)) * variacion
+	var calor := 0.035 * float(randi_range(-1, 1)) * variacion
+	_tono = Color(clampf(luz * (1.0 + calor), 0.0, 1.2), clampf(luz, 0.0, 1.2), clampf(luz * (1.0 - calor), 0.0, 1.2))
+	if _jug != null:
+		_tenir(_yo)
+	else:
+		for n in ["Lejos", "_cerca"]:
+			var modelo: Node3D = _yo.get_node_or_null("Lejos") if n == "Lejos" else _yo.get(n)
+			if modelo != null:
+				_tenir(modelo)
+		if _yo.has_signal("modelo_puesto"):
+			_yo.modelo_puesto.connect(_tenir)
+
+
+func _tenir(modelo: Node3D) -> void:
+	if _tono.is_equal_approx(Color.WHITE):
+		return
+	for m: MeshInstance3D in modelo.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var original := m.mesh.surface_get_material(i)
+			if not original is BaseMaterial3D or m.get_surface_override_material(i) != null or original.resource_name.begins_with("linea") or original.resource_name.begins_with("ojo"):
+				continue
+			var clave := "%d %s" % [original.get_instance_id(), _tono.to_html()]
+			var copia: BaseMaterial3D = _tenidos[clave].get_ref() if _tenidos.has(clave) else null
+			if copia == null:
+				copia = original.duplicate()
+				copia.albedo_color = Color(original.albedo_color * _tono, original.albedo_color.a)
+				_tenidos[clave] = weakref(copia)
+			m.set_surface_override_material(i, copia)
+
+
 # ---------------------------------------------------------------- ordenes
 
 func ir_a(sitio: Vector3, corriendo := false) -> void:
@@ -187,6 +271,14 @@ func ir_a(sitio: Vector3, corriendo := false) -> void:
 	_plan = {}
 	_destino = sitio
 	_cola.clear()
+	if tipo == Tipo.SUELO and ratos_de_vuelo.y > 0.0:
+		if _vuelo in [2, 4]:
+			_vuelo = 2
+			_fase = 0.0
+			return
+		if _vuelo == 0 and (corriendo or _en_alto or andar <= 0.0 or _llano(sitio - _yo.global_position).length() > 20.0):
+			_despegar(Vector3.INF, sitio)
+			return
 	_quiere = correr if corriendo else andar
 	_cambiar("ir")
 
@@ -253,9 +345,10 @@ func _physics_process(delta: float) -> void:
 		_asentar(dt)  # hasta tocar suelo no hace nada mas
 		return
 	_hambre -= dt
+	_sed -= dt
 	_piensa -= dt
 	if _piensa <= 0.0:
-		_piensa = (0.2 if lejos < 1.0 else 0.45) if estado in ["huir", "cazar"] or tipo == Tipo.VUELA else 0.3 if lejos < 1.0 else 0.8
+		_piensa = (0.2 if lejos < 1.0 else 0.45) if estado in ["huir", "cazar"] or tipo == Tipo.VUELA or _vuelo > 0 else 0.3 if lejos < 1.0 else 0.8
 		_mirar()
 	if not _plan.is_empty():
 		_seguir_plan()
@@ -264,7 +357,8 @@ func _physics_process(delta: float) -> void:
 		Tipo.NADA: _nadar(dt)
 		Tipo.SALTA: _saltar(dt)
 		Tipo.SUELO:
-			if _vuelo > 0: _vuelo_corto(dt)
+			if _vuelo == 4: _volar(dt)
+			elif _vuelo > 0: _vuelo_corto(dt)
 			elif saltitos: _saltar(dt)
 			else: _caminar(dt)
 		_: _caminar(dt)
@@ -288,6 +382,12 @@ func _lejania() -> float:
 
 func _mirar() -> void:
 	_buscar_aguas()
+	if noche >= 0:
+		_es_noche = noche == 1
+	elif is_instance_valid(_sol):
+		_es_noche = _sol.global_basis.z.y < (0.02 if _es_noche else -0.02) or not _sol.visible or _sol.light_energy < 0.05
+	else:
+		_es_noche = false
 	var aqui := _yo.global_position
 	var amenaza := Vector3.INF
 	var cerca := INF
@@ -296,6 +396,7 @@ func _mirar() -> void:
 	var centro := Vector3.ZERO
 	var amigos := 0
 	var asusta_amigo := Vector3.INF
+	var temor := miedo * (0.45 if dormido() else 1.0)
 	for o in _todos:
 		if o == self or not is_instance_valid(o) or not o.activo or not o._listo:
 			continue
@@ -305,7 +406,7 @@ func _mirar() -> void:
 			continue
 		if o.especie in teme:
 			# Un cazador que corre asusta de mas lejos que uno tumbado.
-			var alcance := (maxf(miedo, 3.0 * largo) * _escala + 3.0) * (1.3 if o.estado == "cazar" else 0.6 if o.velocidad_actual < 0.1 else 0.9)
+			var alcance := (maxf(temor, 3.0 * largo) * _escala + 3.0) * (1.3 if o.estado == "cazar" else 0.6 if o.velocidad_actual < 0.1 else 0.9)
 			if d < alcance and d < cerca:
 				cerca = d
 				amenaza = p
@@ -334,10 +435,10 @@ func _mirar() -> void:
 			elif d < miedo * 1.6:
 				alerta = p
 			continue
-		if d < miedo and d < cerca:
+		if d < temor and d < cerca:
 			cerca = d
 			amenaza = p
-		elif d < miedo * 1.8:
+		elif d < temor * 1.8:
 			alerta = p
 	if amenaza != Vector3.INF:
 		if estado != "huir" or _lado_resta <= 0.0:
@@ -383,6 +484,9 @@ func _cambiar(nuevo: String) -> void:
 	if estado == nuevo:
 		return
 	estado = nuevo
+	if nuevo not in ["quieto", "pasear", "volar"]:
+		_al_llegar = []
+	_encara = Vector3.ZERO
 	_lado_resta = 0.0
 	_ruta.clear()
 	_plan = {}
@@ -390,16 +494,29 @@ func _cambiar(nuevo: String) -> void:
 
 
 func _pararse() -> void:
+	var ahi := _al_llegar if not _al_llegar.is_empty() and _destino != Vector3.INF and _llano(_destino - _yo.global_position).length() < largo * _escala * 1.5 + 0.8 else []
+	_al_llegar = []
 	_quiere = 0.0
 	_destino = Vector3.INF
 	_objetivo = null
 	_cambiar("quieto")
-	if _cola.is_empty():
+	if not ahi.is_empty():
+		_cola = [[ahi[0], ahi[1]]]
+		_encara = ahi[2]
+	elif _cola.is_empty():
 		_que_hago_quieto()
 
 
 # Elige a que dedicar un rato, segun lo que le gusta a su especie.
 func _que_hago_quieto() -> void:
+	if toca_dormir() and (actividad == 0 or randf() < 0.6):
+		var t := randf_range(15.0, 40.0)
+		_cola = [[duerme, t]]
+		if duerme in ["descansar", "echarse"] and "levantarse" in una_vez:
+			_cola.append(["levantarse", _dura("levantarse")])
+			if "echarse" in una_vez:
+				_cola.push_front(["echarse", _dura("echarse")])
+		return
 	var total := 0.0
 	for c in calma:
 		total += calma[c].x
@@ -407,6 +524,8 @@ func _que_hago_quieto() -> void:
 	for c in calma:
 		r -= calma[c].x
 		if r <= 0.0:
+			if _en_alto and c == bebe:
+				continue  # en una rama no hay nada que picotear
 			var t := randf_range(calma[c].y, calma[c].z)
 			if t <= 0.0:
 				t = _dura(c)
@@ -420,12 +539,79 @@ func _que_hago_quieto() -> void:
 	_cola = [["reposo", 4.0]]
 
 
+## Es su hora de dormir.
+func toca_dormir() -> bool:
+	return dia_y_noche and duerme != "" and actividad != 2 and _es_noche == (actividad == 0)
+
+
+func dormido() -> bool:
+	return estado == "quieto" and not _cola.is_empty() and _cola[0][0] == duerme and toca_dormir()
+
+
+# Lo que no puede esperar: ir a beber. Devuelve si ha encontrado que hacer.
+func _necesidad() -> bool:
+	if _sed > 0.0 or bebe == "" or toca_dormir():
+		return false
+	_sed = randf_range(25.0, 50.0)  # si no encuentra agua, lo intenta mas tarde
+	var orilla := _buscar_orilla()
+	if orilla.is_empty():
+		return false
+	_sed = randf_range(90.0, 240.0)
+	var llegada := [bebe, maxf(_dura(bebe) * 2.0, 5.0), orilla[1]]
+	if tipo == Tipo.SUELO and (_en_alto or andar <= 0.0 or _llano(orilla[0] - _yo.global_position).length() > (4.0 if saltitos else 14.0)):
+		_despegar(Vector3.INF, orilla[0])
+	else:
+		_destino = orilla[0]
+		_quiere = andar
+		_cambiar("pasear")
+	_al_llegar = llegada
+	return true
+
+
+# El ultimo sitio seco antes del agua mas cercana: [sitio, hacia donde esta el agua].
+func _buscar_orilla() -> Array:
+	var aqui := _yo.global_position
+	var lejos := maxf(territorio * 1.3, 12.0) if territorio > 0.0 else 60.0
+	var mejor: AABB
+	var cerca := lejos
+	for w in _aguas:
+		var c: AABB = w[0]
+		var d := _llano(aqui.clamp(c.position, c.end) - aqui).length()
+		if d < cerca:
+			cerca = d
+			mejor = c
+	if cerca >= lejos:
+		return []
+	for intento in 3:
+		var dentro := mejor.position + mejor.size * Vector3(randf_range(0.25, 0.75), 1.0, randf_range(0.25, 0.75))
+		var dir := _llano(dentro - aqui).normalized()
+		var paso := clampf(largo * _escala * 0.4, 0.25, 1.0)
+		var seco := Vector3.INF
+		var hasta := minf(_llano(dentro - aqui).length(), lejos + 10.0)
+		var d := 0.0
+		while d < hasta:
+			var p := aqui + dir * d
+			var s := _rayo(p + Vector3.UP * 25.0, 80.0)
+			if s.is_empty():
+				break
+			if _agua_en(p) > s.position.y - 0.02:
+				if seco != Vector3.INF:
+					return [seco, dir]
+				break
+			if s.normal.y > _plano_cuesta and not _hondo(s.position):
+				seco = s.position
+			d += paso
+	return []
+
+
 # Busca un sitio al que ir: en su territorio, con suelo, seco y sin cuesta.
 func _pasear() -> void:
 	var aqui := _yo.global_position
 	for i in 10:
 		var a := randf_range(-1.0, 1.0) * (1.2 if i < 5 else PI)
 		var d := randf_range(0.15, 0.6) * (territorio if territorio > 0.0 else 40.0)
+		if ratos_de_vuelo.y > 0.0:
+			d = minf(d, maxf(andar, nado) * _escala * 22.0)  # para ir lejos, vuela
 		var p := aqui + _rumbo.rotated(Vector3.UP, a) * d
 		if territorio > 0.0 and _llano(p - _hogar).length() > territorio:
 			p = _hogar + _llano(p - _hogar).normalized() * territorio * randf_range(0.2, 0.8)
@@ -654,10 +840,21 @@ func _caminar(dt: float) -> void:
 	match estado:
 		"quieto":
 			_quiere = 0.0
+			if _encara != Vector3.ZERO:
+				_girar(_encara, dt, 1.8)
 			if _cola.is_empty():
-				if randf() < (ganas_de_andar if andar > 0.0 else 0.7 if _flota else 0.0):
+				if _necesidad():
+					pass
+				elif toca_dormir() and (actividad == 0 or randf() < 0.6):
+					_que_hago_quieto()
+				elif _en_alto:
+					if randf() < 0.45:
+						_despegar(Vector3.INF)
+					else:
+						_que_hago_quieto()
+				elif randf() < (ganas_de_andar if andar > 0.0 else 0.7 if _flota else 0.0):
 					_pasear()
-				elif tipo == Tipo.SUELO and randf() < 0.14 and not _con_crias():
+				elif tipo == Tipo.SUELO and randf() < (0.14 if ratos_de_vuelo.y <= 0.0 else 0.4) and not _con_crias():
 					_despegar(Vector3.INF)
 				else:
 					_que_hago_quieto()
@@ -675,7 +872,12 @@ func _caminar(dt: float) -> void:
 			_girar(_llano(_destino - aqui), dt, 1.5)
 			_poner("alerta" if _tiene("alerta") and "alerta" not in una_vez else "mirar" if _tiene("mirar") else "acechar" if _tiene("acechar") else "reposo", 1.0)
 			if _resta <= 0.0:
-				_pararse()
+				if _curioso and con_jugador == Jugador.HUIR and andar > 0.0 and not _en_alto and randf() < 0.4:
+					_destino += _llano(aqui - _destino).normalized() * miedo * 1.3  # le puede la curiosidad: se acerca un poco
+					_quiere = andar
+					_cambiar("pasear")
+				else:
+					_pararse()
 		"huir":
 			if tipo == Tipo.SUELO:
 				_despegar(_peligro_de)
@@ -863,7 +1065,7 @@ func _asentar(dt: float) -> void:
 		if w > -INF:
 			p.y = w - _calado()
 			_flota = true
-	if normal.y < 0.7:
+	if normal.y < 0.7 or _en_alto:
 		normal = Vector3.UP
 	_arriba = _arriba.lerp(normal, 1.0 - exp(-6.0 * dt)).normalized()
 	_colocar(p, _rumbo, _arriba)
@@ -899,16 +1101,23 @@ func _saltar(dt: float) -> void:
 			if _resta <= 0.0:
 				_pararse()
 		elif _cola.is_empty():
-			if tipo == Tipo.SUELO and randf() < 0.18:
+			if _necesidad():
+				return
+			if toca_dormir():
+				_que_hago_quieto()
+				return
+			if tipo == Tipo.SUELO and randf() < (0.18 if not _en_alto else 0.5):
 				_despegar(Vector3.INF)
 				return
-			if randf() < ganas_de_andar:
+			if randf() < ganas_de_andar and not _en_alto:
 				_pasear()
 				if _destino != Vector3.INF:
 					_destino = _yo.global_position + (_destino - _yo.global_position).limit_length(alto * _escala * 22.0)
 			else:
 				_que_hago_quieto()
 		else:
+			if _encara != Vector3.ZERO:
+				_girar(_encara, dt, 3.0)
 			_poner(_cola[0][0], 1.0)
 			_cola[0][1] -= dt
 			if _cola[0][1] <= 0.0:
@@ -935,37 +1144,108 @@ var _resta_salto := 0.0
 
 # ---------------------------------------------------------------- aves que viven en el suelo: vuelos cortos
 
-func _despegar(de: Vector3) -> void:
-	var aqui := _yo.global_position
-	var lejos := (territorio if territorio > 0.0 else 40.0) * 0.8
-	var mejor := Vector3.INF
-	var nota := -INF
-	for i in 12:
-		var p := _hogar + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * lejos
-		var s := _suelo(p + Vector3.UP * 30.0, 80.0)
-		if s.is_empty() and _hay_suelo:
-			continue
-		if not s.is_empty():
-			p.y = s.position.y
-			if s.normal.y < 0.85:
-				continue
-		if _hondo(p) and agua != Agua.FLOTA:
-			continue
-		var n := minf(p.distance_to(aqui), 25.0) + randf() * 8.0
-		if de != Vector3.INF:
-			n += p.distance_to(de) * 2.0
-		if n > nota and p.distance_to(aqui) > largo * _escala * 6.0:
-			nota = n
-			mejor = p
-	if mejor == Vector3.INF:
-		_pararse()
-		return
-	_destino = mejor
+func _despegar(de: Vector3, a := Vector3.INF) -> void:
+	var largo_rato := ratos_de_vuelo.y > 0.0 and a == Vector3.INF
+	if a == Vector3.INF:
+		a = _buscar_percha(de)
+	if a == Vector3.INF:
+		if not largo_rato:
+			_pararse()
+			return
+		a = _hogar
+	var llegada := _al_llegar
+	_cambiar("volar")
+	_al_llegar = llegada
+	_destino = a
 	_vuelo = 1
 	_fase = 0.0
+	_vuela_resta = randf_range(ratos_de_vuelo.x, ratos_de_vuelo.y) if largo_rato else 0.0
 	_cola.clear()
-	_cambiar("volar")
 	_poner("despegar" if _tiene("despegar") else "volar", 1.0, true)
+
+
+# Un sitio donde posarse: una copa, un tejado, un poste, el suelo o, si flota, el agua.
+func _buscar_percha(de: Vector3) -> Vector3:
+	var aqui := _yo.global_position
+	var lejos := minf(territorio if territorio > 0.0 else 40.0, 45.0)
+	var sitios := []
+	if percha > 0:
+		for x in _tapas.values():
+			var caja: AABB = x[0]
+			var medio := caja.get_center()
+			if not (x[1] & capas_obstaculos) or _llano(medio - _hogar).length() > lejos:
+				continue
+			var fuera := 0.0 if maxf(caja.size.x, caja.size.z) < 5.0 else 0.42
+			sitios.append(Vector3(medio.x + caja.size.x * randf_range(-fuera, fuera), caja.end.y, medio.z + caja.size.z * randf_range(-fuera, fuera)))
+		sitios.shuffle()
+		sitios.resize(mini(sitios.size(), 14))
+	var de_suelo := 12 if percha == 0 or sitios.is_empty() else 5
+	for i in de_suelo:
+		sitios.append(_hogar + Vector3(randf_range(-0.8, 0.8) * lejos, 0.0, randf_range(-0.8, 0.8) * lejos))
+	var mejor := Vector3.INF
+	var nota := -INF
+	var buenos := []
+	for i in sitios.size():
+		var p: Vector3 = sitios[i]
+		var alta := i < sitios.size() - de_suelo
+		var s := _rayo(p + Vector3.UP * (3.0 if alta else 40.0), 100.0)
+		if s.is_empty():
+			if _hay_suelo:
+				continue
+		else:
+			p.y = s.position.y
+			if s.normal.y < (0.6 if alta else 0.85):
+				continue
+		if agua == Agua.FLOTA:
+			p.y = maxf(p.y, _agua_en(p) - _calado())
+		elif _agua_en(p) > p.y - 0.05:
+			continue
+		if p.distance_to(aqui) < maxf(largo * _escala * 6.0, 1.5):
+			continue
+		var n := minf(p.distance_to(aqui), 25.0) * 0.4 + randf() * 10.0
+		if percha == 2:
+			n += 25.0 if alta else 0.0
+		if de != Vector3.INF:
+			n += p.distance_to(de) * 2.0
+		for x in _cosas_que_asustan():
+			if is_instance_valid(x[0]) and p.distance_to(x[0].global_position) < miedo * 2.5:
+				n -= 60.0
+		buenos.append([n, p])
+	# Solo se mira quien hay cerca en los mejores.
+	buenos.sort_custom(func(a, b): return a[0] > b[0])
+	for x in buenos.slice(0, 5):
+		var n: float = x[0]
+		var p: Vector3 = x[1]
+		var ocupado := false
+		for o in _todos:
+			if o == self or not is_instance_valid(o) or not o._listo:
+				continue
+			var d: float = p.distance_to(o._yo.global_position)
+			ocupado = ocupado or d < (largo + o.largo) * _escala * 0.6 or o._vuelo in [2, 3] and p.distance_to(o._destino) < (largo + o.largo) * _escala * 0.6
+			if manada > 0.0 and o.especie == especie and o._vuelo == 0 and d < manada * 1.5:
+				n += 5.0
+			elif o.especie in teme and d < 15.0:
+				n -= 40.0
+		if n > nota and not ocupado:
+			nota = n
+			mejor = p
+	return mejor
+
+
+# Posado en algo estrecho no se puede andar.
+func _mirar_percha() -> void:
+	_en_alto = false
+	if ratos_de_vuelo.y <= 0.0:
+		return
+	var aqui := _yo.global_position
+	var r := maxf(largo * _escala * 0.7, 0.35)
+	var firme := 0
+	for v in [Vector3(r, 0, 0), Vector3(0, 0, r)]:  # en una cuesta, lo que baja por un lado sube por el otro
+		var a := _suelo(aqui + v)
+		var b := _suelo(aqui - v)
+		if not a.is_empty() and not b.is_empty() and absf((a.position.y + b.position.y) * 0.5 - aqui.y) < maxf(r * 0.12, 0.05):
+			firme += 1
+	_en_alto = firme < 2
 
 
 func _vuelo_corto(dt: float) -> void:
@@ -979,7 +1259,13 @@ func _vuelo_corto(dt: float) -> void:
 			_girar(falta, dt, 3.0)
 			_sube = move_toward(_sube, correr * _escala * 0.35, dt * correr * _escala * 0.6)
 			if _fase > (_dura("despegar") if _tiene("despegar") else 0.8):
-				_vuelo = 2
+				_fase = 0.0
+				if _vuela_resta > 0.0:
+					_vuelo = 4  # un buen rato en el aire antes de volver a posarse
+					_destino = Vector3.INF
+					_aletea = 1.5
+				else:
+					_vuelo = 2
 				_poner("volar", 1.0)
 		2:
 			v = move_toward(v, correr * _escala * clampf(falta.length() / (correr * _escala * 1.2), 0.35, 1.0), dt * correr * _escala)
@@ -990,36 +1276,49 @@ func _vuelo_corto(dt: float) -> void:
 			var quiero := _esquivar_en_el_aire(falta.normalized(), correr * _escala * 1.2)
 			_girar(_llano(quiero), dt, 2.6)
 			_sube = move_toward(_sube, clampf((meta - aqui.y) * 1.2, -v * 0.6, v * 0.6), dt * correr * _escala)
-			if falta.length() < maxf(correr * _escala * 0.35, 0.4) and aqui.y - _destino.y < maxf(crucero * 0.4, 1.0):
+			var frena := maxf(_dura("aterrizar") if _tiene("aterrizar") else 0.8, 0.5)
+			var cerca := falta.length() < maxf(v * frena * 0.62, 0.4) and aqui.y - _destino.y < maxf(v * frena, 1.0) and aqui.y > _destino.y - 0.3
+			# Si hay una valla o una esquina en medio de la bajada, no aterriza por ahi.
+			var tapado := cerca and not _despejado(aqui, _destino + Vector3.UP * (_radio() * 1.3 + 0.1) - aqui)
+			if cerca and not tapado:
 				_vuelo = 3
 				_fase = 0.0
+				_p0 = aqui
+				_v0 = _rumbo * v + Vector3.UP * _sube
+				_destino.y = _pies(_destino, _destino.y)
 				if _tiene("aterrizar"):
 					_poner("aterrizar", 1.0, true)
-			elif _fase > 25.0:
-				_destino = _hogar
+			elif _fase > 25.0 or tapado and _fase > 8.0:
+				_al_llegar = []
+				_destino = _buscar_percha(Vector3.INF) if ratos_de_vuelo.y > 0.0 else _hogar
+				if _destino == Vector3.INF:
+					_destino = _hogar
 				_fase = 0.0
 		3:
-			v = move_toward(v, 0.0, dt * correr * _escala * 0.9)
-			var suelo_y := _pies(aqui, _destino.y)
-			_sube = clampf((suelo_y - aqui.y) * 4.0, -correr * _escala * 0.5, 0.0)
-			if (aqui.y - suelo_y < 0.03 * maxf(alto * _escala, 0.2) + 0.01 and _fase > 0.3):
+			# Frena en el aire y acaba justo con los pies en su sitio.
+			var dura := maxf(_dura("aterrizar") if _tiene("aterrizar") else 0.8, 0.5)
+			var t := minf(_fase / (dura * 0.62), 1.0)
+			var a := t * t * (3.0 - 2.0 * t)
+			var p := _p0.lerp(_destino, a) + _v0 * (dura * 0.62) * t * (1.0 - t) * (1.0 - t)
+			p.y = maxf(p.y, _destino.y)
+			velocidad_actual = (p - aqui).length() / maxf(dt, 0.001) if t < 1.0 else 0.0
+			_sube = 0.0
+			_girar(_llano(_v0), dt, 3.0)
+			_colocar(p, _rumbo, Vector3.UP)
+			if _fase >= dura:
 				_vuelo = 0
 				_fase = 0.0
 				velocidad_actual = 0.0
-				_sube = 0.0
-				if tipo == Tipo.SUELO and _hondo(aqui) and agua != Agua.FLOTA:
+				if _hondo(p) and agua != Agua.FLOTA:
 					_despegar(Vector3.INF)
 					return
+				_mirar_percha()
 				_pararse()
-				_asentar(0.2)
-				return
-			if _fase > 8.0:
-				_despegar(Vector3.INF)
-				return
+			return
 	velocidad_actual = v
 	var paso := (_rumbo * v + Vector3.UP * _sube) * _dp
 	var r := _radio()
-	if _barrer(aqui, paso.normalized() * (paso.length() + r + v * _cada * 1.2), r, true) < 1.0 and _vuelo != 3:
+	if _barrer(aqui, paso.normalized() * (paso.length() + r + v * _cada * 1.2), r, true) < 1.0:
 		paso = Vector3.UP * maxf(v, 1.0) * _dp * 0.7  # algo delante: sube
 		if _barrer(aqui, paso.normalized() * (paso.length() + r + v * _cada * 1.2), r, true) < 1.0:
 			_atasco += dt
@@ -1027,7 +1326,7 @@ func _vuelo_corto(dt: float) -> void:
 			_rumbo = _rumbo.rotated(Vector3.UP, 2.5 * dt)
 	else:
 		_atasco = 0.0
-	var inclina := clampf(_sube / maxf(v, 0.5), -0.5, 0.5) * (0.0 if _vuelo == 3 else 0.6)
+	var inclina := clampf(_sube / maxf(v, 0.5), -0.5, 0.5) * 0.6
 	var arriba := (Vector3.UP - _rumbo * inclina).normalized()
 	_colocar(aqui + paso, _rumbo, arriba)
 
@@ -1052,7 +1351,25 @@ func _volar(dt: float) -> void:
 		_cambiar("volar")
 	if estado == "cazar" or estado == "alerta":
 		_cambiar("volar")
-	if _destino == Vector3.INF or _llano(_destino - aqui).length() < maxf(andar * _escala * 1.2, 1.0) or (_fase <= 0.0):
+	var normal := correr if tipo == Tipo.SUELO else andar
+	var deprisa := correr * 1.35 if tipo == Tipo.SUELO else correr
+	if tipo == Tipo.SUELO:
+		_vuela_resta -= dt * (4.0 if toca_dormir() else 1.0)
+		if _vuela_resta <= 0.0 and estado != "huir":
+			var a := _buscar_orilla() if _sed <= 0.0 and bebe != "" and not toca_dormir() else []
+			var sitio: Vector3 = a[0] if not a.is_empty() else _buscar_percha(Vector3.INF)
+			if sitio == Vector3.INF:
+				_vuela_resta = 4.0
+			else:
+				if not a.is_empty():
+					_sed = randf_range(90.0, 240.0)
+					_al_llegar = [bebe, maxf(_dura(bebe) * 2.0, 5.0), a[1]]
+				_destino = sitio
+				_vuelo = 2
+				_fase = 0.0
+				_poner("volar", 1.0)
+				return
+	if _destino == Vector3.INF or _llano(_destino - aqui).length() < maxf(normal * _escala * 1.2, 1.0) or (_fase <= 0.0):
 		var r := (territorio if territorio > 0.0 else 60.0)
 		_destino = _hogar + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * r
 		_fase = randf_range(6.0, 16.0)
@@ -1067,7 +1384,7 @@ func _volar(dt: float) -> void:
 		quiero = _rumbo.rotated(Vector3.UP, _ladeo_meta * 2.0)
 	if manada > 0.0:
 		quiero = (quiero + _grupo() * 0.8).normalized()
-	var v := (correr if estado == "huir" else andar) * _escala
+	var v := (deprisa if estado == "huir" else normal) * _escala
 	velocidad_actual = move_toward(velocidad_actual, v, dt * v)
 	var libre := _esquivar_en_el_aire(quiero, velocidad_actual * 2.0 + _radio() * 4.0)
 	var antes := _rumbo
@@ -1111,17 +1428,27 @@ func _esquivar_en_el_aire(quiero: Vector3, d: float) -> Vector3:
 	if _piensa > 0.12 and _desvio_resta <= 0.0 and Engine.get_physics_frames() % 3 != get_instance_id() % 3:
 		return _desvio if _desvio != Vector3.ZERO and _desvio_resta > 0.0 else quiero
 	_desvio_resta -= 0.05
-	if _barrer(aqui, _rumbo * d, _radio() * 1.3, true) >= 1.0:
+	if _despejado(aqui, _rumbo * d):
 		return _desvio if _desvio_resta > 0.0 else quiero
 	for a in [0.4, 0.8, 1.2, 1.7, 2.3]:
 		for s in ([1.0, -1.0] if _lado >= 0.0 else [-1.0, 1.0]):
 			var dir := _rumbo.rotated(Vector3.UP, a * s)
-			if _barrer(aqui, dir * d, _radio() * 1.3, true) >= 1.0:
+			if _despejado(aqui, dir * d):
 				_lado = s
 				_desvio = dir
 				_desvio_resta = 0.5
 				return dir
 	return -_rumbo
+
+# Tres rayos (centro y puntas de las alas): mucho mas barato que barrer una bola tan lejos.
+func _despejado(desde: Vector3, recorrido: Vector3) -> bool:
+	var lado := recorrido.normalized().cross(Vector3.UP).normalized() * _radio() * 1.3
+	var espacio := get_world_3d().direct_space_state
+	for v: Vector3 in [Vector3.ZERO, lado, -lado]:
+		if not espacio.intersect_ray(PhysicsRayQueryParameters3D.create(desde + v, desde + v + recorrido, capas_obstaculos, _fuera)).is_empty():
+			return false
+	return true
+
 
 var _desvio := Vector3.ZERO
 var _desvio_resta := 0.0
@@ -1289,7 +1616,7 @@ func _mi_agua() -> AABB:
 # ---------------------------------------------------------------- sentidos
 
 func _radio() -> float:
-	return maxf(radio * _escala, 0.02)
+	return maxf((radio if _vuelo > 0 or radio_suelo <= 0.0 else radio_suelo) * _escala, 0.02)
 
 
 func _escalon() -> float:
@@ -1400,8 +1727,15 @@ func _buscar_aguas() -> void:
 		return
 	_aguas_en = ahora
 	_aguas.clear()
+	_tapas.clear()
 	var raiz := get_tree().current_scene if get_tree().current_scene != null else get_tree().root
 	_rebuscar(raiz)
+	if not is_instance_valid(_sol) or not _sol.is_inside_tree():
+		_sol = null
+		var luces := raiz.find_children("*", "DirectionalLight3D", true, false)
+		for l: DirectionalLight3D in luces:
+			if _sol == null or l.light_energy > _sol.light_energy:
+				_sol = l
 
 
 func _rebuscar(n: Node) -> void:
@@ -1412,6 +1746,14 @@ func _rebuscar(n: Node) -> void:
 		if c.size.x > 0.0 and c.size.z > 0.0:
 			_aguas.append([c, n])
 			return
+	if n is StaticBody3D:
+		var id := n.get_instance_id()
+		if not _vistas.has(id):
+			_vistas[id] = _caja(n)
+		var caja: AABB = _vistas[id]
+		if caja.size.x > 0.0 and maxf(caja.size.x, caja.size.z) < 30.0 and caja.size.y > 0.4:
+			_tapas[id] = [caja, n.collision_layer]
+		return
 	for h in n.get_children():
 		_rebuscar(h)
 
@@ -1491,7 +1833,7 @@ func _jugador_anim() -> AnimationPlayer:
 
 func _poner(c: String, ritmo: float, de_nuevo := false) -> void:
 	if not _tiene(c):
-		c = "reposo" if _tiene("reposo") else _clip
+		c = "volar" if c in ["aletear", "planear"] and _tiene("volar") else "reposo" if _tiene("reposo") else "aletear" if c == "volar" else "posado" if _tiene("posado") else _clip
 		if c == "":
 			return
 	if _jug != null:

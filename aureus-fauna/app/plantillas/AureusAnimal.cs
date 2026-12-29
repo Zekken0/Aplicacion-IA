@@ -34,7 +34,8 @@ namespace AureusFauna
         public bool EstaCerca => mezcla >= 1;
 
         const float TanBase = 0.57735f; // mitad de 60 grados, la cámara normal de Unity
-        static readonly int Aparicion = Shader.PropertyToID("_Aparicion");
+        static readonly int Aparicion = Shader.PropertyToID("_Aparicion"), Tono = Shader.PropertyToID("_Tono");
+        Color tono = Color.white;
         static int ultimoCuadro = -1;
         static float ultimaLimpieza;
 
@@ -158,11 +159,26 @@ namespace AureusFauna
         {
             // Sin el material de Aureus Fauna (por ejemplo, en HDRP) no hay trama: se cambia a mitad de camino.
             bloque.SetFloat(Aparicion, a);
+            bloque.SetColor(Tono, tono);
             foreach (var r in c.dibujos)
             {
                 r.enabled = c.fundido ? a > 0 : a >= 0.5f;
-                r.SetPropertyBlock(c.fundido && a < 1 ? bloque : null);
+                r.SetPropertyBlock(c.fundido && (a < 1 || tono != Color.white) ? bloque : null);
             }
+        }
+
+        // Cada animal puede tener el color un poco distinto.
+        public void Tenir(Color c)
+        {
+            tono = c;
+            Mezclar();
+        }
+
+        public static void Tenir(GameObject g, Color c)
+        {
+            var b = new MaterialPropertyBlock();
+            b.SetColor(Tono, c);
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.SetPropertyBlock(b);
         }
 
         bool EnPantalla()

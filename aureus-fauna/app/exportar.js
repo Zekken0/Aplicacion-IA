@@ -93,6 +93,12 @@ saltitos = ${!!q.saltitos}
 nado = ${q.nado || 0}
 calado = ${q.calado || 0}
 sigue_a = ${packed(q.sigue)}
+ratos_de_vuelo = Vector2(${(q.vuela || [0, 0]).join(', ')})
+percha = ${q.percha || 0}
+radio_suelo = ${q.radio_suelo || 0}
+actividad = ${q.actividad}
+bebe = "${q.bebe}"
+duerme = "${q.duerme}"
 ganas_de_andar = ${q.anda}
 presas = ${packed(q.caza)}
 teme = ${packed(q.teme)}
@@ -133,9 +139,11 @@ tamano = ${lado(x).toFixed(3)}
 [node name="Lejos" parent="." instance=ExtResource("2")]
 ${nodoVoz(z, x)}${nodoCerebro(q, x.id)}`;
 
+const { huella } = require('./huellas.js'), ANTIGUAS = new Set(require('./huellas.json')); // las de versiones anteriores
+
 // Una escena que el usuario no ha tocado se puede poner al dia; una con cambios suyos, no.
 function ponerEscena(f, hacer, actual, variantes) {
-  const viejo = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; if (viejo === null || variantes.some(v => hacer(...v) === viejo)) fs.writeFileSync(f, hacer(...actual));
+  const viejo = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null; if (viejo === null || ANTIGUAS.has(huella(viejo.replace(/\r\n/g, '\n'))) || variantes.some(v => hacer(...v) === viejo)) fs.writeFileSync(f, hacer(...actual));
 }
 
 // Las licencias CC-BY y CC-BY-NC obligan a nombrar al autor. Se listan todos los modelos que haya en la carpeta.
@@ -190,7 +198,7 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
   if (motor === 'unity') {
     if (conducta) {      // como las voces: una lista que lee el importador
       const dc = path.join(destino, 'Conducta'), f = path.join(dc, 'conducta.json'), antes = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).animales : [], vec = p => ({ x: p[0], y: p[1], z: p[2] });
-      const nuevos = lista.map(x => [x.id + (anime ? '_anime' : ''), x.id, Q[x.id]]).map(([id, especie, q]) => ({ id, especie, tipo: TIPOS.indexOf(q.tipo), agua: AGUAS.indexOf(q.agua), conJugador: JUGADOR.indexOf(q.jugador), miedo: q.miedo, territorio: q.terreno, andar: q.velocidad[0], trotar: q.velocidad[1], correr: q.velocidad[2], pasos: vec(q.paso), radio: q.radio, alto: q.alto, largo: q.largo, manada: q.manada, crucero: q.crucero || 8, nado: q.nado || 0, calado: q.calado || 0, ganasDeAndar: q.anda, planea: !!q.planea, fondo: !!q.fondo, saltitos: !!q.saltitos, sigueA: q.sigue, presas: q.caza, teme: q.teme, unaVez: q.una, calma: Object.entries(q.calma).map(([movimiento, v]) => ({ movimiento, ganas: v[0], minimo: v[1], maximo: v[2] })) }));
+      const nuevos = lista.map(x => [x.id + (anime ? '_anime' : ''), x.id, Q[x.id]]).map(([id, especie, q]) => ({ id, especie, tipo: TIPOS.indexOf(q.tipo), agua: AGUAS.indexOf(q.agua), conJugador: JUGADOR.indexOf(q.jugador), miedo: q.miedo, territorio: q.terreno, andar: q.velocidad[0], trotar: q.velocidad[1], correr: q.velocidad[2], pasos: vec(q.paso), radio: q.radio, alto: q.alto, largo: q.largo, manada: q.manada, crucero: q.crucero || 8, nado: q.nado || 0, calado: q.calado || 0, ganasDeAndar: q.anda, planea: !!q.planea, fondo: !!q.fondo, saltitos: !!q.saltitos, ratosDeVuelo: { x: (q.vuela || [0, 0])[0], y: (q.vuela || [0, 0])[1] }, percha: q.percha || 0, actividad: q.actividad, radioSuelo: q.radio_suelo || 0, bebe: q.bebe, duerme: q.duerme, sigueA: q.sigue, presas: q.caza, teme: q.teme, unaVez: q.una, calma: Object.entries(q.calma).map(([movimiento, v]) => ({ movimiento, ganas: v[0], minimo: v[1], maximo: v[2] })) }));
       fs.mkdirSync(dc, { recursive: true }); fs.writeFileSync(f, JSON.stringify({ animales: [...antes.filter(a => !nuevos.some(b => b.id === a.id)), ...nuevos] }, null, 1));
     }
     if (hablan) {      // el importador lee esta lista; se juntan los de exportaciones anteriores

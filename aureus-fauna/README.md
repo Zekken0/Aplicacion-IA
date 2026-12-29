@@ -48,11 +48,10 @@ y abrir `http://localhost:8000/visor.html`.
 
 ## Créditos y licencias
 
-51 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.
+50 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.
 
 | Modelo original | Autor | Licencia | Animales que salen de él |
 |---|---|---|---|
-| [Eurasian Robin ( Free download )](https://sketchfab.com/3d-models/eurasian-robin-free-download-1fe1c2ba2c854eaca7703cce3c296b57) | [Nestaeric](https://sketchfab.com/Nestaeric) | CC-BY-4.0 | Petirrojo europeo, Azulejo gorjicanelo, Mirlo común, Canario |
 | [GOOSE - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-NC-4.0 | Ganso común, Ganso doméstico, Ganso de Canadá, Cisne mudo |
 | [Gray Wolf (Northwestern Wolf) Rigged, Animated](https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b) | [Animal Animator](https://sketchfab.com/animalanimator) | CC-BY-4.0 | Lobo gris, Lobo ártico, Lobo negro, Coyote, Zorro rojo, Zorro ártico |
 | [Animated-cow](https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70) | [emptypen2477](https://sketchfab.com/emptypen2477) | CC-BY-4.0 | Vaca, Vaca frisona, Toro angus, Vaca jersey, Ternero |
@@ -108,3 +107,11 @@ Modelos importados: `importar.py` lee los GLB originales (no incluidos; se desca
 ## Estilos
 
 El primero es el realista. Pendientes: anime, toon y estilizado.
+
+## Aves que se posan y pajaritos
+
+- `generador/posar.py --de=<carpeta con los modelos sin posar> [ids]` añade a las aves de `aves.py` y al águila el ala plegada, las patas y los movimientos `posado`, `acicalarse`, `dormir`, `beber`, `despegar` y `aterrizar`. Desde entonces su origen está en los pies. Se parte de la salida de `aves.py`, no de un modelo ya posado.
+- `generador/pajarillo.py [ids]` hace desde cero petirrojo, gorrión, azulejo, mirlo y canario (realista, anime y versión lejana). Proporciones y colores tomados de fotos CC0 y CC-BY de iNaturalist; no contiene partes de otros modelos.
+- `generador/conducta.py` se ejecuta después de cualquiera de los dos.
+
+**Al publicar una versión:** `node app/huellas.js <carpeta>` con el `exportar.js`, `catalogo.json`, `voces.json` y `conducta.json` de esa versión. Así la siguiente sabe qué escenas de Godot no ha tocado el usuario y puede ponerlas al día.

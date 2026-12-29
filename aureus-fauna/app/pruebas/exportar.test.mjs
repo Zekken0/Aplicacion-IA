@@ -8,7 +8,7 @@ test('los modelos del catálogo son glTF válidos', async () => {
 });
 test('Godot: escenas, bucles y GLB válido', async () => {
   const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const r = await exportar({ modelos, motor: 'godot', ids: ['colibri', 'koi'], carpeta: c }), d = path.join(c, 'aureus_fauna');
-  assert.equal(r.proyecto, true); const b = fs.readFileSync(path.join(d, 'modelos/colibri.glb')); assert.deepEqual(json(b).animations.map(a => a.name), ['planear-loop', 'aletear-loop']); assert.equal((await validador.validateBytes(new Uint8Array(b))).issues.numErrors, 0);
+  assert.equal(r.proyecto, true); const b = fs.readFileSync(path.join(d, 'modelos/colibri.glb')); assert.deepEqual(json(b).animations.map(a => a.name), ['planear-loop', 'posado-loop', 'acicalarse-loop', 'dormir-loop', 'beber-loop', 'despegar', 'aterrizar', 'aletear-loop']); assert.equal((await validador.validateBytes(new Uint8Array(b))).issues.numErrors, 0);
   const f = path.join(d, 'koi.tscn'); assert.match(fs.readFileSync(f, 'utf8'), /res:\/\/aureus_fauna\/modelos\/koi\.glb/); fs.writeFileSync(f, 'mio'); await exportar({ modelos, motor: 'godot', ids: ['koi'], carpeta: c }); assert.equal(fs.readFileSync(f, 'utf8'), 'mio');
 });
 test('Unity: añade glTFast una vez, con copia, y respeta lo que había', async () => {
@@ -57,7 +57,7 @@ test('anime: se exporta junto al realista, con créditos y sombra propia', async
 for (const sub of ['', 'anime/']) test(`versión lejana${sub && ' anime'}: válida, mínima, sin texturas y al mismo ritmo`, async () => {
   for (const x of cat) {
     const f = path.join(modelos, 'lejos', sub, x.id + '.glb'), b = fs.readFileSync(f), j = json(b), r = await validador.validateBytes(new Uint8Array(b)); assert.equal(r.issues.numErrors, 0, x.id + ' ' + JSON.stringify(r.issues.messages.slice(0, 3)));
-    const p = j.meshes.flatMap(m => m.primitives); assert.equal(p.length, 1, x.id); assert.ok(j.accessors[p[0].indices].count / 3 <= 800 && !j.images && j.skins[0].joints.length <= 40 && b.length < 5e5, x.id); assert.ok('COLOR_0' in p[0].attributes);
+    const p = j.meshes.flatMap(m => m.primitives); assert.equal(p.length, 1, x.id); assert.ok(j.accessors[p[0].indices].count / 3 <= (x.en_pies ? 1100 : 800) && !j.images && j.skins[0].joints.length <= 40 && b.length < 5e5, x.id); assert.ok('COLOR_0' in p[0].attributes);
     const C = ritmo(path.join(modelos, sub, x.id + '.glb')), L = ritmo(f); assert.deepEqual(Object.keys(L).sort(), Object.keys(C).sort(), x.id);
     for (const c in C) { assert.ok(Math.abs(C[c].dur - L[c].dur) < .02, `${x.id} ${c}: ${C[c].dur} s y ${L[c].dur} s`); if (['caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear'].includes(c)) assert.ok(L[c].salto < 2, `${x.id} ${c}: salto de ${L[c].salto.toFixed(1)} grados`); }
   }
@@ -84,12 +84,30 @@ test('voces: Godot y Unity las reciben, se pueden quitar y las no comerciales se
 });
 test('conducta: fichas completas y coherentes con los movimientos', () => {
   const Q = JSON.parse(fs.readFileSync(path.join(modelos, 'conducta.json'))), ids = new Set(cat.map(x => x.id)); assert.deepEqual(Object.keys(Q).sort(), [...ids].sort());
-  for (const x of cat) { const q = Q[x.id]; assert.ok(['tierra', 'salta', 'suelo', 'vuela', 'nada'].includes(q.tipo) && ['evita', 'vadea', 'flota', 'vive'].includes(q.agua) && ['huir', 'ignorar', 'defenderse'].includes(q.jugador), x.id); assert.ok(q.velocidad[0] > 0 && q.velocidad[2] > q.velocidad[0] && q.paso.every(v => v > 0 || q.tipo === 'tierra') && q.radio > 0 && q.alto > 0 && q.largo > 0, x.id);
+  for (const x of cat) { const q = Q[x.id]; assert.ok(['tierra', 'salta', 'suelo', 'vuela', 'nada'].includes(q.tipo) && ['evita', 'vadea', 'flota', 'vive'].includes(q.agua) && ['huir', 'ignorar', 'defenderse'].includes(q.jugador), x.id); assert.ok((q.velocidad[0] > 0 || q.vuela && !x.clips.includes('caminar') && !x.clips.includes('saltar')) && q.velocidad[2] > q.velocidad[0] && q.paso.every(v => v > 0 || q.tipo === 'tierra') && q.radio > 0 && q.alto > 0 && q.largo > 0, x.id);
     for (const c of Object.keys(q.calma)) assert.ok(x.clips.includes(c), `${x.id} ${c}`); for (const o of [...q.caza, ...q.teme, ...q.sigue]) assert.ok(ids.has(o), `${x.id} ${o}`); for (const p of q.caza) assert.ok(Q[p].teme.includes(x.id), `${p} no teme a ${x.id}`);
-    if (['tierra', 'suelo'].includes(q.tipo)) assert.ok(Object.keys(q.calma).length, x.id); if (q.nado) assert.ok(x.clips.includes('nadar') && x.clips.includes('caminar') && q.calado > 0 && q.agua === 'flota', x.id); if (q.tipo === 'nada') assert.ok(x.clips.includes('nadar') && q.agua === 'vive', x.id); }
+    if (['tierra', 'suelo'].includes(q.tipo)) assert.ok(Object.keys(q.calma).length, x.id); if (q.nado) assert.ok((x.clips.includes('nadar') || x.en_pies) && x.clips.includes('caminar') && q.calado > 0 && q.agua === 'flota', x.id); if (q.tipo === 'nada') assert.ok(x.clips.includes('nadar') && q.agua === 'vive', x.id); }
 });
 test('conducta: Godot y Unity la reciben, se actualizan las escenas sin tocar y se puede quitar', async () => {
   const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const o = { modelos, motor: 'godot', ids: ['pato', 'koi'], carpeta: c }, d = path.join(c, 'aureus_fauna'), lee = f => fs.readFileSync(path.join(d, f), 'utf8');
   await exportar({ ...o, conducta: false }); assert.ok(!/Cerebro/.test(lee('pato_lod.tscn')) && !fs.existsSync(path.join(d, 'DEMO.tscn'))); await exportar(o); for (const f of ['pato.tscn', 'pato_lod.tscn', 'koi_lod.tscn']) assert.match(lee(f), /name="Cerebro"[\s\S]*especie = "(pato|koi)"/); for (const f of ['cerebro.gd', 'demo.gd', 'DEMO.tscn']) assert.ok(fs.existsSync(path.join(d, f)), f); assert.ok(!/undefined|NaN/.test(lee('pato_lod.tscn') + lee('koi.tscn')));
   const n = tmp(), u = path.join(n, 'AureusFauna'); await exportar({ ...o, motor: 'unity', carpeta: n }); await exportar({ ...o, motor: 'unity', carpeta: n, ids: ['pata'], anime: true }); const j = JSON.parse(fs.readFileSync(path.join(u, 'Conducta/conducta.json'))).animales; assert.deepEqual(j.map(a => a.id), ['pato', 'koi', 'pata_anime']); assert.equal(j[2].especie, 'pata'); assert.ok(fs.existsSync(path.join(u, 'AureusCerebro.cs')) && fs.existsSync(path.join(u, 'AureusSusto.cs')));
+});
+test('aves que se posan, sueño, sed y hora de actividad', async () => {
+  const Q = JSON.parse(fs.readFileSync(path.join(modelos, 'conducta.json')));
+  for (const x of cat) {
+    const q = Q[x.id]; assert.ok([0, 1, 2].includes(q.actividad), x.id); for (const c of [q.bebe, q.duerme]) assert.ok(c === '' || x.clips.includes(c), `${x.id} ${c}`);
+    if (q.actividad !== 2) assert.ok(q.duerme, `${x.id} no duerme`);
+    if (x.en_pies) { for (const c of ['posado', 'dormir', 'beber', 'acicalarse', 'despegar', 'aterrizar']) assert.ok(x.clips.includes(c), `${x.id} ${c}`); assert.ok(q.vuela[1] > q.vuela[0] && q.vuela[0] > 0 && [0, 1, 2].includes(q.percha) && q.radio_suelo > 0, x.id); }
+  }
+  assert.equal(cat.filter(x => x.en_pies).length, 29); assert.deepEqual(['buho_real', 'lobo_gris', 'raton'].map(i => Q[i].actividad), [1, 1, 1]); assert.equal(Q.oveja.actividad, 0);
+  for (const i of ['gorrion', 'petirrojo', 'azulejo', 'mirlo', 'canario']) assert.ok(Q[i].vuela && Q[i].duerme === 'dormir' && Q[i].bebe === 'beber', i);
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); await exportar({ modelos, motor: 'godot', ids: ['aguila', 'gorrion'], carpeta: c }); for (const f of ['aguila', 'gorrion_lod']) { const t = fs.readFileSync(path.join(c, 'aureus_fauna', f + '.tscn'), 'utf8'); for (const k of ['ratos_de_vuelo', 'percha', 'actividad', 'bebe', 'duerme']) assert.match(t, new RegExp(`\\n${k} = `), `${f} ${k}`); }
+  const n = tmp(); await exportar({ modelos, motor: 'unity', ids: ['aguila'], carpeta: n }); const j = JSON.parse(fs.readFileSync(path.join(n, 'AureusFauna/Conducta/conducta.json'))).animales[0]; assert.ok(j.ratosDeVuelo.y > j.ratosDeVuelo.x && j.percha === 2 && j.duerme === 'dormir' && j.radioSuelo > 0);
+});
+test('las escenas de versiones anteriores que no se han tocado se ponen al dia', async () => {
+  const { createRequire } = await import('node:module'), { huella } = createRequire(import.meta.url)('../huellas.js'), H = JSON.parse(fs.readFileSync(new URL('../huellas.json', import.meta.url)));
+  const vieja = '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="PackedScene" path="res://aureus_fauna/modelos/gorrion.glb" id="1"]\n\n[node name="Gorrion" instance=ExtResource("1")]\n\n[node name="AnimationPlayer" parent="." index="1"]\nautoplay = "aletear"\n';
+  assert.ok(H.length > 1500 && H.includes(huella(vieja)), 'la escena de la 1.3'); const c = tmp(), d = path.join(c, 'aureus_fauna'); fs.writeFileSync(path.join(c, 'project.godot'), ''); fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'gorrion.tscn'), vieja); fs.writeFileSync(path.join(d, 'paloma.tscn'), vieja + '# mio');
+  await exportar({ modelos, motor: 'godot', ids: ['gorrion', 'paloma'], carpeta: c }); assert.match(fs.readFileSync(path.join(d, 'gorrion.tscn'), 'utf8'), /Cerebro/); assert.match(fs.readFileSync(path.join(d, 'paloma.tscn'), 'utf8'), /# mio/);
 });

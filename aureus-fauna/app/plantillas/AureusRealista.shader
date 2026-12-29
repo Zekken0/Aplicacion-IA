@@ -10,6 +10,7 @@ Shader "Aureus Fauna/Realista"
         _Metal ("Metal", Range(0, 1)) = 0
         _Corte ("Recorte", Range(0, 1)) = 0.5
         _Aparicion ("Aparicion", Range(0, 1)) = 1
+        _Tono ("Tono de cada animal", Color) = (1, 1, 1, 1)
     }
 
     SubShader
@@ -25,7 +26,7 @@ Shader "Aureus Fauna/Realista"
         TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
         TEXTURE2D(_Relieve); SAMPLER(sampler_Relieve);
         CBUFFER_START(UnityPerMaterial)
-            float4 _MainTex_ST; half4 _Color; half _Rugosidad; half _Metal; half _Corte; half _Aparicion;
+            float4 _MainTex_ST; half4 _Color; half4 _Tono; half _Rugosidad; half _Metal; half _Corte; half _Aparicion;
         CBUFFER_END
 
         struct Entrada { float4 pos : POSITION; float3 normal : NORMAL; float4 tangente : TANGENT; float2 uv : TEXCOORD0; half4 color : COLOR; };
@@ -52,7 +53,7 @@ Shader "Aureus Fauna/Realista"
 
         half4 colorBase(Paso i)
         {
-            half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color * i.color;
+            half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color * _Tono * i.color;
             clip(min(c.a - _Corte, _Aparicion - trama(i.pos.xy)));
             return c;
         }
@@ -157,7 +158,7 @@ Shader "Aureus Fauna/Realista"
         #pragma target 3.0
 
         sampler2D _MainTex; sampler2D _Relieve;
-        fixed4 _Color; half _Rugosidad; half _Metal; half _Corte; float _Aparicion;
+        fixed4 _Color; fixed4 _Tono; half _Rugosidad; half _Metal; half _Corte; float _Aparicion;
 
         struct Input { float2 uv_MainTex; float4 color : COLOR; float4 screenPos; float frente : VFACE; };
 
@@ -169,7 +170,7 @@ Shader "Aureus Fauna/Realista"
 
         void surf(Input i, inout SurfaceOutputStandard o)
         {
-            fixed4 c = tex2D(_MainTex, i.uv_MainTex) * _Color * i.color;
+            fixed4 c = tex2D(_MainTex, i.uv_MainTex) * _Color * _Tono * i.color;
             float2 p = i.screenPos.xy / max(i.screenPos.w, 0.0001) * _ScreenParams.xy;
             clip(min(c.a - _Corte, _Aparicion - trama(p)));
             o.Albedo = c.rgb;

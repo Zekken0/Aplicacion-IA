@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 FPS = 30
 CICLOS = ('caminar', 'trotar', 'correr', 'volar', 'nadar', 'aletear')
-LENTOS = ('reposo', 'pastar', 'descansar', 'alerta', 'acechar', 'mirar', 'olfatear', 'quieta', 'jadear', 'sentarse', 'echarse', 'levantarse', 'aullar', 'grunir', 'bostezar', 'planear')
+LENTOS = ('reposo', 'pastar', 'descansar', 'alerta', 'acechar', 'mirar', 'olfatear', 'quieta', 'jadear', 'sentarse', 'echarse', 'levantarse', 'aullar', 'grunir', 'bostezar', 'planear', 'posado', 'acicalarse', 'dormir', 'beber')
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NC = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4, MAT4=16)
 
@@ -244,3 +244,5 @@ def guardar(m, ruta, extra=None, lado=1024, inicio=None, paso=1, ahorro=False):
     if an: js['animations'] = an
     B.extend(b'\0' * (-len(B) % 4)); js['buffers'] = [dict(byteLength=len(B))]; h = json.dumps(js, ensure_ascii=False, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     Path(ruta).write_bytes(struct.pack('<4sIIII', b'glTF', 2, 28 + len(h) + len(B), len(h), 0x4e4f534a) + h + struct.pack('<II', len(B), 0x4e4942) + B)
+    from repetidos import arreglar
+    arreglar(ruta)

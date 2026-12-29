@@ -9,6 +9,7 @@ Shader "Aureus Fauna/Anime"
         _Corte ("Recorte", Range(0, 1)) = 0.5
         _Plano ("Sin luz", Float) = 0
         _Aparicion ("Aparicion", Range(0, 1)) = 1
+        _Tono ("Tono de cada animal", Color) = (1, 1, 1, 1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cara ("Cara oculta", Float) = 2
     }
 
@@ -29,7 +30,7 @@ Shader "Aureus Fauna/Anime"
 
             TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
             CBUFFER_START(UnityPerMaterial)
-                float4 _MainTex_ST; half4 _Color; half4 _Sombra; half _Corte; half _Plano; half _Aparicion; half _Cara;
+                float4 _MainTex_ST; half4 _Color; half4 _Tono; half4 _Sombra; half _Corte; half _Plano; half _Aparicion; half _Cara;
             CBUFFER_END
 
             struct Entrada { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; half4 color : COLOR; };
@@ -54,7 +55,7 @@ Shader "Aureus Fauna/Anime"
 
             half4 frag(Paso i) : SV_Target
             {
-                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color * i.color;
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color * _Tono * i.color;
                 clip(min(c.a - _Corte, _Aparicion - trama(i.pos.xy)));
                 Light luz = GetMainLight();
                 half t = step(0, dot(normalize(i.normal), luz.direction));
@@ -79,7 +80,7 @@ Shader "Aureus Fauna/Anime"
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
 
-            sampler2D _MainTex; float4 _MainTex_ST; fixed4 _Color; fixed4 _Sombra; fixed _Corte; fixed _Plano; float _Aparicion;
+            sampler2D _MainTex; float4 _MainTex_ST; fixed4 _Color; fixed4 _Tono; fixed4 _Sombra; fixed _Corte; fixed _Plano; float _Aparicion;
 
             struct Entrada { float4 pos : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; fixed4 color : COLOR; };
             struct Paso { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 normal : TEXCOORD1; fixed4 color : COLOR; };
@@ -103,7 +104,7 @@ Shader "Aureus Fauna/Anime"
 
             fixed4 frag(Paso i) : SV_Target
             {
-                fixed4 c = tex2D(_MainTex, i.uv) * _Color * i.color;
+                fixed4 c = tex2D(_MainTex, i.uv) * _Color * _Tono * i.color;
                 clip(min(c.a - _Corte, _Aparicion - trama(i.pos.xy)));
                 fixed t = step(0, dot(normalize(i.normal), _WorldSpaceLightPos0.xyz));
                 c.rgb *= lerp(lerp(_Sombra.rgb, fixed3(1, 1, 1), t) * max(_LightColor0.rgb, 0.15), fixed3(1, 1, 1), _Plano);

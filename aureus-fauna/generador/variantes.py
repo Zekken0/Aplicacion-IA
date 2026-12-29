@@ -507,22 +507,6 @@ def pato(tipo):
     return hacer
 
 
-def pajaro(tipo):
-    def hacer(m, H):
-        def f(C, P, uv, mat):
-            if mat == 'eyes': return None
-            L = C @ [.3, .59, .11]; na = np.clip((C[..., 0] - C[..., 2] - .32) / .16, 0, 1); osc = 1 - np.clip((L - .10) / .10, 0, 1); cla = np.clip((L - .58) / .18, 0, 1) * (1 - na); lum = np.clip(L / .42, .35, 1.5)[..., None]; pico = np.zeros_like(L)
-            if mat == 'body': pico = sm(.0185, .021, P[..., 2]) * (P[..., 1] > .088) * (L < .35)
-            if tipo == 'azulejo': D = A3(.17, .33, .58) * lum; D = mezcla(D, A3(.70, .33, .15) * np.clip(L / .55, .6, 1.2)[..., None], na); D = mezcla(D, C * A3(.97, .97, 1.0), cla); return mezcla(D, C, np.maximum(osc, (mat == 'body') * (1 - sm(.035, .045, P[..., 1]))))
-            if tipo == 'mirlo': D = A3(.085, .08, .085) * np.clip(L / .45, .5, 1.7)[..., None]; return mezcla(D, A3(.95, .55, .10) * np.clip(.75 + L, 0, 1.1)[..., None], pico)
-            D = A3(.86, .72, .16) * np.clip(L / .42, .5, 1.15)[..., None]; D = mezcla(D, A3(.98, .83, .14) * np.clip(L / .6, .75, 1.05)[..., None], np.maximum(na, cla)); D = mezcla(D, C, osc * (mat != 'body')); return mezcla(D, A3(.86, .62, .50) * np.clip(.7 + L, 0, 1.1)[..., None], np.maximum(pico, osc * (mat == 'body')))
-        pintar(m, f, H, espejo=False)
-        for x in m.mallas:
-            if x['mat']['nombre'] == 'eyes' or x['mat']['nombre'] == 'body': x['mat'] = dict(x['mat'])
-        return escalar(m, dict(azulejo=1.25, mirlo=1.7, canario=.95)[tipo])
-    return hacer
-
-
 V = dict(
     ciervo_rojo=('uapiti', ciervo_rojo, 'Ciervo rojo', 'Cervus elaphus'), cierva=('uapiti', cierva, 'Cierva', 'Cervus elaphus'), venado_cola_blanca=('uapiti', cola_blanca, 'Venado de cola blanca', 'Odocoileus virginianus'), alce=('uapiti', alce, 'Alce', 'Alces alces'), reno=('uapiti', reno, 'Reno', 'Rangifer tarandus'),
     chital_macho=('chital', chital_macho, 'Chital macho', 'Axis axis'), cervatillo=('chital', cervatillo, 'Cervatillo', 'Axis axis'), corzo=('chital', corzo, 'Corzo hembra', 'Capreolus capreolus'),
@@ -534,7 +518,6 @@ V = dict(
     rana_ojos_rojos=('rana', rana('roja'), 'Rana de ojos rojos', 'Agalychnis callidryas'), rana_dardo_azul=('rana', rana('azul'), 'Rana dardo azul', 'Dendrobates tinctorius'), rana_dardo_dorada=('rana', rana('oro'), 'Rana dardo dorada', 'Phyllobates terribilis'), rana_bermeja=('rana', rana('parda'), 'Rana bermeja', 'Rana temporaria'),
     ganso_blanco=('ganso', ganso_nuevo('blanco'), 'Ganso doméstico', 'Anser anser domesticus'), ganso_canada=('ganso', ganso_nuevo('canada'), 'Ganso de Canadá', 'Branta canadensis'), cisne_mudo=('ganso', ganso_nuevo('cisne'), 'Cisne mudo', 'Cygnus olor'),
     pato=('ganso', pato('macho'), 'Pato azulón', 'Anas platyrhynchos'), pata=('ganso', pato('hembra'), 'Pata azulona', 'Anas platyrhynchos'), patito=('ganso', pato('patito'), 'Patito', 'Anas platyrhynchos'),
-    azulejo=('petirrojo', pajaro('azulejo'), 'Azulejo gorjicanelo', 'Sialia sialis'), mirlo=('petirrojo', pajaro('mirlo'), 'Mirlo común', 'Turdus merula'), canario=('petirrojo', pajaro('canario'), 'Canario', 'Serinus canaria'),
     vaca_frisona=('vaca', frisona, 'Vaca frisona', 'Bos taurus'), toro_angus=('vaca', angus, 'Toro angus', 'Bos taurus'), vaca_jersey=('vaca', jersey, 'Vaca jersey', 'Bos taurus'), ternero=('vaca', ternero, 'Ternero', 'Bos taurus'),
 )
 

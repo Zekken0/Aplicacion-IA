@@ -24,10 +24,9 @@ F = dict(
     oso_polar=dict(nombre='Oso polar', cient='Ursus maritimus', giro=X_A_Z, escala=1.75, clips=dict(jadear=b+'Idle', reposo=b+'Idle2', olfatear=b+'Idle3', atacar=b+'Attack', zarpazo=b+'Attack2', embestir=b+'Attack3', morir=b+'Die', correr=b+'Run', caminar=b+'Walk'), una='atacar zarpazo embestir morir'),
     cocodrilo=dict(nombre='Aligátor americano', cient='Alligator mississippiensis', giro=X_A_Z, escala=1.3, clips=dict(reposo=k('Idle'), descansar=k('SleepLoop'), bostezar=k('Yawning'), morder=k('Bite'), atacar=k('Attack'), coletazo=k('TailWhip'), levantarse=k('GetUp'), morir=k('Die'), correr=k('Running')), rug=.62, una='bostezar morder atacar coletazo levantarse morir', lento=dict(caminar=('correr', 2.1))),
     ganso=dict(nombre='Ganso común', cient='Anser anser', fps=48, clips=dict(reposo='Goose|Goose_Idle', volar='Goose|Goose_Z_FlyFlapping', pastar='Goose|Goose_WalkGrazing')),
-    petirrojo=dict(nombre='Petirrojo europeo', cient='Erithacus rubecula', escala=.085, rug=.8, corte=.3, sin=('Plane', 'Cylinder'), clips=dict(reposo='Bird|land_idle_A1', mirar='Bird|land_idle_A2', saltar='Bird|land_hop_1', despegar='Bird|land_fly_start_A', aterrizar='Bird|land_fly_end_A', volar='Bird|air_fly_A0'), una='despegar aterrizar', inicio='reposo'),
     rana=dict(nombre='Rana verde', cient='Pelophylax perezi', escala=.04, clips=dict(saltar='metarig|jump'), quieto='saltar'),
 )
-GRUPO = dict(ganso='Aves', petirrojo='Aves', rana='Reptiles y anfibios', cocodrilo='Reptiles y anfibios')
+GRUPO = dict(ganso='Aves', rana='Reptiles y anfibios', cocodrilo='Reptiles y anfibios')
 
 
 def credito(ruta):

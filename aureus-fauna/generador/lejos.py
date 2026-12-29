@@ -17,7 +17,7 @@ from importar import SAL
 
 CARAS, HUESOS, CELDAS = 800, 24, 110
 # Las aves que pliegan las alas y estiran el cuello necesitan mas huesos.
-MAS = dict.fromkeys(('petirrojo', 'azulejo', 'mirlo', 'canario', 'ganso', 'ganso_blanco', 'ganso_canada', 'cisne_mudo', 'pato', 'pata', 'patito'), 40)
+MAS = dict.fromkeys(('ganso', 'ganso_blanco', 'ganso_canada', 'cisne_mudo', 'pato', 'pata', 'patito'), 40)
 
 
 def lineal(x): return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055) ** 2.4)

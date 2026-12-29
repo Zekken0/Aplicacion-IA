@@ -27,6 +27,7 @@ namespace AureusFauna
         AudioSource fuente;
         Animator animador;
         AureusAnimal animal;
+        AureusCerebro cerebro;
         float espera;
         int ultima = -1, estado;
         float avance;
@@ -36,6 +37,7 @@ namespace AureusFauna
         {
             fuente = GetComponent<AudioSource>();
             animal = GetComponent<AureusAnimal>();
+            cerebro = GetComponent<AureusCerebro>();
             if (animal == null) animador = GetComponentInChildren<Animator>();
             else { Empezar(Animator.StringToHash(animal.movimiento)); animal.MovimientoIniciado += m => Empezar(Animator.StringToHash(m)); }
             espera = Random.Range(0.3f, 1f) * cadaMaximo; // para que no hablen todos a la vez
@@ -51,7 +53,9 @@ namespace AureusFauna
             }
             if (muerto || fuente.isPlaying) return;
             espera -= Time.deltaTime;
-            if (espera <= 0) Hablar();
+            if (espera > 0) return;
+            if (cerebro != null && cerebro.Dormido()) espera = 5; // dormido no hace ruido
+            else Hablar();
         }
 
         void Empezar(int movimiento)

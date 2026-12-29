@@ -151,6 +151,10 @@ namespace AureusFauna
             public Vector3 pasos;
             public bool planea, fondo, saltitos;
             public string[] sigueA, presas, teme, unaVez;
+            public Vector2 ratosDeVuelo;
+            public int percha, actividad;
+            public float radioSuelo;
+            public string bebe, duerme;
             public AureusCerebro.Rato[] calma;
         }
         [System.Serializable] class Conductas { public Conducta[] animales; }
@@ -222,6 +226,7 @@ namespace AureusFauna
                         c.especie = f.especie; c.tipo = (AureusCerebro.Tipo)f.tipo; c.agua = (AureusCerebro.Agua)f.agua; c.conJugador = (AureusCerebro.Jugador)f.conJugador;
                         c.miedo = f.miedo; c.territorio = f.territorio; c.andar = f.andar; c.trotar = f.trotar; c.correr = f.correr; c.pasos = f.pasos;
                         c.radio = f.radio; c.alto = f.alto; c.largo = f.largo; c.manada = f.manada; c.crucero = f.crucero; c.nado = f.nado; c.calado = f.calado; c.ganasDeAndar = f.ganasDeAndar;
+                        c.ratosDeVuelo = f.ratosDeVuelo; c.percha = f.percha; c.actividad = f.actividad; c.radioSuelo = f.radioSuelo; c.bebe = f.bebe; c.duerme = f.duerme;
                         c.planea = f.planea; c.fondo = f.fondo; c.saltitos = f.saltitos; c.sigueA = f.sigueA; c.presas = f.presas; c.teme = f.teme; c.unaVez = f.unaVez; c.calma = f.calma;
                         PrefabUtility.SaveAsPrefabAsset(copia, destino);
                         cuantas++;

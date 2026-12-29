@@ -1,5 +1,6 @@
 # Creado por Aureus Fauna. Escena de prueba: abre DEMO.tscn y pulsa F6.
 # Mueves la capsula naranja con WASD (Mayusculas para correr) y la camara con el raton y la rueda.
+# Con N se hace de noche o de dia: unos se duermen y otros se despiertan.
 # Pone los animales que hayas exportado en un terreno con casa, valla, arboles, cuestas y un lago.
 extends Node3D
 
@@ -13,6 +14,10 @@ var _giro := 0.6
 var _alza := 0.5
 var _lejos := 14.0
 var _camara: Camera3D
+var _sol: DirectionalLight3D
+var _ambiente: Environment
+var _hora := 1.0  # 1 = dia, 0 = noche
+var _dia := true
 
 
 static func altura(x: float, z: float) -> float:
@@ -35,6 +40,7 @@ func _mundo() -> void:
 	sol.rotation_degrees = Vector3(-48, 35, 0)
 	sol.shadow_enabled = true
 	add_child(sol)
+	_sol = sol
 	var amb := WorldEnvironment.new()
 	var e := Environment.new()
 	var cielo := Sky.new()
@@ -43,6 +49,7 @@ func _mundo() -> void:
 	e.sky = cielo
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	amb.environment = e
+	_ambiente = e
 	add_child(amb)
 	# Terreno
 	var st := SurfaceTool.new()
@@ -214,11 +221,31 @@ func _poner_jugador() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_N:
+		_dia = not _dia
 	if e is InputEventMouseMotion and (e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
 		_giro -= e.relative.x * 0.006
 		_alza = clampf(_alza + e.relative.y * 0.005, 0.05, 1.4)
 	elif e is InputEventMouseButton and e.pressed:
 		_lejos = clampf(_lejos * (0.9 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else 1.0), 2.0, 60.0)
+
+
+func de_noche(si: bool) -> void:
+	_dia = not si
+
+
+func _process(delta: float) -> void:
+	var meta := 1.0 if _dia else 0.0
+	if _hora == meta:
+		return
+	_hora = move_toward(_hora, meta, delta / 4.0)
+	_sol.rotation_degrees.x = lerpf(12.0, -48.0, _hora)
+	_sol.light_energy = clampf(_hora * 1.6 - 0.3, 0.0, 1.0)
+	_sol.light_color = Color(1.0, 0.72, 0.5).lerp(Color.WHITE, clampf(_hora * 1.5 - 0.4, 0.0, 1.0))
+	_ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_ambiente.ambient_light_color = Color(0.20, 0.28, 0.46).lerp(Color(0.62, 0.70, 0.80), _hora)
+	_ambiente.ambient_light_energy = lerpf(0.75, 0.6, _hora)
+	_ambiente.background_energy_multiplier = lerpf(0.12, 1.0, _hora)
 
 
 func _physics_process(delta: float) -> void:

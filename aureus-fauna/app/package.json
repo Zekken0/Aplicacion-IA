@@ -1,7 +1,7 @@
 {
   "name": "aureus-fauna",
   "productName": "Aureus Fauna",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Animales 3D animados para Godot y Unity",
   "author": "Aureus Fauna",
   "private": true,
@@ -30,6 +30,8 @@
       "main.js",
       "preload.cjs",
       "exportar.js",
+      "huellas.js",
+      "huellas.json",
       "icono.png",
       "plantillas/**"
     ],

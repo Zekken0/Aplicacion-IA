@@ -38,7 +38,11 @@ func _process(delta: float) -> void:
 		return
 	_espera -= delta
 	if _espera <= 0.0:
-		hablar()
+		var cerebro := get_parent().get_node_or_null("Cerebro")
+		if cerebro != null and cerebro.dormido():
+			_espera = 5.0  # dormido no hace ruido
+		else:
+			hablar()
 
 
 func _al_empezar(nombre: String) -> void:

@@ -1,12 +1,14 @@
 // Creado por Aureus Fauna. El comportamiento del animal: mira a su alrededor y decide qué hacer según su especie.
 //
-// Pasea, come, descansa, sigue a su manada, huye de sus depredadores y del jugador, o caza.
+// Pasea, come, bebe, duerme, descansa, sigue a su manada, huye de sus depredadores y del jugador, o caza.
 // Rodea las paredes, no se tira por los barrancos y no se mete en el agua si no sabe estar en ella.
 // Los peces se quedan dentro del agua y las aves vuelan por encima de las cosas.
 //
 // Qué necesita tu escena:
 //   Casas, árboles, suelo...  con Collider. Sin él, para el animal no existen.
 //   Agua       cualquier objeto cuyo nombre lleve agua, lago, río, mar, water, lake... o que esté en la capa Water.
+//   Sol        una luz direccional: cuando baja del horizonte es de noche, y cada especie duerme o se activa.
+//              También puedes decidirlo tú: AureusCerebro.noche = 1 (de noche), 0 (de día) o -1 (según el sol).
 //   Jugador    con la etiqueta Player.
 //   Otras cosas que asusten, con el componente "Asusta a los animales".
 //
@@ -36,6 +38,8 @@ namespace AureusFauna
         [Tooltip("A esta distancia se asusta. Si te acercas, se pone alerta antes.")] public float miedo = 10;
         [Tooltip("Cuánto se aleja de donde lo pusiste. 0 = sin límite.")] public float territorio = 35;
         [Tooltip("Persigue a sus presas de vez en cuando.")] public bool cazar = true;
+        [Tooltip("Cada uno sale un poco distinto: tamaño, tono y carácter. 0 = todos iguales.")] [Range(0, 2)] public float variacion = 1;
+        [Tooltip("Duerme y se activa según la hora.")] public bool diaYNoche = true;
         [Tooltip("Tiene cuerpo: ni el jugador ni otros animales lo atraviesan.")] public bool solido = true;
         public LayerMask capasObstaculos = ~0;
         [Range(5, 80)] public float cuestaMaxima = 38;
@@ -46,6 +50,11 @@ namespace AureusFauna
         public float radio = 0.3f, alto = 1, largo = 1.5f, manada, crucero = 8;
         public bool planea, fondo, saltitos;
         public float nado, calado, ganasDeAndar = 0.5f;
+        [Tooltip("Aves que se posan: segundos seguidos de vuelo (mínimo y máximo).")] public Vector2 ratosDeVuelo;
+        [Tooltip("Dónde les gusta parar: 0 suelo, 1 da igual, 2 en alto.")] [Range(0, 2)] public int percha;
+        public float radioSuelo;
+        [Tooltip("0 = de día, 1 = de noche, 2 = a cualquier hora.")] [Range(0, 2)] public int actividad;
+        public string bebe = "", duerme = "";
         public string[] sigueA = new string[0], presas = new string[0], teme = new string[0], unaVez = new string[0];
         public Rato[] calma = new Rato[0];
 
@@ -63,6 +72,10 @@ namespace AureusFauna
         static readonly List<Bounds> aguas = new List<Bounds>();
         static readonly List<Transform> jugadores = new List<Transform>();
         static readonly RaycastHit[] golpes = new RaycastHit[24];
+        public static int noche = -1; // -1 = lo dice el sol
+        static bool esNoche;
+        static Light sol;
+        static readonly List<Collider> tapas = new List<Collider>(); // obstáculos en los que posarse
         static float aguasEn = -100, jugadoresEn = -100;
 
         AureusAnimal animal;
@@ -73,7 +86,12 @@ namespace AureusFauna
         Transform objetivo;
         bool listo, haySuelo, flota, mio = true, rutaCorta;
         float quiere, resta, piensa, junta, cada, dp, hambre, aliento = 1, lado, ladoResta, atasco, pausa, fase, ladeo, sube, escala = 1, planoCuesta, caida, ultimoTecho = -Lejisimos, finY, restaSalto, aletea, ladeoMeta, desvioResta;
-        int atascos, vuelo; // vuelo de las aves de suelo: 0 en tierra, 1 despega, 2 vuela, 3 aterriza
+        int atascos, vuelo; // vuelo de las aves de suelo: 0 en tierra, 1 despega, 2 va a posarse, 3 aterriza, 4 un buen rato en el aire
+        float sed, vuelaResta;
+        bool enAlto, curioso; // enAlto: posado en una rama o un poste, no puede andar
+        Vector3 encara, p0, v0;
+        Llegada alLlegar;
+        class Llegada { public string movimiento; public float segundos; public Vector3 hacia; }
         string clip = "";
         readonly List<KeyValuePair<string, float>> cola = new List<KeyValuePair<string, float>>();
         List<Vector3> ruta = new List<Vector3>();
@@ -110,11 +128,13 @@ namespace AureusFauna
             if (animador != null && animador.runtimeAnimatorController != null)
                 foreach (var c in animador.runtimeAnimatorController.animationClips) duraciones[c.name] = c.length;
             if (animal != null) animal.MovimientoIniciado += OtroMovimiento;
+            SerUnoMismo();
             escala = Mathf.Max(transform.lossyScale.x, 0.001f);
             hogar = antes = transform.position;
             rumbo = Plano(transform.forward, Vector3.forward);
             hacia = rumbo;
             hambre = Random.Range(15f, 50f);
+            sed = Random.Range(20f, 120f);
             piensa = Random.value * 0.3f;
             planoCuesta = Mathf.Cos(cuestaMaxima * Mathf.Deg2Rad);
             if (solido && radio * escala > 0.12f && tipo == Tipo.Tierra)
@@ -134,8 +154,35 @@ namespace AureusFauna
             listo = true;
             haySuelo = Rayo(transform.position, out _, out _, 300, 1);
             caida = 0.01f; // empieza por poner los pies en el suelo
+            if (ratosDeVuelo.y > 0 && (!Rayo(hogar, out var bajo, out _, 300, 1) || hogar.y - bajo > Mathf.Max(alto * escala * 2, 2)) && !(agua == Agua.Flota && AguaEn(hogar) > hogar.y - 2))
+            {
+                vuelo = 4; // lo pusiste en el aire: empieza volando
+                vuelaResta = Random.Range(ratosDeVuelo.x, ratosDeVuelo.y);
+                velocidadActual = correr * escala;
+                estado = Estado.Volar;
+                return;
+            }
             if (tipo == Tipo.Vuela || tipo == Tipo.Nada) { estado = tipo == Tipo.Vuela ? Estado.Volar : Estado.Nadar; quiere = andar; }
             else Pararse();
+        }
+
+        // Tamaño, tono y carácter propios.
+        void SerUnoMismo()
+        {
+            if (variacion <= 0) return;
+            var azar = (Random.value + Random.value + Random.value) / 1.5f - 1; // casi todos cerca de la media
+            transform.localScale *= 1 + azar * 0.11f * Mathf.Min(variacion, 2);
+            miedo *= Mathf.Pow(Random.Range(0.7f, 1.35f), variacion);
+            ganasDeAndar = Mathf.Clamp(ganasDeAndar * Mathf.Pow(Random.Range(0.75f, 1.3f), variacion), 0, 1);
+            var brio = Mathf.Pow(Random.Range(0.93f, 1.07f), variacion);
+            andar *= brio;
+            trotar *= brio;
+            correr *= brio;
+            curioso = Random.value < 0.25f * variacion;
+            float luz = 1 - 0.045f * Random.Range(-1f, 3f) * variacion, calor = Random.Range(-0.035f, 0.035f) * variacion;
+            var tono = new Color(luz * (1 + calor), luz, luz * (1 - calor), 1);
+            if (animal != null) animal.Tenir(tono);
+            else AureusAnimal.Tenir(gameObject, tono);
         }
 
         // ------------------------------------------------------------ órdenes
@@ -146,6 +193,11 @@ namespace AureusFauna
             plan = null;
             destino = sitio;
             cola.Clear();
+            if (tipo == Tipo.Suelo && ratosDeVuelo.y > 0)
+            {
+                if (vuelo == 2 || vuelo == 4) { vuelo = 2; fase = 0; return; }
+                if (vuelo == 0 && (corriendo || enAlto || andar <= 0 || Llano(sitio - transform.position).magnitude > 20)) { Despegar(Ninguno, sitio); return; }
+            }
             quiere = corriendo ? correr : andar;
             Cambiar(Estado.Ir);
         }
@@ -204,10 +256,11 @@ namespace AureusFauna
                 return;
             }
             hambre -= dt;
+            sed -= dt;
             piensa -= dt;
             if (piensa <= 0)
             {
-                piensa = estado == Estado.Huir || estado == Estado.Cazar || tipo == Tipo.Vuela ? (lejos < 1 ? 0.2f : 0.45f) : lejos < 1 ? 0.3f : 0.8f;
+                piensa = estado == Estado.Huir || estado == Estado.Cazar || tipo == Tipo.Vuela || vuelo > 0 ? (lejos < 1 ? 0.2f : 0.45f) : lejos < 1 ? 0.3f : 0.8f;
                 Mirar();
             }
             if (plan != null) SeguirPlan();
@@ -216,7 +269,7 @@ namespace AureusFauna
                 case Tipo.Vuela: Volar(dt); break;
                 case Tipo.Nada: Nadar(dt); break;
                 case Tipo.Salta: Saltar(dt); break;
-                case Tipo.Suelo: if (vuelo > 0) VueloCorto(dt); else if (saltitos) Saltar(dt); else Caminar(dt); break;
+                case Tipo.Suelo: if (vuelo == 4) Volar(dt); else if (vuelo > 0) VueloCorto(dt); else if (saltitos) Saltar(dt); else Caminar(dt); break;
                 default: Caminar(dt); break;
             }
             inercia = (transform.position - de) / dp;
@@ -242,6 +295,9 @@ namespace AureusFauna
         void Mirar()
         {
             BuscarAguas();
+            if (noche >= 0) esNoche = noche == 1;
+            else esNoche = sol != null && (-sol.transform.forward.y < (esNoche ? 0.02f : -0.02f) || !sol.isActiveAndEnabled || sol.intensity < 0.05f);
+            var temor = miedo * (Dormido() ? 0.45f : 1);
             BuscarJugadores();
             var aqui = transform.position;
             Vector3 amenaza = Ninguno, centro = Vector3.zero, asustaAmigo = Ninguno, alerta = Ninguno;
@@ -257,7 +313,7 @@ namespace AureusFauna
                 if (Contiene(teme, o.especie))
                 {
                     // Un cazador que corre asusta de más lejos que uno tumbado.
-                    var alcance = (Mathf.Max(miedo, 3 * largo) * escala + 3) * (o.estado == Estado.Cazar ? 1.3f : o.velocidadActual < 0.1f ? 0.6f : 0.9f);
+                    var alcance = (Mathf.Max(temor, 3 * largo) * escala + 3) * (o.estado == Estado.Cazar ? 1.3f : o.velocidadActual < 0.1f ? 0.6f : 0.9f);
                     if (d < alcance && d < cerca) { cerca = d; amenaza = p; }
                 }
                 else if (cazar && hambre <= 0 && d < dPresa && d < 30 && Contiene(presas, o.especie))
@@ -278,8 +334,8 @@ namespace AureusFauna
                     if (d < miedo * 0.7f && estado != Estado.Cazar && aliento > 0.6f) { presa = j; dPresa = 0; }
                     else if (d < miedo * 1.6f) alerta = j.position;
                 }
-                else if (d < miedo && d < cerca) { cerca = d; amenaza = j.position; }
-                else if (d < miedo * 1.8f) alerta = j.position;
+                else if (d < temor && d < cerca) { cerca = d; amenaza = j.position; }
+                else if (d < temor * 1.8f) alerta = j.position;
             }
             foreach (var s in AureusSusto.Todos)
             {
@@ -329,6 +385,8 @@ namespace AureusFauna
         {
             if (estado == nuevo) return;
             estado = nuevo;
+            if (nuevo != Estado.Quieto && nuevo != Estado.Pasear && nuevo != Estado.Volar) alLlegar = null;
+            encara = Vector3.zero;
             ladoResta = 0;
             ruta.Clear();
             plan = null;
@@ -337,11 +395,14 @@ namespace AureusFauna
 
         void Pararse()
         {
+            var ahi = alLlegar != null && destino != Ninguno && Llano(destino - transform.position).magnitude < largo * escala * 1.5f + 0.8f ? alLlegar : null;
+            alLlegar = null;
             quiere = 0;
             destino = Ninguno;
             objetivo = null;
             Cambiar(Estado.Quieto);
-            if (cola.Count == 0) QueHagoQuieto();
+            if (ahi != null) { cola.Clear(); Encolar(ahi.movimiento, ahi.segundos); encara = ahi.hacia; }
+            else if (cola.Count == 0) QueHagoQuieto();
         }
 
         void Encolar(string c, float t) => cola.Add(new KeyValuePair<string, float>(c, t));
@@ -350,13 +411,21 @@ namespace AureusFauna
         void QueHagoQuieto()
         {
             cola.Clear();
+            if (TocaDormir() && (actividad == 0 || Random.value < 0.6f))
+            {
+                var tumbado = duerme == "descansar" || duerme == "echarse";
+                if (tumbado && Contiene(unaVez, "echarse")) Encolar("echarse", Dura("echarse"));
+                Encolar(duerme, Random.Range(15f, 40f));
+                if (tumbado && Contiene(unaVez, "levantarse")) Encolar("levantarse", Dura("levantarse"));
+                return;
+            }
             float total = 0;
             foreach (var c in calma) total += c.ganas;
             var r = Random.value * total;
             foreach (var c in calma)
             {
                 r -= c.ganas;
-                if (r > 0) continue;
+                if (r > 0 || enAlto && c.movimiento == bebe) continue; // en una rama no hay nada que picotear
                 var t = Random.Range(c.minimo, c.maximo);
                 if (t <= 0) t = Dura(c.movimiento);
                 var tumbado = c.movimiento == "descansar";
@@ -368,6 +437,57 @@ namespace AureusFauna
             Encolar("reposo", 4);
         }
 
+        /// <summary>Es su hora de dormir.</summary>
+        public bool TocaDormir() => diaYNoche && duerme != "" && actividad != 2 && esNoche == (actividad == 0);
+
+        public bool Dormido() => estado == Estado.Quieto && cola.Count > 0 && cola[0].Key == duerme && TocaDormir();
+
+        // Lo que no puede esperar: ir a beber. Devuelve si ha encontrado qué hacer.
+        bool Necesidad()
+        {
+            if (sed > 0 || bebe == "" || TocaDormir()) return false;
+            sed = Random.Range(25f, 50f); // si no encuentra agua, lo intenta más tarde
+            if (!BuscarOrilla(out var orilla, out var hacia_)) return false;
+            sed = Random.Range(90f, 240f);
+            if (tipo == Tipo.Suelo && (enAlto || andar <= 0 || Llano(orilla - transform.position).magnitude > (saltitos ? 4 : 14))) Despegar(Ninguno, orilla);
+            else { destino = orilla; quiere = andar; Cambiar(Estado.Pasear); }
+            alLlegar = new Llegada { movimiento = bebe, segundos = Mathf.Max(Dura(bebe) * 2, 5), hacia = hacia_ };
+            return true;
+        }
+
+        // El último sitio seco antes del agua más cercana, y hacia dónde está el agua.
+        bool BuscarOrilla(out Vector3 orilla, out Vector3 dir)
+        {
+            orilla = dir = Vector3.zero;
+            var aqui = transform.position;
+            float lejos = territorio > 0 ? Mathf.Max(territorio * 1.3f, 12) : 60, cerca = lejos;
+            Bounds? mejor = null;
+            foreach (var w in aguas)
+            {
+                var d = Llano(w.ClosestPoint(new Vector3(aqui.x, w.center.y, aqui.z)) - aqui).magnitude;
+                if (d < cerca) { cerca = d; mejor = w; }
+            }
+            if (mejor == null) return false;
+            var caja = mejor.Value;
+            for (var intento = 0; intento < 3; intento++)
+            {
+                var dentro = new Vector3(Mathf.Lerp(caja.min.x, caja.max.x, Random.Range(0.25f, 0.75f)), caja.max.y, Mathf.Lerp(caja.min.z, caja.max.z, Random.Range(0.25f, 0.75f)));
+                dir = Llano(dentro - aqui).normalized;
+                var paso = Mathf.Clamp(largo * escala * 0.4f, 0.25f, 1);
+                var hasta = Mathf.Min(Llano(dentro - aqui).magnitude, lejos + 10);
+                var hay = false;
+                for (float d = 0; d < hasta; d += paso)
+                {
+                    var p = aqui + dir * d;
+                    if (!Rayo(p + Vector3.up * 25, out var y, out var normal, 80)) break;
+                    if (AguaEn(p) > y - 0.02f) { if (hay) return true; break; }
+                    p.y = y;
+                    if (normal.y > planoCuesta && !Hondo(p)) { orilla = p; hay = true; }
+                }
+            }
+            return false;
+        }
+
         // Busca un sitio al que ir: en su territorio, con suelo, seco y sin cuesta.
         void Pasear()
         {
@@ -376,6 +496,7 @@ namespace AureusFauna
             {
                 var a = Random.Range(-1f, 1f) * (i < 5 ? 70 : 180);
                 var d = Random.Range(0.15f, 0.6f) * Terreno(40);
+                if (ratosDeVuelo.y > 0) d = Mathf.Min(d, Mathf.Max(andar, nado) * escala * 22); // para ir lejos, vuela
                 var p = aqui + Girado(rumbo, a) * d;
                 if (territorio > 0 && Llano(p - hogar).magnitude > territorio) p = hogar + Llano(p - hogar).normalized * territorio * Random.Range(0.2f, 0.8f);
                 if (!SePuede(p)) continue;
@@ -599,10 +720,14 @@ namespace AureusFauna
             {
                 case Estado.Quieto:
                     quiere = 0;
+                    if (encara != Vector3.zero) Girar(encara, dt, 1.8f);
                     if (cola.Count == 0)
                     {
-                        if (Random.value < ganasDeAndar) Pasear();
-                        else if (tipo == Tipo.Suelo && Random.value < 0.14f && !ConCrias()) Despegar(Ninguno);
+                        if (Necesidad()) { }
+                        else if (TocaDormir() && (actividad == 0 || Random.value < 0.6f)) QueHagoQuieto();
+                        else if (enAlto) { if (Random.value < 0.45f) Despegar(Ninguno); else QueHagoQuieto(); }
+                        else if (Random.value < ganasDeAndar) Pasear();
+                        else if (tipo == Tipo.Suelo && Random.value < (ratosDeVuelo.y > 0 ? 0.4f : 0.14f) && !ConCrias()) Despegar(Ninguno);
                         else QueHagoQuieto();
                     }
                     else if (velocidadActual < 0.05f)
@@ -616,7 +741,14 @@ namespace AureusFauna
                     quiere = 0;
                     Girar(Llano(destino - aqui), dt, 1.5f);
                     Poner(Tiene("alerta") && !Contiene(unaVez, "alerta") ? "alerta" : Tiene("mirar") ? "mirar" : Tiene("acechar") ? "acechar" : "reposo", 1);
-                    if (resta <= 0) Pararse();
+                    if (resta > 0) break;
+                    if (curioso && conJugador == Jugador.Huir && andar > 0 && !enAlto && Random.value < 0.4f)
+                    {
+                        destino += Llano(aqui - destino).normalized * miedo * 1.3f; // le puede la curiosidad: se acerca un poco
+                        quiere = andar;
+                        Cambiar(Estado.Pasear);
+                    }
+                    else Pararse();
                     break;
                 case Estado.Huir:
                     if (tipo == Tipo.Suelo) { Despegar(peligroDe); return; }
@@ -778,7 +910,7 @@ namespace AureusFauna
                 }
             }
             else caida = 0;
-            if (!hay || normal.y < 0.7f) normal = Vector3.up;
+            if (!hay || normal.y < 0.7f || enAlto) normal = Vector3.up;
             arriba = Vector3.Lerp(arriba, normal, 1 - Mathf.Exp(-6 * dt)).normalized;
             Colocar(p, rumbo, arriba);
         }
@@ -814,15 +946,22 @@ namespace AureusFauna
                 if (estado == Estado.Alerta) { Poner(Tiene("mirar") ? "mirar" : "reposo", 1); if (resta <= 0) Pararse(); }
                 else if (cola.Count == 0)
                 {
-                    if (tipo == Tipo.Suelo && Random.value < 0.18f) { Despegar(Ninguno); return; }
-                    if (Random.value < ganasDeAndar)
+                    if (Necesidad()) return;
+                    if (TocaDormir()) { QueHagoQuieto(); return; }
+                    if (tipo == Tipo.Suelo && Random.value < (enAlto ? 0.5f : 0.18f)) { Despegar(Ninguno); return; }
+                    if (Random.value < ganasDeAndar && !enAlto)
                     {
                         Pasear();
                         if (destino != Ninguno) destino = transform.position + Vector3.ClampMagnitude(destino - transform.position, alto * escala * 22);
                     }
                     else QueHagoQuieto();
                 }
-                else { Poner(cola[0].Key, 1); Gastar(dt); }
+                else
+                {
+                    if (encara != Vector3.zero) Girar(encara, dt, 3);
+                    Poner(cola[0].Key, 1);
+                    Gastar(dt);
+                }
             }
             else
             {
@@ -844,31 +983,94 @@ namespace AureusFauna
 
         // ------------------------------------------------------------ aves que viven en el suelo: vuelos cortos
 
-        void Despegar(Vector3 de)
+        void Despegar(Vector3 de) => Despegar(de, Ninguno);
+
+        void Despegar(Vector3 de, Vector3 a)
         {
-            var aqui = transform.position;
-            var lejos = Terreno(40) * 0.8f;
-            var mejor = Ninguno;
-            var nota = -Lejisimos;
-            for (var i = 0; i < 12; i++)
+            var largoRato = ratosDeVuelo.y > 0 && a == Ninguno;
+            if (a == Ninguno) a = BuscarPercha(de);
+            if (a == Ninguno)
             {
-                var p = hogar + new Vector3(Random.Range(-1f, 1f), 0, Random.Range(-1f, 1f)) * lejos;
-                if (Suelo(p + Vector3.up * 30, out var y, out var normal, 80)) { p.y = y; if (normal.y < 0.85f) continue; }
-                else if (haySuelo) continue;
-                if (Hondo(p)) continue;
-                var n = Mathf.Min(Vector3.Distance(p, aqui), 25) + Random.value * 8 + (de != Ninguno ? Vector3.Distance(p, de) * 2 : 0);
-                if (n <= nota || Vector3.Distance(p, aqui) <= largo * escala * 6) continue;
-                nota = n;
-                mejor = p;
+                if (!largoRato) { Pararse(); return; }
+                a = hogar;
             }
-            if (mejor == Ninguno) { Pararse(); return; }
+            var llegada = alLlegar;
             Cambiar(Estado.Volar);
-            destino = mejor;
+            alLlegar = llegada;
+            destino = a;
             vuelo = 1;
             fase = 0;
             atasco = 0;
+            vuelaResta = largoRato ? Random.Range(ratosDeVuelo.x, ratosDeVuelo.y) : 0;
             cola.Clear();
             Poner(Tiene("despegar") ? "despegar" : "volar", 1, true);
+        }
+
+        // Un sitio donde posarse: una copa, un tejado, un poste, el suelo o, si flota, el agua.
+        Vector3 BuscarPercha(Vector3 de)
+        {
+            var aqui = transform.position;
+            var lejos = Mathf.Min(Terreno(40), 45);
+            var sitios = new List<Vector3>();
+            if (percha > 0)
+                foreach (var c in tapas)
+                {
+                    if (c == null || (capasObstaculos & 1 << c.gameObject.layer) == 0) continue;
+                    var b = c.bounds;
+                    if (Llano(b.center - hogar).magnitude > lejos) continue;
+                    var fuera = Mathf.Max(b.size.x, b.size.z) < 5 ? 0 : 0.42f;
+                    sitios.Add(new Vector3(b.center.x + b.size.x * Random.Range(-fuera, fuera), b.max.y, b.center.z + b.size.z * Random.Range(-fuera, fuera)));
+                }
+            while (sitios.Count > 14) sitios.RemoveAt(Mathf.Min((int)(Random.value * sitios.Count), sitios.Count - 1));
+            var altos = sitios.Count;
+            for (var i = percha == 0 || altos == 0 ? 12 : 5; i > 0; i--) sitios.Add(hogar + new Vector3(Random.Range(-0.8f, 0.8f), 0, Random.Range(-0.8f, 0.8f)) * lejos);
+            var buenos = new List<KeyValuePair<float, Vector3>>();
+            for (var i = 0; i < sitios.Count; i++)
+            {
+                var p = sitios[i];
+                var alta = i < altos;
+                if (Rayo(p + Vector3.up * (alta ? 3 : 40), out var y, out var normal, 100)) { p.y = y; if (normal.y < (alta ? 0.6f : 0.85f)) continue; }
+                else if (haySuelo) continue;
+                if (agua == Agua.Flota) p.y = Mathf.Max(p.y, AguaEn(p) - Calado());
+                else if (AguaEn(p) > p.y - 0.05f) continue;
+                var d = Vector3.Distance(p, aqui);
+                if (d < Mathf.Max(largo * escala * 6, 1.5f)) continue;
+                var n = Mathf.Min(d, 25) * 0.4f + Random.value * 10 + (percha == 2 && alta ? 25 : 0) + (de != Ninguno ? Vector3.Distance(p, de) * 2 : 0);
+                foreach (var j in jugadores) if (j != null && Vector3.Distance(p, j.position) < miedo * 2.5f) n -= 60;
+                foreach (var x in AureusSusto.Todos) if (Vector3.Distance(p, x.transform.position) < miedo * 2.5f) n -= 60;
+                buenos.Add(new KeyValuePair<float, Vector3>(n, p));
+            }
+            // Solo se mira quién hay cerca en los mejores.
+            buenos.Sort((x, y) => y.Key.CompareTo(x.Key));
+            var mejor = Ninguno;
+            var nota = -Lejisimos;
+            for (var i = 0; i < Mathf.Min(buenos.Count, 5); i++)
+            {
+                var n = buenos[i].Key;
+                var p = buenos[i].Value;
+                var ocupado = false;
+                foreach (var o in todos)
+                {
+                    if (o == this || !o.listo) continue;
+                    float d = Vector3.Distance(p, o.transform.position), hueco = (largo + o.largo) * escala * 0.6f;
+                    ocupado |= d < hueco || (o.vuelo == 2 || o.vuelo == 3) && Vector3.Distance(p, o.destino) < hueco;
+                    if (manada > 0 && o.especie == especie && o.vuelo == 0 && d < manada * 1.5f) n += 5;
+                    else if (d < 15 && Contiene(teme, o.especie)) n -= 40;
+                }
+                if (n > nota && !ocupado) { nota = n; mejor = p; }
+            }
+            return mejor;
+        }
+
+        // Posado en algo estrecho no se puede andar.
+        void MirarPercha()
+        {
+            enAlto = false;
+            if (ratosDeVuelo.y <= 0) return;
+            var aqui = transform.position;
+            var r = Mathf.Max(largo * escala * 0.7f, 0.35f);
+            foreach (var v in new[] { Vector3.right * r, Vector3.forward * r }) // en una cuesta, lo que baja por un lado sube por el otro
+                enAlto |= !(Suelo(aqui + v, out var a, out _) && Suelo(aqui - v, out var b, out _) && Mathf.Abs((a + b) * 0.5f - aqui.y) < Mathf.Max(r * 0.12f, 0.05f));
         }
 
         void VueloCorto(float dt)
@@ -883,37 +1085,63 @@ namespace AureusFauna
                     v = Mathf.MoveTowards(v, rapido * 0.6f, dt * rapido);
                     Girar(falta, dt, 3);
                     sube = Mathf.MoveTowards(sube, rapido * 0.35f, dt * rapido * 0.6f);
-                    if (fase > (Tiene("despegar") ? Dura("despegar") : 0.8f)) { vuelo = 2; Poner("volar", 1); }
+                    if (fase > (Tiene("despegar") ? Dura("despegar") : 0.8f)) 
+                    {
+                        fase = 0;
+                        if (vuelaResta > 0) { vuelo = 4; destino = Ninguno; aletea = 1.5f; } // un buen rato en el aire antes de volver a posarse
+                        else vuelo = 2;
+                        Poner("volar", 1);
+                    }
                     break;
                 case 2:
                     v = Mathf.MoveTowards(v, rapido * Mathf.Clamp(d / (rapido * 1.2f), 0.35f, 1), dt * rapido);
                     var meta = d < rapido * 1.6f ? Mathf.Max(destino.y + d * 0.45f, Techo(aqui, rumbo, d * 0.7f) + alto * escala) : Techo(aqui, rumbo, rapido * 1.6f) + crucero;
                     Girar(Llano(EsquivarEnElAire(falta.normalized, rapido * 1.2f, dt)), dt, 2.6f);
                     sube = Mathf.MoveTowards(sube, Mathf.Clamp((meta - aqui.y) * 1.2f, -v * 0.6f, v * 0.6f), dt * rapido);
-                    if (d < Mathf.Max(rapido * 0.35f, 0.4f) && aqui.y - destino.y < Mathf.Max(crucero * 0.4f, 1)) { vuelo = 3; fase = 0; if (Tiene("aterrizar")) Poner("aterrizar", 1, true); }
-                    else if (fase > 25) { destino = hogar; fase = 0; }
+                    var frena = Mathf.Max(Tiene("aterrizar") ? Dura("aterrizar") : 0.8f, 0.5f);
+                    var cerca = d < Mathf.Max(v * frena * 0.62f, 0.4f) && aqui.y - destino.y < Mathf.Max(v * frena, 1) && aqui.y > destino.y - 0.3f;
+                    // Si hay una valla o una esquina en medio de la bajada, no aterriza por ahí.
+                    var tapado = cerca && !Despejado(aqui, destino + Vector3.up * (Radio() * 1.3f + 0.1f) - aqui);
+                    if (cerca && !tapado)
+                    {
+                        vuelo = 3;
+                        fase = 0;
+                        p0 = aqui;
+                        v0 = rumbo * v + Vector3.up * sube;
+                        destino.y = Pies(destino, destino.y);
+                        if (Tiene("aterrizar")) Poner("aterrizar", 1, true);
+                    }
+                    else if (fase > 25 || tapado && fase > 8)
+                    {
+                        alLlegar = null;
+                        destino = ratosDeVuelo.y > 0 ? BuscarPercha(Ninguno) : hogar;
+                        if (destino == Ninguno) destino = hogar;
+                        fase = 0;
+                    }
                     break;
                 case 3:
-                    v = Mathf.MoveTowards(v, 0, dt * rapido * 0.9f);
-                    var pies = Pies(aqui, destino.y);
-                    sube = Mathf.Clamp((pies - aqui.y) * 4, -rapido * 0.5f, 0);
-                    if (aqui.y - pies < 0.03f * Mathf.Max(alto * escala, 0.2f) + 0.01f && fase > 0.3f)
-                    {
-                        vuelo = 0;
-                        fase = velocidadActual = sube = 0;
-                        if (Hondo(aqui)) { Despegar(Ninguno); return; }
-                        Pararse();
-                        Asentar(0.2f);
-                        return;
-                    }
-                    if (fase > 8) { Despegar(Ninguno); return; }
-                    break;
+                    // Frena en el aire y acaba justo con los pies en su sitio.
+                    var dura = Mathf.Max(Tiene("aterrizar") ? Dura("aterrizar") : 0.8f, 0.5f);
+                    var t = Mathf.Min(fase / (dura * 0.62f), 1);
+                    var p = Vector3.Lerp(p0, destino, t * t * (3 - 2 * t)) + v0 * (dura * 0.62f) * t * (1 - t) * (1 - t);
+                    p.y = Mathf.Max(p.y, destino.y);
+                    velocidadActual = t < 1 ? (p - aqui).magnitude / Mathf.Max(dt, 0.001f) : 0;
+                    sube = 0;
+                    Girar(Llano(v0), dt, 3);
+                    Colocar(p, rumbo, Vector3.up);
+                    if (fase < dura) return;
+                    vuelo = 0;
+                    fase = velocidadActual = 0;
+                    if (Hondo(p)) { Despegar(Ninguno); return; }
+                    MirarPercha();
+                    Pararse();
+                    return;
             }
             velocidadActual = v;
             var paso = (rumbo * v + Vector3.up * sube) * dp;
             var r = Radio();
             var margen = r + v * cada * 1.2f;
-            if (vuelo != 3 && Barrer(aqui, paso.normalized * (paso.magnitude + margen), r, true) < 1)
+            if (Barrer(aqui, paso.normalized * (paso.magnitude + margen), r, true) < 1)
             {
                 paso = Vector3.up * Mathf.Max(v, 1) * dp * 0.7f; // algo delante: sube
                 if (Barrer(aqui, paso.normalized * (paso.magnitude + margen), r, true) < 1)
@@ -924,7 +1152,7 @@ namespace AureusFauna
                 }
             }
             else atasco = 0;
-            var inclina = Mathf.Clamp(sube / Mathf.Max(v, 0.5f), -0.5f, 0.5f) * (vuelo == 3 ? 0 : 0.6f);
+            var inclina = Mathf.Clamp(sube / Mathf.Max(v, 0.5f), -0.5f, 0.5f) * 0.6f;
             Colocar(aqui + paso, rumbo, (Vector3.up - rumbo * inclina).normalized);
         }
 
@@ -944,7 +1172,28 @@ namespace AureusFauna
             var aqui = transform.position;
             resta -= dt;
             if (estado == Estado.Huir && resta <= 0 || estado == Estado.Cazar || estado == Estado.Alerta) Cambiar(Estado.Volar);
-            if (destino == Ninguno || fase <= 0 || Llano(destino - aqui).magnitude < Mathf.Max(andar * escala * 1.2f, 1))
+            float normal = tipo == Tipo.Suelo ? correr : andar, deprisa = tipo == Tipo.Suelo ? correr * 1.35f : correr;
+            if (tipo == Tipo.Suelo)
+            {
+                vuelaResta -= dt * (TocaDormir() ? 4 : 1);
+                if (vuelaResta <= 0 && estado != Estado.Huir)
+                {
+                    Vector3 orilla = Ninguno, hacia_ = Vector3.zero;
+                    var bebera = sed <= 0 && bebe != "" && !TocaDormir() && BuscarOrilla(out orilla, out hacia_);
+                    var sitio = bebera ? orilla : BuscarPercha(Ninguno);
+                    if (sitio == Ninguno) vuelaResta = 4;
+                    else
+                    {
+                        if (bebera) { sed = Random.Range(90f, 240f); alLlegar = new Llegada { movimiento = bebe, segundos = Mathf.Max(Dura(bebe) * 2, 5), hacia = hacia_ }; }
+                        destino = sitio;
+                        vuelo = 2;
+                        fase = 0;
+                        Poner("volar", 1);
+                        return;
+                    }
+                }
+            }
+            if (destino == Ninguno || fase <= 0 || Llano(destino - aqui).magnitude < Mathf.Max(normal * escala * 1.2f, 1))
             {
                 destino = hogar + new Vector3(Random.Range(-1f, 1f), 0, Random.Range(-1f, 1f)) * Terreno(60);
                 fase = Random.Range(6f, 16f);
@@ -955,7 +1204,7 @@ namespace AureusFauna
             if (estado == Estado.Huir) quiero = Llano(aqui - peligroDe).normalized;
             else if (ladeoMeta != 0 && Llano(aqui - hogar).magnitude < Terreno(60)) quiero = Girado(rumbo, ladeoMeta * 115);
             if (manada > 0) quiero = (quiero + Grupo() * 0.8f).normalized;
-            var v = (estado == Estado.Huir ? correr : andar) * escala;
+            var v = (estado == Estado.Huir ? deprisa : normal) * escala;
             velocidadActual = Mathf.MoveTowards(velocidadActual, v, dt * v);
             var libre = EsquivarEnElAire(quiero, velocidadActual * 2 + Radio() * 4, dt);
             var previo = rumbo;
@@ -994,19 +1243,33 @@ namespace AureusFauna
             if (quiero.magnitude < 0.01f) return rumbo;
             var aqui = transform.position;
             desvioResta -= dt;
-            if (Barrer(aqui, rumbo * d, Radio() * 1.3f, true) >= 1) return desvioResta > 0 ? desvio : quiero;
+            if (Despejado(aqui, rumbo * d)) return desvioResta > 0 ? desvio : quiero;
             foreach (var a in new[] { 23f, 46, 69, 97, 132 })
                 for (var k = 0; k < 2; k++)
                 {
                     var s = (lado >= 0 ? 1 : -1) * (k == 0 ? 1 : -1);
                     var dir = Girado(rumbo, a * s);
-                    if (Barrer(aqui, dir * d, Radio() * 1.3f, true) < 1) continue;
+                    if (!Despejado(aqui, dir * d)) continue;
                     lado = s;
                     desvio = dir;
                     desvioResta = 0.5f;
                     return dir;
                 }
             return -rumbo;
+        }
+
+        // Tres rayos (centro y puntas de las alas): más barato que barrer una bola tan lejos.
+        bool Despejado(Vector3 desde, Vector3 recorrido)
+        {
+            var d = recorrido.magnitude;
+            var dir = recorrido / Mathf.Max(d, 0.001f);
+            var lateral = Vector3.Cross(dir, Vector3.up).normalized * Radio() * 1.3f;
+            for (var k = -1; k <= 1; k++)
+            {
+                var n = Physics.RaycastNonAlloc(desde + lateral * k, dir, golpes, d, capasObstaculos, QueryTriggerInteraction.Ignore);
+                for (var i = 0; i < n; i++) if (golpes[i].collider != cuerpo) return false;
+            }
+            return true;
         }
 
         // Lo más alto que hay debajo y un poco por delante.
@@ -1160,7 +1423,7 @@ namespace AureusFauna
 
         // ------------------------------------------------------------ sentidos
 
-        float Radio() => Mathf.Max(radio * escala, 0.02f);
+        float Radio() => Mathf.Max((vuelo > 0 || radioSuelo <= 0 ? radio : radioSuelo) * escala, 0.02f);
         float Escalon() => Mathf.Max(alto * escala * 0.28f, 0.02f);
         float Calado() => calado > 0 ? calado * escala : alto * escala * (tipo == Tipo.Tierra ? 0.62f : 0.36f);
         static bool Contiene(string[] lista, string x) => Array.IndexOf(lista, x) >= 0;
@@ -1274,7 +1537,16 @@ namespace AureusFauna
             aguasEn = Time.time;
             aguas.Clear();
             foreach (var r in FindObjectsOfType<Renderer>()) if (EsAgua(r.transform)) aguas.Add(r.bounds);
-            foreach (var c in FindObjectsOfType<Collider>()) if (c.GetComponent<Renderer>() == null && EsAgua(c.transform)) aguas.Add(c.bounds);
+            tapas.Clear();
+            foreach (var c in FindObjectsOfType<Collider>())
+            {
+                if (EsAgua(c.transform)) { if (c.GetComponent<Renderer>() == null) aguas.Add(c.bounds); continue; }
+                var t = c.bounds.size;
+                if (!c.isTrigger && Mathf.Max(t.x, t.z) < 30 && t.y > 0.4f && !EsAlguien(c)) tapas.Add(c);
+            }
+            if (sol != null) return;
+            sol = RenderSettings.sun;
+            if (sol == null) foreach (var l in FindObjectsOfType<Light>()) if (l.type == LightType.Directional && (sol == null || l.intensity > sol.intensity)) sol = l;
         }
 
         static bool EsAgua(Transform t)
@@ -1323,7 +1595,7 @@ namespace AureusFauna
 
         void Poner(string c, float ritmo, bool deNuevo = false)
         {
-            if (!Tiene(c)) { c = Tiene("reposo") ? "reposo" : clip; if (c == "") return; }
+            if (!Tiene(c)) { c = (c == "aletear" || c == "planear") && Tiene("volar") ? "volar" : Tiene("reposo") ? "reposo" : c == "volar" ? "aletear" : Tiene("posado") ? "posado" : clip; if (c == "") return; }
             if (animal != null) animal.velocidad = ritmo;
             else if (animador != null) animador.speed = ritmo;
             if (c == clip && !deNuevo) return;

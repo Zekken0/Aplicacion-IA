@@ -569,29 +569,13 @@ def terrestre(id):
 
 def especies():
     import aves, peces
-    return {**{i: ave for i in ('aguila', *aves.fichas())}, **{i: pez for i in ('atun', *peces.fichas())}, **{i: lobo for i in PELAJE}, **{i: terrestre for i in terrestres()}, **{i: pajarito for i in ('petirrojo', 'azulejo', 'mirlo', 'canario')}}
+    return {**{i: ave for i in ('aguila', *aves.fichas())}, **{i: pez for i in ('atun', *peces.fichas())}, **{i: lobo for i in PELAJE}, **{i: terrestre for i in terrestres()}}
 
 
 def trozos(x):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     a = soldados(x['v']); f = x['f']; n = len(a); i = np.r_[f[:, 0], f[:, 1], np.arange(n)]; j = np.r_[f[:, 1], f[:, 2], a + n]; return connected_components(coo_matrix((np.ones(len(i)), (i, j)), (2 * n, 2 * n)), False)[0], connected_components(coo_matrix((np.ones(len(i)), (i, j)), (2 * n, 2 * n)), False)[1][:n]
-
-
-def pajarito(id):
-    """Pajaros de plumas sueltas: un color plano por pluma, tinta en las de las alas y silueta."""
-    from scipy.ndimage import distance_transform_edt
-    m = glb.leer(SAL / f'{id}.glb', 'todos'); enlazar(m, m.clips['reposo'][0]); V = np.concatenate([x['v'] for x in m.mallas if x['mat']['nombre'] == 'eyes']); mx = np.median(V[:, 0]); I, D = V[V[:, 0] > mx].mean(0), V[V[:, 0] < mx].mean(0); m.mallas = [x for x in m.mallas if x['mat']['nombre'] != 'eyes']
-    tam = float(np.ptp(np.concatenate([x['v'] for x in m.mallas]), 0)[1:].max()); R = np.linalg.norm(I - D) * .33; colores3d(m, tam, [(I, R * .8), (D, R * .8)], 0, luz=(1.15, .80), sat=1.3); plumas = [x for x in m.mallas if x['mat']['nombre'] == 'feather']; ala = min(plumas, key=lambda x: len(x['f'])); g = .0026 * tam; hull = []
-    for x in plumas:
-        t = np.asarray(x['mat']['base'].convert('RGBA').resize((1024, 1024)))[..., 3] > 128; im = np.ones((1024, 1024, 4)); im[..., 3] = t
-        if x is ala: d = distance_transform_edt(t); im[..., :3] = mezcla(np.ones(3), color(TINTA), (1 - sm(1.2, 2.8, d)) * .85)
-        x['mat'] = material('plumas', Image.fromarray((im * 255).astype(np.uint8)), alfa='MASK', doble=True); neg = np.zeros_like(im); neg[..., 3] = t; neg = np.dstack([np.broadcast_to(color(TINTA), im[..., :3].shape), t * 1.]); fn = np.cross(x['v'][x['f'][:, 1]] - x['v'][x['f'][:, 0]], x['v'][x['f'][:, 2]] - x['v'][x['f'][:, 0]]); alisar(x, .035 * tam if x is not ala else .012 * tam)
-        if x is ala: continue
-        f = np.where((((fn * x['n'][x['f'][:, 0]]).sum(1)) > 0)[:, None], x['f'][:, ::-1], x['f']); hull.append(dict(nombre='linea', v=x['v'] + x['n'] * g, n=x['n'], uv=x['uv'], j=x['j'], w=x['w'], f=f, mat=material('linea', Image.fromarray((neg * 255).astype(np.uint8)), alfa='MASK', plano=True)))
-    for x in m.mallas:
-        if x['mat']['nombre'] == 'cuerpo': alisar(x, .012 * tam)
-    m.mallas += hull; ej = uni(I - D); up = uni(np.array([0, 1., 0]) - ej * ej[1]); fw = np.cross(ej, up); fw = fw if fw[2] > 0 else -fw; ojo(m, None, None, None, R * 1.15, dibujo_ojo("#3a241c", "#8a5a3a", parpado=.12, enfado=.05, redondo=True, pupila=(.32, .36)), cabeza(m), ['cuerpo', 'plumas'], 1, .45, [(I, uni(ej + fw * .35), up), (D, uni(-ej + fw * .35), up)]); linea(m, g * .7, ['cuerpo']); return m, None
 
 
 def terrestres():

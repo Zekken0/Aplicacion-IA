@@ -860,7 +860,259 @@ def cosmic():
     save("esquirla", np.clip(ss(.01, -.01, tri) * fac + .9 * np.exp(-(tri / .014) ** 2) + .35 * np.exp(-((x * .8 + y * .35 - .05) / .008) ** 2) * (tri < 0), 0, 1) * border(n))
 
 
+
+# ------------------------------------------------------------------ emblemas, bandas y dibujos técnicos
+def emblems():
+    from scipy.ndimage import gaussian_filter
+
+    def neon(name, fn, w=512, h=512, glow=7, fill=0.0, wrap=False):
+        """Dibujo de líneas con halo de neón. fn(d, W, H, k) recibe coordenadas 0-1."""
+        K = 3
+        im = Image.new("L", (w * K, h * K), 0)
+        d = ImageDraw.Draw(im)
+
+        class T:
+            def pts(self, p):
+                return [(x * w * K, y * h * K) for x, y in p]
+
+            def line(self, p, t=.008, v=255, close=False):
+                q = self.pts(p + [p[0]] if close else p)
+                d.line(q, fill=v, width=max(1, int(t * h * K)), joint="curve")
+                for x, y in q:
+                    r = t * h * K / 2
+                    d.ellipse([x - r, y - r, x + r, y + r], fill=v)
+
+            def poly(self, p, v=255):
+                d.polygon(self.pts(p), fill=v)
+
+            def dot(self, x, y, r, v=255, ry=None):
+                rx, ry = r * h * K, (ry or r) * h * K
+                d.ellipse([x * w * K - rx, y * h * K - ry, x * w * K + rx, y * h * K + ry], fill=v)
+
+            def ring(self, x, y, r, t=.008, v=255, a0=0, a1=360):
+                q = r * h * K
+                d.arc([x * w * K - q, y * h * K - q, x * w * K + q, y * h * K + q], a0, a1, fill=v, width=max(1, int(t * h * K)))
+        fn(T())
+        a = np.asarray(im.resize((w, h), Image.LANCZOS)) / 255
+        mode = ("nearest", "wrap") if wrap else "nearest"
+        halo = gaussian_filter(a, glow, mode=mode) * 1.4 + gaussian_filter(a, glow * 2.6, mode=mode) * .9
+        out = np.clip(a + halo * .55, 0, 1)
+        if not wrap:
+            out = out * border(n=w) if w == h else out
+        save(name, out)
+    R = np.random.default_rng(55)
+    cs = lambda f, r, x=.5, y=.5: (x + r * np.cos(f), y + r * np.sin(f))
+
+    def note(d, x, y, s, double=False, k=1.0):
+        """Nota musical; k corrige la proporción en las bandas anchas."""
+        d.dot(x, y, .16 * s, ry=.115 * s)
+        d.line([(x + .145 * s * k, y - .02 * s), (x + .145 * s * k, y - .80 * s)], .045 * s)
+        if double:
+            d.dot(x + .55 * s * k, y - .08 * s, .16 * s, ry=.115 * s)
+            d.line([(x + .695 * s * k, y - .10 * s), (x + .695 * s * k, y - .88 * s)], .045 * s)
+            d.poly([(x + .125 * s * k, y - .80 * s), (x + .715 * s * k, y - .90 * s), (x + .715 * s * k, y - .74 * s), (x + .125 * s * k, y - .64 * s)])
+        else:
+            d.line([(x + .145 * s * k, y - .80 * s), (x + .30 * s * k, y - .60 * s), (x + .36 * s * k, y - .42 * s)], .05 * s)
+    neon("nota", lambda d: note(d, .30, .80, .72, True), 256, 256, 5)
+
+    def staff(d):
+        for k in range(5):
+            d.line([(-.01, .30 + .10 * k), (1.01, .30 + .10 * k)], .010, 200)
+        for i, x in enumerate(np.arange(8) / 8 + .05):
+            note(d, x, .70 - .10 * ((i * 3) % 5), .30, i % 3 == 0, .25)
+        d.line([(.985, .30), (.985, .70)], .02)
+    neon("pentagrama", staff, 1024, 256, 4, wrap=True)
+
+    def circuit(d):
+        for x, v in ((.03, 255), (.97, 255), (.07, 110), (.93, 110)):
+            d.line([(x, -.01), (x, 1.01)], .010 if v > 200 else .005, v)
+        d.line([(.5, .02), (.5, .40)], .022)
+        d.line([(.5, .58), (.5, .96)], .022)
+        for s in (1, -1):
+            m = lambda p: [(.5 + s * x, y) for x, y in p]
+            d.line(m([(.10, .05), (.10, .30), (.19, .37), (.19, .62), (.11, .70), (.11, .95)]), .008)
+            d.line(m([(.05, .44), (.05, .52), (.26, .52)]), .006, 190)
+            d.line(m([(.26, .10), (.26, .24), (.33, .30), (.33, .80)]), .005, 150)
+            for x, y in ((.10, .05), (.11, .95), (.26, .10), (.33, .80), (.26, .52)):
+                d.dot(.5 + s * x, y, .012)
+            d.poly(m([(.19, .40), (.22, .43), (.22, .57), (.19, .60)]), 200)
+    neon("circuito", circuit, 512, 512, 5, wrap=True)
+
+    def facets(d):
+        y = 0
+        for h in (.11, .06, .16, .08, .12, .05, .17, .09, .16):
+            a, b = y + .012, y + h - .012
+            for x0, x1 in ((.0, .46), (.54, 1.0)):
+                sk = .07
+                p = [(x0 + .02, a + sk * (1 if x0 else 0) * .6), (x1 - .02, a + sk * (0 if x0 else 1) * .6), (x1 - .02, b), (x0 + .02, b)]
+                d.line(p, .007, int(R.uniform(140, 255)), True)
+                if R.random() < .55:
+                    d.poly(p, int(R.uniform(25, 85)))
+            y += h
+        d.line([(.5, -.01), (.5, 1.01)], .012, 230)
+    neon("facetas", facets, 512, 512, 5, wrap=True)
+
+    def lotus(d):
+        for n, r, w, v in ((8, .40, .20, 255), (8, .24, .26, 210)):
+            for k in range(n):
+                f = k / n * TAU + (.39 if r < .3 else 0)
+                side = [cs(f - w * np.sin(np.pi * t) ** .9, r * t) for t in np.linspace(.12, 1, 18)]
+                other = [cs(f + w * np.sin(np.pi * t) ** .9, r * t) for t in np.linspace(1, .12, 18)]
+                d.line(side + other, .009, v)
+        d.ring(.5, .5, .07, .010)
+        for k in range(16):
+            d.dot(*cs(k / 16 * TAU, .455), .008)
+    neon("loto", lotus, glow=6)
+
+    def hud(d):
+        for r, t, segs in ((.44, .012, ((10, 95), (120, 150), (170, 260), (285, 350))), (.36, .030, ((0, 40), (60, 75), (100, 170), (200, 215), (240, 320))), (.27, .008, ((0, 360),)), (.20, .018, ((20, 110), (140, 230), (260, 350)))):
+            for a, b in segs:
+                d.ring(.5, .5, r, t, 255 if t < .02 else 150, a, b)
+        for k in range(48):
+            f = k / 48 * TAU
+            d.line([cs(f, .315), cs(f, .33 if k % 4 else .345)], .005, 200)
+    neon("anillo_tec", hud, glow=6)
+
+    def pumpkin(d):
+        for k, w in ((0, .11), (1, .23), (2, .34)):
+            q = np.linspace(0, TAU, 60)
+            for s in ((1, -1) if k else (1,)):
+                cx = .5 + s * (0, .11, .20)[k]
+                d.line([(cx + (.13, .14, .135)[k] * np.cos(a), .57 + (.235, .225, .19)[k] * np.sin(a)) for a in q if k == 0 or s * np.cos(a) > -.35], .010, (150, 200, 255)[k])
+        d.line([(.47, .34), (.46, .25), (.40, .19), (.46, .17), (.53, .23), (.55, .34)], .012)
+        d.line([(.53, .24), (.62, .20), (.66, .24)], .008)
+    neon("calabaza", pumpkin, glow=6)
+
+    def grin(d):
+        for s in (1, -1):
+            d.poly([(.5 + s * .06, .56), (.5 + s * .22, .44), (.5 + s * .21, .57), (.5 + s * .12, .60)])
+        up = [(.27, .63), (.34, .67), (.38, .645), (.43, .685), (.47, .66), (.53, .66), (.57, .685), (.62, .645), (.66, .67), (.73, .63)]
+        dn = [(.69, .73), (.63, .755), (.59, .72), (.54, .775), (.5, .74), (.46, .775), (.41, .72), (.37, .755), (.31, .73)]
+        d.poly(up + dn)
+    neon("calabaza_cara", grin, glow=8)
+
+    def eye(d):
+        d.line([(.5, .22), (.76, .66), (.24, .66)], .014, 255, True)
+        q = np.linspace(0, 1, 30)
+        d.line([(.33 + .34 * t, .52 - .085 * np.sin(np.pi * t)) for t in q] + [(.67 - .34 * t, .52 + .075 * np.sin(np.pi * t)) for t in q], .010)
+        d.ring(.5, .518, .052, .010)
+        d.dot(.5, .518, .024)
+        for f in (-2.6, -2.2, -1.85, -1.3, -.95, -.55, .75, 1.15, 1.57, 2.0, 2.4):
+            d.line([cs(f, .34, y=.5), cs(f, .42, y=.5)], .014, 220)
+    neon("ojo_piramide", eye, glow=7)
+
+    def bow(d):
+        for s in (1, -1):
+            d.line([(.5 + s * x, y) for x, y in ((.04, .46), (.16, .33), (.32, .29), (.38, .40), (.33, .53), (.17, .53), (.04, .49))], .022)
+            d.line([(.5 + s * x, y) for x, y in ((.03, .52), (.10, .64), (.20, .78), (.13, .76), (.09, .82), (.02, .58))], .018)
+            d.line([(.5 + s * .06, .47), (.5 + s * .22, .42)], .012, 180)
+        d.dot(.5, .485, .052)
+    neon("lazo", bow, 256, 256, 5)
+
+    def pearl(d):
+        d.dot(.5, .33, .115)
+        d.ring(.5, .33, .155, .008, 190)
+        for s in (1, -1):
+            d.line([(.5 + s * x, y) for x, y in ((.0, .70), (.12, .69), (.21, .62), (.23, .54), (.17, .52), (.12, .57), (.02, .59))], .022)
+            d.line([(.5 + s * x, y) for x, y in ((.05, .76), (.20, .75), (.29, .66))], .012, 200)
+    neon("perla", pearl, glow=8)
+
+    def sun(d):
+        p = []
+        for k in range(24):
+            p.append(cs(k / 24 * TAU, .38 if k % 2 == 0 and k % 4 == 0 else .28 if k % 2 == 0 else .20))
+        d.line(p, .012, 255, True)
+        d.ring(.5, .5, .13, .008, 200)
+        d.dot(.5, .5, .06)
+    neon("sol_flor", sun, glow=7)
+
+    # estrella con trama de puntos
+    n = 512
+    x, y, r, th = grid(n)
+    f = np.abs(((th / TAU * 5 + .25) % 1) - .5) * 2
+    edge = .20 + .24 * f ** 1.4
+    d = r - edge
+    u, v = (np.arange(n) % 12 - 5.5) / 12, (np.arange(n)[:, None] % 12 - 5.5) / 12
+    rad = .46 * np.clip(np.exp(-np.abs(d) / .16) * (d > 0), 0, 1) * ss(.95, .55, r)
+    dots = ss(.03, -.03, np.hypot(u, v) - rad)
+    save("estrella_trama", np.clip(np.exp(-(d / .012) ** 2) + .4 * np.exp(-np.abs(d) / .04) + dots * .75, 0, 1) * border(n))
+
+    # bandas para muros circulares: 1024 x 256, repetibles
+    def houses(d):
+        x = 0.0
+        for k in range(7):
+            w, h = R.uniform(.05, .085), R.uniform(.30, .62)
+            x0 = k / 7 + .02
+            d.poly([(x0, 1), (x0, 1 - h), (x0 + w, 1 - h), (x0 + w, 1)], 70)
+            d.poly([(x0 - .008, 1 - h), (x0 + w / 2, 1 - h - .22), (x0 + w + .008, 1 - h)], 90)
+            for i in range(2):
+                for j in range(2):
+                    a, b = x0 + w * (.18 + .42 * i), 1 - h + .08 + j * .20
+                    d.poly([(a, b), (a + w * .24, b), (a + w * .24, b + .12), (a, b + .12)], 255)
+            t = x0 + w + .022
+            d.line([(t, 1), (t + .003, .70), (t - .010, .52)], .03, 80)
+            d.line([(t + .002, .74), (t + .016, .55), (t + .012, .42)], .02, 80)
+            d.line([(t + .012, .60), (t + .026, .54)], .012, 80)
+    neon("banda_casas", houses, 1024, 256, 4, wrap=True)
+
+    def pyramids(d):
+        for k in range(9):
+            c, w, h = (k + .5) / 9, (.050, .022, .032)[k % 3], (.72, .30, .45)[k % 3]
+            d.poly([(c - w, .97), (c, .97 - h), (c + w, .97)], 120)
+            d.poly([(c, .97 - h), (c + w, .97), (c + w * .25, .97)], 215)
+            d.line([(c - w, .97), (c, .97 - h), (c + w, .97)], .014)
+        for i, yy in enumerate((.10, .19, .28)):
+            d.line([(-.01, yy), (1.01, yy)], .006, 100)
+            for q in range(26):
+                a = (q + .5 * (i % 2)) / 26
+                d.line([(a, yy), (a, yy + .09)], .006, 100)
+    neon("banda_piramides", pyramids, 1024, 256, 4, wrap=True)
+
+    def flowers(d):
+        for k in range(12):
+            c = (k + .5) / 12
+            h = .34 + .06 * (k % 2)
+            d.line([(c, 1), (c, h + .10)], .012, 150)
+            for j in range(5):
+                f = j / 5 * TAU - np.pi / 2
+                d.dot(c + .10 * np.cos(f) * .25, h + .10 * np.sin(f), .058)
+            d.dot(c, h, .045, 90)
+        d.line([(-.01, .97), (1.01, .97)], .012, 200)
+    neon("banda_flores", flowers, 1024, 256, 4, wrap=True)
+
+    def waves(d):
+        for k in range(6):
+            c = (k + .5) / 6
+            q = np.linspace(0, 1, 40)
+            d.line([(c - .075 + .13 * t, .92 - .50 * np.sin(np.pi * t * .62) ** 1.5) for t in q], .030)
+            d.line([(c + .052 + .050 * (1 - t * .75) * np.cos(-1.6 + t * 6.2) * .55, .58 + .20 * (1 - t * .75) * np.sin(-1.6 + t * 6.2)) for t in q], .024)
+            d.line([(c - .055 + .10 * t, .95 - .28 * np.sin(np.pi * t * .7)) for t in q], .014, 170)
+    neon("banda_olas", waves, 1024, 256, 4, wrap=True)
+
+    def bows(d):
+        for k in range(8):
+            c = (k + .5) / 8
+            for s in (1, -1):
+                d.line([(c + s * a * .25, b) for a, b in ((.03, .52), (.16, .36), (.27, .42), (.26, .62), (.14, .62), (.03, .55))], .028)
+                d.line([(c + s * a * .25, b) for a, b in ((.03, .58), (.12, .74), (.17, .86))], .022, 200)
+            d.dot(c, .54, .05)
+        d.line([(-.01, .95), (1.01, .95)], .012, 190)
+    neon("banda_lazos", bows, 1024, 256, 4, wrap=True)
+
+    # anillos horizontales de un tornado, repetibles; y espuma de contornos
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    b1, b2 = fbm(n, 3, 131, 5), fbm(n, 5, 132, 5)
+    from scipy.ndimage import map_coordinates
+    st = norm(map_coordinates(b1, [(yy * 7 * n) % n, (xx * n) % n], order=1, mode="wrap"))
+    st2 = norm(map_coordinates(b2, [(yy * 11 * n) % n, (xx * 2 * n) % n], order=1, mode="wrap"))
+    v = .16 + .62 * ss(.42, .82, st) + .55 * np.exp(-(np.abs(st2 - .52) / .045) ** 2)
+    save("vetas_giro", np.clip(v, 0, 1))
+    c = fbm(n, 5, 141, 5)
+    e = np.exp(-(np.abs(c - .56) / .012) ** 2) + .55 * np.exp(-(np.abs(c - .575) / .035) ** 2)
+    save("espuma", np.clip((e + .30 * ss(.56, .62, c)) * ss(.98, .55, r), 0, 1) * border(n))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance(); cosmic()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance(); cosmic(); emblems()
     print(len(list(OUT.glob("*.png"))), "texturas")

@@ -16,7 +16,7 @@ uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uT
 uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
 uniform int uFrames; uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
 uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
-uniform int uPath, uSort; uniform float uPathRnd, uPathK, uPathR, uPathL, uPathV, uTwist, uWave, uWaveF, uWaveV; uniform sampler2D uModel;
+uniform int uPath, uSort; uniform float uFlare, uPathRnd, uPathK, uPathR, uPathL, uPathV, uTwist, uWave, uWaveF, uWaveV; uniform sampler2D uModel;
 out vec3 vPos, vObj, vN; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
 const float TAU = 6.28318530718;
 //PATHLIB
@@ -196,6 +196,11 @@ void main(){
       W=C+uRot*(yw*(p+b*l.x+n*l.y+t*l.z)); vN=uRot*(yw*(b*m1.x+n*m1.y+t*m1.z)); extra=open>.01?1.0:0.0; vDig=a;
     }
     vObj=m2.xyz; uv=vec2(m2.z,m0.w);
+  } else if(uRender==12){                // tornado: embudo con escalones y vaivén
+    float a=uv.x*TAU+ang, side, r=tornado_radius(uv.y,a,uTaper,uFlare,uWave,uWaveF,uClock*uWaveV*TAU)*s*.5, H=s*uAspect;
+    vec2 o=tornado_axis(uv.y,uWave,uClock*uWaveV*TAU)*s; vec3 l=vec3(cos(a)*r+o.x,uv.y*H,sin(a)*r+o.y);
+    vec3 n=normalize(vec3(cos(a),-(uTaper-1.0)*.4/max(uAspect,.05),sin(a)));
+    W=tilt(P+l)+off; n=tilt(n); vRim=abs(dot(n,normalize(uCam-W))); uv.x+=uv.y*uTwist;
   } else {
     float a=uv.x*TAU+ang; vec3 l,n;
     if(uRender==4){ float t=(uv.y-.5)*3.14159265; n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); l=n*s*.5; l.y*=uAspect; }
@@ -349,7 +354,7 @@ void main(){
     float n=texture(uNoise,vUV*.8+vSeed).a, th=uErosion*vU*(1.0+uErosionSoft)-uErosionSoft;
     a*=smoothstep(th,th+uErosionSoft,n);
   }
-  if(uRender==4||uRender==5){
+  if(uRender==4||uRender==5||uRender==12){
     float rim=pow(1.0-clamp(vRim,0.0,1.0),2.2);
     a*= uFresnel>=0.0 ? mix(1.0,rim+.06,uFresnel) : mix(1.0,pow(clamp(vRim,0.0,1.0),1.6),-uFresnel);
     a*= mix(1.0,smoothstep(0.0,.12,vHeight)*(1.0-smoothstep(.35,1.0,vHeight)),uEnds);
@@ -385,7 +390,7 @@ void main(){
   }
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;
-  float cu=uGrad==0?vU:uRender==4||uRender==5?vHeight:uRender==6||uRender==10?vUV.x:uRender==3?1.0-vUV.y:min(1.0,length(vUV-.5)*2.0);
+  float cu=uGrad==0?vU:uRender==4||uRender==5||uRender==12?vHeight:uRender==6||uRender==10?vUV.x:uRender==3?1.0-vUV.y:min(1.0,length(vUV-.5)*2.0);
   vec3 c=cu<.5?mix(uC0,uC1,cu*2.0):mix(uC1,uC2,cu*2.0-1.0);
   float heat=max(t.r,max(t.g,t.b))*smoothstep(0.0,.9,t.a);
   c=mix(c,heat<.5?mix(uC2,uC1,heat*2.0):mix(uC1,uC0,heat*2.0-1.0),uHeat);

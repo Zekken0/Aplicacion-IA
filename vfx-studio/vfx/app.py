@@ -65,13 +65,15 @@ RELEVANT = {
     "model": lambda l: l["render"] == "Modelo 3D",
     "mask": lambda l: l["render"] in ("Cartel", "Suelo", "Estirada"),
     "gradient": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
-    "taper": lambda l: l["render"] == "Cilindro",
+    "taper": lambda l: l["render"] in ("Cilindro", "Tornado"),
+    "flare": lambda l: l["render"] == "Tornado",
     "stretch": lambda l: l["render"] in ("Estirada", "Estela"),
     "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno", "Cinta", "Modelo 3D"),
     "angle": lambda l: l["render"] not in ("Estirada", "Estela"),
     "angle_random": lambda l: l["render"] not in ("Estirada", "Estela"),
     "spin": lambda l: l["render"] not in ("Estirada", "Estela"),
     **{k: (lambda l: l["render"] in PATH_RENDERS) for k in ("path", "path_radius", "path_length", "path_random", "path_speed", "path_twist", "wave", "wave_freq", "wave_speed")},
+    **{k: (lambda l: l["render"] in PATH_RENDERS + ("Tornado",)) for k in ("path_twist", "wave", "wave_freq", "wave_speed")},
     "dispersion": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
     "arc": lambda l: l["render"] == "Arco",
     "thickness": lambda l: l["render"] == "Arco",
@@ -82,9 +84,9 @@ RELEVANT = {
     "world": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
     "world_yaw": lambda l: l["world"] != "Ninguno",
     "surface": lambda l: l["render"] in ("Terreno", "Bloque"),
-    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro", "Cinta", "Modelo 3D"),
-    "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
-    "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro"),
+    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro", "Cinta", "Modelo 3D", "Tornado"),
+    "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro", "Tornado"),
+    "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro", "Tornado"),
     "erosion_soft": lambda l: l["erosion"] > 0,
     "flipbook": lambda l: l["texture"] in FLIPBOOKS,
 }
@@ -870,7 +872,7 @@ class Main(QMainWindow):
         self.mat_apply.setText(f"Aplicar a «{l['name']}»")
         for g, sec in self.sections:
             if g == "Trayectoria":
-                sec.header.setChecked(l["render"] in ("Cinta", "Modelo 3D") or l["path"] != "Ninguna")
+                sec.header.setChecked(l["render"] in ("Cinta", "Modelo 3D", "Tornado") or l["path"] != "Ninguna")
             elif g in ("Arco de espada", "Terreno"):
                 sec.header.setChecked(l["render"] == {"Arco de espada": "Arco"}.get(g, "Terreno"))
         if self.solo_b.isChecked():

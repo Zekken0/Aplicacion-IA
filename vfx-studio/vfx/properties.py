@@ -60,6 +60,8 @@ TEXTURES = (
     "forma_grieta", "borde_grieta", "forma_puerta", "borde_puerta", "forma_arco", "borde_arco", "forma_ovalo", "borde_ovalo", "bloques", "dragon", "fenix",
     "hilos", "flor_fuego", "corona_fuego", "pixel",
     "corona_solar", "plasma_solar", "galaxia_fuego", "onda_aspera", "grietas_rayo", "laminas_fuego", "pincelada_tinta", "forma_gota", "borde_gota", "forma_rasgadura", "borde_rasgadura", "contornos", "grieta_larga", "esquirla",
+    "nota", "pentagrama", "circuito", "facetas", "loto", "anillo_tec", "calabaza", "calabaza_cara", "ojo_piramide", "lazo", "perla", "sol_flor", "estrella_trama",
+    "banda_casas", "banda_piramides", "banda_flores", "banda_olas", "banda_lazos", "vetas_giro", "espuma",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
@@ -84,7 +86,7 @@ from .paths import PATHS  # noqa: E402
 MODELS = {"Dragón": ("dragon", 0), "Pez koi": ("koi", 0), "Liana con espinas": ("liana", 1), "Montañas de tinta": ("montanas", 2), "Castillo flotante": ("castillo", 2), "Farol": ("farol", 2)}
 MASKS = {"Ninguna": None, "Círculo": "disco", "Óvalo": "forma_ovalo", "Arco": "forma_arco", "Puerta": "forma_puerta", "Grieta": "forma_grieta", "Gota": "forma_gota", "Rasgadura": "forma_rasgadura"}
 GRADIENTS = ("Vida", "Forma")
-RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Modelo 3D")
+RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Modelo 3D", "Tornado")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
 DIRECTIONS = ("Arriba", "Abajo", "Hacia fuera", "Hacia dentro", "Adelante")
 EMISSIONS = ("Continuo", "Ráfaga")
@@ -307,11 +309,11 @@ _P = [
     # -------------------------------------------------- Aspecto y tamaño
     Prop("render", "Render Mode", "Tipo de geometría", "Aspecto y tamaño", "enum", "Cartel", H(
         "Decide sobre qué forma se dibuja la textura.",
-        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz. Cubo: dado limpio con aristas encendidas. Cinta: banda ondulante que sigue una trayectoria. Modelo 3D: dragón, pez, lianas, montañas y más.",
-        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares. Cubo: efectos digitales y cadenas. Cinta: portales y lazos de energía. Modelo 3D: invocaciones y escenarios.",
+        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz. Cubo: dado limpio con aristas encendidas. Cinta: banda ondulante que sigue una trayectoria. Modelo 3D: dragón, pez, lianas, montañas y más. Tornado: embudo que se retuerce y se balancea.",
+        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares. Cubo: efectos digitales y cadenas. Cinta: portales y lazos de energía. Modelo 3D: invocaciones y escenarios. Tornado: remolinos, hélices alrededor de un rayo y salpicaduras en forma de paraguas.",
         "Las geometrías 3D dan volumen real al girar la cámara.",
         "«Cartel» es la más sencilla y barata.",
-        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Cubo, 12; Arco, 384; Cinta, 3200; Modelo 3D, entre 440 (farol) y 24 000 (dragón); Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
+        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Cubo, 12; Arco, 384; Cinta y Tornado, 3200; Modelo 3D, entre 440 (farol) y 24 000 (dragón); Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
         "Los efectos profesionales mezclan varias: un cilindro para el volumen, carteles para el detalle y un plano en el suelo para asentarlo."),
         options=RENDERS, basic=True, samples=("Cartel", "Estela")),
     Prop("model", "3D Model", "Modelo", "Aspecto y tamaño", "enum", "Dragón", H(
@@ -378,14 +380,23 @@ _P = [
         "En un «Cilindro» es la altura de la columna en relación con su diámetro."),
         .05, 30, 2, curve=3, samples=(.4, 3)),
     Prop("taper", "Top Width", "Apertura superior", "Aspecto y tamaño", "float", 1.0, H(
-        "Ancho de la parte superior del cilindro respecto a la base. Solo afecta a «Cilindro».",
+        "Ancho de la parte superior del cilindro respecto a la base. Solo afecta a «Cilindro» y «Tornado».",
         "Transforma el cilindro en cono, embudo o copa.",
         "Tornados (3), auras que se abren (1.5) o columnas que se afilan (0.3).",
         "Se abre hacia arriba, como un embudo.",
         "Se cierra hacia arriba; con 0 termina en punta.",
         0, "No cambia el número de triángulos.",
         "Un aura con 1.3 se siente más poderosa que un cilindro recto."),
-        0, 8, 2, curve=2, samples=(.2, 3)),
+        0, 12, 2, curve=2, samples=(.2, 3)),
+    Prop("flare", "Funnel Flare", "Curva del embudo", "Aspecto y tamaño", "float", 1.6, H(
+        "Dónde se abre el embudo: abajo o arriba. Solo afecta a «Tornado».",
+        "Con 1 se abre de forma recta. Por encima, permanece estrecho y se abre al final. Por debajo, se abre enseguida, como un paraguas.",
+        "Tornado realista: 2–4. Salpicadura alrededor de un impacto: 0.3–0.6.",
+        "Tallo fino y gran boca arriba.",
+        "Se abre de golpe desde la base.",
+        0, "No tiene coste.",
+        "Combina dos: uno estrecho con curva 1.5 y otro muy abierto con curva 4. Así se ven el tubo y la nube."),
+        .15, 8, 2, curve=2, samples=(.4, 4)),
     Prop("stretch", "Stretch / Trail Length", "Longitud de estirado", "Aspecto y tamaño", "float", .1, H(
         "Cuánto se alarga la partícula al moverse, en segundos de recorrido. Afecta a «Estirada» y «Estela».",
         "Dibuja el rastro del movimiento y transmite velocidad.",

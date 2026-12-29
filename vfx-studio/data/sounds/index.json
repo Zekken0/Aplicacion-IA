@@ -3171,6 +3171,93 @@
   ]
  },
  {
+  "id": "laser_continuo",
+  "name": "Láser continuo",
+  "category": "Ciencia ficción",
+  "description": "Rayo sostenido: zumbido afinado con chisporroteo.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "laser_continuo/1",
+    "file": "laser_continuo_1.ogg",
+    "seconds": 3.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "melodia_bucle",
+  "name": "Melodía de luz",
+  "category": "Magia",
+  "description": "Arpegio que se repite, para magia musical.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "melodia_bucle/1",
+    "file": "melodia_bucle_1.ogg",
+    "seconds": 4.0,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "campo_bucle",
+  "name": "Campo de energía",
+  "category": "Magia",
+  "description": "Colchón suave para zonas y escudos.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "campo_bucle/1",
+    "file": "campo_bucle_1.ogg",
+    "seconds": 5.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "tornado_bucle",
+  "name": "Tornado colosal",
+  "category": "Viento",
+  "description": "Rugido de un tornado gigante, con pulsos graves.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "tornado_bucle/1",
+    "file": "tornado_bucle_1.ogg",
+    "seconds": 5.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "estallido_energia",
+  "name": "Estallido de energía",
+  "category": "Explosiones",
+  "description": "Golpe redondo con cola brillante: explosiones mágicas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "estallido_energia/1",
+    "file": "estallido_energia_1.ogg",
+    "seconds": 2.6,
+    "peak": 0.006
+   },
+   {
+    "id": "estallido_energia/2",
+    "file": "estallido_energia_2.ogg",
+    "seconds": 2.4,
+    "peak": 0.005
+   },
+   {
+    "id": "estallido_energia/3",
+    "file": "estallido_energia_3.ogg",
+    "seconds": 2.8,
+    "peak": 0.005
+   }
+  ]
+ },
+ {
   "id": "grieta_bucle",
   "name": "Grieta dimensional",
   "category": "Magia",

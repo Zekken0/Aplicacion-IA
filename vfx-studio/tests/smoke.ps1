@@ -20,8 +20,8 @@ if (-not $ok) {
 Get-Content "$Dir/humo.log", "$Dir/humo.txt" -Encoding utf8 -ErrorAction SilentlyContinue
 if (-not $ok) { throw "El ejecutable no terminó" }
 if ($p.ExitCode -ne 0) { throw "El ejecutable terminó con código $($p.ExitCode)" }
-if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "prefabs=181")) { throw "Biblioteca incompleta" }
-if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "sonidos=384")) { throw "Faltan sonidos" }
+if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "prefabs=214")) { throw "Biblioteca incompleta" }
+if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "sonidos=391")) { throw "Faltan sonidos" }
 if (Select-String -Path "$Dir/humo.txt" -Pattern "Falta el componente") { throw "El componente de audio no se incluyó" }
 if ($NeedAudio) {
   if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "audio=ok")) { throw "El sonido no se inició" }

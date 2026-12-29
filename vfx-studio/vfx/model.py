@@ -9,12 +9,13 @@ from pathlib import Path
 
 from .properties import DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 8
+FORMAT, FORMAT_VERSION = "vfx-studio", 9
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
               "Estilo anime", "Estilo soulslike", "Acción y leyendas",
-              "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas", "Dragones y energía viva", "Naturaleza, tinta y cosmos"]
+              "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas", "Dragones y energía viva", "Naturaleza, tinta y cosmos",
+              "Láseres", "Tornados y explosiones", "Campos de energía"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -206,7 +207,7 @@ def layer_cost(l):
         area = l["size"] * mean * max(s0, s1) * (l["size"] * l["aspect"] + l["speed"] * l["stretch"])
     else:
         area *= l["aspect"] * (.4 if l["render"] == "Suelo" else 1)     # el suelo se ve en escorzo
-        if l["render"] == "Cilindro":
+        if l["render"] in ("Cilindro", "Tornado"):
             area *= (1 + l["taper"])
     alive = l["amount"] * (1 - l["lifetime_random"] / 2)
     return alive * area

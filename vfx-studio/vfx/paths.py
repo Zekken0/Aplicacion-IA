@@ -86,6 +86,17 @@ float curve_ribbon(int kind, float part, float across, float width, float radius
 	if (len < 0.999 || !closed) glow *= smoothstep(0.0, 0.18, part) * smoothstep(1.0, 0.72, part);
 	return glow;
 }}
+// Perfil del tornado a la altura h (0-1): apertura, escalones y arrugas.
+float tornado_radius(float h, float a, float mouth, float curl, float swell, float freq, float phase) {{
+	float r = mix(1.0, mouth, pow(h, curl));
+	float steps = fract(h * freq + phase * 0.12);
+	float ripple = 0.5 * sin(h * freq * 14.0 + phase * 1.3 + a) + 0.5 * sin(a * 2.0 + h * 9.0 - phase);
+	return r * (1.0 + swell * (0.26 * (steps - 0.5) + 0.10 * ripple));
+}}
+// Balanceo del eje: más amplio cuanto más arriba.
+vec2 tornado_axis(float h, float swell, float phase) {{
+	return vec2(sin(h * 3.1 + phase * 0.33), cos(h * 2.6 + phase * 0.27) - 0.9) * h * swell * 0.34;
+}}
 """
 
 

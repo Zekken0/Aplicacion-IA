@@ -26,7 +26,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 181 and len(materials.ALL) >= 137
+    assert len(prefabs.ALL) >= 214 and len(materials.ALL) >= 149
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 7
@@ -199,7 +199,7 @@ def test_paths_and_dragon():
     assert obj.count("\nf ") == len(a) // 3
 
 
-@pytest.mark.parametrize("render", ["Cinta", "Modelo 3D", "Cubo"])
+@pytest.mark.parametrize("render", ["Cinta", "Modelo 3D", "Cubo", "Tornado"])
 @pytest.mark.parametrize("path", ["Ninguna", "Infinito", "Ataque"])
 def test_path_layers_export(render, path):
     e = model.new_effect("x", layers=[model.new_layer("c", render=render, path=path, dispersion=.5)])

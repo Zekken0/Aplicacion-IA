@@ -159,6 +159,13 @@ Si la mueves durante la reproducción, tomas el control hasta volver al inicio. 
 <p><b>Telón:</b> una esfera de 50 m con «Mundo interior» cambia el escenario entero durante unos segundos. Quita esa capa si solo quieres el efecto.</p>
 <p><b>Degradado «Forma»:</b> reparte los tres colores por la figura. <b>Máscara:</b> encierra una textura en una silueta.</p>
 <p><b>Aprender de un vídeo:</b> anota en qué segundo cambia algo, qué forma domina y qué queda en silencio. «Rayo solar orbital» se construyó así: impacto a los 3.0 s, cambios de color a los 4.9 y 7.0, vacío a los 9.2 y nova a los 9.4.</p>
+
+<h3>18. Crear familias de efectos</h3>
+<p>Los 10 láseres comparten receta: halo, cuerpo, dibujo, núcleo blanco, origen e impacto. Lo que cambia son <b>tres colores, un dibujo y una partícula</b>. Haz lo mismo con los tuyos: duplica uno y cambia solo eso.</p>
+<ul><li><b>Tornado:</b> sube «Ondulación» para marcar escalones y «Curva del embudo» para que se abra arriba. Superpón un tubo estrecho y un embudo muy abierto.</li>
+<li><b>Hélice:</b> en «Tornado», una textura de línea recta («haz») con «Torsión» 2 se convierte en espiral.</li>
+<li><b>Campo:</b> neón fino, disco casi transparente, emblema en el centro y un muro bajo con dibujos.</li>
+<li><b>Explosión:</b> cúpula blanca de 0.1 s, manto que se abre, esfera y restos del elemento.</li></ul>
 """
 
 SHORTCUTS = """

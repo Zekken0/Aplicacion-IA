@@ -3,7 +3,7 @@ from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
           "Magia y símbolos", "Impacto", "Ciencia ficción",
-          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos", "Portales", "Sol, tinta y cristal"]
+          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos", "Portales", "Sol, tinta y cristal", "Láseres, tornados y campos"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
@@ -178,6 +178,18 @@ ALL = [
     M("Tinta dorada", 11, "pincelada_tinta", ("#fff6b8", "#ffd84a", "#4ae0a0"), "Tajos en «Arco» de estilo oriental.", "De oro a jade a lo largo del trazo.", emission_power=1.6, gradient="Forma", dispersion=.15),
     M("Remolino de contornos", 11, "contornos", ("#2a9ab0", "#1a6a90", "#1a3a70"), "Fondo de portales estilizados.", "Líneas concéntricas recortadas por una silueta.", emission_power=1.2, mask="Gota"),
     M("Esquirla de cristal", 11, "esquirla", ("#e8f0ff", "#b8c8ff", "#a0a0ff"), "Aire roto y ventanas.", "Cristal con facetas.", emission_power=1),
+    M("Partitura luminosa", 12, "pentagrama", ("#6ad0ff", "#ffe86a", "#ffa0f0"), "Láseres y muros musicales.", "Pentagrama con notas que avanza.", tile_x=2, scroll_x=.1, gradient="Forma", emission_power=1.6),
+    M("Circuito rojo", 12, "circuito", ("#ff8a9a", "#ff3a5a", "#a0142a"), "Paneles de ciencia ficción.", "Pistas de circuito que se desplazan.", tile_y=2, scroll_y=.45, emission_power=1.6),
+    M("Facetas técnicas", 12, "facetas", ("#3af0ff", "#7affa8", "#fff06a"), "Rayos y escudos.", "Placas inclinadas en espejo.", tile_x=2, scroll_y=.6, gradient="Forma", emission_power=1.6),
+    M("Loto de neón", 12, "loto", ("#ffffff", "#ffb0f0", "#ff5ac8"), "Emblemas y flores.", "Loto de líneas.", emission_power=2),
+    M("Anillo técnico", 12, "anillo_tec", ("#ffffff", "#8ab8ff", "#4a5aff"), "Miras e impactos.", "Anillos de interfaz.", spin=40, emission_power=1.8),
+    M("Calabaza de neón", 12, "calabaza", ("#e08aff", "#c04aff", "#6a1aff"), "Noche de brujas.", "Contorno de calabaza.", emission_power=2),
+    M("Ojo de la pirámide", 12, "ojo_piramide", ("#fffbe0", "#ffe86a", "#e0a02a"), "Zonas y trampas.", "Emblema con ojo y rayos.", emission_power=2),
+    M("Estrella de trama", 12, "estrella_trama", ("#d8ffb0", "#a8ff5a", "#4ae0c0"), "Escenarios y premios.", "Estrella hecha de puntos.", gradient="Forma", emission_power=1.8),
+    M("Lazo de neón", 12, "lazo", ("#ffe0f8", "#ff8ae0", "#ff3ab8"), "Partículas dulces.", "Lazo dibujado con luz.", emission_power=2),
+    M("Vetas de tornado", 12, "vetas_giro", ("#fff0a0", "#ffa82a", "#c0400a"), "Geometría «Tornado».", "Franjas horizontales que giran.", scroll_x=1.4, distortion=.25, gradient="Forma", emission_power=1.4),
+    M("Espuma con borde", 12, "espuma", ("#e8ffff", "#6ad8ff", "#1a7af0"), "Láminas de agua y manchas.", "Contorno brillante e interior tenue.", erosion=1, erosion_soft=.1, emission_power=1.8),
+    M("Valla de flores", 12, "banda_flores", ("#c8a0ff", "#8ac8ff", "#ffffff"), "Muros circulares.", "Flores repetidas.", tile_x=3, gradient="Forma", emission_power=1.7),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

@@ -1,2 +1,2 @@
 """VFX Studio: editor de efectos de partículas por capas."""
-VERSION = "9.0.0"
+VERSION = "10.0.0"

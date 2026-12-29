@@ -184,6 +184,36 @@ def families():
         e = np.minimum(1, t(s) / .05) * np.exp(-t(s) * 1.7)
         return fade(at(s, (0, creak(s, 26) * (e + .15), 1), (0, boom(.6, 110, 45), .8), (0, crackle(.7, 60, 500, 5000), .5)), .003, .4)
 
+    def laser(s):
+        q = t(s)
+        x = sum(np.sin(2 * np.pi * f * q + .8 * np.sin(2 * np.pi * r * q)) * a for f, r, a in ((110, 7, .8), (220.5, 5, .5), (331, 9, .25), (662, 11, .10)))
+        return np.tanh(x * 1.3) * (.85 + .15 * np.sin(2 * np.pi * 12 * q)) * .6 + .16 * crackle(s, 45, 2500, 11000) + .12 * band(rng.standard_normal(len(q)), 1500, 6000) / 3
+
+    def tune():
+        step, notes = .25, (0, 3, 5, 7, 8, 7, 5, 3, 2, 4, 6, 7, 9, 7, 6, 4)
+        n = int(step * len(notes) * RATE)
+        x = np.zeros(n + int(2 * RATE))
+        for i, k in enumerate(notes):
+            v = bell(scale[k] * 2, 1.6) * .8 + .5 * pluck(scale[k], 1.6, .7)
+            x[int(i * step * RATE):][:len(v)] += v[:len(x) - int(i * step * RATE)]
+        x[:len(x) - n] += x[n:]                        # la cola de la última nota suena al volver a empezar
+        return np.r_[x[:n], x[:int(.35 * RATE)]]
+
+    def pad(s):
+        q = t(s)
+        return sum(np.sin(2 * np.pi * f * q + p) * a * (.7 + .3 * np.sin(2 * np.pi * r * q / s + p)) for f, p, a, r in ((146.8, 0, 1, 1), (220, 1, .7, 2), (293.7, 2, .5, 3), (440, 3, .25, 2), (587.3, 4, .12, 5))) + .10 * band(rng.standard_normal(len(q)), 800, 3000) / 3
+
+    def twister(s):
+        q = t(s)
+        w = band(rng.standard_normal(len(q)), 120, 900) / 1.5 * (1 + .45 * np.sin(2 * np.pi * 1.5 * q)) + .35 * band(rng.standard_normal(len(q)), 900, 4200) / 2 * (1 + .6 * np.sin(2 * np.pi * 1.5 * q + 1.2))
+        return np.tanh(w + 1.3 * brown(s, 28, 140) * slow(s, 4, .3))
+
+    def burst(s, f0):
+        q = t(s)
+        tone = sum(np.sin(2 * np.pi * f0 * m * q * (1 - .12 * q)) * a * np.exp(-q * d) for m, a, d in ((2, .5, 5), (3.01, .3, 6), (5.03, .18, 8)))
+        air = band(rng.standard_normal(len(q)), 700, 8000) / 3 * np.exp(-q * 5)
+        return fade(echo(at(s, (0, boom(1.1, f0, 34, 9), 1), (0, tone, .45), (0, air, .6), (.12, crackle(s - .2, 30, 2500, 10000) * np.exp(-t(s - .2) * 3), .3)), .7, .25), .002, .5)
+
     def rift(s):
         q = t(s)
         x = sum(np.sin(2 * np.pi * f * q + 1.2 * np.sin(2 * np.pi * r * q)) * a for f, r, a in ((48, .17, 1), (72.3, .23, .6), (96.7, .31, .4), (151, .4, .16)))
@@ -201,6 +231,11 @@ def families():
         F("pincelada", "Pincelada", MAG, "Seda y agua que cortan el aire.", [brush(.55, 700, 3200), brush(.5, 900, 4200), brush(.7, 500, 2600), brush(.45, 1100, 5200)]),
         F("lianas_brotar", "Lianas que brotan", TIE, "Tallos que revientan el suelo y se retuercen.", [sprout(1.7), sprout(1.4), sprout(2.0)]),
         F("lianas_bucle", "Lianas vivas", TIE, "Crujido lento de madera que se mueve.", [creak(6, 34)], True),
+        F("laser_continuo", "Láser continuo", SCI, "Rayo sostenido: zumbido afinado con chisporroteo.", [laser(4)], True),
+        F("melodia_bucle", "Melodía de luz", MAG, "Arpegio que se repite, para magia musical.", [tune()], True),
+        F("campo_bucle", "Campo de energía", MAG, "Colchón suave para zonas y escudos.", [pad(6)], True),
+        F("tornado_bucle", "Tornado colosal", "Viento", "Rugido de un tornado gigante, con pulsos graves.", [twister(6)], True),
+        F("estallido_energia", "Estallido de energía", "Explosiones", "Golpe redondo con cola brillante: explosiones mágicas.", [burst(1.9, 160), burst(1.7, 200), burst(2.1, 130)]),
         F("grieta_bucle", "Grieta dimensional", MAG, "Zumbido inestable con viento de otro mundo.", [rift(6)], True)]
 
 

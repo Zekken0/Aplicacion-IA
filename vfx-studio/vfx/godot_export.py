@@ -531,6 +531,17 @@ _RIBBON = """	vec3 spot;
 	boost = curve_ribbon(path_kind, UV.x, 1.0 - UV.y, k * reach, path_radius * grow, path_length, head, INSTANCE_CUSTOM.x + path_twist * TAU * UV.x, wave, wave_freq, TIME * wave_speed * TAU * 0.5, rnd, spot);
 	VERTEX = spot / k;
 """
+_TORNADO = """	float h0 = 1.0 - UV.y;
+	float a = UV.x * TAU + INSTANCE_CUSTOM.x;
+	float phase = TIME * wave_speed * TAU;
+	float r = tornado_radius(h0, a, open, bend, wave, wave_freq, phase) * reach * 0.5;
+	vec2 o = tornado_axis(h0, wave, phase) * reach;
+	VERTEX = vec3(cos(a) * r + o.x, h0 * reach * tall, sin(a) * r + o.y);
+	vec3 outward = normalize(vec3(cos(a), -(open - 1.0) * 0.4 / max(tall, 0.05), sin(a)));
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	edge = abs(dot(normalize(mat3(MODEL_MATRIX) * outward), normalize(CAMERA_POSITION_WORLD - at)));
+	UV.x += h0 * path_twist;
+"""
 _CREATURE = """shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
@@ -681,12 +692,12 @@ def shader_code(layer):
         world=_WORLD if WORLDS[layer["world"]] else "",
         refract=_REFRACT if layer["blend"] == "Refracción" else "",
         trails=", particle_trails" if r == "Estela" else "",
-        vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC, "Cinta": _RIBBON}.get(r, ""),
-        uniforms=_ARC_UNIFORMS if r == "Arco" else _PATH_UNIFORMS + "uniform float reach = 1.0;\n" if r == "Cinta" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" and layer["gradient"] == "Vida" else "COLOR" if layer["gradient"] == "Vida" else
+        vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC, "Cinta": _RIBBON, "Tornado": _TORNADO}.get(r, ""),
+        uniforms=_ARC_UNIFORMS if r == "Arco" else _PATH_UNIFORMS + "uniform float reach = 1.0;\n" if r == "Cinta" else _PATH_UNIFORMS + "uniform float reach = 1.0;\nuniform float tall = 1.0;\nuniform float open = 1.0;\nuniform float bend = 1.0;\nvarying float edge;\n" if r == "Tornado" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" and layer["gradient"] == "Vida" else "COLOR" if layer["gradient"] == "Vida" else
         "vec4(mix(mix(hot, warm, min(1.0, spread * 2.0)), cold, max(0.0, spread * 2.0 - 1.0)), %s.a)" % ("texture(ramp, vec2(age, 0.5))" if r == "Arco" else "COLOR"),
-        spread="" if layer["gradient"] == "Vida" else "\tfloat spread = %s;\n" % {"Esfera": "h", "Cilindro": "h", "Arco": "UV.x", "Cinta": "UV.x", "Estela": "1.0 - UV.y"}.get(r, "min(1.0, length(p - 0.5) * 2.0)"),
+        spread="" if layer["gradient"] == "Vida" else "\tfloat spread = %s;\n" % {"Esfera": "h", "Cilindro": "h", "Tornado": "h", "Arco": "UV.x", "Cinta": "UV.x", "Estela": "1.0 - UV.y"}.get(r, "min(1.0, length(p - 0.5) * 2.0)"),
         uvfix=" * 2.0" if r == "Cilindro" else "",        # la mitad inferior del UV es de las tapas
-        sample=sample, mesh=_MESH if r in ("Esfera", "Cilindro") else "")
+        sample=sample, mesh=_MESH if r in ("Esfera", "Cilindro") else _MESH.replace("abs(dot(normalize(NORMAL), normalize(VIEW)))", "edge") if r == "Tornado" else "")
 
 
 def _n(v):
@@ -817,6 +828,8 @@ def _layer_node(doc, l, index, ext, name):
     elif r in ("Cubo", "Modelo 3D"):
         p = dict(emission_power=l["emission_power"], erosion=l["erosion"], erosion_soft=l["erosion_soft"], tall=l["aspect"], tumble=l["angle_random"], reach=size)
         refs = [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("color_a", "color_b", "color_c"), c)] + ([f"shader_parameter/sort = {MODELS[l['model']][1]}"] if r != "Cubo" else [])
+    if r == "Tornado":
+        p.update(path_twist=l["path_twist"], wave=l["wave"], wave_freq=l["wave_freq"], wave_speed=l["wave_speed"], reach=size, tall=l["aspect"], open=l["taper"], bend=l["flare"])
     if r in ("Cubo", "Modelo 3D", "Cinta"):
         kind = paths.kind_of(l)
         p.update(path_radius=l["path_radius"], path_length=l["path_length"], path_speed=l["path_speed"], path_twist=l["path_twist"], path_random=l["path_random"], wave=l["wave"], wave_freq=l["wave_freq"],
@@ -846,6 +859,8 @@ def _layer_node(doc, l, index, ext, name):
         mesh = doc.add("PlaneMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(size)})\nsubdivide_width = 63\nsubdivide_depth = 23\n")
     elif r == "Bloque":
         mesh = doc.add("SphereMesh", f"material = {mat}\nradius = {_n(size / 2)}\nheight = {_n(size)}\nradial_segments = 6\nrings = 3\n")
+    elif r == "Tornado":
+        mesh = doc.add("PlaneMesh", f"material = {mat}\nsize = Vector2(1, 1)\nsubdivide_width = 47\nsubdivide_depth = 33\n")
     elif r == "Cubo":
         mesh = doc.add("BoxMesh", f"material = {mat}\nsize = Vector3(1, 1, 1)\n")
     elif r == "Cinta":
@@ -868,6 +883,8 @@ def _layer_node(doc, l, index, ext, name):
     reach = min(60, R + H + speed * L_ + abs(l["gravity"]) * L_ * L_ / 2 + max(size, height) + 1)
     if l["render"] in ("Cubo", "Modelo 3D", "Cinta"):
         reach = max(reach, l["path_radius"] * 5 + size)
+    elif l["render"] == "Tornado":
+        reach = max(reach, size * (max(1, l["taper"]) + l["aspect"]) * 1.4)
     elif drag > 0:
         reach = min(reach, R + H + speed / drag + max(size, height) + abs(l["gravity"]) * L_ / drag + 1)
     basis = ", ".join(_n(round(v, 6)) for row in rotation(l) for v in row)

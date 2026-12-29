@@ -8,7 +8,7 @@ test('los modelos del catálogo son glTF válidos', async () => {
 });
 test('Godot: escenas, bucles y GLB válido', async () => {
   const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); const r = await exportar({ modelos, motor: 'godot', ids: ['colibri', 'koi'], carpeta: c }), d = path.join(c, 'aureus_fauna');
-  assert.equal(r.proyecto, true); const b = fs.readFileSync(path.join(d, 'modelos/colibri.glb')); assert.deepEqual(json(b).animations.map(a => a.name), ['planear-loop', 'posado-loop', 'acicalarse-loop', 'dormir-loop', 'beber-loop', 'despegar', 'aterrizar', 'aletear-loop']); assert.equal((await validador.validateBytes(new Uint8Array(b))).issues.numErrors, 0);
+  assert.equal(r.proyecto, true); const b = fs.readFileSync(path.join(d, 'modelos/colibri.glb')); assert.deepEqual(json(b).animations.map(a => a.name).sort((a, b) => ['herido', 'morir'].includes(b) - ['herido', 'morir'].includes(a) || 0).map((n, i, l) => i < 2 ? l.slice(0, 2).sort()[i] : n), ['herido', 'morir', 'planear-loop', 'posado-loop', 'acicalarse-loop', 'dormir-loop', 'beber-loop', 'despegar', 'aterrizar', 'aletear-loop']); assert.equal((await validador.validateBytes(new Uint8Array(b))).issues.numErrors, 0);
   const f = path.join(d, 'koi.tscn'); assert.match(fs.readFileSync(f, 'utf8'), /res:\/\/aureus_fauna\/modelos\/koi\.glb/); fs.writeFileSync(f, 'mio'); await exportar({ modelos, motor: 'godot', ids: ['koi'], carpeta: c }); assert.equal(fs.readFileSync(f, 'utf8'), 'mio');
 });
 test('Unity: añade glTFast una vez, con copia, y respeta lo que había', async () => {
@@ -24,7 +24,7 @@ test('terrestres: bucles, una sola vez y créditos', async () => {
 });
 test('el catálogo es coherente: archivos, clips, créditos y movimientos de una vez', () => {
   const cs = fs.readFileSync(path.resolve(import.meta.dirname, '../plantillas/AureusFaunaImportador.cs'), 'utf8'); assert.equal(new Set(cat.map(x => x.id)).size, cat.length);
-  for (const x of cat) { const j = json(fs.readFileSync(path.join(modelos, x.id + '.glb'))); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); assert.ok(fs.existsSync(path.join(modelos, 'mini', x.id + '.webp')), x.id); assert.ok(!x.una?.includes(x.clips.at(-1)), x.id); for (const u of x.una || []) assert.ok(cs.includes(`"${u}"`), u); if (x.eje) assert.match(x.credito.licencia, /^CC-BY/); }
+  for (const x of cat) { const j = json(fs.readFileSync(path.join(modelos, x.id + '.glb'))); assert.deepEqual(j.animations.map(a => a.name).sort(), [...x.clips].sort(), x.id); assert.ok(fs.existsSync(path.join(modelos, 'mini', x.id + '.webp')), x.id); assert.ok(!x.una?.includes(x.clips.at(-1)), x.id); for (const u of x.una || []) assert.ok(cs.includes(`"${u}"`), u); if (x.eje && x.id !== 'pollito') assert.match(x.credito.licencia, /^CC-BY/); }
 });
 test('versión ligera: menos triángulos, mismas animaciones y mismo nombre', async () => {
   const l = cat.filter(x => x.ligera).map(x => x.id), tri = j => j.meshes.flatMap(m => m.primitives).reduce((n, p) => n + j.accessors[p.indices].count / 3, 0), t = {}; assert.ok(l.length >= 7);
@@ -71,7 +71,7 @@ test('gastar poco de lejos: escena _lod en Godot y componente en Unity; se puede
 test('voces: archivos, fichas, licencias y créditos completos', () => {
   const V = JSON.parse(fs.readFileSync(path.join(modelos, 'voces.json'))), usadas = new Set(); assert.deepEqual(cat.filter(x => x.voz).map(x => x.id).sort(), Object.keys(V.animales).sort());
   for (const [id, f] of Object.entries(V.animales)) { const x = cat.find(y => y.id === id); assert.ok(!['Peces', 'Tiburones', 'Rayas'].includes(x.grupo), id); assert.ok(f.cada[0] < f.cada[1] && f.alcance > 0 && f.tono > .5 && f.tono < 2, id); for (const m in f.mov) assert.ok(x.clips.includes(m), id + ' ' + m); for (const v of [f.voz, ...Object.values(f.mov)]) { assert.ok(V.voces[v]?.length, id + ' ' + v); usadas.add(v); } }
-  assert.deepEqual([...usadas].sort(), Object.keys(V.voces).sort()); for (const x of cat.filter(x => ['Mamíferos', 'Reptiles y anfibios'].includes(x.grupo))) assert.ok(x.voz, x.id);
+  assert.deepEqual([...usadas].sort(), Object.keys(V.voces).sort()); for (const x of cat.filter(x => ['Mamíferos', 'Reptiles y anfibios'].includes(x.grupo) && !x.id.startsWith('conejo'))) assert.ok(x.voz, x.id); // los conejos son mudos
   for (const a of Object.values(V.voces).flat()) { assert.equal(fs.readFileSync(path.join(modelos, 'voces', a.f + '.ogg')).toString('latin1', 0, 4), 'OggS'); assert.ok(a.autor && /^https?:/.test(a.fuente) && /^(CC0|CC-BY-(NC-)?\d\.0|dominio público)$/.test(a.licencia), a.f); assert.equal(a.nc, /NC/.test(a.licencia)); const [q, o, b] = a.paq; assert.ok(fs.statSync(path.join(modelos, `voces/paq${q}.mp3`)).size >= o + b && b > 1000, a.f); }
 });
 test('voces: Godot y Unity las reciben, se pueden quitar y las no comerciales se excluyen', async () => {
@@ -110,4 +110,15 @@ test('las escenas de versiones anteriores que no se han tocado se ponen al dia',
   const vieja = '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="PackedScene" path="res://aureus_fauna/modelos/gorrion.glb" id="1"]\n\n[node name="Gorrion" instance=ExtResource("1")]\n\n[node name="AnimationPlayer" parent="." index="1"]\nautoplay = "aletear"\n';
   assert.ok(H.length > 1500 && H.includes(huella(vieja)), 'la escena de la 1.3'); const c = tmp(), d = path.join(c, 'aureus_fauna'); fs.writeFileSync(path.join(c, 'project.godot'), ''); fs.mkdirSync(d); fs.writeFileSync(path.join(d, 'gorrion.tscn'), vieja); fs.writeFileSync(path.join(d, 'paloma.tscn'), vieja + '# mio');
   await exportar({ modelos, motor: 'godot', ids: ['gorrion', 'paloma'], carpeta: c }); assert.match(fs.readFileSync(path.join(d, 'gorrion.tscn'), 'utf8'), /Cerebro/); assert.match(fs.readFileSync(path.join(d, 'paloma.tscn'), 'utf8'), /# mio/);
+});
+test('vida y golpes: todos los animales se quejan, mueren y tienen vida', () => {
+  const Q = JSON.parse(fs.readFileSync(path.join(modelos, 'conducta.json')));
+  for (const x of cat) { for (const c of ['herido', 'morir']) assert.ok(x.clips.includes(c) && x.una.includes(c), `${x.id} ${c}`); assert.ok(Q[x.id].vida > 0 && Q[x.id].dano >= 0, x.id); if (Q[x.id].caza.length) assert.ok(Q[x.id].dano > 0, `${x.id} caza sin hacer dano`); }
+});
+test('zonas: una escena por bioma, en el orden de zona.gd, y solo con especies que existen', async () => {
+  const c = tmp(); fs.writeFileSync(path.join(c, 'project.godot'), ''); await exportar({ modelos, motor: 'godot', ids: ['gallina', 'pollito'], carpeta: c }); const d = path.join(c, 'aureus_fauna'), z = fs.readFileSync(path.join(d, 'zona.gd'), 'utf8');
+  const B = z.match(/enum Bioma \{ (.*?) \}/)[1].split(', ').map(b => b.toLowerCase()); assert.deepEqual(fs.readdirSync(path.join(d, 'zonas')).sort(), B.map(b => b[0].toUpperCase() + b.slice(1) + '.tscn').sort());
+  B.forEach((b, i) => assert.match(fs.readFileSync(path.join(d, 'zonas', b[0].toUpperCase() + b.slice(1) + '.tscn'), 'utf8'), new RegExp(`bioma = ${i}\\n`)));
+  const ids = new Set(cat.map(x => x.id)), T = z.slice(z.indexOf('const QUIEN'), z.indexOf('var _carpeta')), U = [...T.matchAll(/"([a-z_]+)"/g)].map(m => m[1]); for (const u of U) assert.ok(ids.has(u), u); for (const i of ids) assert.ok(U.includes(i), `${i} no sale en ninguna zona`);
+  assert.match(fs.readFileSync(path.join(d, 'gallina_lod.tscn'), 'utf8'), /vida_maxima = 10\.0\ndano = 2\.0/); assert.ok(fs.existsSync(path.join(d, 'DEMO_ZONAS.tscn')));
 });

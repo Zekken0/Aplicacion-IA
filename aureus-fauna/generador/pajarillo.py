@@ -49,12 +49,13 @@ class Forma:
         s.e = e; g, c = e['gordo'], e['cabeza']; s.cab = np.array([0, 9.28, 2.95]); o = s.cab; L, H, W, _ = e['pico']; s.base = o + np.array([0, -.08, 1.28 * c])
         s.vol = [((0, 5.75, .15), (2.42 * g, 2.35 * g, 3.45), 30), ((0, 6.75, 1.25), (2.12 * g, 2.1 * g, 2.2), 45), ((0, 8.05, 2.0), (1.55, 1.75, 1.6), 50), (o, (1.42 * c, 1.36 * c, 1.50 * c), 8), (o + (0, -.42 * c, .35 * c), (1.32 * c, 1.0 * c, 1.15 * c), 0),
                  (s.base + (0, .02, -.18), (max(.46, W * .80), max(.38, H * .72), .62), 0), ((0, 4.95, -2.7), (1.25 * g, .85, 2.3), 16), ((0, 4.25, -1.6), (1.35 * g, 1.0, 1.9), 22), ((0, 4.52, -4.6), (.86, .36, 2.3), 16)]
+        if 'vol' in e: s.vol = [v if v is not None else s.vol[k] for k, v in enumerate(e['vol'])]
         s.ang = lambda t: np.interp(t, [-9, -4.6, -1, 1.2, 2.4, 3.2, 4.5], [16, 16, 24, 32, 34, 24, 4])      # inclinacion de cada anillo, por z
         s.ye = PchipInterpolator([-12, -9, -4.9, -3, -1, .8, 1.9, 2.6, 3.4, 4.4, 6], [2.62, 3.48, 4.68, 5.05, 5.62, 6.6, 7.8, 8.75, 9.2, 9.24, 9.24])
         z = np.linspace(-9, 7, 6401); d = s.sdf(np.stack([0 * z, s.ye(z), z], -1)) < 0; s.z0, s.z1 = float(z[d][0]) + .004, float(z[d][-1]) - .004; s.base = np.array([0, float(s.ye(s.z1)) - .04, s.z1 - .16])
     def sdf(s, P, cola=False):
         d = [elipsoide(P, *v) for v in s.vol]
-        if cola: d.append(elipsoide(P, (0, 4.35, -5.6), (1.0, .42, 3.4), 16))
+        if cola and s.e.get('cola'): d.append(elipsoide(P, (0, 4.35, -5.6), (1.0, .42, 3.4), 16))
         return funde(d, .30)
     def rayo(s, z, th, cola=False):
         """Punto de la piel del anillo z en el angulo th (0 = lomo, pi = vientre)."""
@@ -88,9 +89,11 @@ def pluma(C, a, b, w, col, borde=None, ab=.16, flat=False, sombra=.42, raq=.20, 
 
 # ------------------------------------------------------------------ plumaje de cada especie
 def h(c): return color(c)
+def lomo_(y, z): return sm(-.5, .6, y - np.interp(z, [-5, -3, -1, 1, 2.5, 4], [5.2, 5.6, 6.6, 7.6, 9.4, 10.6]))
 def cuerpo_color(id, P, u, n, flat):
     """Color del cuerpo en cada punto. P en cm; n: ruido en mechones (0..1), que deshilacha los limites."""
     x, y, z = np.abs(P[..., 0]), P[..., 1], P[..., 2]; d = (n - .5) * (.55 if not flat else .30); y2, z2 = y + d * .8, z + d; hx, hy, hz = x, y2 - 9.28, z2 - 2.95; b = (lambda a, c, v: ((v > (a + c) / 2) == (a < c)) * 1.) if flat else sm; K = lambda c: np.broadcast_to(h(c), P.shape)
+    if id == 'pollito': C = mz(K('#f4cf4e'), K('#fbe9a4'), b(5.8, 4.2, y2)); C = mz(C, K('#e9b43c'), lomo_(y2, z) * .75); return mz(C, K('#f1c545'), b(8.6, 9.6, y2))
     lomo = lambda lim, s=.35: b(-s, s, y2 - np.interp(z, [-6.6, -5, -3.4, -2, 0, 1.5, 2.5, 4.2], [3.75, 4.3, 4.75, *lim[1:]]))
     if id == 'petirrojo':
         C = mz(K('#efe9dc'), K('#c9b795'), b(-.2, .9, x - 1.45 - .1 * (y - 5)) * b(6.6, 5.2, y2)); C = mz(C, K('#9aa0a2'), b(5.6, 6.5, y2) * b(1.0, 1.5, x)); esp = K('#75674c'); C = mz(C, esp, lomo([4.9, 5.3, 6.6, 7.4, 8.4, 9.75])); lim = np.interp(y, [5.4, 6.1, 7, 8, 8.8, 9.6, 10.1, 10.45], [3.4, 1.75, 1.35, 1.75, 2.35, 2.75, 3.3, 4.0])
@@ -107,6 +110,7 @@ def cuerpo_color(id, P, u, n, flat):
 
 # alas: [primarias, borde], [secundarias, borde], [terciarias, borde], [coberteras, borde], [medianas, borde], [pequenas, borde], cola, borde, debajo
 A = dict(
+    pollito=[('#f0c84a', '#fbe69a'), ('#f0c84a', '#fbe69a'), ('#eec245', '#f8dd84'), ('#f0c84a', '#f8dd84'), ('#f1ca4e', '#f7da7c'), ('#f1ca4e', '#f5d670'), '#f0c84a', '#fbe69a', '#f8e08c'],
     petirrojo=[('#5a4c38', '#948059'), ('#665740', '#8f7a56'), ('#6a5b44', '#8b7855'), ('#6c5d45', '#a88c5b'), ('#716249', '#87755a'), ('#75674c', '#84755a'), '#6a5338', '#8a6f4c', '#b9ab95'],
     gorrion=[('#3d3028', '#a88260'), ('#43342a', '#b98c60'), ('#33271f', '#c99c6c'), ('#3a2c23', '#bd8a58'), ('#2f2520', '#efe8da'), ('#7d4526', '#99603a'), '#4a3b30', '#9a8066', '#bdb3a6'],
     azulejo=[('#22355f', '#3a6fc6'), ('#2a4c93', '#4583d8'), ('#2a4a8c', '#4a86d8'), ('#2e5aae', '#4c8ae0'), ('#2f60b8', '#4884d8'), ('#2f62ba', '#437dd0'), '#2b55a5', '#4a86da', '#98a3b5'],
@@ -176,7 +180,7 @@ class Pajaro:
         for w, sg in (('izq', 1), ('der', -1)):
             for n, d in (('plegada', 0), ('humero', 0), ('cubito', .24), ('mano', .50)): G[I[f'{n}_{w}'], :3, 3] = s.hom(sg) + R @ np.array([sg * d * s.env, 0, 0]); G[I[f'{n}_{w}'], :3, :3] = R
             for n, v in (('pata', s.cadera(sg)), ('tarso', s.rod(sg)), ('pie', s.pie0(sg))): G[I[f'{n}_{w}'], :3, 3] = v
-        s.G0 = G; s.cuerpo(); s.alas(); s.cola(); s.pico(); s.patas(); s.ojos()
+        s.G0 = G; s.cuerpo(); s.alas(); e.get('cola') and s.cola(); s.pico(); s.patas(); s.ojos()
     def pon(s, nombre, v, f, m, w, uv=None, n=None, c=None):
         """w: lista de (hueso, peso por punto)."""
         W = np.zeros((len(v), len(H_))); [np.add.at(W, (slice(None), I[b]), p) for b, p in w]; j = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, j, 1); w4 /= w4.sum(1, keepdims=True); x = dict(nombre=nombre, v=v, n=norm(v, f) if n is None else n, uv=np.zeros((len(v), 2)) if uv is None else uv, j=j, w=w4, f=f, mat=m)
@@ -190,7 +194,7 @@ class Pajaro:
             fi = np.floor(t / .40); u = t / .40 - fi; vv = arc / .46 + .5 * np.mod(fi, 2); vv = vv - np.floor(vv) - .5; esc = sm(-.55, -.25, -(np.hypot(vv * 1.5, (u - .25) * .9))) ; esc = np.clip(1 - np.hypot(vv * 1.55, np.clip(.75 - u, 0, 1) * 1.05), 0, 1); am = (.11 * (1 - sm(7.2, 8.6, P[..., 1])) + .02) * sm(.0, .5, th); C = C * (1 + am * (esc - .45) + (.62 if s.id != 'mirlo' else .9) * (fi_ - .5))[..., None]
             C = C * (1 - .20 * sm(5.6, 3.6, P[..., 1]))[..., None]; o = s.co; dd = np.linalg.norm(np.stack([np.abs(P[..., 0]) - o[0], P[..., 1] - o[1], P[..., 2] - o[2]], -1), axis=-1); R = s.e['ojo']
             if s.id == 'mirlo': C = mz(C, np.broadcast_to(h('#e79a26'), C.shape), sm(1.38, 1.24, dd / R))
-            else: C = mz(C, C * .35, sm(1.45, 1.15, dd / R)); C = mz(C, np.broadcast_to(h('#d8cfbf') if s.id in ('petirrojo', 'canario') else h('#8d8a86') if s.id == 'gorrion' else h('#cfd3da'), C.shape), sm(.13, .05, np.abs(dd / R - 1.32)) * .55)
+            else: C = mz(C, C * .35, sm(1.45, 1.15, dd / R)); C = mz(C, np.broadcast_to(h('#d8cfbf') if s.id in ('petirrojo', 'canario', 'pollito') else h('#8d8a86') if s.id == 'gorrion' else h('#cfd3da'), C.shape), sm(.13, .05, np.abs(dd / R - 1.32)) * .55)
         elif s.id == 'mirlo': C = mz(C, np.broadcast_to(h('#3a3644'), C.shape), (me + .06 * (P[..., 1] - 7) > .66) * 1.)
         return np.clip(C, 0, 1)
     def cuerpo(s):
@@ -209,6 +213,7 @@ class Pajaro:
             vv = v * [sg, 1, 1]; nn = norm(vv, g); ok = (nn * (n.reshape(-1, 3) * [sg, 1, 1])).sum() > 0; gg = g if ok else g[:, ::-1]; nn = uni(norm(vv, gg) * .6 + n.reshape(-1, 3) * [sg, 1, 1]); pw = [(f'plegada_{w}', np.ones(len(v)))]
             s.pon('ala', vv, gg, s.mp if s.det else mat('lejos'), pw, uv, nn, None if s.det else toma(uv))
         # abierta, tendida a los lados en el plano del cuerpo
+        if not e.get('cola'): return      # el pollito no vuela
         na, nb = {2: (13, 6), 1: (13, 6), 0: (5, 3)}[s.det]; a, b = np.meshgrid(np.linspace(0, 1, na), np.linspace(0, 1, nb), indexing='ij'); cu = s.env * .60; B = rx(-s.TILT)
         for w, sg in (('izq', 1), ('der', -1)):
             x = a * s.env - .35 * (1 - a); zz = 1.15 + .55 * np.sin(np.pi * np.clip(a * 1.05, 0, 1)) * (a < .95) - b * cu; y = .30 * np.sin(np.pi * np.clip(b * .9 + .08, 0, 1)) * (1 - .55 * a) - .25 * a ** 2 * 0; L = np.stack([sg * x, y, zz], -1).reshape(-1, 3); vv = L @ B.T + s.hom(sg); k1, k2 = sm(.18, .30, a).ravel(), sm(.44, .56, a).ravel(); pw = [(f'humero_{w}', 1 - k1), (f'cubito_{w}', k1 * (1 - k2)), (f'mano_{w}', k1 * k2)]
@@ -224,7 +229,7 @@ class Pajaro:
     def pico(s):
         L, H, W, cu = s.e['pico']; o = s.f.base + np.array([0, -.04, -.14]); L = L + .20; c = h(s.e['cpico']); ns, nr = (9, 9) if s.det else (2, 5); m = mat('pico', rug=.42) if s.det else mat('lejos')
         for arr in (1, 0):
-            t = np.linspace(0, 1, ns) ** .9; an = np.linspace(0, np.pi, nr); k = (1 - t ** (1.5 if s.id in ('gorrion', 'canario') else 1.15)) if s.det else np.array([1, .04]); k = np.maximum(k, .035); Lz = L * (1 if arr else .93); hh = H * (.60 if arr else .46) * k; ww = W * .5 * (k ** .9); T_, A_ = np.meshgrid(np.arange(ns), an, indexing='ij'); x = np.cos(A_) * ww[T_]; y = np.sin(A_) ** .85 * hh[T_] * (1 if arr else -1) - (cu * t ** 2.4)[T_] * 1.6 + (0 if arr else -.012); z = t[T_] * Lz
+            t = np.linspace(0, 1, ns) ** .9; an = np.linspace(0, np.pi, nr); k = (1 - t ** (1.5 if s.id in ('gorrion', 'canario', 'pollito') else 1.15)) if s.det else np.array([1, .04]); k = np.maximum(k, .035); Lz = L * (1 if arr else .93); hh = H * (.60 if arr else .46) * k; ww = W * .5 * (k ** .9); T_, A_ = np.meshgrid(np.arange(ns), an, indexing='ij'); x = np.cos(A_) * ww[T_]; y = np.sin(A_) ** .85 * hh[T_] * (1 if arr else -1) - (cu * t ** 2.4)[T_] * 1.6 + (0 if arr else -.012); z = t[T_] * Lz
             v = (np.stack([x, y, z], -1) + o).reshape(-1, 3); f = rejilla(ns, nr); q = v - (o + np.array([0, 0, 1]) * (v[:, 2:] - o[2])); nn = norm(v, f); f = f if (nn * q).sum() > 0 else f[:, ::-1]; tapa = np.array([[i * nr, i * nr + nr - 1, (i + 1) * nr] for i in range(ns - 1)] + [[i * nr + nr - 1, (i + 1) * nr + nr - 1, (i + 1) * nr] for i in range(ns - 1)]); tapa = tapa if not arr else tapa[:, ::-1]
             cc = np.broadcast_to(c, (len(v), 3)) * (.85 + .3 * np.sin(A_).reshape(-1, 1)) * (1 if arr else .92); cc = np.clip(cc, 0, 1)
             if s.id == 'gorrion' and not arr: cc = cc * 1.25
@@ -335,7 +340,7 @@ def hacer(id):
 
 def anime_(m, p):
     import anime as an
-    tam = 9 * p.e['esc']; R = p.e['ojo'] * p.e['esc'] * 1.75; iris = dict(petirrojo=('#3a2216', '#8a5230'), gorrion=('#3a2216', '#8f5a34'), azulejo=('#241c2c', '#5a4a78'), mirlo=('#e08a1a', '#ffc04a'), canario=('#3a1f1a', '#94523a'))[p.id]; up = np.array([0, 1., 0]); n = uni(p.no + [0, .02, .12])
+    tam = 9 * p.e['esc']; R = p.e['ojo'] * p.e['esc'] * 1.75; iris = dict(petirrojo=('#3a2216', '#8a5230'), gorrion=('#3a2216', '#8f5a34'), azulejo=('#241c2c', '#5a4a78'), mirlo=('#e08a1a', '#ffc04a'), canario=('#3a1f1a', '#94523a'), pollito=('#2a1a14', '#7a4a30'))[p.id]; up = np.array([0, 1., 0]); n = uni(p.no + [0, .02, .12])
     for x in m.mallas:
         if x['mat']['nombre'] in ('patas', 'pico'): x['mat']['rug'] = .9
     an.ojo(m, p.co * p.e['esc'], n, up, R, an.dibujo_ojo(*iris, parpado=.12, enfado=.04, redondo=True, pupila=(.32, .36)), I['cabeza'], ['cuerpo'], 1, .05); an.linea(m, .0062 * tam, ['cuerpo']); an.linea(m, .0042 * tam, ['patas', 'pico'])

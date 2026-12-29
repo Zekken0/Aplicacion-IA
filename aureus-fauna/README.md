@@ -48,18 +48,26 @@ y abrir `http://localhost:8000/visor.html`.
 
 ## Créditos y licencias
 
-50 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.
+77 animales parten de modelos de Sketchfab. Los demás son propios. Todos se modificaron: escala, orientación, nombres de las animaciones y optimización; las variantes cambian además forma y colores. El chital y los carneros usan el esqueleto y las animaciones del uapití.
 
 | Modelo original | Autor | Licencia | Animales que salen de él |
 |---|---|---|---|
-| [GOOSE - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-NC-4.0 | Ganso común, Ganso doméstico, Ganso de Canadá, Cisne mudo |
+| [GOOSE - Realistic 3D Model (DEMO FREE)](https://sketchfab.com/3d-models/goose-realistic-3d-model-demo-free-0f5568c57ed84f02a5cc790ba16f5abc) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-NC-4.0 | Ganso común, Ganso doméstico, Ganso de Canadá, Cisne mudo, Pato azulón, Pata azulona, Patito |
+| [Chicken Rig](https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f) | [FourthGreen](https://sketchfab.com/FourthGreen) | CC-BY-NC-4.0 | Gallina, Gallina blanca, Gallo |
 | [Gray Wolf (Northwestern Wolf) Rigged, Animated](https://sketchfab.com/3d-models/gray-wolf-northwestern-wolf-rigged-animated-747ff8f2e4ca4a4c8df2ae315db97c7b) | [Animal Animator](https://sketchfab.com/animalanimator) | CC-BY-4.0 | Lobo gris, Lobo ártico, Lobo negro, Coyote, Zorro rojo, Zorro ártico |
 | [Animated-cow](https://sketchfab.com/3d-models/animated-cow-a47ed54e35fc4dbfadeadde68219cb70) | [emptypen2477](https://sketchfab.com/emptypen2477) | CC-BY-4.0 | Vaca, Vaca frisona, Toro angus, Vaca jersey, Ternero |
 | [Chital Deer Animal 3d model free](https://sketchfab.com/3d-models/chital-deer-animal-3d-model-free-12c72c7048c44a428092442b2f8b0713) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Chital hembra, Chital macho, Cervatillo, Corzo hembra |
-| [Low poly Realistic Woolly Ram 3d model free](https://sketchfab.com/3d-models/low-poly-realistic-woolly-ram-3d-model-free-519b1325eb774a7fbe3402e207093759) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Carnero, Oveja, Oveja negra, Muflón, Carnero blanco, Carnero negro |
+| [Low poly Realistic Woolly Ram 3d model free](https://sketchfab.com/3d-models/low-poly-realistic-woolly-ram-3d-model-free-519b1325eb774a7fbe3402e207093759) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Carnero, Muflón, Carnero blanco, Carnero negro, Oveja, Oveja negra |
 | [Low poly Realistic Rat 3d model free](https://sketchfab.com/3d-models/low-poly-realistic-rat-3d-model-free-a1d7eabc3d704e5e929d695904bd8f42) | [iRahulRajput](https://sketchfab.com/rt699448) | CC-BY-4.0 | Rata parda, Rata blanca, Ratón gris |
 | [Realistic Animated Elk 3D Model](https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7) | [WildMesh 3D](https://sketchfab.com/WildMesh_3D) | CC-BY-4.0 | Uapití, Ciervo rojo, Cierva, Venado de cola blanca, Alce, Reno |
 | [PolarBear - Stylized 3D Model](https://sketchfab.com/3d-models/polarbear-stylized-3d-model-b1b05b2e6f9d43dd95408c4241609a9b) | [AnimalMesh 3D](https://sketchfab.com/AnimalMesh) | CC-BY-NC-4.0 | Oso polar, Oso pardo, Oso negro, Panda gigante, Osezno pardo |
+| [лошадь horse](https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530) | [victory_mirosya](https://sketchfab.com/victory_mirosya) | CC-BY-4.0 | Caballo alazán, Caballo negro, Caballo blanco, Potro |
+| [Dog](https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48) | [Yury Misiyuk](https://sketchfab.com/Tim0) | CC-BY-4.0 | Labrador, Labrador negro, Perro pastor, Cachorro de labrador |
+| [3d modelling my cat: Fripouille](https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c) | [guillaume bolis](https://sketchfab.com/guillaume.bolis.neko) | CC-BY-4.0 | Gato naranja, Gato negro, Gato gris atigrado, Gatito |
+| [Pig](https://sketchfab.com/3d-models/pig-041ea96fc6ae4839bf9ce16f8ea4ad68) | [hendrikReyneke](https://sketchfab.com/hendrikReyneke) | CC-BY-4.0 | Cerdo, Lechón |
+| [Rabbit Rigged](https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5) | [FourthGreen](https://sketchfab.com/FourthGreen) | CC-BY-4.0 | Conejo, Conejo blanco, Conejo gris |
+| [Free strong lioness - 4k](https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677) | [Pebegou](https://sketchfab.com/Pebegou) | CC-BY-4.0 | León, Leona, Cachorro de león, Tigre, Tigre blanco |
+| [Elephant CYCLE](https://sketchfab.com/3d-models/elephant-cycle-50e17ba5c2dc4e3d9ed0effc7d2f9fd5) | [exegetpro](https://sketchfab.com/exegetpro) | CC-BY-4.0 | Elefante asiático, Cría de elefante |
 | [Crocodile - Stylized 3D Model](https://sketchfab.com/3d-models/crocodile-stylized-3d-model-6e7084d2c1594f1c8a92711874fd2db1) | [AnimalMesh 3D](https://sketchfab.com/AnimalMesh) | CC-BY-NC-4.0 | Aligátor americano, Cocodrilo del Nilo, Aligátor blanco |
 | [Frog Jump](https://sketchfab.com/3d-models/frog-jump-a3e1dfd0a6134060a0e23d5772edb42f) | [Rukh3D](https://sketchfab.com/rukh3d) | CC-BY-4.0 | Rana verde, Rana de ojos rojos, Rana dardo azul, Rana dardo dorada, Rana bermeja |
 
@@ -115,3 +123,15 @@ El primero es el realista. Pendientes: anime, toon y estilizado.
 - `generador/conducta.py` se ejecuta después de cualquiera de los dos.
 
 **Al publicar una versión:** `node app/huellas.js <carpeta>` con el `exportar.js`, `catalogo.json`, `voces.json` y `conducta.json` de esa versión. Así la siguiente sabe qué escenas de Godot no ha tocado el usuario y puede ponerlas al día.
+
+## Animales de granja, mascotas, felinos y elefantes
+
+`generador/nuevos.py CARPETA_DE_ORIGINALES [ids]` monta los modelos de la tabla (copias de Objaverse) con `traspaso.py`, que lleva los movimientos del uapití o del lobo a cualquier cuadrúpedo, sea cual sea su esqueleto. `pelajes.py` hace colores, rayas, melena, crines y crías; `conejo_gallina.py`, los movimientos del conejo y la gallina; `pollito.py`, el pollito, hecho desde cero. Antes de usar un modelo nuevo hay que mirar sus texturas: se descartaron dos porque eran copias sacadas de otros sitios.
+
+`generador/golpes.py [ids]` añade `herido` y `morir` a los animales que no los tienen, en todas sus versiones, sin tocar mallas ni texturas. Se ejecuta después de rehacer un modelo.
+
+## Vida y zonas (Godot)
+
+- `plantillas/cerebro.gd`: `herir`, `curar`, `morir`, `herir_cerca`, `apuntado`; señales `herido`, `murio`, `ataco`. La vida y el daño de cada especie están en `conducta.py` (`VIDA`).
+- `plantillas/zona.gd` y `zonas/*.tscn`: zonas que se llenan solas según el bioma (`QUIEN`, `CRIAS`). El orden de los biomas tiene que ser el de `ZONAS` en `exportar.js`.
+- En Unity estos animales funcionan con el comportamiento de la 1.7; la vida y las zonas todavía no están portadas.

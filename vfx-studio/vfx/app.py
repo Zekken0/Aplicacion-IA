@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, 
                                QTabWidget, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from . import VERSION, godot_export, guides, materials, model, prefabs, sound
-from .properties import BY_GROUP, DURATION, FLIPBOOKS, GROUPS, HIT_PROPS, PROPS
+from .properties import BACKDROPS, BY_GROUP, DURATION, FLIPBOOKS, GROUPS, HIT_PROPS, PROPS
 from .renderer import Preview, surface_format
 from .sound_panel import SoundPanel
 from .widgets import HitDialog, PropRow, Section, Timeline, texture_icon
@@ -20,7 +20,7 @@ from .widgets import HitDialog, PropRow, Section, Timeline, texture_icon
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 TEXTURES, THUMBS = ROOT / "data" / "textures", ROOT / "data" / "thumbs"
 FILTER = "VFX Studio (*.vfx.json)"
-BACKGROUNDS = {"Fondo oscuro": "#0b1018", "Fondo gris": "#3a4049", "Fondo claro": "#aab4c0", "Fondo cielo": "#5f8fc0"}
+BACKGROUNDS = {k: v for k, v in BACKDROPS.items() if v}
 LEVELS = [("Ligero", "#7be08a"), ("Moderado", "#ffd45a"), ("Pesado", "#ff9d5a"), ("Muy pesado", "#ff6a6a")]
 
 STYLE = """
@@ -317,6 +317,7 @@ class Main(QMainWindow):
         bg.addItems(list(BACKGROUNDS))
         bg.currentTextChanged.connect(lambda t: (setattr(self.preview, "background", BACKGROUNDS[t]), self.preview.update()))
         row.addWidget(bg)
+        self.bg = bg
         v.addLayout(row)
         self.timeline = Timeline()
         self.timeline.seek.connect(self._seek)
@@ -836,6 +837,7 @@ class Main(QMainWindow):
             p = self.preview
             p.distance, p.target, p.pitch, p.yaw = float(d), QVector3D(0, h, 0), float(pitch), float(yaw)
         self.preview.effect = effect
+        self.bg.setCurrentText(effect.get("backdrop") or "Fondo oscuro")     # la tinta negra no se vería sobre negro
         self.preview.restart()
         self.refresh()
 

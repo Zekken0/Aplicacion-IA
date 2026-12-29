@@ -190,6 +190,11 @@ ALL = [
     M("Vetas de tornado", 12, "vetas_giro", ("#fff0a0", "#ffa82a", "#c0400a"), "Geometría «Tornado».", "Franjas horizontales que giran.", scroll_x=1.4, distortion=.25, gradient="Forma", emission_power=1.4),
     M("Espuma con borde", 12, "espuma", ("#e8ffff", "#6ad8ff", "#1a7af0"), "Láminas de agua y manchas.", "Contorno brillante e interior tenue.", erosion=1, erosion_soft=.1, emission_power=1.8),
     M("Valla de flores", 12, "banda_flores", ("#c8a0ff", "#8ac8ff", "#ffffff"), "Muros circulares.", "Flores repetidas.", tile_x=3, gradient="Forma", emission_power=1.7),
+    M("Tinta con raíces", 11, "tinta_raices", ("#020504", "#020504", "#020504"), "Tajos oscuros con «Arco».", "Cuerpo negro del que cuelgan filamentos.", blend="Alfa", erosion=.95, erosion_soft=.35),
+    M("Venas de luz", 11, "tinta_venas", ("#f4fff8", "#a8ffd8", "#3aff9a"), "Encima de la tinta.", "Hilos brillantes que la recorren.", emission_power=1.5),
+    M("Filo blanco", 11, "tinta_filo", ("#f4fff8", "#f4fff8", "#a8ffd8"), "La hoja de un tajo.", "Fibras de luz en el borde.", emission_power=1.7),
+    M("Salpicón luminoso", 11, "salpicon", ("#f4fff8", "#a8ffd8", "#3aff9a"), "Impactos líquidos.", "Líquido que revienta con agujeros.", erosion=1, erosion_soft=.12, emission_power=1.7),
+    M("Chorros en el suelo", 11, "tinta_radial", ("#020504", "#020504", "#020504"), "Marcas de un golpe.", "Manchas alargadas desde el centro.", blend="Alfa", erosion=1, erosion_soft=.4),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

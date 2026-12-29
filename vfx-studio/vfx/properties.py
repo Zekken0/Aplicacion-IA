@@ -62,6 +62,7 @@ TEXTURES = (
     "corona_solar", "plasma_solar", "galaxia_fuego", "onda_aspera", "grietas_rayo", "laminas_fuego", "pincelada_tinta", "forma_gota", "borde_gota", "forma_rasgadura", "borde_rasgadura", "contornos", "grieta_larga", "esquirla",
     "nota", "pentagrama", "circuito", "facetas", "loto", "anillo_tec", "calabaza", "calabaza_cara", "ojo_piramide", "lazo", "perla", "sol_flor", "estrella_trama",
     "banda_casas", "banda_piramides", "banda_flores", "banda_olas", "banda_lazos", "vetas_giro", "espuma",
+    "tinta_raices", "tinta_raices_b", "tinta_venas", "tinta_filo", "tinta_estela", "salpicon", "tinta_radial",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
@@ -85,6 +86,7 @@ from .paths import PATHS  # noqa: E402
 # nombre: (archivo, tipo). Las criaturas ondulan por la cola; las plantas, por la punta; los objetos no siguen recorridos.
 MODELS = {"Dragón": ("dragon", 0), "Pez koi": ("koi", 0), "Liana con espinas": ("liana", 1), "Montañas de tinta": ("montanas", 2), "Castillo flotante": ("castillo", 2), "Farol": ("farol", 2)}
 MASKS = {"Ninguna": None, "Círculo": "disco", "Óvalo": "forma_ovalo", "Arco": "forma_arco", "Puerta": "forma_puerta", "Grieta": "forma_grieta", "Gota": "forma_gota", "Rasgadura": "forma_rasgadura"}
+BACKDROPS = {"": None, "Fondo oscuro": "#0b1018", "Fondo gris": "#3a4049", "Fondo claro": "#aab4c0", "Fondo cielo": "#5f8fc0"}
 GRADIENTS = ("Vida", "Forma")
 RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Modelo 3D", "Tornado")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")

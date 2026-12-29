@@ -35,6 +35,11 @@ def recipe_for(layers, shake):
     """(combinación, volumen, tono) que mejor describe un golpe."""
     kind = element(layers)
     quiet = max(-11.0, min(0.0, (shake - .45) * 20))        # los golpes pequeños no compiten con el remate
+    ink = {l["texture"] for l in layers}
+    if ink & {"tinta_raices", "tinta_raices_b"}:
+        return "Tajo de tinta", quiet * .55, 1.0 if shake < .3 else .85
+    if "salpicon" in ink:
+        return "Erupción de tinta", 0.0, 1.0
     if any(l["render"] == "Arco" for l in layers):
         if kind in ("agua", "fuego"):
             return f"Tajo de {kind}", quiet, 1.0

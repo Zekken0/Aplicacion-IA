@@ -898,7 +898,7 @@ def _layer_node(doc, l, index, ext, name):
               "local_coords = true", *extra]
     if l["collision"] != "Atraviesa":
         lines.append(f"collision_base_size = {_n(max(.01, size * (.28 if r == 'Bloque' else .1)))}")
-    if l["blend"] == "Alfa":
+    if l["blend"] == "Alfa" and l["amount"] > 1:   # ordenar por profundidad retrasa la aparición un par de imágenes: inútil con una sola pieza
         lines.append("draw_order = 3")
     lines += [f"process_material = {process}", f"draw_pass_1 = {mesh}", f"metadata/delay = {_n(l['delay'])}", f"metadata/orbit = {_n(l['orbit'])}"]
     return "\n".join(lines) + "\n"

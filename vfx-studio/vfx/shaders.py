@@ -395,7 +395,7 @@ void main(){
   float heat=max(t.r,max(t.g,t.b))*smoothstep(0.0,.9,t.a);
   c=mix(c,heat<.5?mix(uC2,uC1,heat*2.0):mix(uC1,uC0,heat*2.0-1.0),uHeat);
   c=mix(c,vec3(1),uCore*smoothstep(.45,1.0,body)*(1.0-vU*.6))*mix(t.rgb,vec3(1),uHeat*.6)*uEmit;
-  frag=vec4(c*split*a, a*uAdd);            // alfa premultiplicado: 0 = suma pura
+  frag=vec4(c*split*a, min(1.0,a*uAdd));            // alfa premultiplicado: 0 = suma pura
 }
 """.replace("//SOLIDLIB", SOLID_LIB).replace("FRAMEMIX", "uFlipMix*fract(vFrame)").replace("uniform vec2 uScroll", "uniform float uFlipMix; uniform vec2 uScroll")
 

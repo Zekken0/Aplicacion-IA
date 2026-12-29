@@ -7,15 +7,15 @@ import re
 import sys
 from pathlib import Path
 
-from .properties import DURATION, HIT_PROPS, PROPS, SOUND_PROPS
+from .properties import BACKDROPS, DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 9
+FORMAT, FORMAT_VERSION = "vfx-studio", 10
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
               "Estilo anime", "Estilo soulslike", "Acción y leyendas",
               "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas", "Dragones y energía viva", "Naturaleza, tinta y cosmos",
-              "Láseres", "Tornados y explosiones", "Campos de energía"]
+              "Láseres", "Tornados y explosiones", "Campos de energía", "Tajos de tinta"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -61,7 +61,7 @@ def new_sound(clips, name="Sonido", **values):
 
 def new_effect(name="Efecto nuevo", category=USER_CATEGORY, description="", layers=None, duration=3.0, **extra):
     e = {"name": name, "category": category, "description": description, "duration": float(duration),
-         "steps": [], "tips": [], "hits": [], "sounds": [], "camera": [], "layers": layers or [new_layer("Partículas")]}
+         "steps": [], "tips": [], "hits": [], "sounds": [], "camera": [], "backdrop": "", "layers": layers or [new_layer("Partículas")]}
     e.update(extra)
     return e
 
@@ -121,6 +121,7 @@ def validate(d):
         s = new_sound(raw["clips"], str(raw.get("name") or f"Sonido {i}"), **{k: raw[k] for k in SOUND_PROPS if k in raw})
         s["muted"], s["hit"] = bool(raw.get("muted", False)), raw.get("hit") if raw.get("hit") in ids else 0
         out["sounds"].append(s)
+    out["backdrop"] = d.get("backdrop") if d.get("backdrop") in BACKDROPS else ""
     shots = d.get("camera", [])
     if not isinstance(shots, list) or len(shots) > 64:
         raise ValueError("Las tomas de cámara no son válidas.")

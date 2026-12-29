@@ -547,7 +547,7 @@ def by_name(name):
     return next(e for e in ALL if e["name"] == name)
 
 
-from . import combos, realistas, estilos, portales, espadachin, resonancia, iconos, invocaciones, estudios, colecciones  # noqa: E402,F401  (añaden sus prefabs a ALL)
+from . import combos, realistas, estilos, portales, espadachin, resonancia, iconos, invocaciones, estudios, colecciones, tinta  # noqa: E402,F401  (añaden sus prefabs a ALL)
 
 from . import sound, soundtrack  # noqa: E402
 

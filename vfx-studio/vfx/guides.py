@@ -166,6 +166,14 @@ Si la mueves durante la reproducción, tomas el control hasta volver al inicio. 
 <li><b>Hélice:</b> en «Tornado», una textura de línea recta («haz») con «Torsión» 2 se convierte en espiral.</li>
 <li><b>Campo:</b> neón fino, disco casi transparente, emblema en el centro y un muro bajo con dibujos.</li>
 <li><b>Explosión:</b> cúpula blanca de 0.1 s, manto que se abre, esfera y restos del elemento.</li></ul>
+
+<h3>19. Tajos de tinta: brillar con negro</h3>
+<p>Un corte oscuro impresiona más que uno luminoso porque deja ver el destello. Abre <b>Tajo de tinta</b> y mira sus capas:</p>
+<ol><li><b>Cuerpo:</b> mezcla «Alfa», casi negro, con «Erosión» alta para que se deshaga.</li>
+<li><b>Venas:</b> mezcla «Aditiva»; duran la mitad que la tinta.</li>
+<li><b>Filo:</b> blanco, «Barrido» alto y muy breve. Es la hoja que pasa.</li>
+<li><b>Estela:</b> color apagado que asoma al final.</li></ol>
+<p>Prueba siempre con <b>fondo gris o claro</b>: el negro no se ve sobre negro. Para una ráfaga, lanza un corte cada 0.1 s y deja que la tinta se acumule.</p>
 """
 
 SHORTCUTS = """

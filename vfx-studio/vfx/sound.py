@@ -358,6 +358,8 @@ RECIPES = {
     "Tajo ligero": _r("Silbido y choque breve.", ("tajo_rapido", -.04, dict(volume=-5)), ("cuchilla", 0, dict(volume=-7))),
     "Tajo de espada": _r("Hoja, contacto y brillo metálico.", ("tajo_espada", -.05, dict(volume=-3)), ("golpe_carne", 0, dict(volume=-5)), ("metal_vibrante", .02, dict(volume=-20, anchor="Inicio"))),
     "Tajo pesado": _r("Aire, golpe grave y cola metálica.", ("tajo_pesado", -.08, dict(volume=-3, pitch=.75)), ("golpe_estallido", 0, dict(volume=-3, pitch=.85)), ("golpe_fuerte", 0, dict(volume=-4)), ("grave_profundo", 0, dict(volume=-7))),
+    "Tajo de tinta": _r("Hoja rápida, pincel mojado y un fondo viscoso.", ("tajo_rapido", -.05, dict(volume=-3)), ("pincelada", -.02, dict(volume=-4, pitch=1.25)), ("viscoso", .03, dict(volume=-11, pitch=.8))),
+    "Erupción de tinta": _r("El suelo revienta: graves, roca, líquido y sombra.", ("explosion_grave", 0, dict(volume=-1)), ("roca_romper", .02, dict(volume=-3)), ("magia_oscura", 0, dict(volume=-6, pitch=.8)), ("agua_salpicar", .04, dict(volume=-8, pitch=.7)), ("roca_caer", .35, dict(volume=-11))),
     "Tajo de agua": _r("Hoja envuelta en una ola.", ("tajo_espada", -.05, dict(volume=-6)), ("agua_hechizo", 0, dict(volume=-3)), ("agua_salpicar", .06, dict(volume=-7))),
     "Tajo de fuego": _r("Hoja en llamas.", ("tajo_pesado", -.06, dict(volume=-6)), ("fuego_soplo", 0, dict(volume=-3)), ("fuego_hechizo", 0, dict(volume=-5))),
     "Flor que estalla": _r("Naturaleza corrupta que se abre.", ("magia_naturaleza", 0, dict(volume=-2, pitch=.85)), ("viscoso", .03, dict(volume=-9, pitch=.8)), ("onda_expansiva", 0, dict(volume=-9, anchor="Inicio"))),

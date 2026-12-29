@@ -1112,7 +1112,60 @@ def emblems():
     save("espuma", np.clip((e + .30 * ss(.56, .62, c)) * ss(.98, .55, r), 0, 1) * border(n))
 
 
+
+# ------------------------------------------------------------------ tinta viva: tajos con raíces
+def ink():
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    n = 512
+    y, u = np.mgrid[0:n, 0:n] / n
+    v = 1 - y                                       # 1 = filo exterior del tajo, 0 = interior
+
+    def ridges(seed, bx, stretch, warp, slant=.0):
+        """Red de filamentos ramificados: ruido con crestas sobre coordenadas torcidas."""
+        a, b, c = fbm(n, 4, seed, 5), fbm(n, 4, seed + 1, 5), fbm(n, 9, seed + 2, 4)
+        U = u * bx + (a - .5) * warp + slant * v
+        V = y * stretch + (b - .5) * warp
+        out, amp = np.zeros((n, n)), 1.0
+        for k in range(3):
+            r = map_coordinates(fbm(n, 4, seed + 5 + k, 3), [(V * 2 ** k * n) % n, (U * 2 ** k * n) % n], order=1, mode="wrap")
+            out += amp * (1 - np.abs(2 * r - 1)) ** 2.6
+            amp *= .55
+        return norm(out + .18 * c)
+    ends = ss(0, .05, u) * ss(1, .93, u)
+    for name, seed in (("tinta_raices", 301), ("tinta_raices_b", 340)):
+        r = ridges(seed, 1.6, .75, .55, .25)
+        edge = .955 + .03 * (fbm(n, 7, seed + 20, 4) - .5) * 2
+        need = .12 + .80 * np.clip((edge - v) / .92, 0, 1) ** .62          # cuanto más lejos del filo, más fino
+        a = ss(need - .05, need + .05, r) * ss(.012, -.012, v - edge)
+        body = ss(.78, .93, v) * ss(.012, -.012, v - edge)
+        a = np.clip(np.maximum(a, body * (.75 + .25 * r)), 0, 1)
+        shade = np.clip(.25 + .9 * ss(.55, .95, r) * ss(.35, .95, v), 0, 1)
+        save(name, a * ends * ss(0, .10, v), shade)
+    r = ridges(377, 2.2, 1.0, .5, .3)
+    q = np.exp(-(np.abs(r - .62) / .035) ** 2) + .8 * ss(.80, .95, r)
+    rim = np.exp(-((v - .925 - .07 * (fbm(n, 6, 380, 5) - .5)) / .016) ** 2)
+    save("tinta_venas", np.clip((q * ss(.50, .92, v) ** 1.4 * .95 + rim * 1.1) * ss(.985, .955, v), 0, 1) * ends)
+    fib = norm(map_coordinates(fbm(n, 5, 391, 5), [(v * 1.5 * n) % n, (u * .35 * n) % n], order=1, mode="wrap"))
+    blade = ss(.60, .90, v) * ss(.99, .955, v)
+    save("tinta_filo", np.clip(blade * (.45 + .75 * fib) + np.exp(-((v - .945) / .016) ** 2), 0, 1) * ends)
+    save("tinta_estela", np.clip(ss(.42, .75, fib) * ss(.35, .9, v) * ss(.99, .95, v), 0, 1) * ends)
+    # salpicón: líquido que revienta contra el suelo, con agujeros y puntas
+    X, Y, R, th = grid(n)
+    a = th / TAU % 1
+    b = fbm(n, 4, 401, 5)
+    P = lambda k, w, o: norm(map_coordinates(b, [((np.broadcast_to(w, a.shape) + o) * n) % n, (a * k * n) % n], order=1, mode="wrap"))
+    lobes = P(3, 0, .2) * .55 + P(7, 0, .5) * .45
+    rim = .30 + .62 * norm(lobes) ** 1.7
+    d = R - rim
+    hole = ss(.60, .72, ridges(420, 2, 2, .5)) * ss(.12, .35, R)
+    save("salpicon", np.clip(ss(.015, -.015, d) * (.62 + .25 * P(8, R * .2, .1)) * (1 - .85 * hole) + .9 * np.exp(-(d / .016) ** 2), 0, 1) * border(n))
+    # sombra radial: chorros de tinta que se quedan pegados al suelo
+    st = P(9, R * .16, .3) ** 1.6
+    L = .30 + .66 * norm(P(5, 0, .7) + .8 * P(13, 0, .1)) ** 1.5
+    save("tinta_radial", np.clip(ss(L, L * .45, R) * (.35 + 1.0 * st), 0, 1) * border(n))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance(); cosmic(); emblems()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance(); cosmic(); emblems(); ink()
     print(len(list(OUT.glob("*.png"))), "texturas")

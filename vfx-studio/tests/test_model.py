@@ -26,7 +26,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 214 and len(materials.ALL) >= 149
+    assert len(prefabs.ALL) >= 222 and len(materials.ALL) >= 154
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 7
@@ -247,3 +247,20 @@ def test_mask_and_shape_gradient_export():
     e = model.new_effect("x", layers=[model.new_layer("c", mask="Gota", gradient="Forma", texture="contornos")])
     text, textures, _ = godot_export.build(e, "t")
     assert "forma_gota" in textures and "shader_parameter/mask" in text and "spread" in text
+
+
+def test_backdrop():
+    """El fondo recomendado se guarda, se valida y no se exige en proyectos antiguos."""
+    e = prefabs.by_name("Tajo de tinta")
+    assert model.validate(e)["backdrop"] == "Fondo gris"
+    assert model.validate({**e, "backdrop": "inventado"})["backdrop"] == ""
+    assert model.validate({k: v for k, v in e.items() if k != "backdrop"})["backdrop"] == ""
+
+
+def test_single_ink_slash_starts_on_time(tmp_path):
+    """Una capa de una sola pieza no se ordena por profundidad: en Godot aparecería tarde respecto al filo."""
+    path = tmp_path / "tajo.tscn"
+    godot_export.export(prefabs.by_name("Tajo de tinta"), path, TEXTURES)
+    text = path.read_text(encoding="utf-8")
+    node = lambda n: text[text.index(f'[node name="{n}"'):].split("\n\n")[0]
+    assert "draw_order" not in node("Cuerpo de tinta") and "draw_order" in node("Humo negro")

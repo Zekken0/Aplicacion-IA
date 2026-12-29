@@ -275,9 +275,10 @@ class Player:
         return False
 
     def close(self):
-        if self.device:
-            self.device.close()
-            self.device = None
+        device, self.device = self.device, None
+        self.error = self.error or "cerrado"      # no se vuelve a abrir
+        if device:
+            device.close()
 
     def _stream(self):
         frames = yield b""

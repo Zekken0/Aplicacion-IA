@@ -1102,4 +1102,8 @@ def main(argv=None):
         files = [a for a in argv[1:] if a.lower().endswith(".json")]
         if files:
             w.open_path(files[0])
-    return app.exec()
+    code = app.exec()
+    # El hilo de audio debe parar antes de que Python termine: después se bloquearían mutuamente.
+    w.preview.play(False)
+    w.player.close()
+    return code

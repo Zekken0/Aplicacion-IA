@@ -441,6 +441,9 @@ func _pegar(a_quien: Node3D) -> bool:
 	var otro := _cerebro_de(a_quien)
 	var cuanto := dano * randf_range(0.8, 1.2)
 	if otro != null:
+		if otro.especie in presas:  # a su presa la muerde donde mas dano hace, y la deja sin aliento
+			cuanto *= 1.7
+			otro._aliento *= 0.5
 		otro.herir(cuanto, _yo)
 		return not otro.muerto and otro.vida_maxima > 0.0
 	for f in ["herir", "recibir_dano", "take_damage"]:
@@ -914,7 +917,7 @@ func _decidir_rumbo() -> void:
 				if _acecha > 0.0:
 					_quiere = trotar if trotar > 0.0 and quiero.length() > 18.0 else andar * 1.6
 				elif otro != null and otro.correr * otro._escala > correr * _escala:
-					_quiere = minf(correr * 2.2, otro.correr * otro._escala / _escala * (0.86 + 0.42 * _aliento))
+					_quiere = minf(correr * 2.2, otro.correr * otro._escala / _escala * (0.95 + 0.42 * _aliento))
 		"alerta", "quieto":
 			return
 		_:
@@ -1178,12 +1181,12 @@ func _cazar(dt: float) -> void:
 			_resta = maxf(_resta, 4.0)
 			_golpe = 1.0
 			if golpe != "":
-				_golpe = minf(_dura(golpe), 1.3)
-				_poner(golpe, clampf(_dura(golpe) / 1.3, 1.0, 1.8), true)
+				_golpe = minf(_dura(golpe), 0.75 if otro != null and otro.especie in presas else 1.3)
+				_poner(golpe, clampf(_dura(golpe) / _golpe, 1.0, 1.8), true)
 			return
 		var comida: bool = otro != null and otro.muerto
 		_enfado = null
-		_hambre = randf_range(90.0, 180.0) if comida else randf_range(50.0, 110.0)
+		_hambre = randf_range(240.0, 480.0) if comida else randf_range(50.0, 110.0)
 		_aliento = minf(_aliento, 0.55)
 		_pararse()
 		if golpe != "":

@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from . import shaders as S
-from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS
+from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS, WORLDS
 
 GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4)}
 SOLID = {"Terreno", "Bloque"}        # escriben profundidad
@@ -179,6 +179,7 @@ class Preview(QOpenGLWidget):
             self.p_dummy = Program(S.DUMMY_VS, S.DUMMY_FS)
             self.vao = gl.glGenVertexArrays(1)
             self.tex = {n: self._texture(n) for n in (*TEXTURES, *filter(None, SURFACES.values()))}
+            self.worlds = {}                   # se cargan al usarse: son grandes
             self._fbo = self._size = None
             self._ok = True
         except Exception as e:  # controladores sin OpenGL 3.3: la app sigue sin vista previa
@@ -186,8 +187,13 @@ class Preview(QOpenGLWidget):
             # Fuera de initializeGL: un diálogo aquí bloquearía el contexto.
             QTimer.singleShot(0, lambda m=str(e): self.failed.emit(m))
 
-    def _texture(self, name):
-        img = QImage(str(self.texture_dir / f"{name}.png"))
+    def _world(self, name):
+        if name not in self.worlds:
+            self.worlds[name] = self._texture(name, self.texture_dir.parent / "worlds" / f"{name}.jpg")
+        return self.worlds[name]
+
+    def _texture(self, name, path=None):
+        img = QImage(str(path or self.texture_dir / f"{name}.png"))
         if img.isNull():
             raise RuntimeError(f"No se encontró la textura {name}.png")
         img = img.convertToFormat(QImage.Format.Format_RGBA8888).flipped(Qt.Orientation.Vertical)
@@ -306,6 +312,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform1i(p["uNoise"], 1)
         gl.glUniform1i(p["uSurf"], 2)
         gl.glUniform1i(p["uScene"], 3)
+        gl.glUniform1i(p["uPano"], 4)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex["ruido"])
         gl.glActiveTexture(gl.GL_TEXTURE0)
@@ -356,6 +363,13 @@ class Preview(QOpenGLWidget):
                 gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glUniform1i(p["uFlipbook"], int(l["texture"] in FLIPBOOKS))
             gl.glUniform1f(p["uFlipMix"], 0.0 if l["texture"] in VARIANTS or l["flipbook"] <= 0 else 1.0)
+            pano = WORLDS[l["world"]] if l["render"] not in SOLID else None
+            gl.glUniform1i(p["uWorld"], int(pano is not None))
+            if pano:
+                gl.glActiveTexture(gl.GL_TEXTURE4)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, self._world(pano))
+                gl.glActiveTexture(gl.GL_TEXTURE0)
+                gl.glUniform1f(p["uWorldYaw"], l["world_yaw"] / 360)
             refract = l["blend"] == "Refracción" and l["render"] not in SOLID
             gl.glUniform1i(p["uRefract"], int(refract))
             if refract:

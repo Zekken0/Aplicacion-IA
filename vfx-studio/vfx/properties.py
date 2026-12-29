@@ -56,6 +56,8 @@ TEXTURES = (
     "corazon", "estrella_solida", "hojas_reales",
     # estilos de juegos (generadas)
     "pincel", "tinta", "ola", "mariposa", "vidrio_roto", "acrecion", "cruz_luz", "lineas_velocidad", "espada", "sello_geo", "sello_peligro",
+    # portales: silueta y su borde
+    "forma_grieta", "borde_grieta", "forma_puerta", "borde_puerta", "forma_arco", "borde_arco", "forma_ovalo", "borde_ovalo", "bloques", "dragon", "fenix",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
@@ -70,6 +72,8 @@ VARIANTS = {"pincel", "tinta", "roca", "cristal", "runas", "nube", "poligono", "
             "humo_variado", "hojas_reales", "rayo_grueso"}
 SURFACES = {"Lisa": None, "Roca": "sup_roca", "Roca oscura": "sup_roca_oscura", "Tierra": "sup_tierra", "Lava": "sup_lava", "Hielo": "sup_hielo",
             "Nieve": "sup_nieve"}
+WORLDS = {"Ninguno": None, "Galaxia": "galaxia", "Infierno": "infierno", "Dimensión oscura": "oscura", "Selva": "selva", "Bosque brumoso": "bosque", "Cascada": "cascada", "Bosque nevado": "nieve",
+          "Desierto": "desierto", "Playa": "playa", "Mar de nubes": "nubes", "Noche estrellada": "noche", "Ruinas": "ruinas", "Ciudad": "ciudad"}
 GLOWING = {"Lava"}          # su canal alfa indica qué zonas emiten luz
 
 RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque")
@@ -603,6 +607,24 @@ _P = [
         1, "Una textura de 512 px más por material. Bajo.",
         "«Lava» brilla por sí sola: sube la intensidad de brillo para que ilumine."),
         options=tuple(SURFACES), samples=("Lisa", "Roca")),
+    Prop("world", "World Interior", "Mundo interior", "Material", "enum", "Ninguno", H(
+        "Convierte la forma de la capa en una ventana a otro lugar.",
+        "La textura decide la silueta del portal y dentro se ve un panorama de 360° que se mueve con la cámara, como si estuviera de verdad al otro lado.",
+        "En portales, espejos, bolas de cristal y grietas dimensionales. Usa mezcla Alfa y color blanco.",
+        "Mundos con contraste (Infierno, Galaxia) destacan mucho sobre la escena.",
+        "«Ninguno» deja la capa normal.",
+        1, "Una lectura de textura por píxel, sin volver a dibujar ninguna escena. Cada mundo ocupa unos 8 MB de memoria gráfica.",
+        "Añade un poco de distorsión para que el interior ondule como agua. Prueba en «Esfera»: parece una bola de cristal."),
+        options=tuple(WORLDS), samples=("Ninguno", "Galaxia")),
+    Prop("world_yaw", "World Rotation", "Giro del mundo", "Material", "float", 0.0, H(
+        "Elige hacia qué parte del panorama mira el portal. Solo afecta si hay un mundo interior.",
+        "Gira el paisaje sin mover el portal.",
+        "Para encuadrar el sol, una montaña o la Vía Láctea en el centro.",
+        "Gira hacia un lado.",
+        "Gira hacia el contrario.",
+        0, "No tiene coste.",
+        "Búscale el encuadre con la cámara de frente: es el ángulo que verá el jugador."),
+        -180, 180, 0, "°", samples=(-90, 90)),
     Prop("erosion", "Erosion / Dissolve", "Erosión", "Material", "float", 0.0, H(
         "Deshace la partícula con ruido a medida que envejece.",
         "En lugar de volverse transparente, se rompe en jirones.",

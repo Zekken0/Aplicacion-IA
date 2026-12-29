@@ -11,6 +11,7 @@ Las demás texturas de esta carpeta las genera `tools/make_textures.py`.
 | rayo_grueso | wreaderror | https://opengameart.org/content/lightning |
 | zarpazo_dragon, cortes_multiples | metashinryu | https://opengameart.org/content/slash-effect-collection |
 | sup_roca (Rock030), sup_roca_oscura (Rock058), sup_tierra (Ground068), sup_lava (Lava004), sup_hielo (Ice002), sup_nieve (Snow006), hojas_reales (LeafSet014, LeafSet024) | ambientCG | https://ambientcg.com |
+| worlds: selva (rainforest_trail), bosque (misty_pines), nieve (snowy_forest_path_01), desierto e infierno (goegap), cascada (blue_grotto), playa (secluded_beach), nubes (kloppenheim_06_puresky), noche (rogland_clear_night), ruinas (roofless_ruins), ciudad (shanghai_bund) | Poly Haven | https://polyhaven.com/hdris |
 
 Se han recortado, reducido o convertido a gris con `tools/import_assets.py`.
 

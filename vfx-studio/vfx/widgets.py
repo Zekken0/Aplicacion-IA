@@ -399,14 +399,14 @@ class HitDialog(QDialog):
     """Elegir un prefab y colocarlo como golpe del combo."""
     PLACE = ("pos_x", "height", "pos_z", "yaw", "roll")
 
-    def __init__(self, effects, icon, time, parent=None):
+    def __init__(self, effects, icon, time, parent=None, title="Añadir golpe al combo"):
         super().__init__(parent)
-        self.setWindowTitle("Añadir golpe al combo")
+        self.setWindowTitle(title)
         self.resize(820, 620)
         lay = QHBoxLayout(self)
         left = QVBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Buscar golpe…")
+        self.search.setPlaceholderText("Buscar efecto…")
         self.search.setAccessibleName("Buscar golpe")
         self.search.textChanged.connect(self._filter)
         self.list = QListWidget()

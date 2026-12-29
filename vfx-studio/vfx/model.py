@@ -9,11 +9,12 @@ from pathlib import Path
 
 from .properties import DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 5
+FORMAT, FORMAT_VERSION = "vfx-studio", 6
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
-              "Estilo anime", "Estilo soulslike", "Acción y leyendas"]
+              "Estilo anime", "Estilo soulslike", "Acción y leyendas",
+              "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -311,15 +312,17 @@ def _fit_duration(effect):
     effect["duration"] = min(DURATION.hi, max(effect["duration"], round(end + .3, 2)))
 
 
-def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05, flash=0.0):
+def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05, flash=0.0, strict=True):
     """Añade una copia de `prefab` como golpe en el instante `time`. Devuelve los id nuevos.
 
-    Si el prefab ya es un combo, sus golpes se conservan, desplazados.
+    Si el prefab ya es un combo, sus golpes se conservan, desplazados. Con strict=False también
+    admite efectos continuos (portales, auras): se mezclan sin crear un golpe.
     """
-    if not can_be_hit(prefab):
+    loose = not can_be_hit(prefab)
+    if strict and loose:
         raise ValueError(f"«{prefab['name']}» es un efecto continuo y no puede ser un golpe. Elige uno en modo Ráfaga.")
     if len(effect["layers"]) + len(prefab["layers"]) > MAX_LAYERS:
-        raise ValueError(f"El combo superaría el máximo de {MAX_LAYERS} capas.")
+        raise ValueError(f"El efecto superaría el máximo de {MAX_LAYERS} capas.")
     p = copy.deepcopy(prefab)
     if scale_by != 1:
         scale(p, scale_by)
@@ -329,9 +332,12 @@ def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, ro
     if p["hits"]:
         ids = {h["id"]: nid + i for i, h in enumerate(p["hits"])}
         hits = [dict(h, id=ids[h["id"]], time=min(60.0, h["time"] + time)) for h in p["hits"]]
+    elif loose:
+        ids, hits = {}, []
     else:
         ids = {}
         hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop), flash=float(flash))]
+    first = 0 if loose else hits[0]["id"]
     a = math.radians(yaw)
     for l in p["layers"]:
         px, pz = l["pos_x"], l["pos_z"]
@@ -340,13 +346,15 @@ def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, ro
         moved["yaw"] = (moved["yaw"] + 180) % 360 - 180
         moved["roll"] = (moved["roll"] + 180) % 360 - 180
         l.update({k: min(PROPS[k].hi, max(PROPS[k].lo, float(v))) for k, v in moved.items()})
-        l["hit"] = ids.get(l["hit"], hits[0]["id"])
+        l["hit"] = ids.get(l["hit"], first)
     for s in p["sounds"]:
         s["time"] = min(60.0, s["time"] + float(time))
-        s["hit"] = ids.get(s["hit"], hits[0]["id"])
+        s["hit"] = ids.get(s["hit"], first)
     effect["sounds"] += p["sounds"]
     effect["layers"] += p["layers"]
     effect["hits"] = sorted(effect["hits"] + hits, key=lambda h: h["time"])
+    if loose:
+        effect["duration"] = max(effect["duration"], p["duration"])
     _fit_duration(effect)
     return [h["id"] for h in hits]
 

@@ -73,6 +73,8 @@ RELEVANT = {
     "terrain_depth": lambda l: l["render"] == "Terreno",
     "terrain_rim": lambda l: l["render"] == "Terreno",
     "terrain_rough": lambda l: l["render"] == "Terreno",
+    "world": lambda l: l["render"] not in ("Terreno", "Bloque"),
+    "world_yaw": lambda l: l["world"] != "Ninguno",
     "surface": lambda l: l["render"] in ("Terreno", "Bloque"),
     "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro"),
     "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
@@ -146,7 +148,7 @@ class Main(QMainWindow):
         bar.addWidget(self.redo_b)
         tools = QPushButton("Herramientas")
         menu = QMenu(tools)
-        for text, slot in (("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Exportar solo el sonido (WAV)…", self.export_wav)):
+        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Exportar solo el sonido (WAV)…", self.export_wav)):
             a = QAction(text, menu)
             a.triggered.connect(lambda _=False, s=slot: s())
             menu.addAction(a)
@@ -502,6 +504,13 @@ class Main(QMainWindow):
         if d.exec() == HitDialog.DialogCode.Accepted and d.effect():
             self.insert(d.effect(), **d.values())
 
+    def tool_combine(self):
+        """Mezcla cualquier efecto con el actual: un portal con un combo, un aura con un golpe…"""
+        options = prefabs.ALL + [x for _, x in model.user_effects()]
+        d = HitDialog(options, self._thumb, 0.0, self, "Combinar con otro efecto")
+        if d.exec() == HitDialog.DialogCode.Accepted and d.effect():
+            self.insert(d.effect(), strict=False, **d.values())
+
     def insert(self, prefab, **values):
         before = copy.deepcopy(self.effect)
         try:
@@ -512,8 +521,9 @@ class Main(QMainWindow):
         self._push("")
         self.effect = after
         self.refresh()
-        self._fill_hits(ids[0])
-        self.say(f"«{prefab['name']}» añadido al combo en {values['time']:.2f} s.")
+        if ids:
+            self._fill_hits(ids[0])
+        self.say(f"«{prefab['name']}» añadido en {values['time']:.2f} s.")
 
     def repeat_hit(self):
         h = self._hit()

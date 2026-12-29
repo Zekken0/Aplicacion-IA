@@ -1,6 +1,6 @@
 # VFX Studio 6
 
-Editor de efectos de partículas para aprender y producir: 116 prefabs por capas, 117 materiales,
+Editor de efectos de partículas para aprender y producir: 164 prefabs por capas, 125 materiales, 13 mundos para portales,
 106 texturas, 7 acabados de superficie, 355 sonidos y ayuda en cada parámetro.
 
 ## Ejecutar
@@ -37,6 +37,7 @@ El resultado queda en `dist/VFX Studio.exe`. GitHub Actions también lo compila 
 - Versión: Godot 4.3 o superior. Probado con 4.4.1.
 - Renderizador **Forward+** o **Mobile**: el modo Compatibilidad no dibuja las estelas.
 - Para que brille como en la vista previa, activa **Glow** en tu `WorldEnvironment`.
+- En el renderizador *Compatibility*, Glow y la refracción no se llevan bien: aparece un aro oscuro. Usa Forward+ o quita las capas de refracción.
 - Desde código: `efecto.loop = false`, `efecto.autoplay = false` y `efecto.play()` en el momento del golpe.
 
 - Combos: conecta la señal `hit(index, hit_name)` para aplicar daño o sonido en cada golpe.

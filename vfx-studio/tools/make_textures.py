@@ -627,7 +627,76 @@ def styles():
     save("sello_peligro", glow_line(a * ss(.24, .4, fbm(N, 16, 5, 3) + .1), .8, 7) * border())
 
 
+
+# ------------------------------------------------------------------ portales
+def portals():
+    """Siluetas (se rellenan con un mundo) y sus bordes luminosos, a 512 px."""
+    n = 512
+    x, y, r, th = grid(n)
+
+    def pair(name, d):
+        """d: distancia con signo aproximada (negativa dentro)."""
+        save(f"forma_{name}", ss(.012, -.012, d))
+        nz = fbm(n, 6, 610, 4)
+        save(f"borde_{name}", np.clip(np.exp(-(d / .012) ** 2) + .65 * np.exp(-(np.abs(d) / .05)) * (.5 + nz) + .3 * np.exp(-(np.abs(d) / .13)) * nz, 0, 1) * border(n))
+    # grieta: desgarro vertical de bordes quebrados
+    rng = np.random.default_rng(44)
+    ys = np.linspace(-1, 1, 23)
+    side = lambda s: np.interp(y[:, 0], ys, s * (.34 * np.clip(np.cos(ys * 1.62), 0, 1) ** 1.2 + rng.uniform(-.09, .09, 23)) * (np.abs(ys) < .86) + 0)
+    mid = np.interp(y[:, 0], ys, rng.uniform(-.07, .07, 23))
+    a, b = np.maximum(side(1), 0) + mid, np.minimum(side(-1), 0) + mid
+    pair("grieta", np.maximum(np.maximum(x - a[:, None], b[:, None] - x), np.abs(y) - .84) + np.where((a - b)[:, None] < .02, .02, 0))
+    pair("puerta", np.maximum(np.abs(x) - .5, np.abs(y) - .82))
+    arch = np.where(y > .3, np.hypot(x, y - .3) - .52, np.maximum(np.abs(x) - .52, -.86 - y))
+    pair("arco", arch)
+    pair("ovalo", (np.hypot(x / .55, y / .88) - 1) * .62)
+    # bloques: textura cuadriculada de remolinos, repetible, al estilo de los mundos de cubos
+    m = 32
+    g = np.random.default_rng(9)
+    v, u = np.mgrid[0:m, 0:m] / m * TAU
+    q = np.sin(u + 1.7 * np.sin(v + .5)) * .5 + np.sin(2 * v + 1.3 * np.sin(u)) * .35 + g.random((m, m)) * .5
+    q = np.floor(norm(q) * 6) / 5
+    im = Image.fromarray((np.dstack([np.full((m, m), 255), 60 + q * 195])).astype(np.uint8), "LA").resize((256, 256), Image.NEAREST)
+    im.save(OUT / "bloques.png", optimize=True)
+
+    # dragón y fénix: siluetas de energía dibujadas con trazos propios
+    def dragon(d, s):
+        t = np.linspace(0, 1, 90)
+        px, py = .5 + .20 * np.sin(t * 9) * (1 - t * .25), .90 - .66 * t
+        for k, (a, b) in enumerate(zip(px, py)):
+            w = s * (.012 + .050 * np.sin(np.pi * min(1, t[k] * 1.05)) ** .8)
+            d.ellipse([a * s - w, b * s - w, a * s + w, b * s + w], fill=205)
+            if k % 5 == 0 and k:
+                nx, ny = py[k] - py[k - 1], -(px[k] - px[k - 1])
+                l = np.hypot(nx, ny) + 1e-6
+                for q in (1, -1):
+                    d.polygon([(a * s + q * nx / l * w, b * s + q * ny / l * w), (a * s + q * nx / l * w * 2.3, (b + .02) * s + q * ny / l * w * 2.3), ((a + .015) * s + q * nx / l * w, (b + .035) * s + q * ny / l * w)], fill=255)
+        hx, hy = px[-1], py[-1]
+        P = lambda pts: [((hx + a) * s, (hy + b) * s) for a, b in pts]
+        d.polygon(P([(-.05, .05), (.05, .05), (.085, -.03), (.055, -.085), (.022, -.16), (0, -.175), (-.022, -.16), (-.055, -.085), (-.085, -.03)]), fill=240)
+        for q in (1, -1):
+            d.polygon(P([(q * .05, -.02), (q * .20, .06), (q * .15, .10), (q * .06, .03)]), fill=255)
+            d.line(P([(q * .03, -.12), (q * .15, -.17), (q * .22, -.12)]), fill=255, width=int(s * .008))
+            d.polygon(P([(q * .02, -.055), (q * .055, -.075), (q * .045, -.04)]), fill=0)
+    save("dragon", glow_line(draw(dragon, 512, scale=2) * (.7 + .5 * fbm(n, 8, 71)), 1, 8) * border(n))
+
+    def fenix(d, s):
+        P = lambda pts: [((.5 + a) * s, (.5 + b) * s) for a, b in pts]
+        for q in (1, -1):
+            for k in range(9):
+                a = .15 + k * .13
+                l = .47 - .025 * k
+                tip = (q * l * np.cos(a), -l * np.sin(a) * 1.0 + .02 + k * .012)
+                d.polygon(P([(q * .03, .02 + k * .006), (q * (l * .55) * np.cos(a + .10), -(l * .55) * np.sin(a + .10)), tip, (q * (l * .6) * np.cos(a - .09), -(l * .6) * np.sin(a - .09) + .03)]), fill=int(150 + 11 * k))
+        for k in range(-3, 4):
+            d.polygon(P([(k * .012 - .01, .08), (k * .055, .46 - abs(k) * .045), (k * .012 + .012, .08)]), fill=215)
+        d.polygon(P([(-.045, .10), (.045, .10), (.05, -.05), (.02, -.19), (0, -.24), (-.02, -.19), (-.05, -.05)]), fill=255)
+        for k in (-1, 0, 1):
+            d.line(P([(0, -.22), (k * .05, -.31)]), fill=255, width=int(s * .008))
+    save("fenix", glow_line(draw(fenix, 512, scale=2) * (.6 + .6 * fbm(n, 8, 72)), 1, 8) * border(n))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals()
     print(len(list(OUT.glob("*.png"))), "texturas")

@@ -8,7 +8,7 @@ import shutil
 from pathlib import Path
 
 from .model import slug, validate, write_atomic
-from .properties import FLIPBOOKS, GLOWING, SURFACES, VARIANTS
+from .properties import FLIPBOOKS, GLOWING, SURFACES, VARIANTS, WORLDS
 from .renderer import rotation
 from .sound import write_wav
 
@@ -243,7 +243,7 @@ uniform vec2 tile = vec2(1.0);
 uniform vec2 cells = vec2(1.0);
 uniform float heat = 0.0;
 uniform float toon = 0.0;
-%(refdecl)suniform vec3 hot = vec3(1.0);
+%(refdecl)s%(worlddecl)suniform vec3 hot = vec3(1.0);
 uniform vec3 warm = vec3(1.0);
 uniform vec3 cold = vec3(1.0);
 varying float age;
@@ -268,11 +268,11 @@ void fragment() {
 	float h = p.y;
 	vec2 q = p * tile - scroll * TIME;
 	if (distortion > 0.0) {
-		q += (vec2(texture(noise, p * 0.7 + vec2(rnd, TIME * 0.35)).a, texture(noise, p * 0.7 + vec2(TIME * 0.13, rnd + TIME * 0.27)).a) - 0.5) * distortion * 0.6;
+		q += (vec2(texture(noise, p * 0.7 + vec2(rnd, TIME * 0.35)).a, texture(noise, p * 0.7 + vec2(TIME * 0.13, rnd + TIME * 0.27)).a) - 0.5) * distortion * 0.6;%(clampuv)s
 	}
 %(sample)s
 	float a = t.a;
-	if (erosion > 0.0) {
+%(edgefade)s	if (erosion > 0.0) {
 		float th = erosion * age * (1.0 + erosion_soft) - erosion_soft;
 		a *= smoothstep(th, th + erosion_soft, texture(noise, p * 0.8 + vec2(rnd, rnd * 3.7)).a);
 	}
@@ -290,7 +290,7 @@ void fragment() {
 	c = mix(c, vec3(1.0), core * smoothstep(0.45, 1.0, body) * (1.0 - age * 0.6));
 	ALBEDO = c * mix(t.rgb, vec3(1.0), heat * 0.6) * emission_power;
 	ALPHA = clamp(a * tint.a * boost * (1.0 - flicker * fl), 0.0, 1.0);
-%(refract)s}
+%(refract)s%(world)s}
 '''
 _BILLBOARD = '''	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
 	float s = sin(INSTANCE_CUSTOM.x);
@@ -310,6 +310,12 @@ _MESH = '''	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 '''
 
 
+_WORLD = '''	vec2 wobble = (vec2(texture(noise, p * 1.3 + vec2(TIME * 0.06, 0.0)).a, texture(noise, p * 1.3 + vec2(0.4, TIME * 0.07)).a) - 0.5) * distortion * 0.35;
+	vec3 look = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD);
+	look = normalize(look + vec3(wobble, 0.0));
+	vec3 beyond = textureLod(pano, vec2(atan(look.z, look.x) / TAU + world_yaw, 0.5 - asin(clamp(look.y, -1.0, 1.0)) / PI), 0.0).rgb;
+	ALBEDO = pow(tint.rgb * beyond, vec3(2.2)) * emission_power;
+'''
 _REFRACT = '''	float mask = ALPHA;
 	vec2 du = vec2(pick(q + vec2(0.025, 0.0)).a - pick(q - vec2(0.025, 0.0)).a, pick(q + vec2(0.0, 0.025)).a - pick(q - vec2(0.0, 0.025)).a) / 0.05;
 	vec2 slope = vec2(dot(du, dFdx(p * tile)), dot(du, dFdy(p * tile))) * tint.a * VIEWPORT_SIZE.y * 0.012;
@@ -449,6 +455,7 @@ def shader_code(layer):
         return _TERRAIN
     if r == "Bloque":
         return _BLOCK
+    still = layer["texture"] not in FLIPBOOKS and all(layer[k] == v for k, v in (("tile_x", 1), ("tile_y", 1), ("scroll_x", 0), ("scroll_y", 0)))
     if layer["texture"] in FLIPBOOKS:
         sample = ("\tfloat count = cells.x * cells.y;\n"
                   "\tfloat f = flipbook <= 0.0 ? floor(rnd * count * 0.999) : (flipbook > 1.0 ? age * flipbook * count + floor(rnd * count * 0.999) : min(age * flipbook * count, count - 1.001));\n"
@@ -459,6 +466,10 @@ def shader_code(layer):
     return _SHADER % dict(
         blend="blend_mix" if layer["blend"] in ("Alfa", "Refracción") else "blend_add",
         refdecl="uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;\n" if layer["blend"] == "Refracción" else "",
+        edgefade="\tvec2 margin = min(p, 1.0 - p);\n\ta *= smoothstep(0.0, 0.07, min(margin.x, margin.y));\n" if layer["distortion"] > 0 and layer["render"] in ("Cartel", "Suelo") and still else "",
+        clampuv="\n\t\tq = clamp(q, vec2(0.004), vec2(0.996));" if still else "",
+        worlddecl="uniform sampler2D pano : filter_linear, repeat_enable;\nuniform float world_yaw = 0.0;\n" if WORLDS[layer["world"]] else "",
+        world=_WORLD if WORLDS[layer["world"]] else "",
         refract=_REFRACT if layer["blend"] == "Refracción" else "",
         trails=", particle_trails" if r == "Estela" else "",
         vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC}.get(r, ""),
@@ -577,6 +588,8 @@ def _layer_node(doc, l, index, ext, name):
     vec = lambda v: f"Vector3({', '.join(map(_n, v))})"
     cx, cy = FLIPBOOKS.get(l["texture"], (1, 1))
     refs = [f"shader_parameter/cells = Vector2({_n(cx)}, {_n(cy)})"]
+    if WORLDS[l["world"]]:
+        refs += [f'shader_parameter/pano = ExtResource("{ext["mundo_" + WORLDS[l["world"]]]}")', f"shader_parameter/world_yaw = {_n(l['world_yaw'] / 360)}"]
     if l["heat"] > 0:
         refs += [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("hot", "warm", "cold"), c)]
     if r == "Arco":
@@ -675,7 +688,7 @@ def _sound_nodes(effect, library, folder):
 def build(effect, folder, library=None, sound_folder=""):
     """Devuelve (texto de la escena, texturas usadas, sonidos usados). Las rutas son relativas a la escena."""
     e = validate(effect)
-    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
+    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {"mundo_" + WORLDS[l["world"]] for l in e["layers"] if WORLDS[l["world"]] and l["render"] not in ("Bloque", "Terreno")} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
     ext = {t: f"tex_{t}" for t in textures}
     doc, nodes, names = _Doc(), [], set()
     for i, l in enumerate(e["layers"]):
@@ -694,7 +707,7 @@ def build(effect, folder, library=None, sound_folder=""):
     script = doc.add("GDScript", f"script/source = {_s(SCRIPT % (_n(e['duration']), hits))}\n")
     root = "".join(ch for ch in e["name"] if ch not in '.:@/"%\\').strip() or "VFX"
     parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + len(files) + 1} format=3]\n"]
-    parts.append("\n".join(f'[ext_resource type="Texture2D" path="{folder}/{t}.png" id="{i}"]' for t, i in ext.items()) + "\n")
+    parts.append("\n".join(f'[ext_resource type="Texture2D" path="{folder}/{t}{".jpg" if t.startswith("mundo_") else ".png"}" id="{i}"]' for t, i in ext.items()) + "\n")
     if files:
         kinds = {".wav": "AudioStreamWAV", ".ogg": "AudioStreamOggVorbis", ".mp3": "AudioStreamMP3"}
         parts.append("\n".join(f'[ext_resource type="{kinds[Path(f).suffix]}" path="{sound_folder}/{f}" id="{i}"]' for f, i in files.values()) + "\n")
@@ -714,7 +727,10 @@ def export(effect, path, texture_dir, library=None):
     target = path.parent / folder
     target.mkdir(parents=True, exist_ok=True)
     for t in textures:
-        shutil.copyfile(Path(texture_dir) / f"{t}.png", target / f"{t}.png")
+        if t.startswith("mundo_"):
+            shutil.copyfile(Path(texture_dir).parent / "worlds" / f"{t[6:]}.jpg", target / f"{t}.jpg")
+        else:
+            shutil.copyfile(Path(texture_dir) / f"{t}.png", target / f"{t}.png")
     if files:
         (path.parent / sound_folder).mkdir(parents=True, exist_ok=True)
     for clip, (name, _) in files.items():

@@ -3,11 +3,11 @@ from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
           "Magia y símbolos", "Impacto", "Ciencia ficción",
-          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos"]
+          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos", "Portales"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
-        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon")
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon", "world", "world_yaw")
 # Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
 BASE = {k: PROPS[k].default for k in KEYS}
 
@@ -157,6 +157,15 @@ ALL = [
     M("Espada espectral", 11, "espada", ("#ffffff", "#7ab0ff", "#2a3aff"), "Espadas invocadas. Usa «Estirada» y proporción 4.", "Hoja de luz apuntando hacia delante.", emission_power=2.6, core=.5),
     M("Sello pétreo", 11, "sello_geo", ("#fff4d0", "#ffc04a", "#c0780a"), "Magia de tierra y escudos de piedra.", "Rombos geométricos concéntricos.", emission_power=2, core=.3),
     M("Aviso de peligro", 11, "sello_peligro", ("#ffe0d8", "#ff2a1a", "#8a0508"), "Ataques que no se pueden bloquear.", "Símbolo de alerta a pinceladas.", emission_power=2.6, core=.3),
+    # ---------------------------------------------------------- Portales
+    M("Ventana a la galaxia", 12, "disco", ("#ffffff", "#ffffff", "#ffffff"), "Portales espaciales. Úsalo en «Suelo» con inclinación 90.", "Interior con planetas y nebulosas que se mueve con la cámara.", blend="Alfa", world="Galaxia", emission_power=1.25),
+    M("Ventana al infierno", 12, "forma_arco", ("#ffffff", "#ffffff", "#ffffff"), "Puertas demoníacas.", "Desierto ardiente con ríos de lava.", blend="Alfa", world="Infierno", world_yaw=40, emission_power=1.3),
+    M("Ventana a la selva", 12, "forma_ovalo", ("#ffffff", "#ffffff", "#ffffff"), "Portales entre lugares reales.", "Selva luminosa.", blend="Alfa", world="Selva"),
+    M("Grieta dimensional", 12, "forma_grieta", ("#ffffff", "#ffffff", "#ffffff"), "Desgarros en el espacio.", "Rotura irregular que deja ver otra dimensión.", blend="Alfa", world="Dimensión oscura", emission_power=1.3, distortion=.3),
+    M("Horizonte de sucesos", 12, "causticas", ("#ffffff", "#5ab4ff", "#1a4ac0"), "Superficie de portal líquido.", "Agua vertical que ondula.", emission_power=1.4, distortion=.8, tile_x=1.5, tile_y=1.5),
+    M("Borde de grieta", 12, "borde_grieta", ("#ffffff", "#c08aff", "#5a1aff"), "Contorno de la grieta dimensional.", "Filo luminoso con halo.", emission_power=3, core=.6),
+    M("Espectro de dragón", 12, "dragon", ("#ffffff", "#5ae0ff", "#1a5aff"), "Técnicas definitivas e invocaciones.", "Dragón serpentino de energía.", emission_power=2.2, core=.4),
+    M("Espectro de fénix", 12, "fenix", ("#fff4c0", "#ff8a2a", "#c01a14"), "Renacimientos y técnicas de fuego.", "Ave de energía con las alas abiertas.", emission_power=2.2, core=.4),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

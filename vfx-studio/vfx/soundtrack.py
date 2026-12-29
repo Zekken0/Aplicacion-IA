@@ -145,6 +145,27 @@ TRACKS = {
     "Base: rayo": [(C, "Rayo del cielo", .04, 0)], "Base: aura": [(B, "energia_bucle", 0)], "Base: proyectil": [(B, "energia_bucle", -2)], "Base: círculo mágico": [(B, "ambiente_misterio", 0)],
     "Llamarada anime": [(B, "fuego_bucle", 3)], "Mariposas carmesí": [(B, "ambiente_misterio", 0), (B, "fuego_bucle", -8)], "Cometa celeste": [(B, "energia_bucle", 4), (B, "motor_bucle", -3)],
     "Llama negra": [(B, "fuego_bucle", -2), (B, "zumbido_oscuro", 0)], "Luz de gracia": [(B, "ambiente_misterio", -3)], "Duelo entre hojas": [(B, "viento_bucle", 3)],
+    # portales
+    "Portales gemelos": [(B, "energia_bucle", 0), (B, "motor_bucle", -10)], "Círculo de chispas": [(B, "fuego_propulsor", -6), (B, "rayo_bucle", -14), (B, "energia_bucle", -4)], "Puerta de obsidiana": [(B, "zumbido_oscuro", 0), (B, "ambiente_misterio", 0)],
+    "Horizonte de sucesos": [("roca_golpe", .1, -8, .6), ("temblor_bucle", 0, -6, 1.3), (C, "Carga larga", 1.35, 0), (C, "Impacto de agua", 1.37, 2), ("grave_profundo", 1.36, -3, .9), ("agua_ola", 1.7, -8, .8)],
+    "Portal azul del aventurero": [(B, "energia_bucle", 0), (B, "ambiente_misterio", 0)], "Puerta del infierno": [(B, "fuego_bucle", 2), (B, "zumbido_oscuro", 0), (B, "temblor_bucle", -8)],
+    "Grieta entre dimensiones": [("aspiracion", .23, -6, 1), (C, "Cristal roto", .26, 0), ("grave_profundo", .26, -5, 1), ("agua_ola", 1.2, -8, 1), ("aspiracion", 3.3, -4, 1.2), ("golpe_estallido", 3.32, -6, .8)],
+    "Muro de niebla dorada": [(B, "viento_bucle", 0), (B, "ambiente_misterio", 0)], "Arco al bosque encantado": [(B, "ambiente_misterio", 0), (B, "viento_bucle", -6)], "Cuadro ondulante": [(B, "agua_bucle", -2), (B, "ambiente_misterio", -4)],
+    "Vórtice del caos": [(B, "torbellino_bucle", 4), (B, "zumbido_oscuro", 0)], "Pasaje de sombras": [("magia_oscura", .35, -3, .8), ("zumbido_oscuro", 0, 0, 1), ("aspiracion", 2.95, -5, .8), (C, "Impacto oscuro", .52, -4)],
+    "Invocación estelar": [("viento_rafaga", .98, -8, 1.6), (C, "Impacto sagrado", 1.02, 2), (C, "Remate", 1.02, -5), ("magia_curar", 1.5, -4, 1), ("brillo", 1.9, -8, 1), ("campana", 1.05, -6, 1.2)],
+    "Salto hiperespacial": [(B, "motor_bucle", 2), (B, "torbellino_bucle", 2)],
+    # iconos y definitivas
+    "Esfera en espiral": [(B, "torbellino_bucle", 2), (B, "energia_bucle", 0)], "Aura de guerrero dorado": [(B, "fuego_propulsor", -2), (B, "rayo_bucle", -10), (B, "temblor_bucle", -8)], "Mil relámpagos": [(B, "rayo_bucle", 2), (B, "energia_bucle", -6)],
+    "Tesoro legendario": [(B, "ambiente_misterio", 0), (B, "energia_bucle", -10)],
+    "Onda definitiva": [("temblor_bucle", 0, -4, 1.1), (C, "Carga larga", 1.7, 1), (C, "Láser", 1.72, 3), (C, "Explosión grande", 1.78, -3), ("grave_profundo", 1.72, -2, .8)],
+    "Vacío púrpura": [(C, "Carga larga", 1.35, 0), (C, "Cristal roto", 1.36, -2), ("grave_profundo", 1.36, -1, .7), ("zumbido_oscuro", 1.4, 0, .9), (C, "Impacto oscuro", 2.62, 1)],
+    "Esfera de la esperanza": [("energia_bucle", 0, 0, .8), (C, "Carga larga", 2.55, -2), (C, "Explosión grande", 2.62, 1), ("grave_profundo", 2.62, 0, .7)],
+    "Subida de nivel": [("campana", .1, -6, 1), ("campana", .28, -6, 1.26), ("campana", .46, -5, 1.5), ("brillo", .5, -6, 1), ("magia_curar", .3, -5, 1.1)],
+    "Bomba atómica": [(C, "Explosión grande", .15, 2), ("grave_profundo", .15, 1, .6), (C, "Explosión grande", .5, -4), ("temblor_bucle", .2, 0, .8), ("viento_rafaga", .6, -5, .7)],
+    "Dragón del alba": [("rugido", .75, -6, .8), (C, "Carga larga", 2.03, 0), (C, "Impacto sagrado", 2.06, 2), (C, "Remate", 2.06, 0), ("trueno", 2.1, -6, .9)],
+    "Dragón del vendaval": [(C, "Estocada", .23, 0), (C, "Estocada", .43, 0), (C, "Tajo de espada", .67, 0), ("rugido", 1.4, -5, 1), (C, "Impacto de viento", 1.45, 2), (C, "Remate", 1.72, 0)],
+    "Lanza del árbol negro": [(C, "Carga larga", .8, 0), (C, "Impacto oscuro", .82, 2), ("roca_romper", .84, -8, .7), (C, "Láser", .82, -3)],
+    "Absorber el eco": [("ambiente_misterio", 0, 0, 1), (C, "Carga larga", 1.68, -5), (C, "Impacto mágico", 1.72, 0), ("campana", 1.75, -8, 1.5)],
     # combos con una firma sonora propia
     "Desvío perfecto": [(C, "Choque de armas", .05, 2), ("choque_agudo", .06, -8, 1.4), ("golpe_estallido", .05, -10, 1.2)],
     "Aviso mortal": [("gong", .02, -4, 1.4), ("grave_profundo", .02, -5, 1)],
@@ -160,7 +181,7 @@ TRACKS = {
 }
 
 # Combos cuyos golpes comparten una combinación concreta.
-PREFER = {"Vórtice de viento": "Impacto de viento", "Espadas espectrales": "Estocada", "Flor escarlata": "Flor que estalla", "Bomba de caricatura": "Explosión grande", "Cruz descendente": "Impacto sagrado"}
+PREFER = {"Vórtice de viento": "Impacto de viento", "Espadas espectrales": "Estocada", "Flor escarlata": "Flor que estalla", "Bomba de caricatura": "Explosión grande", "Cruz descendente": "Impacto sagrado", "Marea de estrellas": "Impacto mágico", "Lluvia de arcanos": "Impacto sagrado", "Disparo de diamante": "Láser", "Rosa de escarcha": "Impacto de hielo", "Flecha del sol": "Estocada", "Cápsula de captura": "Impacto mágico", "Subida de nivel": "Impacto sagrado"}
 
 
 def track(effect, library):

@@ -135,6 +135,15 @@ Diez nubes de humo que llenan la pantalla pesan más que mil chispas. Por orden,
 <h3>13. Accesibilidad</h3>
 <p>Evita más de tres destellos por segundo a pantalla completa, ya que pueden afectar a personas fotosensibles.
 Ofrece en tu juego opciones para quitar la sacudida, la pausa y el fotograma de impacto. No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
+
+<h3>14. Portales y combinaciones</h3>
+<p>Un portal tiene tres partes: <b>silueta</b> (textura «forma_…»), <b>mundo interior</b> (lo que se ve al otro lado) y <b>borde</b> (energía que separa los dos lugares).
+Cambia «Mundo interior» para llevarlo a otro sitio y «Giro del mundo» para encuadrarlo. En una capa «Esfera» crea una bola de cristal; en una «Suelo» sin inclinar, un agujero hacia otro cielo.</p>
+<p>Con <b>Herramientas → Combinar con otro efecto…</b> puedes mezclar cualquier prefab con el actual: un dragón que sale de un portal, un combo dentro de un aura o dos definitivas seguidas.
+Elige cuándo empieza, dónde, a qué tamaño y con qué tono. Regla práctica: que solo uno sea protagonista; baja la opacidad o la escala del otro.</p>
+<h3>15. Combos largos sin aburrir</h3>
+<p>Agrupa los golpes en oleadas, deja una pausa corta entre ellas y aumenta el tamaño poco a poco. Haz que los golpes dibujen una figura, cambia de eje antes del remate y guarda el silencio más largo para el final.
+Estudia «Eclipse de veintisiete golpes», «Danza del estoque» y «Último asalto».</p>
 """
 
 SHORTCUTS = """
@@ -164,6 +173,7 @@ citar a sus autores es opcional, pero se agradece.</p>
 <li><b>wreaderror:</b> <a href='https://opengameart.org/content/lightning'>Lightning</a></li>
 <li><b>metashinryu:</b> <a href='https://opengameart.org/content/slash-effect-collection'>Slash Effect Collection</a></li>
 <li><b>ambientCG:</b> <a href='https://ambientcg.com'>superficies de roca, tierra, lava, hielo y nieve, y hojas</a></li>
+<li><b>Poly Haven:</b> <a href='https://polyhaven.com/hdris'>paisajes de 360° que se ven dentro de los portales</a></li>
 <li><b>Sonidos:</b> rubberduck, untamedpixels, StarNinjas, artisticdude, Kenney, qubodup y más autores de OpenGameArt. La lista completa está en CREDITOS.</li>
 </ul>
 """

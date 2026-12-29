@@ -25,7 +25,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 116 and len(materials.ALL) >= 117
+    assert len(prefabs.ALL) >= 164 and len(materials.ALL) >= 125
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 8
@@ -169,4 +169,16 @@ def test_imported_assets_are_consistent():
     # Todo lo que no genera make_textures.py debe estar acreditado.
     own = (TEXTURES.parent.parent / "tools" / "make_textures.py").read_text(encoding="utf-8")
     for p in TEXTURES.glob("*.png"):
-        assert f'"{p.stem}"' in own or p.stem in credits, p.stem
+        assert f'"{p.stem}"' in own or p.stem.split("_")[0] in ("forma", "borde", "bloques") or p.stem in credits, p.stem
+
+
+def test_combine_portal_with_combo():
+    e = copy.deepcopy(prefabs.by_name("Combo de 3 golpes"))
+    n, hits = len(e["layers"]), len(e["hits"])
+    portal = prefabs.by_name("Círculo de chispas")
+    with pytest.raises(ValueError):
+        model.insert_hit(e, portal, 0)
+    assert model.insert_hit(e, portal, 0, x=2.0, strict=False) == []
+    assert len(e["layers"]) == n + len(portal["layers"]) and len(e["hits"]) == hits
+    assert all(l["hit"] == 0 for l in e["layers"][n:]) and e["duration"] >= portal["duration"]
+    assert model.validate(e) == e

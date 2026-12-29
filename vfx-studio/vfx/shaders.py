@@ -186,6 +186,11 @@ uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
 uniform vec2 uCells; uniform float uFlip, uHeat; uniform sampler2D uSurf; uniform int uSurface;
 uniform float uToon; uniform int uRefract; uniform sampler2D uScene;
+uniform int uWorld; uniform float uWorldYaw; uniform sampler2D uPano; uniform vec3 uCam;
+vec3 world(vec2 wobble){               // panorama visto en la dirección de la mirada: queda infinitamente lejos
+  vec3 d=normalize(vPos-uCam); d.xy+=wobble; d=normalize(d);
+  return textureLod(uPano,vec2(atan(d.z,d.x)/6.2831853+uWorldYaw,.5+asin(clamp(d.y,-1.0,1.0))/3.14159265),0.0).rgb;
+}
 vec2 cell(vec2 uv, float f){
   float i=mod(floor(f),uCells.x*uCells.y);
   return (vec2(mod(i,uCells.x),uCells.y-1.0-floor(i/uCells.x))+clamp(uv,.006,.994))/uCells;
@@ -223,6 +228,7 @@ void main(){
   vec2 uv=vUV*uTile-uScroll*uClock;
   if(uDistort>0.0) uv+=(vec2(texture(uNoise,vUV*.7+vec2(vSeed.x,-uClock*.35)).a,
                             texture(uNoise,vUV*.7+vec2(uClock*.13,vSeed.y-uClock*.27)).a)-.5)*uDistort*.6;
+  if(uTile==vec2(1)&&uScroll==vec2(0)&&uFlipbook==0) uv=clamp(uv,.004,.996);   // sin mosaico, la distorsión no trae el borde contrario
   if(uRender==6) uv.y=clamp(uv.y,.01,.99);   // el filo no debe repetirse por arriba
   // Los flipbooks no usan mipmaps: evita que se mezclen cuadros vecinos.
   vec4 t = uFlipbook==1 ? mix(textureLod(uTex,cell(fract(uv),vFrame),0.0),textureLod(uTex,cell(fract(uv),next(vFrame)),0.0),FRAMEMIX)
@@ -256,6 +262,15 @@ void main(){
     vec2 o=g*uEmit*reach*vec2(px.y/px.x,1.0), s=gl_FragCoord.xy/px;
     vec3 c=vec3(texture(uScene,s-o*1.15).r,texture(uScene,s-o).g,texture(uScene,s-o*.85).b);
     frag=vec4(c*k,k); return;
+  }
+  if(uWorld==1){
+    vec2 w=uDistort>0.0?(vec2(texture(uNoise,vUV*1.3+vec2(uClock*.06,0)).a,texture(uNoise,vUV*1.3+vec2(.4,uClock*.07)).a)-.5)*uDistort*.35:vec2(0);
+    vec3 c=(vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0))*world(w)*uEmit; a*=vAlpha*uOpacity;
+    if(a<.002) discard;
+    frag=vec4(c*a,a*uAdd); return;
+  }
+  if(uDistort>0.0&&uTile==vec2(1)&&uScroll==vec2(0)&&uFlipbook==0&&(uRender==0||uRender==2)){   // el brillo desplazado no se corta en el borde del plano
+    vec2 m=min(vUV,1.0-vUV); a*=smoothstep(0.0,.07,min(m.x,m.y));
   }
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;

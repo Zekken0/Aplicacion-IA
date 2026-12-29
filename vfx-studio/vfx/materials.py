@@ -7,7 +7,7 @@ GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Nat
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
-        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon", "world", "world_yaw")
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon", "world", "world_yaw", "dispersion")
 # Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
 BASE = {k: PROPS[k].default for k in KEYS}
 
@@ -166,6 +166,11 @@ ALL = [
     M("Borde de grieta", 12, "borde_grieta", ("#ffffff", "#c08aff", "#5a1aff"), "Contorno de la grieta dimensional.", "Filo luminoso con halo.", emission_power=3, core=.6),
     M("Espectro de dragón", 12, "dragon", ("#ffffff", "#5ae0ff", "#1a5aff"), "Técnicas definitivas e invocaciones.", "Dragón serpentino de energía.", emission_power=2.2, core=.4),
     M("Espectro de fénix", 12, "fenix", ("#fff4c0", "#ff8a2a", "#c01a14"), "Renacimientos y técnicas de fuego.", "Ave de energía con las alas abiertas.", emission_power=2.2, core=.4),
+    M("Hilos de resonancia", 12, "hilos", ("#a8dcff", "#4a9cff", "#2a4aff"), "Geometría «Cinta»: portales y lazos.", "Líneas finísimas que brillan al plegarse.", emission_power=1.5, tile_x=3),
+    M("Seda de luz", 12, "hilos", ("#e8fffa", "#7ae8e0", "#3aa0d0"), "Cintas de armas y danzas.", "Hilos suaves con un toque irisado.", emission_power=1.6, tile_x=3, dispersion=.2),
+    M("Flor de fuego dorado", 11, "flor_fuego", ("#fff4d0", "#ffc458", "#ff962a"), "Explosiones de energía estilizadas.", "Pétalos con filo encendido, filamentos y borde de prisma.", emission_power=1.6, erosion=1, erosion_soft=.18, dispersion=.3),
+    M("Corona de fuego", 11, "corona_fuego", ("#fff4d0", "#ffc458", "#ff962a"), "Fuego a ras de suelo alrededor de un impacto.", "Lenguas radiales con el centro vacío.", emission_power=1.5, erosion=1, dispersion=.25),
+    M("Píxel de luz", 12, "pixel", ("#ffffff", "#8ad4ff", "#3a6aff"), "Partículas de simulación y mundos digitales.", "Cuadrado nítido con borde brillante.", emission_power=3),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

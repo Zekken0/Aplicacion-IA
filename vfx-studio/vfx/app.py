@@ -56,6 +56,7 @@ QFrame#help{border:1px solid #5a86bd;background:#1c2636} QToolTip{background:#0e
 QMenu{background:#1c2636;border:1px solid #465b76} QMenu::item{padding:6px 22px} QMenu::item:selected{background:#315b85} QMenu::indicator{width:13px;height:13px;margin-left:6px;border:1px solid #7f95b2;border-radius:3px} QMenu::indicator:checked{background:#5aa9ff}
 """
 
+PATH_RENDERS = ("Cubo", "Cinta", "Dragón")
 # Propiedades que solo cuentan con ciertos valores: el resto se atenúa.
 RELEVANT = {
     "radius": lambda l: l["shape"] != "Punto",
@@ -63,20 +64,22 @@ RELEVANT = {
     "turbulence_scale": lambda l: l["turbulence"] > 0,
     "taper": lambda l: l["render"] == "Cilindro",
     "stretch": lambda l: l["render"] in ("Estirada", "Estela"),
-    "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno"),
+    "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno", "Cinta", "Dragón"),
     "angle": lambda l: l["render"] not in ("Estirada", "Estela"),
     "angle_random": lambda l: l["render"] not in ("Estirada", "Estela"),
     "spin": lambda l: l["render"] not in ("Estirada", "Estela"),
+    **{k: (lambda l: l["render"] in PATH_RENDERS) for k in ("path", "path_radius", "path_length", "path_speed", "path_twist", "wave", "wave_freq", "wave_speed")},
+    "dispersion": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Dragón"),
     "arc": lambda l: l["render"] == "Arco",
     "thickness": lambda l: l["render"] == "Arco",
     "sweep": lambda l: l["render"] == "Arco",
     "terrain_depth": lambda l: l["render"] == "Terreno",
     "terrain_rim": lambda l: l["render"] == "Terreno",
     "terrain_rough": lambda l: l["render"] == "Terreno",
-    "world": lambda l: l["render"] not in ("Terreno", "Bloque"),
+    "world": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Dragón"),
     "world_yaw": lambda l: l["world"] != "Ninguno",
     "surface": lambda l: l["render"] in ("Terreno", "Bloque"),
-    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro"),
+    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro", "Cinta", "Dragón"),
     "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "erosion_soft": lambda l: l["erosion"] > 0,
@@ -384,7 +387,7 @@ class Main(QMainWindow):
         self.hit_name.textEdited.connect(self._hit_rename)
         v.addWidget(self.hit_name)
         self.hit_rows = {}
-        for k in ("time", "shake", "stop", "flash"):
+        for k in ("time", "shake", "stop", "chroma", "flash"):
             r = PropRow(HIT_PROPS[k])
             r.changed.connect(self._hit_changed)
             self.hit_rows[k] = r
@@ -626,7 +629,7 @@ class Main(QMainWindow):
         self.rows, self.sections = {}, []
         for g in GROUPS:
             s = Section(g)
-            if g in ("Colocación", "Arco de espada", "Terreno"):
+            if g in ("Colocación", "Arco de espada", "Trayectoria", "Terreno"):
                 s.header.setChecked(False)
             for p in BY_GROUP[g]:
                 r = PropRow(p, (lambda n: texture_icon(TEXTURES, n, size=40)) if p.key == "texture" else None)
@@ -844,7 +847,9 @@ class Main(QMainWindow):
         self.note.setVisible(bool(l["note"]))
         self.mat_apply.setText(f"Aplicar a «{l['name']}»")
         for g, sec in self.sections:
-            if g in ("Arco de espada", "Terreno"):
+            if g == "Trayectoria":
+                sec.header.setChecked(l["render"] in ("Cinta", "Dragón") or l["path"] != "Ninguna")
+            elif g in ("Arco de espada", "Terreno"):
                 sec.header.setChecked(l["render"] == {"Arco de espada": "Arco"}.get(g, "Terreno"))
         if self.solo_b.isChecked():
             self.preview.solo = frozenset({self.layer})

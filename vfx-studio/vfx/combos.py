@@ -16,12 +16,12 @@ DORADO = ("#ffffff", "#ffc84a", "#e0700a")
 TIERRA = ("#d8bf9a", "#b09875", "#85735a")
 
 
-def golpe(name, layers, contact=0.0, shake=.15, stop=.04, flash=0.0):
+def golpe(name, layers, contact=0.0, shake=.15, stop=.04, flash=0.0, chroma=0.0):
     """Efecto de un solo golpe; `contact` es el instante en que toca al enemigo."""
     e = new_effect(name, CB, "", layers, .1)
     for l in layers:
         l["hit"] = 1
-    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop, flash=flash)]
+    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop, flash=flash, chroma=chroma)]
     return e
 
 

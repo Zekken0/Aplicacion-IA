@@ -696,7 +696,49 @@ def portals():
     save("fenix", glow_line(draw(fenix, 512, scale=2) * (.6 + .6 * fbm(n, 8, 72)), 1, 8) * border(n))
 
 
+
+# ------------------------------------------------------------------ energía plegada y fuego de pétalos
+def resonance():
+    n = 512
+    y, x = np.mgrid[0:n, 0:n] / n
+    # hilos: líneas finas paralelas de brillo desigual, repetibles a lo largo
+    rng, out = np.random.default_rng(21), np.zeros((n, n))
+    for k in range(34):
+        c = (k + .5) / 34 + .004 * np.sin(2 * np.pi * (x * rng.integers(1, 4) + rng.random()))
+        lum = rng.uniform(.25, 1) * (.55 + .45 * np.sin(2 * np.pi * (x * rng.integers(1, 5) + rng.random())))
+        out += lum * np.exp(-((y - c) / .0042) ** 2)
+    veil = .10 + .10 * np.sin(2 * np.pi * (x + y * 2)) + .22 * np.exp(-((y - .82) / .07) ** 2)
+    save("hilos", np.clip((out + veil), 0, 1) * ss(0, .16, y) * ss(1, .90, y))
+    # flor de fuego: lenguas radiales con filo brillante e hilos interiores
+    gx, gy, r, th = grid(n)
+
+    from scipy.ndimage import map_coordinates
+
+    def flower(name, seed, inner, reach, lobes):
+        """Pétalos de energía: silueta en lenguas, filo encendido e hilos que nacen del centro."""
+        g = np.random.default_rng(seed)
+        a, base = th / TAU % 1, fbm(n, 4, seed + 5, 5)
+        polar = lambda u, v, off: map_coordinates(base, [((v + off) * n) % n, (a * u * n) % n], order=1, mode="wrap")
+        edge = sum(np.cos(TAU * (a * f + g.random()) + 1.1 * np.sin(TAU * (a * 2 + g.random())) + 1.5 * (r - .5) * s) * w
+                   for f, w, s in ((lobes, 1, 1), (lobes + 4, .8, -1), (lobes * 2 + 1, .55, 2), (lobes * 4 + 3, .22, -2)))
+        edge = norm(edge)
+        rim = inner + (reach - inner) * edge ** 1.15
+        d = r - rim
+        f1, f2 = norm(polar(3, r * .12, .1)), norm(polar(6, r * .10, .6))
+        thread = np.exp(-(np.abs(f1 - .5) / .035) ** 2) + .7 * np.exp(-(np.abs(f2 - .5) / .05) ** 2)
+        body = ss(.02, -.05, d)
+        glow = np.exp(-(d / .030) ** 2) + .45 * np.exp(-np.abs(d) / .07)
+        depth = np.clip(r / np.maximum(rim, 1e-3), 0, 1)
+        v = body * (.03 + .34 * depth ** 4 + .80 * thread * (.25 + .75 * ss(.10, .75, depth)) + .16 * f1 * f2) + glow * (.35 + .65 * edge)
+        if name == "corona_fuego":
+            v = v * ss(inner * .55, inner * 1.15, r)
+        save(name, np.clip(v, 0, 1) * border(n))
+    flower("flor_fuego", 31, .34, .95, 7)
+    flower("corona_fuego", 47, .55, .95, 9)
+    save("pixel", ss(.80, .74, np.maximum(np.abs(gx), np.abs(gy))) * (.75 + .25 * ss(.5, .74, np.maximum(np.abs(gx), np.abs(gy)))))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance()
     print(len(list(OUT.glob("*.png"))), "texturas")

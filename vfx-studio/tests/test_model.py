@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 
 import pytest
 
@@ -25,7 +26,7 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 164 and len(materials.ALL) >= 125
+    assert len(prefabs.ALL) >= 174 and len(materials.ALL) >= 130
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
         assert sum(e["category"] == c for e in prefabs.ALL) >= 8
@@ -100,11 +101,10 @@ def test_godot_export(e, tmp_path):
     path, folder = godot_export.export(e, tmp_path / "mi efecto", TEXTURES, sound.shared())
     text = path.read_text(encoding="utf-8")
     assert text.count('type="GPUParticles3D"') == len(e["layers"])
-    assert "nan" not in text and "inf " not in text
+    assert not re.search(r"\bnan\b|\binf\b", text)
     for l in e["layers"]:
         assert (folder / f"{l['texture']}.png").exists()
     assert text.count('type="AudioStreamPlayer3D"') == len(e["sounds"])
-    import re
     for f in re.findall(r'path="([^"]+_sonidos/[^"]+)"', text):
         assert (tmp_path / f).stat().st_size > 500
 
@@ -169,7 +169,7 @@ def test_imported_assets_are_consistent():
     # Todo lo que no genera make_textures.py debe estar acreditado.
     own = (TEXTURES.parent.parent / "tools" / "make_textures.py").read_text(encoding="utf-8")
     for p in TEXTURES.glob("*.png"):
-        assert f'"{p.stem}"' in own or p.stem.split("_")[0] in ("forma", "borde", "bloques") or p.stem in credits, p.stem
+        assert f'"{p.stem}"' in own or p.stem.split("_")[0] in ("forma", "borde", "bloques", "flor", "corona") or p.stem in credits, p.stem
 
 
 def test_combine_portal_with_combo():
@@ -182,3 +182,33 @@ def test_combine_portal_with_combo():
     assert len(e["layers"]) == n + len(portal["layers"]) and len(e["hits"]) == hits
     assert all(l["hit"] == 0 for l in e["layers"][n:]) and e["duration"] >= portal["duration"]
     assert model.validate(e) == e
+
+
+def test_paths_and_dragon():
+    import numpy as np
+    from vfx import paths, shaders
+    for kind in paths.PATHS[1:]:
+        assert 3 < paths.length(kind) < 20, kind
+        if kind in paths.CLOSED:
+            assert np.allclose(paths.point(kind, 0), paths.point(kind, 1), atol=1e-6)
+    assert "PATHLIB" not in shaders.PARTICLE_VS and "SOLIDLIB" not in shaders.PARTICLE_FS
+    a = np.load(TEXTURES.parent / "models" / "dragon.npy")
+    assert a.shape[1] == 12 and len(a) % 3 == 0 and np.isfinite(a).all()
+    assert np.abs(np.linalg.norm(a[:, 4:7].astype(float), axis=1) - 1).max() < .02
+    obj = godot_export.dragon_obj(TEXTURES.parent / "models" / "dragon.npy")
+    assert obj.count("\nf ") == len(a) // 3
+
+
+@pytest.mark.parametrize("render", ["Cinta", "Dragón", "Cubo"])
+@pytest.mark.parametrize("path", ["Ninguna", "Infinito", "Ataque"])
+def test_path_layers_export(render, path):
+    e = model.new_effect("x", layers=[model.new_layer("c", render=render, path=path, dispersion=.5)])
+    text, _, _ = godot_export.build(e, "t")
+    assert ("dragon.obj" in text) == (render == "Dragón") and "path_kind" in text
+    assert "%(" not in text
+
+
+def test_chroma_hit_reaches_godot():
+    e = copy.deepcopy(prefabs.by_name("Cadena de Möbius"))
+    assert max(h["chroma"] for h in e["hits"]) == 1
+    assert "_prism(h[5])" in godot_export.build(e, "t")[0]

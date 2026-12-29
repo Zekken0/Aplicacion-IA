@@ -6,7 +6,7 @@ añadirla aquí y usarla en el renderizador (y en el exportador si aplica).
 """
 from dataclasses import dataclass, field
 
-GROUPS = ["Emisión", "Colocación", "Forma de emisión", "Movimiento", "Aspecto y tamaño", "Arco de espada", "Terreno", "Color", "Material"]
+GROUPS = ["Emisión", "Colocación", "Forma de emisión", "Movimiento", "Aspecto y tamaño", "Arco de espada", "Trayectoria", "Terreno", "Color", "Material"]
 COSTS = {0: "Sin coste", 1: "Coste bajo", 2: "Coste medio", 3: "Coste alto"}
 
 
@@ -58,6 +58,7 @@ TEXTURES = (
     "pincel", "tinta", "ola", "mariposa", "vidrio_roto", "acrecion", "cruz_luz", "lineas_velocidad", "espada", "sello_geo", "sello_peligro",
     # portales: silueta y su borde
     "forma_grieta", "borde_grieta", "forma_puerta", "borde_puerta", "forma_arco", "borde_arco", "forma_ovalo", "borde_ovalo", "bloques", "dragon", "fenix",
+    "hilos", "flor_fuego", "corona_fuego", "pixel",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
@@ -72,11 +73,13 @@ VARIANTS = {"pincel", "tinta", "roca", "cristal", "runas", "nube", "poligono", "
             "humo_variado", "hojas_reales", "rayo_grueso"}
 SURFACES = {"Lisa": None, "Roca": "sup_roca", "Roca oscura": "sup_roca_oscura", "Tierra": "sup_tierra", "Lava": "sup_lava", "Hielo": "sup_hielo",
             "Nieve": "sup_nieve"}
-WORLDS = {"Ninguno": None, "Galaxia": "galaxia", "Infierno": "infierno", "Dimensión oscura": "oscura", "Selva": "selva", "Bosque brumoso": "bosque", "Cascada": "cascada", "Bosque nevado": "nieve",
+WORLDS = {"Ninguno": None, "Abismo estelar": "abismo", "Galaxia": "galaxia", "Infierno": "infierno", "Dimensión oscura": "oscura", "Selva": "selva", "Bosque brumoso": "bosque", "Cascada": "cascada", "Bosque nevado": "nieve",
           "Desierto": "desierto", "Playa": "playa", "Mar de nubes": "nubes", "Noche estrellada": "noche", "Ruinas": "ruinas", "Ciudad": "ciudad"}
 GLOWING = {"Lava"}          # su canal alfa indica qué zonas emiten luz
 
-RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque")
+from .paths import PATHS  # noqa: E402
+
+RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Dragón")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
 DIRECTIONS = ("Arriba", "Abajo", "Hacia fuera", "Hacia dentro", "Adelante")
 EMISSIONS = ("Continuo", "Ráfaga")
@@ -299,11 +302,11 @@ _P = [
     # -------------------------------------------------- Aspecto y tamaño
     Prop("render", "Render Mode", "Tipo de geometría", "Aspecto y tamaño", "enum", "Cartel", H(
         "Decide sobre qué forma se dibuja la textura.",
-        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz.",
-        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares.",
+        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz. Cubo: dado limpio con aristas encendidas. Cinta: banda ondulante que sigue una trayectoria. Dragón: criatura 3D que serpentea por ella.",
+        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares. Cubo: efectos digitales y cadenas. Cinta: portales y lazos de energía. Dragón: invocaciones.",
         "Las geometrías 3D dan volumen real al girar la cámara.",
         "«Cartel» es la más sencilla y barata.",
-        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Arco, 384; Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
+        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Cubo, 12; Arco, 384; Cinta, 3200; Dragón, 24 000; Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
         "Los efectos profesionales mezclan varias: un cilindro para el volumen, carteles para el detalle y un plano en el suelo para asentarlo."),
         options=RENDERS, basic=True, samples=("Cartel", "Estela")),
     Prop("size", "Particle Size", "Tamaño de partícula", "Aspecto y tamaño", "float", .3, H(
@@ -442,6 +445,79 @@ _P = [
         0, "No tiene coste.",
         "Entre 0.25 y 0.4 se nota la dirección sin perder velocidad. Para invertir el sentido, usa un ladeo de 180°."),
         0, .95, basic=True, samples=(0, .7)),
+    # ------------------------------------------------------- Trayectoria
+    Prop("path", "Path", "Recorrido", "Trayectoria", "enum", "Ninguna", H(
+        "Curva que siguen las geometrías «Cinta», «Dragón» y «Cubo».",
+        "La cinta la dibuja entera, el dragón vuela por ella y los cubos se reparten como eslabones de una cadena.",
+        "Círculo: portales (inclínalo 90°). Infinito: cadenas retorcidas. Vuelo en círculo: criatura que ronda. Espiral: sube alrededor del personaje. Ataque: carrera, giro y picado. Salida: brota hacia delante, ideal desde un portal.",
+        "Las curvas largas y con giros lucen más el cuerpo del dragón.",
+        "«Ninguna»: los cubos se comportan como partículas normales; la cinta y el dragón usan un círculo.",
+        0, "La curva se calcula en la tarjeta gráfica: todas cuestan lo mismo.",
+        "Gírala con «Orientación» e «Inclinación», igual que cualquier capa."),
+        options=PATHS, basic=True, samples=("Círculo", "Espiral")),
+    Prop("path_radius", "Path Radius", "Tamaño del recorrido", "Trayectoria", "float", 1.5, H(
+        "Radio de la trayectoria, en metros.",
+        "Agranda la curva y, con ella, la longitud del dragón.",
+        "1–1.5 alrededor de un personaje; 3 o más para criaturas colosales.",
+        "Recorrido enorme.",
+        "Recorrido compacto.",
+        1, "Más grande cubre más pantalla.",
+        "Si el dragón se ve corto y gordo, sube este valor y baja su tamaño."),
+        .1, 20, 1, " m", basic=True, samples=(.8, 3)),
+    Prop("path_length", "Path Length", "Longitud ocupada", "Trayectoria", "float", 1.0, H(
+        "Parte de la curva que ocupan la cinta, la cadena o el cuerpo del dragón.",
+        "1 la cubre entera; 0.5, la mitad.",
+        "1 para anillos cerrados. 0.15–0.5 para arcos sueltos que orbitan. 0.5–0.8 para el dragón.",
+        "Cuerpo o cinta más largos.",
+        "Trazo corto que persigue la curva.",
+        0, "No cambia el número de triángulos.",
+        "En curvas abiertas, lo que aún no ha salido del punto inicial permanece oculto: el dragón parece emerger."),
+        .02, 1, basic=True, samples=(.25, 1)),
+    Prop("path_speed", "Path Speed", "Velocidad de recorrido", "Trayectoria", "float", .2, H(
+        "Vueltas por segundo. En curvas abiertas, la parte recorrida cada segundo.",
+        "Mueve la cadena, la cinta o el dragón a lo largo de la curva.",
+        "0.05–0.15 para criaturas grandes; 0.3–1 para energía.",
+        "Movimiento frenético.",
+        "Movimiento solemne.",
+        0, "No tiene coste.",
+        "Un valor negativo invierte el sentido en curvas cerradas. Lo colosal siempre se mueve despacio."),
+        -3, 3, 2, basic=True, samples=(.08, .6)),
+    Prop("path_twist", "Path Twist", "Torsión", "Trayectoria", "float", 0.0, H(
+        "Vueltas que da la sección sobre sí misma a lo largo del recorrido.",
+        "Retuerce la cinta o gira cada cubo un poco más que el anterior.",
+        "0.5 en un círculo crea una auténtica banda de Möbius.",
+        "Más retorcida: la luz cambia muchas veces a lo largo del recorrido.",
+        "Plana y ordenada, como una cinta estirada.",
+        0, "No tiene coste.",
+        "En curvas cerradas usa múltiplos de 0.5 para que los extremos encajen."),
+        -4, 4, 1, samples=(0, 2)),
+    Prop("wave", "Wave Amount", "Ondulación", "Trayectoria", "float", .3, H(
+        "Cuánto serpentea o se pliega.",
+        "En la cinta crea pliegues: donde las líneas se juntan, brillan más. En el dragón y los cubos curva el recorrido.",
+        "Cintas: 0.6–1.2. Dragón: 0.2–0.5. Cubos: 0–0.3.",
+        "Orgánico y turbulento.",
+        "Rígido y geométrico.",
+        0, "No tiene coste.",
+        "Superpón dos cintas con ondulaciones distintas para un portal con volumen."),
+        0, 3, basic=True, samples=(0, 1.2)),
+    Prop("wave_freq", "Wave Frequency", "Número de ondas", "Trayectoria", "float", 3.0, H(
+        "Cuántas ondas caben en el recorrido completo.",
+        "Cambia el tamaño de los pliegues.",
+        "2–4 para ondas amplias; 6–10 para energía nerviosa.",
+        "Pliegues pequeños y numerosos.",
+        "Curvas grandes y suaves.",
+        0, "No tiene coste.",
+        "En curvas cerradas usa números enteros para que no se note la unión."),
+        .5, 16, 1, samples=(2, 8)),
+    Prop("wave_speed", "Wave Speed", "Velocidad de la onda", "Trayectoria", "float", .5, H(
+        "A qué velocidad viaja la ondulación.",
+        "Hace que el pliegue o el serpenteo se desplace.",
+        "0.2–0.6 para agua y dragones; 1–2 para energía inestable.",
+        "Agitado, como energía a punto de escapar.",
+        "Sereno, como algo que respira.",
+        0, "No tiene coste.",
+        "Combínala con poca velocidad de recorrido: la forma se queda, pero está viva."),
+        0, 5, 2, samples=(.1, 2)),
     # ----------------------------------------------------------- Terreno
     Prop("terrain_depth", "Terrain Depth", "Profundidad del hueco", "Terreno", "float", .4, H(
         "Cuánto se hunde el centro del suelo, en metros. Solo afecta a «Terreno».",
@@ -625,6 +701,15 @@ _P = [
         0, "No tiene coste.",
         "Búscale el encuadre con la cámara de frente: es el ángulo que verá el jugador."),
         -180, 180, 0, "°", samples=(-90, 90)),
+    Prop("dispersion", "Dispersion", "Dispersión de color", "Material", "float", 0.0, H(
+        "Separa el rojo, el verde y el azul, como la luz al cruzar un prisma.",
+        "Los bordes de la textura se tiñen de arcoíris; el centro queda del color original.",
+        "Explosiones de energía, cristales y golpes definitivos de estilo Wuthering Waves.",
+        "Arcoíris muy visible, casi un fallo digital.",
+        "Imagen limpia.",
+        1, "Lee la textura dos veces más.",
+        "Entre 0.2 y 0.5 en una sola capa basta: si todo tiene arcoíris, nada destaca."),
+        0, 1, basic=True, samples=(0, .7)),
     Prop("erosion", "Erosion / Dissolve", "Erosión", "Material", "float", 0.0, H(
         "Deshace la partícula con ruido a medida que envejece.",
         "En lugar de volverse transparente, se rompe en jirones.",
@@ -853,6 +938,15 @@ HIT_PROPS = {p.key: p for p in (
         0, "No tiene coste.",
         "A 60 fotogramas por segundo: ligero 0.03–0.06 s, medio 0.08–0.13 s y remate 0.13–0.33 s. Ajústalo a ojo."),
         0, .6, 2, "s", True, 2, samples=(0, .3)),
+    Prop("chroma", "Chromatic Hit", "Prisma en pantalla", "Combo", "float", 0.0, H(
+        "Separa los colores de toda la imagen durante un instante al golpear.",
+        "La pantalla parece vibrar dentro de un cristal y se recompone en un tercio de segundo.",
+        "Explosiones, llegadas de criaturas y remates de estilo Wuthering Waves.",
+        "Vibración muy intensa.",
+        "Imagen estable.",
+        1, "Un efecto de pantalla completa muy breve.",
+        "Combínalo con la sacudida. Resérvalo para uno o dos golpes por técnica y permite desactivarlo en tu juego."),
+        0, 1, basic=True, samples=(0, .8)),
     Prop("flash", "Impact Frame", "Fotograma de impacto", "Combo", "float", 0.0, H(
         "Convierte la imagen en alto contraste durante unas centésimas al golpear.",
         "Imita los fotogramas en blanco y negro de la animación japonesa.",

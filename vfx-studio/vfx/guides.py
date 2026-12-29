@@ -144,6 +144,14 @@ Elige cuándo empieza, dónde, a qué tamaño y con qué tono. Regla práctica: 
 <h3>15. Combos largos sin aburrir</h3>
 <p>Agrupa los golpes en oleadas, deja una pausa corta entre ellas y aumenta el tamaño poco a poco. Haz que los golpes dibujen una figura, cambia de eje antes del remate y guarda el silencio más largo para el final.
 Estudia «Eclipse de veintisiete golpes», «Danza del estoque» y «Último asalto».</p>
+
+<h3>16. Dragones, cintas y cadenas</h3>
+<p>Tres geometrías se mueven por un <b>recorrido</b> (sección «Trayectoria»): <b>Cinta</b>, <b>Dragón</b> y <b>Cubo</b>.</p>
+<ul><li><b>Cinta:</b> usa la textura «hilos» y sube la ondulación. El brillo aparece solo, donde los hilos se juntan. Superpón dos o tres con distinto ángulo.</li>
+<li><b>Dragón:</b> sus tres colores son una paleta: cuerpo, melena y cuernos. «Longitud ocupada» controla cuánto mide respecto a la curva. Con recorridos abiertos emerge desde el punto inicial.</li>
+<li><b>Cubo:</b> colores para aristas, cara iluminada y cara en sombra. Con un recorrido forma una cadena; sin él, son partículas sólidas.</li></ul>
+<p><b>Dispersión de color</b> tiñe de arcoíris el borde de una capa, y <b>Prisma en pantalla</b> (en «Combo») lo hace con toda la imagen durante un golpe. Úsalos poco: son la guinda.</p>
+<p>Receta de una definitiva: escenario (cielo, nubes) → criatura que entra → pausa → rayo e impacto → consecuencias lentas. Estúdiala en «Dragón de jade».</p>
 """
 
 SHORTCUTS = """

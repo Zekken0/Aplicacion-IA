@@ -1,6 +1,6 @@
 # VFX Studio 6
 
-Editor de efectos de partículas para aprender y producir: 164 prefabs por capas, 125 materiales, 13 mundos para portales,
+Editor de efectos de partículas para aprender y producir: 174 prefabs por capas, 130 materiales, 14 mundos para portales, un dragón 3D,
 106 texturas, 7 acabados de superficie, 355 sonidos y ayuda en cada parámetro.
 
 ## Ejecutar

@@ -98,6 +98,13 @@ def main():
     s2[rng.integers(0, H, 260), rng.integers(0, W, 260)] = 1
     img += (gaussian_filter(s2, 2.5) * 26)[..., None] * [.8, .5, 1]
     save("oscura", img)
+    # abismo: casi negro, con un velo añil y pocas estrellas nítidas
+    a, b = fbm(300, 4), fbm(320, 7)
+    img = np.dstack([a ** 3 * .05 + b ** 4 * .04, a ** 3 * .06, .03 + a ** 2 * .17])
+    s3 = np.zeros((H, W))
+    s3[rng.integers(0, H, 420), rng.integers(0, W, 420)] = rng.uniform(.5, 2.4, 420)
+    s3 = s3 + gaussian_filter(s3, 1.1) * 5
+    save("abismo", img + s3[..., None] * [.6, .8, 1])
     print(sum(p.stat().st_size for p in OUT.glob("*.jpg")) // 1024, "KB")
 
 

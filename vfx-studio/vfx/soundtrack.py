@@ -166,6 +166,14 @@ TRACKS = {
     "Dragón del vendaval": [(C, "Estocada", .23, 0), (C, "Estocada", .43, 0), (C, "Tajo de espada", .67, 0), ("rugido", 1.4, -5, 1), (C, "Impacto de viento", 1.45, 2), (C, "Remate", 1.72, 0)],
     "Lanza del árbol negro": [(C, "Carga larga", .8, 0), (C, "Impacto oscuro", .82, 2), ("roca_romper", .84, -8, .7), (C, "Láser", .82, -3)],
     "Absorber el eco": [("ambiente_misterio", 0, 0, 1), (C, "Carga larga", 1.68, -5), (C, "Impacto mágico", 1.72, 0), ("campana", 1.75, -8, 1.5)],
+    # dragones y energía viva
+    "Portal de resonancia": [(B, "energia_bucle", 0), (B, "zumbido_oscuro", -4), (B, "ambiente_misterio", -4)], "Orbe de hilos": [(B, "energia_bucle", 0), (B, "ambiente_misterio", -4)],
+    "Cadena de Möbius": [(C, "Carga corta", .12, -4), (C, "Impacto sagrado", .14, 1), (C, "Cristal roto", .16, -5), ("energia_bucle", .3, -4, 1.2), ("aspiracion", 3.1, -2, 1), (C, "Explosión grande", 3.17, -2), (C, "Cristal roto", 3.18, 0), ("brillo", 3.5, -7, 1.1)],
+    "Dragón de jade": [("viento_rafaga", .2, -4, .8), ("rugido", .75, -3, .75), (C, "Carga larga", 1.74, -3), (C, "Rayo del cielo", 1.76, 1), (C, "Remate", 1.76, -2), ("grave_profundo", 1.78, -2, .8), ("rugido", 2.7, -5, .62), ("agua_ola", .5, -9, .8)],
+    "Dragón de cerezo": [("viento_rafaga", .3, -5, .9), ("rugido", .9, -4, .85), (C, "Rayo del cielo", 1.96, 2), ("grave_profundo", 1.97, -2, .8), ("campana", 2.1, -8, 1.2), ("rugido", 3, -6, .7), ("ambiente_misterio", 0, -4, 1)],
+    "Dragón que cruza el portal": [(C, "Carga corta", .25, -3), ("onda_expansiva", .27, -5, .8), ("rugido", 1.15, 0, .7), ("grave_profundo", 1.15, -4, .8), ("fuego_propulsor", 1, -5, .9), ("viento_rafaga", 1.7, -5, .8), ("aspiracion", 4.1, -6, .8)],
+    "Dragón guardián": [(B, "viento_bucle", 0), (B, "ambiente_misterio", 0), (B, "zumbido_oscuro", -8)],
+    "Ascenso del dragón": [("rugido", .3, -5, .9), ("viento_rafaga", .8, -5, 1), (C, "Carga larga", 2.54, -1), (C, "Impacto sagrado", 2.56, 2), ("brillo", 2.9, -5, 1)],
     # combos con una firma sonora propia
     "Desvío perfecto": [(C, "Choque de armas", .05, 2), ("choque_agudo", .06, -8, 1.4), ("golpe_estallido", .05, -10, 1.2)],
     "Aviso mortal": [("gong", .02, -4, 1.4), ("grave_profundo", .02, -5, 1)],
@@ -181,7 +189,7 @@ TRACKS = {
 }
 
 # Combos cuyos golpes comparten una combinación concreta.
-PREFER = {"Vórtice de viento": "Impacto de viento", "Espadas espectrales": "Estocada", "Flor escarlata": "Flor que estalla", "Bomba de caricatura": "Explosión grande", "Cruz descendente": "Impacto sagrado", "Marea de estrellas": "Impacto mágico", "Lluvia de arcanos": "Impacto sagrado", "Disparo de diamante": "Láser", "Rosa de escarcha": "Impacto de hielo", "Flecha del sol": "Estocada", "Cápsula de captura": "Impacto mágico", "Subida de nivel": "Impacto sagrado"}
+PREFER = {"Vórtice de viento": "Impacto de viento", "Espadas espectrales": "Estocada", "Flor escarlata": "Flor que estalla", "Bomba de caricatura": "Explosión grande", "Cruz descendente": "Impacto sagrado", "Marea de estrellas": "Impacto mágico", "Lluvia de arcanos": "Impacto sagrado", "Disparo de diamante": "Láser", "Rosa de escarcha": "Impacto de hielo", "Flecha del sol": "Estocada", "Cápsula de captura": "Impacto mágico", "Danza de cintas": "Tajo de agua", "Jaula de cubos": "Cristal roto", "Subida de nivel": "Impacto sagrado"}
 
 
 def track(effect, library):

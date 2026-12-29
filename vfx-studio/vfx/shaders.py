@@ -5,6 +5,8 @@ está cada partícula en el instante uT. Así la línea de tiempo puede saltar a
 cualquier punto sin recalcular nada y 10 000 partículas no cargan la CPU.
 """
 
+from .paths import LIB
+
 PARTICLE_VS = """#version 330 core
 uniform mat4 uVP; uniform vec3 uCam, uRight, uUp;
 uniform float uT, uClock; uniform int uCycle, uSeed, uAmount, uBurst;
@@ -14,8 +16,10 @@ uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uT
 uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
 uniform int uFrames; uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
 uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
-out vec3 vPos, vObj; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
+uniform int uPath; uniform float uPathK, uPathR, uPathL, uPathV, uTwist, uWave, uWaveF, uWaveV; uniform sampler2D uModel;
+out vec3 vPos, vObj, vN; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
 const float TAU = 6.28318530718;
+//PATHLIB
 
 uint pcg(uint v){ uint s=v*747796405u+2891336453u; uint w=((s>>((s>>28u)+4u))^s)*277803737u; return (w>>22u)^w; }
 uint gKey;
@@ -102,7 +106,7 @@ void main(){
   else { float x=(uT-birth)/uLife; k=int(floor(x)); age=fract(x)*uLife; if(x<0.0) age=-1.0; }
   gKey=pcg(uint(id)+pcg(uint(k)*1973u+uint(uSeed)*9277u));
   float life=uLife*(1.0-uLifeR*rnd(0u)*.95);
-  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0; vPos=vec3(0); vObj=vec3(0); vDig=0.0;
+  gl_Position=vec4(2,2,2,1); vUV=vec2(0); vU=0.0; vAlpha=0.0; vSeed=vec2(0); vFrame=0.0; vHeight=.5; vRim=0.0; vWorldY=0.0; vPos=vec3(0); vObj=vec3(0); vDig=0.0; vN=vec3(0,1,0);
   if(age<0.0||age>=life) return;
   setup();
   float u=age/life;
@@ -160,6 +164,32 @@ void main(){
     if(uAngleR>0.0) l=turn(normalize(vec3(rnd(20u),rnd(21u),rnd(22u))-.5),ang)*l;
     else { vec3 y=length(gV0)>1e-3?normalize(gV0):vec3(0,1,0), x=normalize(cross(y,vec3(.31,.2,.93))); l=mat3(x,y,cross(x,y))*turn(vec3(0,1,0),rnd(20u)*TAU)*l; }
     W=C+uRot*l;
+  } else if(uRender==9){                 // cubo suelto o eslabón de una cadena
+    int f=gl_VertexID/6; vec2 c=corner[gl_VertexID%6]-.5; vec3 l;
+    l = f<2 ? vec3(c.x,c.y,.5) : f<4 ? vec3(.5,c.x,c.y) : vec3(c.y,.5,c.x); if(f%2==1) l=-l;
+    vObj=l; l.y*=uAspect; uv=c+.5;
+    if(uPath>0){
+      float sp=curve_head(uPath,age,uPathV,0.0)-fi*uPathL; vec3 p,t,b,n;
+      if(!curve_closed(uPath)) extra=step(0.0,sp);
+      curve_frame(uPath,sp,uPathR,uWave,uWaveF,uClock*uWaveV*TAU,p,t,b,n);
+      l=turn(vec3(1,0,0),ang+uTwist*TAU*fi)*(l*s);
+      W=uRot*(p+t*l.x+n*l.y+b*l.z)+uPos;
+    } else {
+      l=turn(uAngleR>0.0?normalize(vec3(rnd(20u),rnd(21u),rnd(22u))-.5):vec3(0,1,0),ang)*(l*s);
+      W=C+uRot*l;
+    }
+  } else if(uRender==10){                // cinta: los pliegues juntan las líneas y las hacen brillar
+    vec3 p; float g=curve_ribbon(uPath,uv.x,uv.y,s,uPathR,uPathL,curve_head(uPath,age,uPathV,fi),ang+uTwist*TAU*uv.x,uWave,uWaveF,uClock*uWaveV*TAU*.5,rnd(19u),p);
+    W=uRot*p+uPos; extra=g;
+  } else if(uRender==11){                // dragón: cada vértice se ancla a un punto del cuerpo
+    int i=gl_VertexID*3; vec4 m0=texelFetch(uModel,ivec2(i%1536,i/1536),0), m1=texelFetch(uModel,ivec2((i+1)%1536,(i+1)/1536),0), m2=texelFetch(uModel,ivec2((i+2)%1536,(i+2)/1536),0);
+    float a=m0.w, sp=curve_head(uPath,age,uPathV,fi)-a*uPathL, ph=uClock*uWaveV*TAU; vec3 p,t,b,n;
+    curve_frame(uPath,sp,uPathR,uWave*smoothstep(-.1,.35,a+.05),uWaveF,ph,p,t,b,n);
+    float thick=s, open=curve_closed(uPath)?1.0:smoothstep(-.002,.03,sp);
+    vec3 l=m0.xyz*uPathK*thick*vec3(open,open,1.0);
+    float sw=m1.w*uPathK*.05; l+=vec3(sin(ph*1.6+m0.z*46.0+m0.x*60.0),cos(ph*1.3+m0.z*38.0+m0.y*50.0),0)*sw;
+    W=uRot*(p+b*l.x+n*l.y+t*l.z)+uPos; vN=uRot*(b*m1.x+n*m1.y+t*m1.z);
+    vObj=m2.xyz; vDig=a; extra=open>.01?1.0:0.0; uv=vec2(m2.z,a);
   } else {
     float a=uv.x*TAU+ang; vec3 l,n;
     if(uRender==4){ float t=(uv.y-.5)*3.14159265; n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); l=n*s*.5; l.y*=uAspect; }
@@ -176,16 +206,64 @@ void main(){
   vFrame=uFlip<=0.0 ? floor(rnd(18u)*N) : uFlip>1.0 ? mod(u*uFlip*N+floor(rnd(18u)*N),N) : min(u*uFlip*N,N-1.001);
   vWorldY=W.y; gl_Position=uVP*vec4(W,1);
 }
+""".replace("//PATHLIB", LIB)
+
+# Color del cubo y del dragón: el mismo texto se usa al exportar a Godot.
+SOLID_LIB = """
+vec3 cube_color(vec3 o, vec3 n, vec3 v, vec3 l, vec3 edge, vec3 lit, vec3 dark, float power) {
+	if (dot(n, v) < 0.0) n = -n;
+	vec3 q = abs(o) * 2.0;
+	float hi = max(q.x, max(q.y, q.z));
+	float mid = max(min(q.x, q.y), max(min(q.x, q.z), min(q.y, q.z)));
+	float e = smoothstep(0.84, 0.92, mid);
+	float d = smoothstep(-0.35, 0.95, dot(n, l));
+	vec3 r = reflect(-v, n);
+	float s = pow(max(dot(r, l), 0.0), 12.0);
+	return mix(dark * 0.60, lit * 0.95, smoothstep(0.35, 0.95, d)) * (0.60 + 0.40 * hi) + (edge * (0.35 + 0.65 * d) * e * 0.7 + edge * s * 0.6) * power;
+}
+vec3 dragon_color(vec3 k, float run, vec3 n, vec3 v, vec3 l, vec3 body, vec3 mane, vec3 horn, float power) {
+	if (dot(n, v) < 0.0) n = -n;
+	float part = floor(k.x + 0.5);
+	float d = 0.20 + 0.80 * smoothstep(-0.40, 1.0, dot(n, l));
+	float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.4);
+	float spec = pow(max(dot(normalize(l + v), n), 0.0), 36.0);
+	vec3 c;
+	vec3 glow = mix(mane, vec3(1.0), 0.25);
+	if (part < 0.5) {
+		float belly = smoothstep(0.62, 0.86, abs(k.z - floor(k.z) - 0.5) * 2.0);
+		vec2 g = vec2(k.z * 16.0, run * 150.0);
+		g.x += 0.5 * mod(floor(g.y), 2.0);
+		vec2 f = fract(g) - vec2(0.5, 0.0);
+		float m = smoothstep(0.30, 0.62, length(f * vec2(1.0, 0.62))) * step(0.004, run);
+		c = body * mix(vec3(0.62, 0.55, 0.80), vec3(1.0), 0.5 + 0.5 * sin(run * 21.0 + k.z * 6.28)) * (1.0 - m * 0.55) * d;
+		c = mix(c, mix(body, vec3(1.0), 0.45) * d * (0.72 + 0.28 * smoothstep(0.15, 0.5, abs(fract(run * 75.0) - 0.5) * 2.0)), belly * 0.75);
+		c += mane * m * (1.0 - belly) * 0.42 * power * (0.35 + 0.65 * d);
+		c += (vec3(1.0) * spec * 0.55 + mix(body, glow, 0.6) * rim * 0.85) * power;
+	} else if (part < 1.5) {
+		float vein = 0.5 + 0.5 * sin(k.z * 25.0 + k.y * 6.0);
+		c = mix(body * 0.42, mane, smoothstep(0.05, 0.85, k.y)) * d * (0.80 + 0.35 * vein);
+		c += glow * (rim * 0.55 + smoothstep(0.55, 1.0, k.y) * 0.45) * power + vec3(spec * 0.35);
+	} else if (part < 2.5) {
+		c = horn * d * 0.9 + (horn * rim * 0.8 + vec3(1.0, 0.95, 0.8) * spec * 1.2) * power;
+	} else if (part < 3.5) {
+		c = mix(vec3(1.0), glow, rim) * 3.2 * power;
+	} else if (part < 4.5) {
+		c = vec3(1.0, 0.96, 0.88) * (d + spec * 0.6);
+	} else {
+		c = vec3(0.30, 0.03, 0.05) * d + mane * 0.35 * power;
+	}
+	return c;
+}
 """
 
 PARTICLE_FS = """#version 330 core
-in vec3 vPos, vObj; in float vDig; in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
+in vec3 vPos, vObj, vN; in float vDig; in float vWorldY; in vec2 vUV; in float vU, vAlpha, vHeight, vRim; in vec2 vSeed; flat in float vFrame;
 uniform sampler2D uTex, uNoise; uniform vec3 uC0, uC1, uC2;
 uniform float uOpacity, uEmit, uCore, uErosion, uErosionSoft, uDistort, uFresnel, uEnds, uAdd, uClock;
 uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
 uniform vec2 uCells; uniform float uFlip, uHeat; uniform sampler2D uSurf; uniform int uSurface;
-uniform float uToon; uniform int uRefract; uniform sampler2D uScene;
+uniform float uToon, uDisp; uniform int uRefract; uniform sampler2D uScene;
 uniform int uWorld; uniform float uWorldYaw; uniform sampler2D uPano; uniform vec3 uCam;
 vec3 world(vec2 wobble){               // panorama visto en la dirección de la mirada: queda infinitamente lejos
   vec3 d=normalize(vPos-uCam); d.xy+=wobble; d=normalize(d);
@@ -201,9 +279,19 @@ vec4 surface(vec3 n){
   vec3 w=pow(abs(normalize(vObj)),vec3(5.0)); w/=w.x+w.y+w.z; vec3 q=vObj*.55+vSeed.xyx;
   return texture(uSurf,q.zy)*w.x+texture(uSurf,q.xz)*w.y+texture(uSurf,q.xy)*w.z;
 }
+//SOLIDLIB
 void main(){
   if(vAlpha<=0.0||((uRender==4||uRender==8)&&vWorldY<0.0)) discard;   // esferas y bloques se cortan en el suelo
-  if(uRender>=7){                        // superficies sólidas: caras planas con luz
+  if(uRender==9||uRender==11){
+    float n=texture(uNoise,uRender==9?vSeed+vObj.xy*.3:vec2(vUV.x*2.0,vUV.y*9.0)).a, al=clamp(vAlpha,0.0,1.0)*uOpacity;
+    float th=max(1.0-al,uErosion*vU*(1.0+uErosionSoft)-uErosionSoft), glow=1.0-smoothstep(0.0,.10,n-th*1.02);
+    if(n<th*1.02||vAlpha<=0.0||(vWorldY<0.0&&uRender==9)) discard;     // aparece y desaparece deshaciéndose
+    vec3 v=normalize(uCam-vPos), L=normalize(vec3(.45,.8,.55)), c;
+    if(uRender==9){ c=cube_color(vObj,normalize(cross(dFdx(vPos),dFdy(vPos))),v,L,uC0,uC1,uC2,uEmit); }
+    else c=dragon_color(vObj,vDig,normalize(vN),v,L,uC0,uC1,uC2,uEmit);
+    frag=vec4(c+uC1*glow*step(.001,th)*uEmit*1.6,1); return;
+  }
+  if(uRender==7||uRender==8){            // superficies sólidas: caras planas con luz
     vec3 n=normalize(cross(dFdx(vPos),dFdy(vPos))); if(n.y<0.0&&uRender==7) n=-n;
     float grain=texture(uNoise,uRender==7?vPos.xz*.35:vPos.xy*.5+vSeed).a;
     vec4 sf=vec4(.5,.5,.5,0);
@@ -233,6 +321,11 @@ void main(){
   // Los flipbooks no usan mipmaps: evita que se mezclen cuadros vecinos.
   vec4 t = uFlipbook==1 ? mix(textureLod(uTex,cell(fract(uv),vFrame),0.0),textureLod(uTex,cell(fract(uv),next(vFrame)),0.0),FRAMEMIX)
                         : texture(uTex,uv);
+  vec3 split=vec3(1);
+  if(uDisp>0.0&&uFlipbook==0){           // prisma: cada color se lee a una escala un poco distinta
+    vec2 o=uTile==vec2(1)?(uv-.5)*uDisp*.075:vec2(uDisp*.02,uDisp*.03);
+    vec4 tr=texture(uTex,uv+o), tb=texture(uTex,uv-o); split=vec3(tr.a,t.a,tb.a); t=max(t,max(tr,tb)); split/=max(t.a,1e-3);
+  }
   float a=t.a;
   if(uErosion>0.0){
     float n=texture(uNoise,vUV*.8+vSeed).a, th=uErosion*vU*(1.0+uErosionSoft)-uErosionSoft;
@@ -243,7 +336,7 @@ void main(){
     a*= uFresnel>=0.0 ? mix(1.0,rim+.06,uFresnel) : mix(1.0,pow(clamp(vRim,0.0,1.0),1.6),-uFresnel);
     a*= mix(1.0,smoothstep(0.0,.12,vHeight)*(1.0-smoothstep(.35,1.0,vHeight)),uEnds);
   }
-  if(uRender!=2&&uRender!=4&&uRender!=7) a*=smoothstep(-.14,.02,vWorldY);   // se funde al tocar el suelo
+  if(uRender!=2&&uRender!=4&&uRender!=7&&uRender!=10) a*=smoothstep(-.14,.02,vWorldY);   // se funde al tocar el suelo
   if(uToon>0.0){                         // bandas de color con borde nítido
     float w=fwidth(a)*.75+.012;
     a=mix(a,.52*smoothstep(.24-w,.24+w,a)+.48*smoothstep(.56-w,.56+w,a),uToon);
@@ -278,9 +371,9 @@ void main(){
   float heat=max(t.r,max(t.g,t.b))*smoothstep(0.0,.9,t.a);
   c=mix(c,heat<.5?mix(uC2,uC1,heat*2.0):mix(uC1,uC0,heat*2.0-1.0),uHeat);
   c=mix(c,vec3(1),uCore*smoothstep(.45,1.0,body)*(1.0-vU*.6))*mix(t.rgb,vec3(1),uHeat*.6)*uEmit;
-  frag=vec4(c*a, a*uAdd);            // alfa premultiplicado: 0 = suma pura
+  frag=vec4(c*split*a, a*uAdd);            // alfa premultiplicado: 0 = suma pura
 }
-""".replace("FRAMEMIX", "uFlipMix*fract(vFrame)").replace("uniform vec2 uScroll", "uniform float uFlipMix; uniform vec2 uScroll")
+""".replace("//SOLIDLIB", SOLID_LIB).replace("FRAMEMIX", "uFlipMix*fract(vFrame)").replace("uniform vec2 uScroll", "uniform float uFlipMix; uniform vec2 uScroll")
 
 SCREEN_VS = """#version 330 core
 out vec2 uv; void main(){ uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(uv*2.0-1.0,0,1); }
@@ -296,9 +389,11 @@ vec3 s(float x,float y){ return texture(uSrc,uv+vec2(x,y)*uPx).rgb; }
 void main(){ o=vec4((s(-1,-1)+s(1,-1)+s(-1,1)+s(1,1)+2.0*(s(0,-1)+s(0,1)+s(-1,0)+s(1,0))+4.0*s(0,0))/16.0,1); }
 """
 FINAL_FS = """#version 330 core
-in vec2 uv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uAmt, uFlash;
+in vec2 uv; out vec4 o; uniform sampler2D uSrc, uBloom; uniform float uAmt, uFlash, uChroma;
+vec3 scene(vec2 p){ return texture(uSrc,p).rgb+texture(uBloom,p).rgb*uAmt; }
 void main(){
-  vec3 c=texture(uSrc,uv).rgb+texture(uBloom,uv).rgb*uAmt;
+  vec3 c=scene(uv);
+  if(uChroma>.002){ vec2 d=(uv-.5)*uChroma*.05; c=vec3(scene(uv+d).r,scene(uv).g,scene(uv-d).b)*.6+vec3(scene(uv+d*2.0).r,scene(uv).g,scene(uv-d*2.0).b)*.4; }
   // Comprime por el canal más fuerte para conservar el tono; solo la luz extrema tiende a blanco.
   float m=max(c.r,max(c.g,c.b)), k=.65, n=m<k?m:k+(1.0-k)*(1.0-exp(-(m-k)/(1.0-k)*.45));
   c*=n/max(m,1e-4); c=mix(c,vec3(n),.75*smoothstep(1.6,9.0,m));

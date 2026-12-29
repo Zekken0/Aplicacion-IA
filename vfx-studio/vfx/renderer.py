@@ -2,6 +2,7 @@
 import math
 from pathlib import Path
 
+import numpy as np
 import OpenGL
 
 # Consultar glGetError tras cada llamada frena mucho la vista previa. Los fallos
@@ -12,11 +13,11 @@ from PySide6.QtCore import QElapsedTimer, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
-from . import shaders as S
+from . import paths, shaders as S
 from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS, WORLDS
 
-GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4)}
-SOLID = {"Terreno", "Bloque"}        # escriben profundidad
+GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4), "Cubo": (3, 2), "Cinta": (160, 10)}
+SOLID = {"Terreno", "Bloque", "Cubo", "Dragón"}        # escriben profundidad
 # uniform -> propiedad (sin conversión)
 _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness", uRadius="radius", uShapeH="shape_height",
                uThick="thickness", uSweep="sweep", uDepth="terrain_depth", uRim="terrain_rim", uRough="terrain_rough", uSpeed="speed", uSpeedR="speed_random", uGravity="gravity", uDrag="drag", uOrbit="orbit",
@@ -24,7 +25,7 @@ _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness"
                uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
                uEmit="emission_power", uCore="core", uHeat="heat", uToon="toon", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
-               uFresnel="fresnel", uEnds="soft_ends")
+               uFresnel="fresnel", uEnds="soft_ends", uDisp="dispersion", uPathR="path_radius", uPathL="path_length", uPathV="path_speed", uTwist="path_twist", uWave="wave", uWaveF="wave_freq", uWaveV="wave_speed")
 _ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uArc="arc")
 _ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0, "Refracción": 1.0}
 
@@ -95,7 +96,7 @@ class Preview(QOpenGLWidget):
         self.effect, self.elapsed, self.speed = None, 0.0, 1.0
         self.solo = frozenset()        # capas aisladas; vacío = todas
         self.impact = True             # sacudida y pausa de los golpes
-        self._freeze, self._shake, self._shake_age, self._flash = 0.0, 0.0, 9.0, 0.0
+        self._freeze, self._shake, self._shake_age, self._flash, self._chroma = 0.0, 0.0, 9.0, 0.0, 0.0
         self.background = "#0b1018"
         self.bloom, self.show_grid, self.show_dummy = .8, True, False
         self.reset_camera()
@@ -156,11 +157,11 @@ class Preview(QOpenGLWidget):
         if self.impact and self.effect:
             d = max(.1, self.effect["duration"])
             base = self.elapsed // d * d
-            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"], h["flash"]) for h in self.effect["hits"] for k in (0, 1))
-            for t, stop, shake, flash in marks:
-                if self.elapsed < t <= new and (stop > 0 or shake > 0 or flash > 0):
+            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"], h["flash"], h["chroma"]) for h in self.effect["hits"] for k in (0, 1))
+            for t, stop, shake, flash, chroma in marks:
+                if self.elapsed < t <= new and (stop > 0 or shake > 0 or flash > 0 or chroma > 0):
                     new, self._freeze = t, stop
-                    self._shake, self._shake_age, self._flash = shake, 0.0, flash
+                    self._shake, self._shake_age, self._flash, self._chroma = shake, 0.0, flash, chroma
                     break
         self.elapsed = new
         self.crossed.emit(old, new)
@@ -179,6 +180,7 @@ class Preview(QOpenGLWidget):
             self.p_dummy = Program(S.DUMMY_VS, S.DUMMY_FS)
             self.vao = gl.glGenVertexArrays(1)
             self.tex = {n: self._texture(n) for n in (*TEXTURES, *filter(None, SURFACES.values()))}
+            self._load_dragon()
             self.worlds = {}                   # se cargan al usarse: son grandes
             self._fbo = self._size = None
             self._ok = True
@@ -186,6 +188,20 @@ class Preview(QOpenGLWidget):
             self._ok = False
             # Fuera de initializeGL: un diálogo aquí bloquearía el contexto.
             QTimer.singleShot(0, lambda m=str(e): self.failed.emit(m))
+
+    def _load_dragon(self):
+        """El modelo viaja en una textura de números: el sombreador lee cada vértice por su índice."""
+        a = np.load(self.texture_dir.parent / "models" / "dragon.npy").astype(np.float32)
+        self.dragon_count = len(a)
+        w, texels = 1536, a.reshape(-1, 4)
+        h = -(-len(texels) // w)
+        full = np.zeros((h * w, 4), np.float32)
+        full[:len(texels)] = texels
+        self.dragon = gl.glGenTextures(1)
+        gl.glBindTexture(gl.GL_TEXTURE_2D, self.dragon)
+        gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA32F, w, h, 0, gl.GL_RGBA, gl.GL_FLOAT, full.tobytes())
+        for k in (gl.GL_TEXTURE_MIN_FILTER, gl.GL_TEXTURE_MAG_FILTER):
+            gl.glTexParameteri(gl.GL_TEXTURE_2D, k, gl.GL_NEAREST)
 
     def _world(self, name):
         if name not in self.worlds:
@@ -313,6 +329,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform1i(p["uSurf"], 2)
         gl.glUniform1i(p["uScene"], 3)
         gl.glUniform1i(p["uPano"], 4)
+        gl.glUniform1i(p["uModel"], 5)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex["ruido"])
         gl.glActiveTexture(gl.GL_TEXTURE0)
@@ -346,6 +363,15 @@ class Preview(QOpenGLWidget):
             gl.glUniform1i(p["uDir"], DIRECTIONS.index(l["direction"]))
             gl.glUniform1i(p["uRender"], RENDERS.index(l["render"]))
             gx, gy = GRID.get(l["render"], (1, 1))
+            verts = gx * gy * 6
+            kind = l["path"] if l["path"] != "Ninguna" or l["render"] == "Cubo" else "Círculo"
+            gl.glUniform1i(p["uPath"], paths.PATHS.index(kind))
+            gl.glUniform1f(p["uPathK"], paths.length(kind) * l["path_radius"] * l["path_length"])
+            if l["render"] == "Dragón":
+                verts = self.dragon_count
+                gl.glActiveTexture(gl.GL_TEXTURE5)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, self.dragon)
+                gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glUniform2i(p["uGrid"], gx, gy)
             for u, k in (("uC0", "color"), ("uC1", "color_mid"), ("uC2", "color_end")):
                 gl.glUniform3f(p[u], *_rgb(l[k]))
@@ -355,7 +381,7 @@ class Preview(QOpenGLWidget):
             cx, cy = FLIPBOOKS.get(l["texture"], (1, 1))
             gl.glUniform2f(p["uCells"], cx, cy)
             gl.glUniform1i(p["uFrames"], cx * cy)
-            surf = SURFACES[l["surface"]] if l["render"] in SOLID else None
+            surf = SURFACES[l["surface"]] if l["render"] in ("Terreno", "Bloque") else None
             gl.glUniform1i(p["uSurface"], 0 if surf is None else 2 if l["surface"] in GLOWING else 1)
             if surf:
                 gl.glActiveTexture(gl.GL_TEXTURE2)
@@ -381,7 +407,7 @@ class Preview(QOpenGLWidget):
                 gl.glBindTexture(gl.GL_TEXTURE_2D, scene)
                 gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex[l["texture"]])
-            gl.glDrawArraysInstanced(gl.GL_TRIANGLES, 0, gx * gy * 6, l["amount"])
+            gl.glDrawArraysInstanced(gl.GL_TRIANGLES, 0, verts, l["amount"])
         gl.glDepthMask(gl.GL_TRUE)
 
     def _post(self, w, h):
@@ -420,6 +446,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform1i(self.p_final["uBloom"], 1)
         flash = self._flash if self.impact and self._shake_age < .07 else 0.0
         gl.glUniform1f(self.p_final["uFlash"], flash)
+        gl.glUniform1f(self.p_final["uChroma"], self._chroma * math.exp(-self._shake_age * 8) if self.impact else 0.0)
         gl.glUniform1f(self.p_final["uAmt"], self.bloom * .28)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self._fbo[1][1])

@@ -7,9 +7,9 @@ import re
 import sys
 from pathlib import Path
 
-from .properties import DURATION, HIT_PROPS, PROPS
+from .properties import DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 4
+FORMAT, FORMAT_VERSION = "vfx-studio", 5
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
@@ -49,9 +49,17 @@ def new_layer(name="Capa", note="", **values):
     return layer
 
 
+def new_sound(clips, name="Sonido", **values):
+    """Una entrada de sonido: varias `clips` son variantes entre las que se elige al azar."""
+    s = {k: p.default for k, p in SOUND_PROPS.items()}
+    s.update({k: check(SOUND_PROPS[k], v) for k, v in values.items()})
+    s.update(name=name, clips=list(clips), muted=False, hit=0)
+    return s
+
+
 def new_effect(name="Efecto nuevo", category=USER_CATEGORY, description="", layers=None, duration=3.0, **extra):
     e = {"name": name, "category": category, "description": description, "duration": float(duration),
-         "steps": [], "tips": [], "hits": [], "layers": layers or [new_layer("Partículas")]}
+         "steps": [], "tips": [], "hits": [], "sounds": [], "layers": layers or [new_layer("Partículas")]}
     e.update(extra)
     return e
 
@@ -103,6 +111,14 @@ def validate(d):
         out["hits"].append({"id": raw["id"], "name": str(raw.get("name") or f"Golpe {raw['id']}"),
                             **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop", "flash")}})
     ids = {h["id"] for h in out["hits"]}
+    if not isinstance(d.get("sounds", []), list):
+        raise ValueError("La lista de sonidos no es válida.")
+    for i, raw in enumerate(d.get("sounds", []), 1):
+        if not isinstance(raw, dict) or not isinstance(raw.get("clips"), list) or not raw["clips"] or not all(isinstance(c, str) and c for c in raw["clips"]):
+            raise ValueError(f"El sonido {i} no es válido.")
+        s = new_sound(raw["clips"], str(raw.get("name") or f"Sonido {i}"), **{k: raw[k] for k in SOUND_PROPS if k in raw})
+        s["muted"], s["hit"] = bool(raw.get("muted", False)), raw.get("hit") if raw.get("hit") in ids else 0
+        out["sounds"].append(s)
     out["layers"] = []
     for i, raw in enumerate(d["layers"], 1):
         if not isinstance(raw, dict):
@@ -325,6 +341,10 @@ def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, ro
         moved["roll"] = (moved["roll"] + 180) % 360 - 180
         l.update({k: min(PROPS[k].hi, max(PROPS[k].lo, float(v))) for k, v in moved.items()})
         l["hit"] = ids.get(l["hit"], hits[0]["id"])
+    for s in p["sounds"]:
+        s["time"] = min(60.0, s["time"] + float(time))
+        s["hit"] = ids.get(s["hit"], hits[0]["id"])
+    effect["sounds"] += p["sounds"]
     effect["layers"] += p["layers"]
     effect["hits"] = sorted(effect["hits"] + hits, key=lambda h: h["time"])
     _fit_duration(effect)
@@ -338,6 +358,9 @@ def move_hit(effect, ident, time):
     # Una carga previa puede empezar antes del contacto: no puede quedar antes de 0.
     delta = max(time - h["time"], -min([l["delay"] for l in own] + [h["time"]]))
     h["time"] = max(0.0, h["time"] + delta)
+    for s in effect["sounds"]:
+        if s["hit"] == ident:
+            s["time"] = min(60.0, max(0.0, s["time"] + delta))
     for l in own:
         l["delay"] = min(PROPS["delay"].hi, max(0.0, l["delay"] + delta))
     effect["hits"].sort(key=lambda h: h["time"])
@@ -349,4 +372,5 @@ def remove_hit(effect, ident):
     if not rest:
         raise ValueError("El efecto necesita al menos una capa.")
     effect["layers"] = rest
+    effect["sounds"] = [s for s in effect["sounds"] if s["hit"] != ident]
     effect["hits"] = [h for h in effect["hits"] if h["id"] != ident]

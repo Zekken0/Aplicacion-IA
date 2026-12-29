@@ -548,3 +548,7 @@ def by_name(name):
 
 
 from . import combos, realistas, estilos  # noqa: E402,F401  (añaden sus prefabs a ALL)
+
+from . import sound, soundtrack  # noqa: E402
+
+soundtrack.fill(ALL, sound.shared())

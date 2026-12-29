@@ -10,6 +10,7 @@ from pathlib import Path
 from .model import slug, validate, write_atomic
 from .properties import FLIPBOOKS, GLOWING, SURFACES, VARIANTS
 from .renderer import rotation
+from .sound import write_wav
 
 SCRIPT = '''extends Node3D
 ## Reproduce un efecto creado con VFX Studio.
@@ -26,6 +27,11 @@ signal hit(index: int, hit_name: String)
 @export var camera_shake := true
 @export var hit_stop := true
 @export var impact_frames := true
+@export_group("Sonido")
+@export var sound_enabled := true
+@export_range(-40.0, 12.0) var sound_volume_db := 0.0
+## Bus de audio. Crea uno llamado «SFX» en tu proyecto para que el jugador ajuste los efectos aparte.
+@export var sound_bus := &"Master"
 
 ## [segundo, sacudida, pausa, nombre, fotograma de impacto]
 var hits: Array = %s
@@ -53,6 +59,7 @@ func play() -> void:
 			if layer is GPUParticles3D and layer.one_shot:
 				_start(layer, run)
 		_run_hits(run)
+		_run_sounds(run)
 		await get_tree().create_timer(duration).timeout
 		if not loop:
 			break
@@ -68,6 +75,9 @@ func stop() -> void:
 	for layer in get_children():
 		if layer is GPUParticles3D:
 			layer.emitting = false
+	for voice in _voices():
+		if voice.get_meta("loop", false):
+			_fade(voice, -60.0, maxf(voice.get_meta("fade_out", 0.1), 0.05), true)
 
 
 func _start(layer: GPUParticles3D, run: int) -> void:
@@ -79,6 +89,59 @@ func _start(layer: GPUParticles3D, run: int) -> void:
 	if layer.one_shot:
 		layer.restart()
 	layer.emitting = true
+
+
+func _voices() -> Array:
+	var root := get_node_or_null("Sonidos")
+	return root.get_children() if root else []
+
+
+func _run_sounds(run: int) -> void:
+	if sound_enabled:
+		for voice in _voices():
+			_play_sound(voice, run)
+
+
+func _play_sound(voice: AudioStreamPlayer3D, run: int) -> void:
+	var loops: bool = voice.get_meta("loop")
+	var length: float = voice.get_meta("length")
+	if loops and length <= 0.0 and voice.playing:
+		return
+	var clips: Array = voice.get_meta("clips")
+	var pick := randi() %% clips.size()
+	var pitch: float = voice.get_meta("pitch") * (1.0 + randf_range(-1.0, 1.0) * voice.get_meta("pitch_random"))
+	# El arranque se adelanta para que el momento más fuerte caiga en su sitio.
+	var start: float = voice.get_meta("time") - voice.get_meta("peaks")[pick] / pitch
+	if start > 0.0:
+		await get_tree().create_timer(start).timeout
+	if run != _run or not is_instance_valid(voice) or not is_inside_tree():
+		return
+	var stream: AudioStream = clips[pick]
+	if stream is AudioStreamOggVorbis or stream is AudioStreamMP3:
+		stream.loop = loops
+	elif stream is AudioStreamWAV and loops:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = int(stream.get_length() * stream.mix_rate)
+	voice.stream = stream
+	voice.pitch_scale = pitch
+	voice.bus = sound_bus
+	var volume: float = voice.get_meta("volume") + sound_volume_db - randf() * voice.get_meta("volume_random")
+	var fade_in: float = voice.get_meta("fade_in")
+	voice.volume_db = -60.0 if fade_in > 0.0 else volume
+	voice.play(maxf(0.0, -start) * pitch)
+	if fade_in > 0.0:
+		_fade(voice, volume, fade_in, false)
+	if length > 0.0:
+		await get_tree().create_timer(maxf(0.01, length - voice.get_meta("fade_out"))).timeout
+		if run == _run and is_instance_valid(voice):
+			_fade(voice, -60.0, maxf(voice.get_meta("fade_out"), 0.02), true)
+
+
+func _fade(voice: AudioStreamPlayer3D, volume: float, seconds: float, then_stop: bool) -> void:
+	var tween := create_tween()
+	tween.tween_property(voice, "volume_db", volume, seconds)
+	if then_stop:
+		tween.tween_callback(voice.stop)
 
 
 func _run_hits(run: int) -> void:
@@ -581,8 +644,36 @@ def _layer_node(doc, l, index, ext, name):
     return "\n".join(lines) + "\n"
 
 
-def build(effect, folder):
-    """Devuelve (texto de la escena, texturas usadas). Las rutas son relativas a la escena."""
+def _sound_nodes(effect, library, folder):
+    """Reproductores 3D y archivos que necesitan: (nodos, {identificador: (nombre de archivo, id del recurso)})."""
+    files, nodes, names = {}, [], set()
+    for s in effect["sounds"]:
+        clips = [c for c in s["clips"] if c in library.clips]
+        if s["muted"] or not clips:
+            continue
+        for c in clips:
+            if c not in files:
+                path = Path(library.clips[c]["path"])
+                # Godot no importa FLAC: se convierte a WAV al copiarlo.
+                files[c] = (path.stem + (".wav" if path.suffix.lower() == ".flac" else path.suffix.lower()), f"snd_{len(files) + 1}")
+        base = "".join(ch for ch in s["name"] if ch not in '.:@/"%\\').strip() or "Sonido"
+        name, k = base, 2
+        while name in names:
+            name, k = f"{base} {k}", k + 1
+        names.add(name)
+        loops, aligned = s["mode"] == "Bucle", s["anchor"] == "Pico" and s["mode"] == "Una vez"
+        meta = dict(time=_n(s["time"]), volume=_n(s["volume"]), volume_random=_n(s["volume_random"]), pitch=_n(s["pitch"]), pitch_random=_n(s["pitch_random"]), length=_n(s["length"]),
+                    fade_in=_n(s["fade_in"]), fade_out=_n(s["fade_out"]), loop="true" if loops else "false",
+                    clips="[" + ", ".join(f'ExtResource("{files[c][1]}")' for c in clips) + "]",
+                    peaks="[" + ", ".join(_n(library.clips[c]["peak"] if aligned else 0) for c in clips) + "]")
+        nodes.append(f'[node name={_s(name)} type="AudioStreamPlayer3D" parent="Sonidos"]\nunit_size = 8.0\nmax_polyphony = 3\n' + "\n".join(f"metadata/{k} = {v}" for k, v in meta.items()) + "\n")
+    if nodes:
+        nodes.insert(0, '[node name="Sonidos" type="Node3D" parent="."]\n')
+    return nodes, files
+
+
+def build(effect, folder, library=None, sound_folder=""):
+    """Devuelve (texto de la escena, texturas usadas, sonidos usados). Las rutas son relativas a la escena."""
     e = validate(effect)
     textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
     ext = {t: f"tex_{t}" for t in textures}
@@ -598,25 +689,39 @@ def build(effect, folder):
     if any(l["collision"] != "Atraviesa" for l in e["layers"]):
         nodes.append('[node name="ColisionSuelo" type="GPUParticlesCollisionBox3D" parent="."]\n'
                      "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)\nsize = Vector3(60, 1, 60)\n")
+    voices, files = _sound_nodes(e, library, sound_folder) if library else ([], {})
+    nodes += voices
     script = doc.add("GDScript", f"script/source = {_s(SCRIPT % (_n(e['duration']), hits))}\n")
     root = "".join(ch for ch in e["name"] if ch not in '.:@/"%\\').strip() or "VFX"
-    parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + 1} format=3]\n"]
+    parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + len(files) + 1} format=3]\n"]
     parts.append("\n".join(f'[ext_resource type="Texture2D" path="{folder}/{t}.png" id="{i}"]' for t, i in ext.items()) + "\n")
+    if files:
+        kinds = {".wav": "AudioStreamWAV", ".ogg": "AudioStreamOggVorbis", ".mp3": "AudioStreamMP3"}
+        parts.append("\n".join(f'[ext_resource type="{kinds[Path(f).suffix]}" path="{sound_folder}/{f}" id="{i}"]' for f, i in files.values()) + "\n")
     parts += doc.subs
     parts.append(f'[node name={_s(root)} type="Node3D"]\nscript = {script}\n')
     parts += nodes
-    return "\n".join(parts), textures
+    return "\n".join(parts), textures, files
 
 
-def export(effect, path, texture_dir):
+def export(effect, path, texture_dir, library=None):
     path = Path(path)
     if path.suffix.lower() != ".tscn":
         path = path.with_name(path.name + ".tscn")
     folder = f"{slug(path.stem)}_texturas"
-    text, textures = build(effect, folder)
+    sound_folder = f"{slug(path.stem)}_sonidos"
+    text, textures, files = build(effect, folder, library, sound_folder)
     target = path.parent / folder
     target.mkdir(parents=True, exist_ok=True)
     for t in textures:
         shutil.copyfile(Path(texture_dir) / f"{t}.png", target / f"{t}.png")
+    if files:
+        (path.parent / sound_folder).mkdir(parents=True, exist_ok=True)
+    for clip, (name, _) in files.items():
+        source = Path(library.clips[clip]["path"])
+        if source.suffix.lower() == ".flac":
+            write_wav(path.parent / sound_folder / name, library.data(clip))
+        else:
+            shutil.copyfile(source, path.parent / sound_folder / name)
     write_atomic(path, text)
     return path, target

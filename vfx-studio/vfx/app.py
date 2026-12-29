@@ -8,12 +8,13 @@ from pathlib import Path
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QShortcut, QSurfaceFormat, QVector3D
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
-                               QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter,
+                               QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton, QScrollArea, QSlider, QSplitter,
                                QTabWidget, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
-from . import VERSION, godot_export, guides, materials, model, prefabs
+from . import VERSION, godot_export, guides, materials, model, prefabs, sound
 from .properties import BY_GROUP, DURATION, FLIPBOOKS, GROUPS, HIT_PROPS, PROPS
 from .renderer import Preview, surface_format
+from .sound_panel import SoundPanel
 from .widgets import HitDialog, PropRow, Section, Timeline, texture_icon
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -36,7 +37,7 @@ QToolButton#q{padding:0;border-radius:11px;font-weight:bold;color:#8fc7ff;backgr
 QToolButton#q:hover{background:#3976bd;color:white}
 QToolButton#section{text-align:left;font-weight:bold;background:#26344a;border:none;padding:6px}
 QWidget:focus{outline:none} QPushButton:focus,QToolButton:focus,QLineEdit:focus,QSpinBox:focus,QDoubleSpinBox:focus,QComboBox:focus,QListWidget:focus{border:1px solid #8fc7ff}
-QListWidget,QTextBrowser{background:#111925;border:1px solid #31405a;border-radius:7px;padding:4px}
+QListWidget,QTreeWidget,QTextBrowser{background:#111925;border:1px solid #31405a;border-radius:7px;padding:4px}
 QListWidget::item{border-radius:6px;padding:4px} QListWidget::item:selected{background:#315b85;color:white} QListWidget::item:hover{background:#22334b}
 QLineEdit,QSpinBox,QDoubleSpinBox,QComboBox{background:#111925;border:1px solid #40516a;border-radius:5px;padding:4px 6px}
 QComboBox QAbstractItemView{background:#111925;selection-background-color:#315b85}
@@ -108,6 +109,7 @@ class Main(QMainWindow):
     def __init__(self):
         super().__init__()
         self.effect = copy.deepcopy(prefabs.ALL[0])
+        self.player = sound.Player(sound.shared())
         self.layer, self.path = 0, None
         self.history, self.future = [], []
         self._merge, self._saved, self._loading = ("", 0.0), copy.deepcopy(self.effect), False
@@ -143,7 +145,7 @@ class Main(QMainWindow):
         bar.addWidget(self.redo_b)
         tools = QPushButton("Herramientas")
         menu = QMenu(tools)
-        for text, slot in (("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale)):
+        for text, slot in (("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Exportar solo el sonido (WAV)…", self.export_wav)):
             a = QAction(text, menu)
             a.triggered.connect(lambda _=False, s=slot: s())
             menu.addAction(a)
@@ -239,6 +241,8 @@ class Main(QMainWindow):
         self.preview = Preview(TEXTURES)
         self.preview.failed.connect(self._no_gl)
         self.preview.time_changed.connect(self._on_time)
+        self.preview.crossed.connect(self._sound_step)
+        self.preview.jumped.connect(lambda: self.player.silence())
         QShortcut(QKeySequence("Space"), self.preview, context=Qt.ShortcutContext.WidgetShortcut, activated=lambda: self.play_b.toggle())
         v.addWidget(self.preview, 1)
         row = QHBoxLayout()
@@ -260,6 +264,20 @@ class Main(QMainWindow):
         self.time_label.setMinimumWidth(54)
         row.addWidget(self.time_label)
         row.addStretch()
+        self.mute_b = QPushButton("🔊")
+        self.mute_b.setCheckable(True)
+        self.mute_b.setAccessibleName("Silenciar")
+        self.mute_b.setToolTip("Silenciar o activar el sonido")
+        self.mute_b.toggled.connect(self._mute)
+        row.addWidget(self.mute_b)
+        self.master = QSlider(Qt.Orientation.Horizontal)
+        self.master.setRange(0, 100)
+        self.master.setValue(80)
+        self.master.setFixedWidth(80)
+        self.master.setAccessibleName("Volumen general de la vista previa")
+        self.master.setToolTip("Volumen de la vista previa. No cambia el efecto.")
+        self.master.valueChanged.connect(lambda v: setattr(self.player, "volume", v / 100))
+        row.addWidget(self.master)
         view = QPushButton("Ver")
         view.setToolTip("Qué se muestra en la vista previa")
         menu = QMenu(view)
@@ -285,6 +303,9 @@ class Main(QMainWindow):
         self.timeline = Timeline()
         self.timeline.seek.connect(self._seek)
         self.timeline.picked.connect(lambda i: self.layers.setCurrentRow(i))
+        self.timeline.seconds = self._sound_span
+        self.timeline.sound_picked.connect(self._pick_sound)
+        self.timeline.sound_moved.connect(self._drag_sound)
         self.time_area = QScrollArea()
         self.time_area.setWidgetResizable(True)
         self.time_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -300,6 +321,12 @@ class Main(QMainWindow):
         self.recipe.anchorClicked.connect(self._recipe_link)
         tabs.addTab(self.recipe, "Cómo se hace")
         tabs.addTab(self._build_combo(), "Combo")
+        self.sounds = SoundPanel(self.player, lambda: self.effect, lambda: self.preview.elapsed % self.effect["duration"])
+        self.sounds.edit.connect(self._sound_edit)
+        self.sounds.say.connect(self.say)
+        self.sounds.selected.connect(self._sound_selected)
+        tabs.addTab(self.sounds, "Sonido")
+        self.info_tabs = tabs
         guide = QTextBrowser()
         guide.setHtml(guides.GUIDE + guides.SHORTCUTS + guides.CREDITS)
         guide.setOpenExternalLinks(True)
@@ -318,7 +345,7 @@ class Main(QMainWindow):
         g.addWidget(glossary)
         tabs.addTab(w, "Todas las propiedades")
         split.addWidget(tabs)
-        split.setSizes([620, 240])
+        split.setSizes([570, 290])
         split.setStretchFactor(0, 1)
         return split
 
@@ -359,6 +386,58 @@ class Main(QMainWindow):
         self.hit_panel = area
         h.addWidget(area, 1)
         return w
+
+    # =============================================================== sonido
+    def _sound_step(self, old, new):
+        allowed = None
+        if self.preview.solo:            # al aislar un golpe solo se oye ese golpe
+            allowed = {self.effect["layers"][i]["hit"] for i in self.preview.solo if i < len(self.effect["layers"])}
+        self.player.advance(self.effect, old, new, old == 0, allowed, self.preview.speed)
+
+    def _sound_span(self, s):
+        """(adelanto, duración) para dibujar la barra; duración None = bucle sin fin."""
+        clips = [self.player.library.clips[c] for c in s["clips"] if c in self.player.library.clips]
+        if not clips:
+            return 0.0, .1
+        lead = clips[0]["peak"] / s["pitch"] if s["anchor"] == "Pico" and s["mode"] == "Una vez" else 0.0
+        if s["mode"] == "Bucle":
+            return 0.0, s["length"] or None
+        full = clips[0]["seconds"] / s["pitch"]
+        return lead, min(full, s["length"]) if s["length"] else full
+
+    def _sound_edit(self, key, change):
+        self.edit(key, change)
+        self.player.refresh(self.effect)
+        self.sounds.update_row()
+
+    def _sound_selected(self, i):
+        self.timeline.sound = i
+        self.timeline.update()
+
+    def _pick_sound(self, i):
+        self.info_tabs.setCurrentWidget(self.sounds)
+        self.sounds.list.setCurrentRow(i)
+
+    def _drag_sound(self, i, t):
+        s = self.effect["sounds"][i]
+        if s["time"] != t:
+            self._sound_edit(f"sound{i}:time", lambda: s.update(time=t))
+
+    def _mute(self, on):
+        self.player.muted = on
+        self.mute_b.setText("🔇" if on else "🔊")
+
+    def export_wav(self):
+        if not self.effect["sounds"]:
+            return self.say("Este efecto no tiene sonidos.")
+        p, _ = QFileDialog.getSaveFileName(self, "Exportar sonido", f"{model.slug(self.effect['name'])}.wav", "Audio WAV (*.wav)")
+        if not p:
+            return
+        try:
+            sound.write_wav(p if p.lower().endswith(".wav") else p + ".wav", sound.mixdown(self.effect, self.player.library))
+        except (OSError, ValueError) as e:
+            return QMessageBox.critical(self, "No se pudo exportar", str(e))
+        self.say(f"Sonido exportado: {Path(p).name}")
 
     # ================================================================ combo
     def _hit(self):
@@ -401,6 +480,7 @@ class Main(QMainWindow):
         self.duration.set_value(self.effect["duration"])
         self._show_layer()
         self._fill_hits(h["id"])
+        self.sounds.refresh()
         self._after()
 
     def _hit_rename(self, text):
@@ -437,7 +517,8 @@ class Main(QMainWindow):
         start = min([l["delay"] for l in own] + [h["time"]])
         for l in own:
             l["delay"] -= start
-        single = model.new_effect(h["name"], layers=own, duration=.1, hits=[dict(h, time=h["time"] - start)])
+        heard = [dict(s, clips=list(s["clips"]), time=max(0.0, s["time"] - start)) for s in self.effect["sounds"] if s["hit"] == h["id"]]
+        single = model.new_effect(h["name"], layers=own, duration=.1, hits=[dict(h, time=h["time"] - start)], sounds=heard)
         self.insert(single, time=min(60.0, start + .25))
 
     def delete_hit(self):
@@ -732,6 +813,7 @@ class Main(QMainWindow):
         self._loading = False
         self._show_layer()
         self._fill_hits()
+        self.sounds.refresh()
         self.recipe.setHtml(guides.recipe(self.effect))
         self._after()
 
@@ -856,6 +938,8 @@ class Main(QMainWindow):
     def _toggle_play(self, paused):
         self.play_b.setText("▶ Reproducir" if paused else "Ⅱ Pausar")
         self.preview.play(not paused)
+        if paused:
+            self.player.silence()
 
     def _on_time(self, t):
         self.timeline.set_time(t)
@@ -973,14 +1057,15 @@ class Main(QMainWindow):
         if not p:
             return
         try:
-            path, folder = godot_export.export(self.effect, p, TEXTURES)
+            path, folder = godot_export.export(self.effect, p, TEXTURES, self.player.library)
         except (OSError, ValueError) as e:
             return QMessageBox.critical(self, "No se pudo exportar", str(e))
-        self.say(f"Exportado: {path.name} y la carpeta {folder.name}. Copia ambos juntos en tu proyecto de Godot.")
+        self.say(f"Exportado: {path.name} y la carpeta {folder.name}. Copia todo junto en tu proyecto de Godot.")
 
     def closeEvent(self, e):
         if self._discard_ok():
             self.preview.play(False)
+            self.player.close()
             e.accept()
         else:
             e.ignore()
@@ -1003,7 +1088,7 @@ def main(argv=None):
         def finish():
             error = getattr(w, "gl_error", "")
             w.grab().save(out + ".png")
-            Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\ngl={error or 'ok'}\n", encoding="utf-8")
+            Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\nsonidos={len(w.player.library.clips)}\naudio={w.player.error or 'ok'}\ngl={error or 'ok'}\n", encoding="utf-8")
             w.preview.play(False)
             app.exit(0)
         QTimer.singleShot(2500, finish)

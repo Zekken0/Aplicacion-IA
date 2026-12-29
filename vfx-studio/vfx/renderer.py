@@ -82,6 +82,8 @@ def _rgb(hex_color):
 class Preview(QOpenGLWidget):
     time_changed = Signal(float)
     failed = Signal(str)
+    crossed = Signal(float, float)      # tramo recorrido al reproducir
+    jumped = Signal()                   # salto o reinicio
 
     def __init__(self, texture_dir, parent=None):
         super().__init__(parent)
@@ -133,6 +135,7 @@ class Preview(QOpenGLWidget):
         self.elapsed = max(0.0, float(seconds))
         self._freeze, self._shake_age = 0.0, 9.0
         self.time_changed.emit(self.elapsed)
+        self.jumped.emit()
         self.update()
 
     def _tick(self):
@@ -149,7 +152,7 @@ class Preview(QOpenGLWidget):
             if self._freeze > 0:
                 return
             dt, self._freeze = -self._freeze, 0.0
-        new = self.elapsed + dt
+        old, new = self.elapsed, self.elapsed + dt
         if self.impact and self.effect:
             d = max(.1, self.effect["duration"])
             base = self.elapsed // d * d
@@ -160,6 +163,7 @@ class Preview(QOpenGLWidget):
                     self._shake, self._shake_age, self._flash = shake, 0.0, flash
                     break
         self.elapsed = new
+        self.crossed.emit(old, new)
 
     # ------------------------------------------------------------- OpenGL
     def initializeGL(self):

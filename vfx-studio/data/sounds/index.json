@@ -1,0 +1,2906 @@
+[
+ {
+  "id": "tajo_rapido",
+  "name": "Tajo rápido",
+  "category": "Espadas y filos",
+  "description": "Silbido corto de la hoja. Va un instante antes del contacto.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "tajo_rapido/1",
+    "file": "tajo_rapido_1.ogg",
+    "seconds": 0.103,
+    "peak": 0.028
+   },
+   {
+    "id": "tajo_rapido/2",
+    "file": "tajo_rapido_2.ogg",
+    "seconds": 0.076,
+    "peak": 0.012
+   },
+   {
+    "id": "tajo_rapido/3",
+    "file": "tajo_rapido_3.ogg",
+    "seconds": 0.115,
+    "peak": 0.016
+   },
+   {
+    "id": "tajo_rapido/4",
+    "file": "tajo_rapido_4.ogg",
+    "seconds": 0.112,
+    "peak": 0.03
+   },
+   {
+    "id": "tajo_rapido/5",
+    "file": "tajo_rapido_5.ogg",
+    "seconds": 0.105,
+    "peak": 0.02
+   },
+   {
+    "id": "tajo_rapido/6",
+    "file": "tajo_rapido_6.ogg",
+    "seconds": 0.115,
+    "peak": 0.021
+   },
+   {
+    "id": "tajo_rapido/7",
+    "file": "tajo_rapido_7.ogg",
+    "seconds": 0.127,
+    "peak": 0.022
+   },
+   {
+    "id": "tajo_rapido/8",
+    "file": "tajo_rapido_8.ogg",
+    "seconds": 0.117,
+    "peak": 0.03
+   }
+  ]
+ },
+ {
+  "id": "tajo_pesado",
+  "name": "Tajo pesado",
+  "category": "Espadas y filos",
+  "description": "Aire desplazado por un arma grande.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "tajo_pesado/1",
+    "file": "tajo_pesado_1.ogg",
+    "seconds": 0.129,
+    "peak": 0.023
+   },
+   {
+    "id": "tajo_pesado/2",
+    "file": "tajo_pesado_2.ogg",
+    "seconds": 0.091,
+    "peak": 0.016
+   },
+   {
+    "id": "tajo_pesado/3",
+    "file": "tajo_pesado_3.ogg",
+    "seconds": 0.101,
+    "peak": 0.023
+   },
+   {
+    "id": "tajo_pesado/4",
+    "file": "tajo_pesado_4.ogg",
+    "seconds": 0.137,
+    "peak": 0.036
+   },
+   {
+    "id": "tajo_pesado/5",
+    "file": "tajo_pesado_5.ogg",
+    "seconds": 0.088,
+    "peak": 0.017
+   }
+  ]
+ },
+ {
+  "id": "tajo_espada",
+  "name": "Corte de espada",
+  "category": "Espadas y filos",
+  "description": "Hoja con brillo metálico.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "tajo_espada/1",
+    "file": "tajo_espada_1.ogg",
+    "seconds": 0.835,
+    "peak": 0.167
+   },
+   {
+    "id": "tajo_espada/2",
+    "file": "tajo_espada_2.ogg",
+    "seconds": 0.827,
+    "peak": 0.081
+   },
+   {
+    "id": "tajo_espada/3",
+    "file": "tajo_espada_3.ogg",
+    "seconds": 0.587,
+    "peak": 0.181
+   },
+   {
+    "id": "tajo_espada/4",
+    "file": "tajo_espada_4.ogg",
+    "seconds": 0.532,
+    "peak": 0.146
+   },
+   {
+    "id": "tajo_espada/5",
+    "file": "tajo_espada_5.ogg",
+    "seconds": 0.854,
+    "peak": 0.01
+   },
+   {
+    "id": "tajo_espada/6",
+    "file": "tajo_espada_6.ogg",
+    "seconds": 0.488,
+    "peak": 0.005
+   },
+   {
+    "id": "tajo_espada/7",
+    "file": "tajo_espada_7.ogg",
+    "seconds": 0.623,
+    "peak": 0.176
+   },
+   {
+    "id": "tajo_espada/8",
+    "file": "tajo_espada_8.ogg",
+    "seconds": 0.7,
+    "peak": 0.004
+   },
+   {
+    "id": "tajo_espada/9",
+    "file": "tajo_espada_9.ogg",
+    "seconds": 0.87,
+    "peak": 0.321
+   },
+   {
+    "id": "tajo_espada/10",
+    "file": "tajo_espada_10.ogg",
+    "seconds": 0.945,
+    "peak": 0.218
+   }
+  ]
+ },
+ {
+  "id": "bambu",
+  "name": "Vara veloz",
+  "category": "Espadas y filos",
+  "description": "Silbido seco para lanzas, bastones y puños.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "bambu/1",
+    "file": "bambu_1.ogg",
+    "seconds": 0.257,
+    "peak": 0.036
+   },
+   {
+    "id": "bambu/2",
+    "file": "bambu_2.ogg",
+    "seconds": 0.407,
+    "peak": 0.087
+   },
+   {
+    "id": "bambu/3",
+    "file": "bambu_3.ogg",
+    "seconds": 0.186,
+    "peak": 0.036
+   },
+   {
+    "id": "bambu/4",
+    "file": "bambu_4.ogg",
+    "seconds": 0.37,
+    "peak": 0.048
+   },
+   {
+    "id": "bambu/5",
+    "file": "bambu_5.ogg",
+    "seconds": 0.416,
+    "peak": 0.041
+   },
+   {
+    "id": "bambu/6",
+    "file": "bambu_6.ogg",
+    "seconds": 0.213,
+    "peak": 0.064
+   },
+   {
+    "id": "bambu/7",
+    "file": "bambu_7.ogg",
+    "seconds": 0.735,
+    "peak": 0.355
+   },
+   {
+    "id": "bambu/8",
+    "file": "bambu_8.ogg",
+    "seconds": 0.48,
+    "peak": 0.12
+   }
+  ]
+ },
+ {
+  "id": "choque_espadas",
+  "name": "Choque de espadas",
+  "category": "Espadas y filos",
+  "description": "Metal contra metal: bloqueos y desvíos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "choque_espadas/1",
+    "file": "choque_espadas_1.ogg",
+    "seconds": 0.876,
+    "peak": 0.008
+   },
+   {
+    "id": "choque_espadas/2",
+    "file": "choque_espadas_2.ogg",
+    "seconds": 0.679,
+    "peak": 0.005
+   },
+   {
+    "id": "choque_espadas/3",
+    "file": "choque_espadas_3.ogg",
+    "seconds": 0.681,
+    "peak": 0.006
+   },
+   {
+    "id": "choque_espadas/4",
+    "file": "choque_espadas_4.ogg",
+    "seconds": 0.603,
+    "peak": 0.011
+   },
+   {
+    "id": "choque_espadas/5",
+    "file": "choque_espadas_5.ogg",
+    "seconds": 0.535,
+    "peak": 0.007
+   },
+   {
+    "id": "choque_espadas/6",
+    "file": "choque_espadas_6.ogg",
+    "seconds": 1.063,
+    "peak": 0.011
+   },
+   {
+    "id": "choque_espadas/7",
+    "file": "choque_espadas_7.ogg",
+    "seconds": 1.033,
+    "peak": 0.006
+   },
+   {
+    "id": "choque_espadas/8",
+    "file": "choque_espadas_8.ogg",
+    "seconds": 0.533,
+    "peak": 0.006
+   },
+   {
+    "id": "choque_espadas/9",
+    "file": "choque_espadas_9.ogg",
+    "seconds": 0.92,
+    "peak": 0.008
+   },
+   {
+    "id": "choque_espadas/10",
+    "file": "choque_espadas_10.ogg",
+    "seconds": 0.588,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "choque_agudo",
+  "name": "Choque agudo",
+  "category": "Espadas y filos",
+  "description": "Choque real de hojas finas, muy brillante.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "choque_agudo/1",
+    "file": "choque_agudo_1.ogg",
+    "seconds": 1.001,
+    "peak": 0.0
+   },
+   {
+    "id": "choque_agudo/2",
+    "file": "choque_agudo_2.ogg",
+    "seconds": 1.914,
+    "peak": 0.004
+   },
+   {
+    "id": "choque_agudo/3",
+    "file": "choque_agudo_3.ogg",
+    "seconds": 1.85,
+    "peak": 0.0
+   },
+   {
+    "id": "choque_agudo/4",
+    "file": "choque_agudo_4.ogg",
+    "seconds": 1.472,
+    "peak": 0.0
+   },
+   {
+    "id": "choque_agudo/5",
+    "file": "choque_agudo_5.ogg",
+    "seconds": 2.152,
+    "peak": 0.093
+   },
+   {
+    "id": "choque_agudo/6",
+    "file": "choque_agudo_6.ogg",
+    "seconds": 0.546,
+    "peak": 0.1
+   },
+   {
+    "id": "choque_agudo/7",
+    "file": "choque_agudo_7.ogg",
+    "seconds": 0.55,
+    "peak": 0.005
+   },
+   {
+    "id": "choque_agudo/8",
+    "file": "choque_agudo_8.ogg",
+    "seconds": 1.128,
+    "peak": 0.0
+   }
+  ]
+ },
+ {
+  "id": "desenvainar",
+  "name": "Desenvainar",
+  "category": "Espadas y filos",
+  "description": "Anticipación antes de una técnica.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "desenvainar/1",
+    "file": "desenvainar_1.ogg",
+    "seconds": 0.366,
+    "peak": 0.102
+   },
+   {
+    "id": "desenvainar/2",
+    "file": "desenvainar_2.ogg",
+    "seconds": 0.302,
+    "peak": 0.005
+   },
+   {
+    "id": "desenvainar/3",
+    "file": "desenvainar_3.ogg",
+    "seconds": 0.351,
+    "peak": 0.028
+   },
+   {
+    "id": "desenvainar/4",
+    "file": "desenvainar_4.ogg",
+    "seconds": 0.309,
+    "peak": 0.016
+   },
+   {
+    "id": "desenvainar/5",
+    "file": "desenvainar_5.ogg",
+    "seconds": 0.323,
+    "peak": 0.051
+   }
+  ]
+ },
+ {
+  "id": "cuchilla",
+  "name": "Cuchilla",
+  "category": "Espadas y filos",
+  "description": "Corte pequeño de daga.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "cuchilla/1",
+    "file": "cuchilla_1.ogg",
+    "seconds": 0.237,
+    "peak": 0.056
+   },
+   {
+    "id": "cuchilla/2",
+    "file": "cuchilla_2.ogg",
+    "seconds": 0.29,
+    "peak": 0.044
+   },
+   {
+    "id": "cuchilla/3",
+    "file": "cuchilla_3.ogg",
+    "seconds": 0.276,
+    "peak": 0.01
+   },
+   {
+    "id": "cuchilla/4",
+    "file": "cuchilla_4.ogg",
+    "seconds": 0.38,
+    "peak": 0.154
+   },
+   {
+    "id": "cuchilla/5",
+    "file": "cuchilla_5.ogg",
+    "seconds": 0.45,
+    "peak": 0.237
+   }
+  ]
+ },
+ {
+  "id": "metal_vibrante",
+  "name": "Metal vibrante",
+  "category": "Espadas y filos",
+  "description": "Resonancia que queda tras un golpe metálico.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "metal_vibrante/1",
+    "file": "metal_vibrante_1.ogg",
+    "seconds": 0.477,
+    "peak": 0.024
+   },
+   {
+    "id": "metal_vibrante/2",
+    "file": "metal_vibrante_2.ogg",
+    "seconds": 2.574,
+    "peak": 0.054
+   },
+   {
+    "id": "metal_vibrante/3",
+    "file": "metal_vibrante_3.ogg",
+    "seconds": 1.959,
+    "peak": 0.024
+   },
+   {
+    "id": "metal_vibrante/4",
+    "file": "metal_vibrante_4.ogg",
+    "seconds": 1.866,
+    "peak": 0.006
+   }
+  ]
+ },
+ {
+  "id": "golpe_fuerte",
+  "name": "Puñetazo fuerte",
+  "category": "Golpes e impactos",
+  "description": "Impacto grave contra un cuerpo.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_fuerte/1",
+    "file": "golpe_fuerte_1.ogg",
+    "seconds": 0.504,
+    "peak": 0.022
+   },
+   {
+    "id": "golpe_fuerte/2",
+    "file": "golpe_fuerte_2.ogg",
+    "seconds": 0.425,
+    "peak": 0.019
+   },
+   {
+    "id": "golpe_fuerte/3",
+    "file": "golpe_fuerte_3.ogg",
+    "seconds": 0.376,
+    "peak": 0.017
+   },
+   {
+    "id": "golpe_fuerte/4",
+    "file": "golpe_fuerte_4.ogg",
+    "seconds": 0.377,
+    "peak": 0.017
+   },
+   {
+    "id": "golpe_fuerte/5",
+    "file": "golpe_fuerte_5.ogg",
+    "seconds": 0.431,
+    "peak": 0.019
+   }
+  ]
+ },
+ {
+  "id": "golpe_medio",
+  "name": "Puñetazo medio",
+  "category": "Golpes e impactos",
+  "description": "Impacto corto para golpes seguidos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_medio/1",
+    "file": "golpe_medio_1.ogg",
+    "seconds": 0.293,
+    "peak": 0.022
+   },
+   {
+    "id": "golpe_medio/2",
+    "file": "golpe_medio_2.ogg",
+    "seconds": 0.277,
+    "peak": 0.021
+   },
+   {
+    "id": "golpe_medio/3",
+    "file": "golpe_medio_3.ogg",
+    "seconds": 0.364,
+    "peak": 0.029
+   },
+   {
+    "id": "golpe_medio/4",
+    "file": "golpe_medio_4.ogg",
+    "seconds": 0.308,
+    "peak": 0.024
+   },
+   {
+    "id": "golpe_medio/5",
+    "file": "golpe_medio_5.ogg",
+    "seconds": 0.365,
+    "peak": 0.029
+   }
+  ]
+ },
+ {
+  "id": "golpe_carne",
+  "name": "Golpe a un cuerpo",
+  "category": "Golpes e impactos",
+  "description": "Contacto húmedo y realista.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_carne/1",
+    "file": "golpe_carne_1.ogg",
+    "seconds": 0.453,
+    "peak": 0.149
+   },
+   {
+    "id": "golpe_carne/2",
+    "file": "golpe_carne_2.ogg",
+    "seconds": 0.46,
+    "peak": 0.007
+   },
+   {
+    "id": "golpe_carne/3",
+    "file": "golpe_carne_3.ogg",
+    "seconds": 0.456,
+    "peak": 0.002
+   },
+   {
+    "id": "golpe_carne/4",
+    "file": "golpe_carne_4.ogg",
+    "seconds": 0.417,
+    "peak": 0.001
+   },
+   {
+    "id": "golpe_carne/5",
+    "file": "golpe_carne_5.ogg",
+    "seconds": 0.455,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "golpe_estallido",
+  "name": "Impacto explosivo",
+  "category": "Golpes e impactos",
+  "description": "Contacto con chasquido: ideal para remates.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_estallido/1",
+    "file": "golpe_estallido_1.ogg",
+    "seconds": 0.433,
+    "peak": 0.001
+   },
+   {
+    "id": "golpe_estallido/2",
+    "file": "golpe_estallido_2.ogg",
+    "seconds": 0.511,
+    "peak": 0.002
+   },
+   {
+    "id": "golpe_estallido/3",
+    "file": "golpe_estallido_3.ogg",
+    "seconds": 0.434,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_estallido/4",
+    "file": "golpe_estallido_4.ogg",
+    "seconds": 0.18,
+    "peak": 0.005
+   },
+   {
+    "id": "golpe_estallido/5",
+    "file": "golpe_estallido_5.ogg",
+    "seconds": 0.179,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "golpe_pequeno",
+  "name": "Impacto pequeño",
+  "category": "Golpes e impactos",
+  "description": "Toques ligeros y proyectiles menores.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_pequeno/1",
+    "file": "golpe_pequeno_1.ogg",
+    "seconds": 0.181,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_pequeno/2",
+    "file": "golpe_pequeno_2.ogg",
+    "seconds": 0.114,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_pequeno/3",
+    "file": "golpe_pequeno_3.ogg",
+    "seconds": 0.175,
+    "peak": 0.002
+   }
+  ]
+ },
+ {
+  "id": "golpe_metal",
+  "name": "Golpe metálico",
+  "category": "Golpes e impactos",
+  "description": "Escudos y armaduras.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_metal/1",
+    "file": "golpe_metal_1.ogg",
+    "seconds": 0.438,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_metal/2",
+    "file": "golpe_metal_2.ogg",
+    "seconds": 0.688,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_metal/3",
+    "file": "golpe_metal_3.ogg",
+    "seconds": 0.471,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_metal/4",
+    "file": "golpe_metal_4.ogg",
+    "seconds": 0.536,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_metal/5",
+    "file": "golpe_metal_5.ogg",
+    "seconds": 0.39,
+    "peak": 0.0
+   },
+   {
+    "id": "golpe_metal/6",
+    "file": "golpe_metal_6.ogg",
+    "seconds": 0.374,
+    "peak": 0.0
+   }
+  ]
+ },
+ {
+  "id": "golpe_madera",
+  "name": "Golpe en madera",
+  "category": "Golpes e impactos",
+  "description": "Puertas, cajas y barriles.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "golpe_madera/1",
+    "file": "golpe_madera_1.ogg",
+    "seconds": 0.372,
+    "peak": 0.003
+   },
+   {
+    "id": "golpe_madera/2",
+    "file": "golpe_madera_2.ogg",
+    "seconds": 0.142,
+    "peak": 0.012
+   },
+   {
+    "id": "golpe_madera/3",
+    "file": "golpe_madera_3.ogg",
+    "seconds": 0.218,
+    "peak": 0.006
+   },
+   {
+    "id": "golpe_madera/4",
+    "file": "golpe_madera_4.ogg",
+    "seconds": 0.249,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "rotura_madera",
+  "name": "Madera que se rompe",
+  "category": "Golpes e impactos",
+  "description": "Destrucción de objetos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "rotura_madera/1",
+    "file": "rotura_madera_1.ogg",
+    "seconds": 0.154,
+    "peak": 0.058
+   },
+   {
+    "id": "rotura_madera/2",
+    "file": "rotura_madera_2.ogg",
+    "seconds": 0.155,
+    "peak": 0.013
+   },
+   {
+    "id": "rotura_madera/3",
+    "file": "rotura_madera_3.ogg",
+    "seconds": 0.285,
+    "peak": 0.08
+   },
+   {
+    "id": "rotura_madera/4",
+    "file": "rotura_madera_4.ogg",
+    "seconds": 0.227,
+    "peak": 0.08
+   }
+  ]
+ },
+ {
+  "id": "rugido",
+  "name": "Rugido",
+  "category": "Golpes e impactos",
+  "description": "Bestias y jefes.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "rugido/1",
+    "file": "rugido_1.ogg",
+    "seconds": 0.549,
+    "peak": 0.255
+   },
+   {
+    "id": "rugido/2",
+    "file": "rugido_2.ogg",
+    "seconds": 0.863,
+    "peak": 0.299
+   },
+   {
+    "id": "rugido/3",
+    "file": "rugido_3.ogg",
+    "seconds": 0.865,
+    "peak": 0.23
+   }
+  ]
+ },
+ {
+  "id": "explosion_crujiente",
+  "name": "Explosión crujiente",
+  "category": "Explosiones",
+  "description": "Estallido con mucho detalle.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "explosion_crujiente/1",
+    "file": "explosion_crujiente_1.ogg",
+    "seconds": 0.777,
+    "peak": 0.003
+   },
+   {
+    "id": "explosion_crujiente/2",
+    "file": "explosion_crujiente_2.ogg",
+    "seconds": 1.357,
+    "peak": 0.001
+   },
+   {
+    "id": "explosion_crujiente/3",
+    "file": "explosion_crujiente_3.ogg",
+    "seconds": 1.25,
+    "peak": 0.23
+   },
+   {
+    "id": "explosion_crujiente/4",
+    "file": "explosion_crujiente_4.ogg",
+    "seconds": 1.553,
+    "peak": 0.002
+   },
+   {
+    "id": "explosion_crujiente/5",
+    "file": "explosion_crujiente_5.ogg",
+    "seconds": 1.961,
+    "peak": 0.031
+   }
+  ]
+ },
+ {
+  "id": "explosion_grande",
+  "name": "Explosión grande",
+  "category": "Explosiones",
+  "description": "Larga y grave, para el momento principal.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "explosion_grande/1",
+    "file": "explosion_grande_1.ogg",
+    "seconds": 4.558,
+    "peak": 0.03
+   },
+   {
+    "id": "explosion_grande/2",
+    "file": "explosion_grande_2.ogg",
+    "seconds": 0.984,
+    "peak": 0.005
+   },
+   {
+    "id": "explosion_grande/3",
+    "file": "explosion_grande_3.ogg",
+    "seconds": 1.107,
+    "peak": 0.013
+   }
+  ]
+ },
+ {
+  "id": "explosion_lejana",
+  "name": "Explosión lejana",
+  "category": "Explosiones",
+  "description": "Retumbo que da escala.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "explosion_lejana/1",
+    "file": "explosion_lejana_1.ogg",
+    "seconds": 2.478,
+    "peak": 0.003
+   }
+  ]
+ },
+ {
+  "id": "explosion_grave",
+  "name": "Explosión de baja frecuencia",
+  "category": "Explosiones",
+  "description": "Capa de graves para reforzar otra explosión.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "explosion_grave/1",
+    "file": "explosion_grave_1.ogg",
+    "seconds": 1.977,
+    "peak": 0.196
+   },
+   {
+    "id": "explosion_grave/2",
+    "file": "explosion_grave_2.ogg",
+    "seconds": 0.993,
+    "peak": 0.07
+   }
+  ]
+ },
+ {
+  "id": "petardazo",
+  "name": "Petardazo",
+  "category": "Explosiones",
+  "description": "Estallidos secos y disparos grandes.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "petardazo/1",
+    "file": "petardazo_1.ogg",
+    "seconds": 0.825,
+    "peak": 0.042
+   },
+   {
+    "id": "petardazo/2",
+    "file": "petardazo_2.ogg",
+    "seconds": 0.839,
+    "peak": 0.029
+   },
+   {
+    "id": "petardazo/3",
+    "file": "petardazo_3.ogg",
+    "seconds": 0.756,
+    "peak": 0.0
+   },
+   {
+    "id": "petardazo/4",
+    "file": "petardazo_4.ogg",
+    "seconds": 0.794,
+    "peak": 0.008
+   },
+   {
+    "id": "petardazo/5",
+    "file": "petardazo_5.ogg",
+    "seconds": 1.107,
+    "peak": 0.008
+   }
+  ]
+ },
+ {
+  "id": "canon",
+  "name": "Cañonazo",
+  "category": "Explosiones",
+  "description": "Artillería y golpes colosales.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "canon/1",
+    "file": "canon_1.ogg",
+    "seconds": 1.088,
+    "peak": 0.06
+   },
+   {
+    "id": "canon/2",
+    "file": "canon_2.ogg",
+    "seconds": 1.263,
+    "peak": 0.012
+   },
+   {
+    "id": "canon/3",
+    "file": "canon_3.ogg",
+    "seconds": 0.75,
+    "peak": 0.024
+   },
+   {
+    "id": "canon/4",
+    "file": "canon_4.ogg",
+    "seconds": 0.813,
+    "peak": 0.01
+   },
+   {
+    "id": "canon/5",
+    "file": "canon_5.ogg",
+    "seconds": 0.705,
+    "peak": 0.024
+   },
+   {
+    "id": "canon/6",
+    "file": "canon_6.ogg",
+    "seconds": 1.916,
+    "peak": 0.017
+   }
+  ]
+ },
+ {
+  "id": "disparo",
+  "name": "Disparo",
+  "category": "Explosiones",
+  "description": "Armas de fuego.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "disparo/1",
+    "file": "disparo_1.ogg",
+    "seconds": 0.379,
+    "peak": 0.007
+   },
+   {
+    "id": "disparo/2",
+    "file": "disparo_2.ogg",
+    "seconds": 0.301,
+    "peak": 0.017
+   },
+   {
+    "id": "disparo/3",
+    "file": "disparo_3.ogg",
+    "seconds": 0.262,
+    "peak": 0.004
+   },
+   {
+    "id": "disparo/4",
+    "file": "disparo_4.ogg",
+    "seconds": 0.303,
+    "peak": 0.001
+   },
+   {
+    "id": "disparo/5",
+    "file": "disparo_5.ogg",
+    "seconds": 0.236,
+    "peak": 0.0
+   }
+  ]
+ },
+ {
+  "id": "fuego_hechizo",
+  "name": "Hechizo de fuego",
+  "category": "Fuego",
+  "description": "Llamarada con impacto.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "fuego_hechizo/1",
+    "file": "fuego_hechizo_1.ogg",
+    "seconds": 2.15,
+    "peak": 0.461
+   },
+   {
+    "id": "fuego_hechizo/2",
+    "file": "fuego_hechizo_2.ogg",
+    "seconds": 2.54,
+    "peak": 0.817
+   },
+   {
+    "id": "fuego_hechizo/3",
+    "file": "fuego_hechizo_3.ogg",
+    "seconds": 1.872,
+    "peak": 0.495
+   },
+   {
+    "id": "fuego_hechizo/4",
+    "file": "fuego_hechizo_4.ogg",
+    "seconds": 1.763,
+    "peak": 0.172
+   },
+   {
+    "id": "fuego_hechizo/5",
+    "file": "fuego_hechizo_5.ogg",
+    "seconds": 1.595,
+    "peak": 0.335
+   }
+  ]
+ },
+ {
+  "id": "fuego_soplo",
+  "name": "Llamarada",
+  "category": "Fuego",
+  "description": "Fuego que pasa cerca.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "fuego_soplo/1",
+    "file": "fuego_soplo_1.ogg",
+    "seconds": 0.847,
+    "peak": 0.138
+   },
+   {
+    "id": "fuego_soplo/2",
+    "file": "fuego_soplo_2.ogg",
+    "seconds": 0.708,
+    "peak": 0.092
+   },
+   {
+    "id": "fuego_soplo/3",
+    "file": "fuego_soplo_3.ogg",
+    "seconds": 1.611,
+    "peak": 0.431
+   },
+   {
+    "id": "fuego_soplo/4",
+    "file": "fuego_soplo_4.ogg",
+    "seconds": 1.245,
+    "peak": 0.227
+   },
+   {
+    "id": "fuego_soplo/5",
+    "file": "fuego_soplo_5.ogg",
+    "seconds": 1.172,
+    "peak": 0.324
+   },
+   {
+    "id": "fuego_soplo/6",
+    "file": "fuego_soplo_6.ogg",
+    "seconds": 0.917,
+    "peak": 0.063
+   },
+   {
+    "id": "fuego_soplo/7",
+    "file": "fuego_soplo_7.ogg",
+    "seconds": 0.511,
+    "peak": 0.138
+   }
+  ]
+ },
+ {
+  "id": "fuego_encender",
+  "name": "Encendido",
+  "category": "Fuego",
+  "description": "Llama que prende.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "fuego_encender/1",
+    "file": "fuego_encender_1.ogg",
+    "seconds": 1.144,
+    "peak": 0.545
+   },
+   {
+    "id": "fuego_encender/2",
+    "file": "fuego_encender_2.ogg",
+    "seconds": 0.449,
+    "peak": 0.224
+   }
+  ]
+ },
+ {
+  "id": "fuego_bucle",
+  "name": "Hoguera",
+  "category": "Fuego",
+  "description": "Crepitar continuo.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "fuego_bucle/1",
+    "file": "fuego_bucle_1.ogg",
+    "seconds": 12.05,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "fuego_propulsor",
+  "name": "Chorro de fuego",
+  "category": "Fuego",
+  "description": "Lanzallamas y propulsores.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "fuego_propulsor/1",
+    "file": "fuego_propulsor_1.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "fuego_propulsor/2",
+    "file": "fuego_propulsor_2.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "fuego_propulsor/3",
+    "file": "fuego_propulsor_3.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "fuego_propulsor/4",
+    "file": "fuego_propulsor_4.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "fuego_propulsor/5",
+    "file": "fuego_propulsor_5.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "hielo_hechizo",
+  "name": "Hechizo de hielo",
+  "category": "Hielo y cristal",
+  "description": "Cristales que se forman y golpean.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "hielo_hechizo/1",
+    "file": "hielo_hechizo_1.ogg",
+    "seconds": 1.902,
+    "peak": 0.422
+   },
+   {
+    "id": "hielo_hechizo/2",
+    "file": "hielo_hechizo_2.ogg",
+    "seconds": 2.26,
+    "peak": 0.527
+   },
+   {
+    "id": "hielo_hechizo/3",
+    "file": "hielo_hechizo_3.ogg",
+    "seconds": 1.715,
+    "peak": 0.467
+   },
+   {
+    "id": "hielo_hechizo/4",
+    "file": "hielo_hechizo_4.ogg",
+    "seconds": 1.335,
+    "peak": 0.406
+   },
+   {
+    "id": "hielo_hechizo/5",
+    "file": "hielo_hechizo_5.ogg",
+    "seconds": 1.18,
+    "peak": 0.167
+   }
+  ]
+ },
+ {
+  "id": "hielo_congelar",
+  "name": "Congelación",
+  "category": "Hielo y cristal",
+  "description": "Superficie que se hiela.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "hielo_congelar/1",
+    "file": "hielo_congelar_1.ogg",
+    "seconds": 1.938,
+    "peak": 0.883
+   },
+   {
+    "id": "hielo_congelar/2",
+    "file": "hielo_congelar_2.ogg",
+    "seconds": 1.355,
+    "peak": 0.0
+   },
+   {
+    "id": "hielo_congelar/3",
+    "file": "hielo_congelar_3.ogg",
+    "seconds": 0.752,
+    "peak": 0.169
+   },
+   {
+    "id": "hielo_congelar/4",
+    "file": "hielo_congelar_4.ogg",
+    "seconds": 3.402,
+    "peak": 0.0
+   }
+  ]
+ },
+ {
+  "id": "hielo_romper",
+  "name": "Hielo que se rompe",
+  "category": "Hielo y cristal",
+  "description": "Fragmentos cayendo.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "hielo_romper/1",
+    "file": "hielo_romper_1.ogg",
+    "seconds": 0.481,
+    "peak": 0.005
+   },
+   {
+    "id": "hielo_romper/2",
+    "file": "hielo_romper_2.ogg",
+    "seconds": 0.371,
+    "peak": 0.098
+   },
+   {
+    "id": "hielo_romper/3",
+    "file": "hielo_romper_3.ogg",
+    "seconds": 1.109,
+    "peak": 0.036
+   },
+   {
+    "id": "hielo_romper/4",
+    "file": "hielo_romper_4.ogg",
+    "seconds": 0.908,
+    "peak": 0.27
+   },
+   {
+    "id": "hielo_romper/5",
+    "file": "hielo_romper_5.ogg",
+    "seconds": 0.765,
+    "peak": 0.471
+   }
+  ]
+ },
+ {
+  "id": "cristal_romper",
+  "name": "Cristal roto",
+  "category": "Hielo y cristal",
+  "description": "Barreras, espacio roto y polígonos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "cristal_romper/1",
+    "file": "cristal_romper_1.ogg",
+    "seconds": 0.475,
+    "peak": 0.003
+   },
+   {
+    "id": "cristal_romper/2",
+    "file": "cristal_romper_2.ogg",
+    "seconds": 0.353,
+    "peak": 0.001
+   },
+   {
+    "id": "cristal_romper/3",
+    "file": "cristal_romper_3.ogg",
+    "seconds": 0.628,
+    "peak": 0.0
+   },
+   {
+    "id": "cristal_romper/4",
+    "file": "cristal_romper_4.ogg",
+    "seconds": 0.619,
+    "peak": 0.016
+   },
+   {
+    "id": "cristal_romper/5",
+    "file": "cristal_romper_5.ogg",
+    "seconds": 0.4,
+    "peak": 0.0
+   },
+   {
+    "id": "cristal_romper/6",
+    "file": "cristal_romper_6.ogg",
+    "seconds": 0.774,
+    "peak": 0.529
+   }
+  ]
+ },
+ {
+  "id": "cristal_caer",
+  "name": "Trozos de cristal",
+  "category": "Hielo y cristal",
+  "description": "Cola brillante tras la rotura.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "cristal_caer/1",
+    "file": "cristal_caer_1.ogg",
+    "seconds": 0.311,
+    "peak": 0.008
+   },
+   {
+    "id": "cristal_caer/2",
+    "file": "cristal_caer_2.ogg",
+    "seconds": 0.803,
+    "peak": 0.075
+   },
+   {
+    "id": "cristal_caer/3",
+    "file": "cristal_caer_3.ogg",
+    "seconds": 0.471,
+    "peak": 0.003
+   },
+   {
+    "id": "cristal_caer/4",
+    "file": "cristal_caer_4.ogg",
+    "seconds": 0.512,
+    "peak": 0.008
+   }
+  ]
+ },
+ {
+  "id": "rayo_hechizo",
+  "name": "Hechizo de rayo",
+  "category": "Electricidad",
+  "description": "Descarga con golpe.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "rayo_hechizo/1",
+    "file": "rayo_hechizo_1.ogg",
+    "seconds": 3.397,
+    "peak": 0.488
+   },
+   {
+    "id": "rayo_hechizo/2",
+    "file": "rayo_hechizo_2.ogg",
+    "seconds": 3.764,
+    "peak": 0.953
+   },
+   {
+    "id": "rayo_hechizo/3",
+    "file": "rayo_hechizo_3.ogg",
+    "seconds": 3.287,
+    "peak": 0.559
+   },
+   {
+    "id": "rayo_hechizo/4",
+    "file": "rayo_hechizo_4.ogg",
+    "seconds": 3.405,
+    "peak": 0.778
+   },
+   {
+    "id": "rayo_hechizo/5",
+    "file": "rayo_hechizo_5.ogg",
+    "seconds": 3.619,
+    "peak": 0.928
+   }
+  ]
+ },
+ {
+  "id": "rayo_zap",
+  "name": "Chispazo",
+  "category": "Electricidad",
+  "description": "Descargas cortas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "rayo_zap/1",
+    "file": "rayo_zap_1.ogg",
+    "seconds": 0.267,
+    "peak": 0.004
+   },
+   {
+    "id": "rayo_zap/2",
+    "file": "rayo_zap_2.ogg",
+    "seconds": 0.572,
+    "peak": 0.004
+   },
+   {
+    "id": "rayo_zap/3",
+    "file": "rayo_zap_3.ogg",
+    "seconds": 0.516,
+    "peak": 0.165
+   },
+   {
+    "id": "rayo_zap/4",
+    "file": "rayo_zap_4.ogg",
+    "seconds": 0.768,
+    "peak": 0.253
+   },
+   {
+    "id": "rayo_zap/5",
+    "file": "rayo_zap_5.ogg",
+    "seconds": 0.9,
+    "peak": 0.016
+   },
+   {
+    "id": "rayo_zap/6",
+    "file": "rayo_zap_6.ogg",
+    "seconds": 0.785,
+    "peak": 0.284
+   }
+  ]
+ },
+ {
+  "id": "rayo_explosion",
+  "name": "Explosión eléctrica",
+  "category": "Electricidad",
+  "description": "Remate de energía.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "rayo_explosion/1",
+    "file": "rayo_explosion_1.ogg",
+    "seconds": 1.389,
+    "peak": 0.018
+   }
+  ]
+ },
+ {
+  "id": "trueno",
+  "name": "Trueno",
+  "category": "Electricidad",
+  "description": "Tormentas y castigo divino.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "trueno/1",
+    "file": "trueno_1.ogg",
+    "seconds": 4.272,
+    "peak": 0.755
+   }
+  ]
+ },
+ {
+  "id": "rayo_bucle",
+  "name": "Zumbido eléctrico",
+  "category": "Electricidad",
+  "description": "Corriente continua.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "rayo_bucle/1",
+    "file": "rayo_bucle_1.ogg",
+    "seconds": 0.818,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "agua_hechizo",
+  "name": "Hechizo de agua",
+  "category": "Agua",
+  "description": "Ola o proyectil de agua.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "agua_hechizo/1",
+    "file": "agua_hechizo_1.ogg",
+    "seconds": 1.774,
+    "peak": 0.487
+   },
+   {
+    "id": "agua_hechizo/2",
+    "file": "agua_hechizo_2.ogg",
+    "seconds": 1.841,
+    "peak": 0.546
+   },
+   {
+    "id": "agua_hechizo/3",
+    "file": "agua_hechizo_3.ogg",
+    "seconds": 2.455,
+    "peak": 0.405
+   },
+   {
+    "id": "agua_hechizo/4",
+    "file": "agua_hechizo_4.ogg",
+    "seconds": 1.698,
+    "peak": 0.295
+   },
+   {
+    "id": "agua_hechizo/5",
+    "file": "agua_hechizo_5.ogg",
+    "seconds": 1.927,
+    "peak": 0.583
+   }
+  ]
+ },
+ {
+  "id": "agua_salpicar",
+  "name": "Salpicadura",
+  "category": "Agua",
+  "description": "Chapuzones y gotas grandes.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "agua_salpicar/1",
+    "file": "agua_salpicar_1.ogg",
+    "seconds": 1.147,
+    "peak": 0.117
+   },
+   {
+    "id": "agua_salpicar/2",
+    "file": "agua_salpicar_2.ogg",
+    "seconds": 0.533,
+    "peak": 0.004
+   },
+   {
+    "id": "agua_salpicar/3",
+    "file": "agua_salpicar_3.ogg",
+    "seconds": 0.887,
+    "peak": 0.212
+   },
+   {
+    "id": "agua_salpicar/4",
+    "file": "agua_salpicar_4.ogg",
+    "seconds": 0.981,
+    "peak": 0.009
+   },
+   {
+    "id": "agua_salpicar/5",
+    "file": "agua_salpicar_5.ogg",
+    "seconds": 1.218,
+    "peak": 0.017
+   },
+   {
+    "id": "agua_salpicar/6",
+    "file": "agua_salpicar_6.ogg",
+    "seconds": 1.074,
+    "peak": 0.044
+   },
+   {
+    "id": "agua_salpicar/7",
+    "file": "agua_salpicar_7.ogg",
+    "seconds": 0.55,
+    "peak": 0.016
+   },
+   {
+    "id": "agua_salpicar/8",
+    "file": "agua_salpicar_8.ogg",
+    "seconds": 0.697,
+    "peak": 0.099
+   }
+  ]
+ },
+ {
+  "id": "agua_ola",
+  "name": "Ola",
+  "category": "Agua",
+  "description": "Rompiente de mar.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "agua_ola/1",
+    "file": "agua_ola_1.ogg",
+    "seconds": 3.459,
+    "peak": 1.667
+   },
+   {
+    "id": "agua_ola/2",
+    "file": "agua_ola_2.ogg",
+    "seconds": 2.188,
+    "peak": 0.878
+   },
+   {
+    "id": "agua_ola/3",
+    "file": "agua_ola_3.ogg",
+    "seconds": 1.983,
+    "peak": 0.512
+   },
+   {
+    "id": "agua_ola/4",
+    "file": "agua_ola_4.ogg",
+    "seconds": 3.244,
+    "peak": 0.512
+   }
+  ]
+ },
+ {
+  "id": "burbujas",
+  "name": "Burbujas",
+  "category": "Agua",
+  "description": "Veneno, pociones y agua.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "burbujas/1",
+    "file": "burbujas_1.ogg",
+    "seconds": 0.546,
+    "peak": 0.083
+   },
+   {
+    "id": "burbujas/2",
+    "file": "burbujas_2.ogg",
+    "seconds": 0.233,
+    "peak": 0.098
+   },
+   {
+    "id": "burbujas/3",
+    "file": "burbujas_3.ogg",
+    "seconds": 0.502,
+    "peak": 0.091
+   }
+  ]
+ },
+ {
+  "id": "viscoso",
+  "name": "Viscoso",
+  "category": "Agua",
+  "description": "Veneno, sangre y criaturas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "viscoso/1",
+    "file": "viscoso_1.ogg",
+    "seconds": 0.309,
+    "peak": 0.084
+   },
+   {
+    "id": "viscoso/2",
+    "file": "viscoso_2.ogg",
+    "seconds": 0.304,
+    "peak": 0.006
+   },
+   {
+    "id": "viscoso/3",
+    "file": "viscoso_3.ogg",
+    "seconds": 0.348,
+    "peak": 0.027
+   },
+   {
+    "id": "viscoso/4",
+    "file": "viscoso_4.ogg",
+    "seconds": 0.545,
+    "peak": 0.224
+   },
+   {
+    "id": "viscoso/5",
+    "file": "viscoso_5.ogg",
+    "seconds": 0.54,
+    "peak": 0.024
+   },
+   {
+    "id": "viscoso/6",
+    "file": "viscoso_6.ogg",
+    "seconds": 0.332,
+    "peak": 0.006
+   }
+  ]
+ },
+ {
+  "id": "agua_bucle",
+  "name": "Agua que corre",
+  "category": "Agua",
+  "description": "Corriente continua.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "agua_bucle/1",
+    "file": "agua_bucle_1.ogg",
+    "seconds": 6.664,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "burbujas_bucle",
+  "name": "Borboteo",
+  "category": "Agua",
+  "description": "Pantanos, lava y calderos.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "burbujas_bucle/1",
+    "file": "burbujas_bucle_1.ogg",
+    "seconds": 6.984,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "viento_hechizo",
+  "name": "Hechizo de viento",
+  "category": "Viento",
+  "description": "Ráfaga con impulso.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "viento_hechizo/1",
+    "file": "viento_hechizo_1.ogg",
+    "seconds": 2.907,
+    "peak": 0.4
+   },
+   {
+    "id": "viento_hechizo/2",
+    "file": "viento_hechizo_2.ogg",
+    "seconds": 2.275,
+    "peak": 0.703
+   },
+   {
+    "id": "viento_hechizo/3",
+    "file": "viento_hechizo_3.ogg",
+    "seconds": 2.32,
+    "peak": 0.386
+   },
+   {
+    "id": "viento_hechizo/4",
+    "file": "viento_hechizo_4.ogg",
+    "seconds": 2.959,
+    "peak": 0.903
+   },
+   {
+    "id": "viento_hechizo/5",
+    "file": "viento_hechizo_5.ogg",
+    "seconds": 1.872,
+    "peak": 0.181
+   }
+  ]
+ },
+ {
+  "id": "viento_rafaga",
+  "name": "Ráfaga",
+  "category": "Viento",
+  "description": "Embestidas y saltos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "viento_rafaga/1",
+    "file": "viento_rafaga_1.ogg",
+    "seconds": 1.599,
+    "peak": 0.584
+   },
+   {
+    "id": "viento_rafaga/2",
+    "file": "viento_rafaga_2.ogg",
+    "seconds": 3.5,
+    "peak": 2.371
+   },
+   {
+    "id": "viento_rafaga/3",
+    "file": "viento_rafaga_3.ogg",
+    "seconds": 3.5,
+    "peak": 2.376
+   }
+  ]
+ },
+ {
+  "id": "viento_aire",
+  "name": "Soplo de aire",
+  "category": "Viento",
+  "description": "Aire comprimido.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "viento_aire/1",
+    "file": "viento_aire_1.ogg",
+    "seconds": 2.634,
+    "peak": 0.009
+   },
+   {
+    "id": "viento_aire/2",
+    "file": "viento_aire_2.ogg",
+    "seconds": 1.005,
+    "peak": 0.031
+   },
+   {
+    "id": "viento_aire/3",
+    "file": "viento_aire_3.ogg",
+    "seconds": 0.253,
+    "peak": 0.036
+   }
+  ]
+ },
+ {
+  "id": "viento_bucle",
+  "name": "Viento",
+  "category": "Viento",
+  "description": "Viento constante.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "viento_bucle/1",
+    "file": "viento_bucle_1.ogg",
+    "seconds": 12.05,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "torbellino_bucle",
+  "name": "Torbellino",
+  "category": "Viento",
+  "description": "Aire que gira.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "torbellino_bucle/1",
+    "file": "torbellino_bucle_1.ogg",
+    "seconds": 5.609,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "tierra_hechizo",
+  "name": "Hechizo de tierra",
+  "category": "Tierra y rocas",
+  "description": "Suelo que se levanta.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "tierra_hechizo/1",
+    "file": "tierra_hechizo_1.ogg",
+    "seconds": 1.875,
+    "peak": 0.477
+   },
+   {
+    "id": "tierra_hechizo/2",
+    "file": "tierra_hechizo_2.ogg",
+    "seconds": 1.257,
+    "peak": 0.366
+   },
+   {
+    "id": "tierra_hechizo/3",
+    "file": "tierra_hechizo_3.ogg",
+    "seconds": 1.681,
+    "peak": 0.472
+   },
+   {
+    "id": "tierra_hechizo/4",
+    "file": "tierra_hechizo_4.ogg",
+    "seconds": 1.63,
+    "peak": 0.252
+   },
+   {
+    "id": "tierra_hechizo/5",
+    "file": "tierra_hechizo_5.ogg",
+    "seconds": 1.883,
+    "peak": 0.803
+   },
+   {
+    "id": "tierra_hechizo/6",
+    "file": "tierra_hechizo_6.ogg",
+    "seconds": 1.772,
+    "peak": 0.39
+   },
+   {
+    "id": "tierra_hechizo/7",
+    "file": "tierra_hechizo_7.ogg",
+    "seconds": 1.772,
+    "peak": 0.391
+   },
+   {
+    "id": "tierra_hechizo/8",
+    "file": "tierra_hechizo_8.ogg",
+    "seconds": 1.772,
+    "peak": 0.391
+   }
+  ]
+ },
+ {
+  "id": "roca_romper",
+  "name": "Roca que se rompe",
+  "category": "Tierra y rocas",
+  "description": "Grietas y bloques partidos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "roca_romper/1",
+    "file": "roca_romper_1.ogg",
+    "seconds": 0.499,
+    "peak": 0.003
+   },
+   {
+    "id": "roca_romper/2",
+    "file": "roca_romper_2.ogg",
+    "seconds": 0.835,
+    "peak": 0.455
+   },
+   {
+    "id": "roca_romper/3",
+    "file": "roca_romper_3.ogg",
+    "seconds": 0.441,
+    "peak": 0.007
+   },
+   {
+    "id": "roca_romper/4",
+    "file": "roca_romper_4.ogg",
+    "seconds": 0.426,
+    "peak": 0.01
+   }
+  ]
+ },
+ {
+  "id": "roca_caer",
+  "name": "Rocas que caen",
+  "category": "Tierra y rocas",
+  "description": "Escombros tras el impacto.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "roca_caer/1",
+    "file": "roca_caer_1.ogg",
+    "seconds": 0.776,
+    "peak": 0.212
+   },
+   {
+    "id": "roca_caer/2",
+    "file": "roca_caer_2.ogg",
+    "seconds": 0.308,
+    "peak": 0.0
+   },
+   {
+    "id": "roca_caer/3",
+    "file": "roca_caer_3.ogg",
+    "seconds": 0.634,
+    "peak": 0.213
+   },
+   {
+    "id": "roca_caer/4",
+    "file": "roca_caer_4.ogg",
+    "seconds": 0.219,
+    "peak": 0.0
+   },
+   {
+    "id": "roca_caer/5",
+    "file": "roca_caer_5.ogg",
+    "seconds": 0.282,
+    "peak": 0.01
+   },
+   {
+    "id": "roca_caer/6",
+    "file": "roca_caer_6.ogg",
+    "seconds": 0.19,
+    "peak": 0.0
+   },
+   {
+    "id": "roca_caer/7",
+    "file": "roca_caer_7.ogg",
+    "seconds": 0.253,
+    "peak": 0.04
+   },
+   {
+    "id": "roca_caer/8",
+    "file": "roca_caer_8.ogg",
+    "seconds": 0.29,
+    "peak": 0.007
+   },
+   {
+    "id": "roca_caer/9",
+    "file": "roca_caer_9.ogg",
+    "seconds": 0.481,
+    "peak": 0.0
+   }
+  ]
+ },
+ {
+  "id": "roca_golpe",
+  "name": "Golpe de piedra",
+  "category": "Tierra y rocas",
+  "description": "Bloque pesado contra el suelo.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "roca_golpe/1",
+    "file": "roca_golpe_1.ogg",
+    "seconds": 0.64,
+    "peak": 0.054
+   },
+   {
+    "id": "roca_golpe/2",
+    "file": "roca_golpe_2.ogg",
+    "seconds": 0.343,
+    "peak": 0.0
+   },
+   {
+    "id": "roca_golpe/3",
+    "file": "roca_golpe_3.ogg",
+    "seconds": 0.082,
+    "peak": 0.007
+   }
+  ]
+ },
+ {
+  "id": "derrumbe",
+  "name": "Derrumbe",
+  "category": "Tierra y rocas",
+  "description": "Caída larga de rocas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "derrumbe/1",
+    "file": "derrumbe_1.ogg",
+    "seconds": 3.891,
+    "peak": 0.192
+   }
+  ]
+ },
+ {
+  "id": "temblor_bucle",
+  "name": "Temblor",
+  "category": "Tierra y rocas",
+  "description": "Retumbo continuo del suelo.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "temblor_bucle/1",
+    "file": "temblor_bucle_1.ogg",
+    "seconds": 10.05,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "magia_curar",
+  "name": "Curación",
+  "category": "Magia",
+  "description": "Brillo amable y ascendente.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_curar/1",
+    "file": "magia_curar_1.ogg",
+    "seconds": 1.922,
+    "peak": 0.486
+   },
+   {
+    "id": "magia_curar/2",
+    "file": "magia_curar_2.ogg",
+    "seconds": 1.626,
+    "peak": 0.678
+   },
+   {
+    "id": "magia_curar/3",
+    "file": "magia_curar_3.ogg",
+    "seconds": 1.765,
+    "peak": 0.4
+   },
+   {
+    "id": "magia_curar/4",
+    "file": "magia_curar_4.ogg",
+    "seconds": 1.634,
+    "peak": 0.353
+   },
+   {
+    "id": "magia_curar/5",
+    "file": "magia_curar_5.ogg",
+    "seconds": 2.595,
+    "peak": 0.446
+   },
+   {
+    "id": "magia_curar/6",
+    "file": "magia_curar_6.ogg",
+    "seconds": 1.48,
+    "peak": 0.509
+   }
+  ]
+ },
+ {
+  "id": "magia_bendicion",
+  "name": "Bendición",
+  "category": "Magia",
+  "description": "Mejoras, puntos de control y sellos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_bendicion/1",
+    "file": "magia_bendicion_1.ogg",
+    "seconds": 1.065,
+    "peak": 0.076
+   },
+   {
+    "id": "magia_bendicion/2",
+    "file": "magia_bendicion_2.ogg",
+    "seconds": 1.047,
+    "peak": 0.072
+   },
+   {
+    "id": "magia_bendicion/3",
+    "file": "magia_bendicion_3.ogg",
+    "seconds": 1.138,
+    "peak": 0.254
+   },
+   {
+    "id": "magia_bendicion/4",
+    "file": "magia_bendicion_4.ogg",
+    "seconds": 1.407,
+    "peak": 0.275
+   },
+   {
+    "id": "magia_bendicion/5",
+    "file": "magia_bendicion_5.ogg",
+    "seconds": 1.488,
+    "peak": 0.116
+   }
+  ]
+ },
+ {
+  "id": "magia_conjuro",
+  "name": "Conjuro",
+  "category": "Magia",
+  "description": "Lanzamiento de magia.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_conjuro/1",
+    "file": "magia_conjuro_1.ogg",
+    "seconds": 1.59,
+    "peak": 0.297
+   },
+   {
+    "id": "magia_conjuro/2",
+    "file": "magia_conjuro_2.ogg",
+    "seconds": 1.378,
+    "peak": 0.145
+   },
+   {
+    "id": "magia_conjuro/3",
+    "file": "magia_conjuro_3.ogg",
+    "seconds": 1.821,
+    "peak": 0.191
+   },
+   {
+    "id": "magia_conjuro/4",
+    "file": "magia_conjuro_4.ogg",
+    "seconds": 1.83,
+    "peak": 0.188
+   },
+   {
+    "id": "magia_conjuro/5",
+    "file": "magia_conjuro_5.ogg",
+    "seconds": 2.713,
+    "peak": 0.448
+   },
+   {
+    "id": "magia_conjuro/6",
+    "file": "magia_conjuro_6.ogg",
+    "seconds": 0.617,
+    "peak": 0.069
+   }
+  ]
+ },
+ {
+  "id": "magia_naturaleza",
+  "name": "Naturaleza",
+  "category": "Magia",
+  "description": "Plantas, flores y raíces.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_naturaleza/1",
+    "file": "magia_naturaleza_1.ogg",
+    "seconds": 1.671,
+    "peak": 0.243
+   },
+   {
+    "id": "magia_naturaleza/2",
+    "file": "magia_naturaleza_2.ogg",
+    "seconds": 2.038,
+    "peak": 0.73
+   },
+   {
+    "id": "magia_naturaleza/3",
+    "file": "magia_naturaleza_3.ogg",
+    "seconds": 1.88,
+    "peak": 0.445
+   },
+   {
+    "id": "magia_naturaleza/4",
+    "file": "magia_naturaleza_4.ogg",
+    "seconds": 2.916,
+    "peak": 0.558
+   },
+   {
+    "id": "magia_naturaleza/5",
+    "file": "magia_naturaleza_5.ogg",
+    "seconds": 1.789,
+    "peak": 0.569
+   }
+  ]
+ },
+ {
+  "id": "magia_teletransporte",
+  "name": "Teletransporte",
+  "category": "Magia",
+  "description": "Aparecer y desaparecer.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_teletransporte/1",
+    "file": "magia_teletransporte_1.ogg",
+    "seconds": 1.433,
+    "peak": 0.287
+   },
+   {
+    "id": "magia_teletransporte/2",
+    "file": "magia_teletransporte_2.ogg",
+    "seconds": 0.204,
+    "peak": 0.094
+   },
+   {
+    "id": "magia_teletransporte/3",
+    "file": "magia_teletransporte_3.ogg",
+    "seconds": 1.603,
+    "peak": 0.829
+   }
+  ]
+ },
+ {
+  "id": "magia_oscura",
+  "name": "Magia oscura",
+  "category": "Magia",
+  "description": "Drenaje y maldiciones.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "magia_oscura/1",
+    "file": "magia_oscura_1.ogg",
+    "seconds": 2.338,
+    "peak": 0.083
+   },
+   {
+    "id": "magia_oscura/2",
+    "file": "magia_oscura_2.ogg",
+    "seconds": 0.394,
+    "peak": 0.216
+   },
+   {
+    "id": "magia_oscura/3",
+    "file": "magia_oscura_3.ogg",
+    "seconds": 0.506,
+    "peak": 0.097
+   },
+   {
+    "id": "magia_oscura/4",
+    "file": "magia_oscura_4.ogg",
+    "seconds": 1.167,
+    "peak": 0.461
+   },
+   {
+    "id": "magia_oscura/5",
+    "file": "magia_oscura_5.ogg",
+    "seconds": 0.831,
+    "peak": 0.149
+   }
+  ]
+ },
+ {
+  "id": "campana",
+  "name": "Campana",
+  "category": "Magia",
+  "description": "Avisos y magia sagrada.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "campana/1",
+    "file": "campana_1.ogg",
+    "seconds": 0.967,
+    "peak": 0.001
+   },
+   {
+    "id": "campana/2",
+    "file": "campana_2.ogg",
+    "seconds": 1.256,
+    "peak": 0.007
+   },
+   {
+    "id": "campana/3",
+    "file": "campana_3.ogg",
+    "seconds": 1.366,
+    "peak": 0.014
+   },
+   {
+    "id": "campana/4",
+    "file": "campana_4.ogg",
+    "seconds": 1.41,
+    "peak": 0.005
+   },
+   {
+    "id": "campana/5",
+    "file": "campana_5.ogg",
+    "seconds": 1.218,
+    "peak": 0.031
+   },
+   {
+    "id": "campana/6",
+    "file": "campana_6.ogg",
+    "seconds": 0.416,
+    "peak": 0.003
+   },
+   {
+    "id": "campana/7",
+    "file": "campana_7.ogg",
+    "seconds": 1.279,
+    "peak": 0.057
+   }
+  ]
+ },
+ {
+  "id": "gong",
+  "name": "Gong",
+  "category": "Magia",
+  "description": "Técnicas definitivas y jefes.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "gong/1",
+    "file": "gong_1.ogg",
+    "seconds": 1.363,
+    "peak": 0.011
+   },
+   {
+    "id": "gong/2",
+    "file": "gong_2.ogg",
+    "seconds": 0.958,
+    "peak": 0.034
+   }
+  ]
+ },
+ {
+  "id": "brillo",
+  "name": "Brillo",
+  "category": "Magia",
+  "description": "Objetos y destellos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "brillo/1",
+    "file": "brillo_1.ogg",
+    "seconds": 0.217,
+    "peak": 0.0
+   },
+   {
+    "id": "brillo/2",
+    "file": "brillo_2.ogg",
+    "seconds": 0.108,
+    "peak": 0.005
+   },
+   {
+    "id": "brillo/3",
+    "file": "brillo_3.ogg",
+    "seconds": 0.179,
+    "peak": 0.007
+   },
+   {
+    "id": "brillo/4",
+    "file": "brillo_4.ogg",
+    "seconds": 0.516,
+    "peak": 0.219
+   }
+  ]
+ },
+ {
+  "id": "laser_grande",
+  "name": "Láser grande",
+  "category": "Ciencia ficción",
+  "description": "Cañones de energía.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "laser_grande/1",
+    "file": "laser_grande_1.ogg",
+    "seconds": 0.677,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_grande/2",
+    "file": "laser_grande_2.ogg",
+    "seconds": 0.721,
+    "peak": 0.005
+   },
+   {
+    "id": "laser_grande/3",
+    "file": "laser_grande_3.ogg",
+    "seconds": 0.744,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_grande/4",
+    "file": "laser_grande_4.ogg",
+    "seconds": 0.585,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_grande/5",
+    "file": "laser_grande_5.ogg",
+    "seconds": 0.693,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "laser_pequeno",
+  "name": "Láser pequeño",
+  "category": "Ciencia ficción",
+  "description": "Disparos rápidos.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "laser_pequeno/1",
+    "file": "laser_pequeno_1.ogg",
+    "seconds": 0.239,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_pequeno/2",
+    "file": "laser_pequeno_2.ogg",
+    "seconds": 0.247,
+    "peak": 0.002
+   },
+   {
+    "id": "laser_pequeno/3",
+    "file": "laser_pequeno_3.ogg",
+    "seconds": 0.344,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_pequeno/4",
+    "file": "laser_pequeno_4.ogg",
+    "seconds": 0.3,
+    "peak": 0.003
+   },
+   {
+    "id": "laser_pequeno/5",
+    "file": "laser_pequeno_5.ogg",
+    "seconds": 0.414,
+    "peak": 0.007
+   }
+  ]
+ },
+ {
+  "id": "laser_haz",
+  "name": "Haz láser",
+  "category": "Ciencia ficción",
+  "description": "Rayo sostenido.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "laser_haz/1",
+    "file": "laser_haz_1.ogg",
+    "seconds": 3.474,
+    "peak": 0.421
+   },
+   {
+    "id": "laser_haz/2",
+    "file": "laser_haz_2.ogg",
+    "seconds": 6.0,
+    "peak": 0.681
+   },
+   {
+    "id": "laser_haz/3",
+    "file": "laser_haz_3.ogg",
+    "seconds": 6.0,
+    "peak": 1.977
+   },
+   {
+    "id": "laser_haz/4",
+    "file": "laser_haz_4.ogg",
+    "seconds": 6.0,
+    "peak": 0.624
+   },
+   {
+    "id": "laser_haz/5",
+    "file": "laser_haz_5.ogg",
+    "seconds": 6.0,
+    "peak": 0.46
+   }
+  ]
+ },
+ {
+  "id": "campo_fuerza",
+  "name": "Campo de fuerza",
+  "category": "Ciencia ficción",
+  "description": "Escudos que se activan o absorben.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "campo_fuerza/1",
+    "file": "campo_fuerza_1.ogg",
+    "seconds": 0.771,
+    "peak": 0.095
+   },
+   {
+    "id": "campo_fuerza/2",
+    "file": "campo_fuerza_2.ogg",
+    "seconds": 0.768,
+    "peak": 0.095
+   },
+   {
+    "id": "campo_fuerza/3",
+    "file": "campo_fuerza_3.ogg",
+    "seconds": 0.771,
+    "peak": 0.096
+   },
+   {
+    "id": "campo_fuerza/4",
+    "file": "campo_fuerza_4.ogg",
+    "seconds": 0.772,
+    "peak": 0.091
+   },
+   {
+    "id": "campo_fuerza/5",
+    "file": "campo_fuerza_5.ogg",
+    "seconds": 0.771,
+    "peak": 0.095
+   }
+  ]
+ },
+ {
+  "id": "pem",
+  "name": "Pulso electromagnético",
+  "category": "Ciencia ficción",
+  "description": "Apagado de máquinas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "pem/1",
+    "file": "pem_1.ogg",
+    "seconds": 1.097,
+    "peak": 0.042
+   },
+   {
+    "id": "pem/2",
+    "file": "pem_2.ogg",
+    "seconds": 1.098,
+    "peak": 0.067
+   },
+   {
+    "id": "pem/3",
+    "file": "pem_3.ogg",
+    "seconds": 1.041,
+    "peak": 0.008
+   }
+  ]
+ },
+ {
+  "id": "gravedad",
+  "name": "Bomba de gravedad",
+  "category": "Ciencia ficción",
+  "description": "Espacio que se dobla.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "gravedad/1",
+    "file": "gravedad_1.ogg",
+    "seconds": 0.58,
+    "peak": 0.003
+   },
+   {
+    "id": "gravedad/2",
+    "file": "gravedad_2.ogg",
+    "seconds": 0.564,
+    "peak": 0.002
+   },
+   {
+    "id": "gravedad/3",
+    "file": "gravedad_3.ogg",
+    "seconds": 0.716,
+    "peak": 0.003
+   }
+  ]
+ },
+ {
+  "id": "terminal",
+  "name": "Terminal",
+  "category": "Ciencia ficción",
+  "description": "Interfaces y hologramas.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "terminal/1",
+    "file": "terminal_1.ogg",
+    "seconds": 0.111,
+    "peak": 0.018
+   },
+   {
+    "id": "terminal/2",
+    "file": "terminal_2.ogg",
+    "seconds": 0.308,
+    "peak": 0.032
+   },
+   {
+    "id": "terminal/3",
+    "file": "terminal_3.ogg",
+    "seconds": 0.187,
+    "peak": 0.037
+   },
+   {
+    "id": "terminal/4",
+    "file": "terminal_4.ogg",
+    "seconds": 0.186,
+    "peak": 0.103
+   },
+   {
+    "id": "terminal/5",
+    "file": "terminal_5.ogg",
+    "seconds": 0.165,
+    "peak": 0.025
+   }
+  ]
+ },
+ {
+  "id": "carga_retro",
+  "name": "Carga de energía",
+  "category": "Ciencia ficción",
+  "description": "Acumulación antes de un disparo.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "carga_retro/1",
+    "file": "carga_retro_1.ogg",
+    "seconds": 1.494,
+    "peak": 0.024
+   },
+   {
+    "id": "carga_retro/2",
+    "file": "carga_retro_2.ogg",
+    "seconds": 3.945,
+    "peak": 0.504
+   },
+   {
+    "id": "carga_retro/3",
+    "file": "carga_retro_3.ogg",
+    "seconds": 1.579,
+    "peak": 0.158
+   },
+   {
+    "id": "carga_retro/4",
+    "file": "carga_retro_4.ogg",
+    "seconds": 1.176,
+    "peak": 0.095
+   }
+  ]
+ },
+ {
+  "id": "motor_bucle",
+  "name": "Motor espacial",
+  "category": "Ciencia ficción",
+  "description": "Naves y portales.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "motor_bucle/1",
+    "file": "motor_bucle_1.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "motor_bucle/2",
+    "file": "motor_bucle_2.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   },
+   {
+    "id": "motor_bucle/3",
+    "file": "motor_bucle_3.ogg",
+    "seconds": 4.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "energia_bucle",
+  "name": "Energía",
+  "category": "Ciencia ficción",
+  "description": "Auras, escudos y orbes.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "energia_bucle/1",
+    "file": "energia_bucle_1.ogg",
+    "seconds": 4.887,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "lluvia_bucle",
+  "name": "Lluvia",
+  "category": "Ambiente (bucles)",
+  "description": "Lluvia constante.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "lluvia_bucle/1",
+    "file": "lluvia_bucle_1.ogg",
+    "seconds": 12.05,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "maquina_bucle",
+  "name": "Máquina",
+  "category": "Ambiente (bucles)",
+  "description": "Fábricas y laboratorios.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "maquina_bucle/1",
+    "file": "maquina_bucle_1.ogg",
+    "seconds": 0.897,
+    "peak": 0
+   },
+   {
+    "id": "maquina_bucle/2",
+    "file": "maquina_bucle_2.ogg",
+    "seconds": 0.892,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "ambiente_misterio",
+  "name": "Misterio",
+  "category": "Ambiente (bucles)",
+  "description": "Cuevas y lugares mágicos.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "ambiente_misterio/1",
+    "file": "ambiente_misterio_1.ogg",
+    "seconds": 7.884,
+    "peak": 0
+   },
+   {
+    "id": "ambiente_misterio/2",
+    "file": "ambiente_misterio_2.ogg",
+    "seconds": 2.82,
+    "peak": 0
+   },
+   {
+    "id": "ambiente_misterio/3",
+    "file": "ambiente_misterio_3.ogg",
+    "seconds": 6.692,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "grave_profundo",
+  "name": "Grave profundo",
+  "category": "Tensión y graves",
+  "description": "Capa de subgraves: da peso a cualquier remate. No se oye en móviles.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "grave_profundo/1",
+    "file": "grave_profundo_1.ogg",
+    "seconds": 1.1,
+    "peak": 0.004
+   },
+   {
+    "id": "grave_profundo/2",
+    "file": "grave_profundo_2.ogg",
+    "seconds": 0.8,
+    "peak": 0.004
+   },
+   {
+    "id": "grave_profundo/3",
+    "file": "grave_profundo_3.ogg",
+    "seconds": 1.5,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "carga_corta",
+  "name": "Carga corta",
+  "category": "Tensión y graves",
+  "description": "Sube durante 0.5 s: anticipación de una técnica rápida.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "carga_corta/1",
+    "file": "carga_corta_1.ogg",
+    "seconds": 0.395,
+    "peak": 0.331
+   },
+   {
+    "id": "carga_corta/2",
+    "file": "carga_corta_2.ogg",
+    "seconds": 0.393,
+    "peak": 0.33
+   }
+  ]
+ },
+ {
+  "id": "carga_larga",
+  "name": "Carga larga",
+  "category": "Tensión y graves",
+  "description": "Sube durante 1.1 s: técnica definitiva.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "carga_larga/1",
+    "file": "carga_larga_1.ogg",
+    "seconds": 0.877,
+    "peak": 0.757
+   },
+   {
+    "id": "carga_larga/2",
+    "file": "carga_larga_2.ogg",
+    "seconds": 0.873,
+    "peak": 0.752
+   }
+  ]
+ },
+ {
+  "id": "aspiracion",
+  "name": "Aspiración",
+  "category": "Tensión y graves",
+  "description": "Aire que se retira antes del golpe: crea silencio de tensión.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "aspiracion/1",
+    "file": "aspiracion_1.ogg",
+    "seconds": 0.401,
+    "peak": 0.311
+   },
+   {
+    "id": "aspiracion/2",
+    "file": "aspiracion_2.ogg",
+    "seconds": 0.619,
+    "peak": 0.446
+   }
+  ]
+ },
+ {
+  "id": "onda_expansiva",
+  "name": "Onda expansiva",
+  "category": "Tensión y graves",
+  "description": "Barrido que se aleja: ondas de choque y refracción.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "onda_expansiva/1",
+    "file": "onda_expansiva_1.ogg",
+    "seconds": 0.675,
+    "peak": 0.005
+   },
+   {
+    "id": "onda_expansiva/2",
+    "file": "onda_expansiva_2.ogg",
+    "seconds": 0.943,
+    "peak": 0.008
+   }
+  ]
+ },
+ {
+  "id": "zumbido_oscuro",
+  "name": "Zumbido oscuro",
+  "category": "Tensión y graves",
+  "description": "Presencia amenazante continua.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "zumbido_oscuro/1",
+    "file": "zumbido_oscuro_1.ogg",
+    "seconds": 6.0,
+    "peak": 0
+   }
+  ]
+ }
+]

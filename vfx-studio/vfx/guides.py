@@ -110,11 +110,29 @@ Evita el blanco puro como color inicial; el brillo ya lo aclara. Prueba el efect
 <a href='https://blog.playstation.com/2021/01/12/how-stunning-visual-effects-bring-ghost-of-tsushima-to-life/'>el viento de Ghost of Tsushima</a> y
 <a href='https://jbsiraudin.github.io/blog/demon-slayer-visual-grammar'>la gramática visual de Demon Slayer</a>.</p>
 
-<h3>11. Rendimiento</h3>
+<h3>11. Sonido</h3>
+<p>El sonido es la mitad del impacto. Va en archivos aparte: el efecto solo guarda <b>qué</b> suena, <b>cuándo</b> y <b>cómo</b>. Todo está en la pestaña <b>Sonido</b>.</p>
+<table cellpadding="5">
+<tr><td><b>Ataque</b></td><td>El chasquido inicial. Dice «ha golpeado».</td></tr>
+<tr><td><b>Cuerpo</b></td><td>Lo que identifica el golpe: metal, fuego, hielo, roca.</td></tr>
+<tr><td><b>Peso</b></td><td>Graves. Solo en golpes fuertes: si todo retumba, nada pesa.</td></tr>
+<tr><td><b>Cola</b></td><td>Lo que queda: escombros, eco, cristales.</td></tr>
+</table>
+<ul>
+<li><b>Alinea por el pico.</b> Muchos sonidos tardan en llegar a su punto fuerte; «Alineación: Pico» lo hace coincidir con el contacto.</li>
+<li><b>El silbido va antes.</b> Coloca el aire de la hoja 0.04–0.08 s antes del golpe.</li>
+<li><b>Usa variantes.</b> Con 3 o más y un poco de variación de tono, el combo deja de sonar a metralleta.</li>
+<li><b>Un protagonista por golpe.</b> Los demás, entre 6 y 14 dB por debajo.</li>
+<li><b>Aprovecha el silencio.</b> Una carga que sube y un instante de vacío hacen que el remate suene el doble de fuerte.</li>
+<li><b>Escucha con altavoces pequeños.</b> Los graves profundos no se oyen en un móvil: el golpe debe entenderse sin ellos.</li>
+</ul>
+<p>Para empezar rápido, pulsa <b>Sonido automático</b> o elige una <b>Combinación</b>, y luego cambia lo que no te guste.</p>
+
+<h3>12. Rendimiento</h3>
 <p>Lo que más cuesta no es el número de partículas, sino <b>cuántos píxeles pintan unas encima de otras</b>.
 Diez nubes de humo que llenan la pantalla pesan más que mil chispas. Por orden, prueba a: reducir tamaño, reducir cantidad, acortar duración y unir capas parecidas.</p>
 
-<h3>12. Accesibilidad</h3>
+<h3>13. Accesibilidad</h3>
 <p>Evita más de tres destellos por segundo a pantalla completa, ya que pueden afectar a personas fotosensibles.
 Ofrece en tu juego opciones para quitar la sacudida, la pausa y el fotograma de impacto. No uses solo el color para comunicar peligro: acompáñalo de forma y movimiento.</p>
 """
@@ -125,6 +143,7 @@ SHORTCUTS = """
 <tr><td><b>Espacio</b></td><td>Reproducir o pausar (con el foco en la vista)</td></tr>
 <tr><td><b>Ctrl+Z / Ctrl+Y</b></td><td>Deshacer / rehacer</td></tr>
 <tr><td><b>Ctrl+N / Ctrl+O / Ctrl+S</b></td><td>Nuevo / abrir / guardar</td></tr>
+<tr><td><b>Arrastrar una barra ♪</b></td><td>Mover ese sonido en la línea de tiempo</td></tr>
 <tr><td><b>Ctrl+D</b></td><td>Duplicar la capa seleccionada</td></tr>
 <tr><td><b>Arrastrar / rueda</b></td><td>Girar la cámara / acercar</td></tr>
 <tr><td><b>Botón derecho</b></td><td>Subir o bajar la cámara</td></tr>
@@ -145,6 +164,7 @@ citar a sus autores es opcional, pero se agradece.</p>
 <li><b>wreaderror:</b> <a href='https://opengameart.org/content/lightning'>Lightning</a></li>
 <li><b>metashinryu:</b> <a href='https://opengameart.org/content/slash-effect-collection'>Slash Effect Collection</a></li>
 <li><b>ambientCG:</b> <a href='https://ambientcg.com'>superficies de roca, tierra, lava, hielo y nieve, y hojas</a></li>
+<li><b>Sonidos:</b> rubberduck, untamedpixels, StarNinjas, artisticdude, Kenney, qubodup y más autores de OpenGameArt. La lista completa está en CREDITOS.</li>
 </ul>
 """
 
@@ -201,6 +221,9 @@ def recipe(effect):
         out.append(f"<p><b>{i + 1}. {e(l['name'])}</b> &nbsp; <a href='solo:{i}'>ver sola</a> · <a href='layer:{i}'>editar</a><br>"
                    f"{e(l['note']) or 'Sin descripción.'}<br><span style='color:#9fb4cc'>{l['render']}{mat} · {l['amount']} "
                    f"{'partícula' if l['amount'] == 1 else 'partículas'} · {when}dura {l['lifetime']:.2f} s</span></p>")
+    if effect["sounds"]:
+        out.append("<h3>Cómo suena</h3><p>" + "; ".join(f"{s['time']:.2f} s, {e(s['name'].lower())}" for s in sorted(effect["sounds"], key=lambda s: s["time"])[:14])
+                   + ("…" if len(effect["sounds"]) > 14 else "") + ". Ajústalo en la pestaña «Sonido».</p>")
     if effect["tips"]:
         out.append("<h3>Variaciones para practicar</h3><ul>" + "".join(f"<li>{e(t)}</li>" for t in effect["tips"]) + "</ul>")
     return "".join(out)

@@ -21,4 +21,6 @@ Get-Content "$Dir/humo.log", "$Dir/humo.txt" -Encoding utf8 -ErrorAction Silentl
 if (-not $ok) { throw "El ejecutable no terminó" }
 if ($p.ExitCode -ne 0) { throw "El ejecutable terminó con código $($p.ExitCode)" }
 if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "prefabs=116")) { throw "Biblioteca incompleta" }
+if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "sonidos=355")) { throw "Faltan sonidos" }
+if (Select-String -Path "$Dir/humo.txt" -Pattern "Falta el componente") { throw "El componente de audio no se incluyó" }
 if ($NeedGL -and -not (Select-String -Path "$Dir/humo.txt" -Pattern "gl=ok")) { throw "La vista 3D no funciona" }

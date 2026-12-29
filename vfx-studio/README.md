@@ -1,7 +1,7 @@
-# VFX Studio 5
+# VFX Studio 6
 
 Editor de efectos de partículas para aprender y producir: 116 prefabs por capas, 117 materiales,
-106 texturas, 7 acabados de superficie y ayuda en cada parámetro.
+106 texturas, 7 acabados de superficie, 355 sonidos y ayuda en cada parámetro.
 
 ## Ejecutar
 
@@ -42,6 +42,8 @@ El resultado queda en `dist/VFX Studio.exe`. GitHub Actions también lo compila 
 - Combos: conecta la señal `hit(index, hit_name)` para aplicar daño o sonido en cada golpe.
   `camera_shake`, `hit_stop` e `impact_frames` se pueden desactivar (la pausa cambia `Engine.time_scale` un instante).
 - Refracción: en Godot solo dobla los objetos opacos; los demás efectos se dibujan por encima, sin deformarse.
+- Sonido: cada sonido se exporta como `AudioStreamPlayer3D`, con sus variantes. Cambia `sound_bus` a «SFX» (créalo en tu proyecto)
+  para que el jugador pueda ajustar los efectos aparte de la música. `sound_enabled` lo desactiva.
 - Cráteres: como el suelo de tu escena taparía el hueco, este se simula con sombra. Si tu terreno tiene un
   agujero real debajo, pon `above_ground` en `false` en el material de la capa.
 
@@ -58,10 +60,13 @@ y la mezcla «Suave» se exporta como aditiva.
 | Añadir un material | `vfx/materials.py` |
 | Añadir un efecto realista o una base | `vfx/realistas.py` |
 | Añadir una textura | PNG en `data/textures` (o `tools/make_textures.py`) y el nombre en `TEXTURES` de `vfx/properties.py` |
+| Añadir sonidos incluidos | `tools/import_sounds.py` |
+| Cambiar combinaciones de sonido | `RECIPES` en `vfx/sound.py` |
+| Cambiar qué suena en cada prefab | `vfx/soundtrack.py` |
 | Cambiar textos de ayuda | `vfx/properties.py` |
 | Cambiar la guía | `vfx/guides.py` |
 
-Tus efectos y materiales guardados están en `%APPDATA%\VFX Studio`.
+Tus efectos, materiales y audios importados están en `%APPDATA%\VFX Studio`.
 
 ## Licencias de los recursos
 
@@ -69,7 +74,7 @@ Los efectos de «Estilo anime», «Estilo soulslike» y «Acción y leyendas» s
 de juegos conocidos. No incluyen archivos, logotipos ni símbolos de esos juegos.
 
 Las simulaciones de fuego, humo y explosiones, y parte de las texturas, son recursos **CC0 (dominio público)** de Unity Labs,
-Kenney, OpenGameArt y ambientCG. La lista completa, con enlaces, está en `data/CREDITOS.md`.
+Kenney, OpenGameArt y ambientCG, igual que los sonidos. La lista completa, con enlaces, está en `data/CREDITOS.md`.
 
 ## Pruebas
 

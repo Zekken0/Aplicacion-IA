@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from vfx import godot_export, guides, materials, model, prefabs
+from vfx import godot_export, guides, materials, model, prefabs, sound
 from vfx.app import TEXTURES, THUMBS
 from vfx.properties import GROUPS, PROPS, TEXTURES as TEX
 
@@ -97,12 +97,16 @@ def test_performance_levels():
 
 @pytest.mark.parametrize("e", prefabs.ALL, ids=lambda e: e["name"])
 def test_godot_export(e, tmp_path):
-    path, folder = godot_export.export(e, tmp_path / "mi efecto", TEXTURES)
+    path, folder = godot_export.export(e, tmp_path / "mi efecto", TEXTURES, sound.shared())
     text = path.read_text(encoding="utf-8")
     assert text.count('type="GPUParticles3D"') == len(e["layers"])
     assert "nan" not in text and "inf " not in text
     for l in e["layers"]:
         assert (folder / f"{l['texture']}.png").exists()
+    assert text.count('type="AudioStreamPlayer3D"') == len(e["sounds"])
+    import re
+    for f in re.findall(r'path="([^"]+_sonidos/[^"]+)"', text):
+        assert (tmp_path / f).stat().st_size > 500
 
 
 def test_godot_export_hostile_names(tmp_path):

@@ -252,22 +252,26 @@ class Timeline(QWidget):
     """Una barra por capa. Clic o arrastre para saltar; flechas con el teclado."""
     seek = Signal(float)
     picked = Signal(int)
+    sound_picked = Signal(int)
+    sound_moved = Signal(int, float)
     ROW, TOP = 14, 18
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.effect, self.time, self.selected, self.rows = None, 0.0, 0, []
+        self.sound, self._drag, self.seconds = -1, None, lambda s: .4
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAccessibleName("Línea de tiempo del efecto")
-        self.setToolTip("Cada barra es una capa, o un golpe del combo. La marca clara es el instante de contacto.\nHaz clic o arrastra para saltar a ese instante.")
+        self.setToolTip("Cada barra es una capa, o un golpe del combo. La marca clara es el instante de contacto.\nHaz clic o arrastra para saltar a ese instante.\nLas barras con ♪ son sonidos: arrástralas para moverlos.")
 
     def set_effect(self, effect, selected):
         self.effect, self.selected = effect, selected
         # Un golpe de combo ocupa una fila aunque tenga muchas capas.
         rows = [(l["name"], [i]) for i, l in enumerate(effect["layers"]) if not l["hit"]]
         self.rows = rows + [(h["name"], [i for i, l in enumerate(effect["layers"]) if l["hit"] == h["id"]]) for h in effect["hits"]]
-        self.setFixedHeight(self.TOP + self.ROW * len(self.rows) + 6)
+        self.sound_top = self.TOP + self.ROW * len(self.rows) + 4
+        self.setFixedHeight(self.sound_top + self.ROW * len(effect["sounds"]) + 6)
         self.update()
 
     def set_time(self, t):
@@ -316,6 +320,19 @@ class Timeline(QWidget):
             y = self.TOP + self.ROW * next(r for r, (_, own) in enumerate(self.rows) if any(self.effect["layers"][i]["hit"] == h["id"] for i in own) or _ == h["name"])
             q.setPen(QPen(QColor("#fff2b0"), 2))
             q.drawLine(x, y + 1, x, y + self.ROW - 1)
+        for i, s in enumerate(self.effect["sounds"]):
+            y = self.sound_top + i * self.ROW
+            if i == self.sound:
+                q.fillRect(0, y, self.width(), self.ROW, QColor("#1c3a3c"))
+            q.setPen(QColor("#9fe8dc" if not s["muted"] else "#5c7a7a"))
+            q.drawText(QRect(6, y, 106, self.ROW), Qt.AlignmentFlag.AlignVCenter, "♪ " + q.fontMetrics().elidedText(s["name"], Qt.TextElideMode.ElideRight, 90))
+            lead, length = self.seconds(s)
+            a, b = max(0.0, s["time"] - lead), min(d, d if length is None else s["time"] - lead + length)
+            q.setPen(Qt.PenStyle.NoPen)
+            q.setBrush(QColor(60, 200, 180, 60 if s["muted"] else 170))
+            q.drawRoundedRect(int(self._x(a)), y + 4, max(4, int(self._x(b) - self._x(a))), self.ROW - 8, 3, 3)
+            q.setPen(QPen(QColor("#eafffa"), 2))
+            q.drawLine(int(self._x(min(s["time"], d))), y + 2, int(self._x(min(s["time"], d))), y + self.ROW - 2)
         x = int(self._x(self.time % d))
         q.setPen(QPen(QColor("#ffffff"), 1.5))
         q.drawLine(x, self.TOP - 6, x, self.height())
@@ -326,6 +343,13 @@ class Timeline(QWidget):
 
     def mousePressEvent(self, e):
         p = e.position()
+        self._drag = None
+        n = int((p.y() - self.sound_top) // self.ROW)
+        if 0 <= n < len(self.effect["sounds"]) and p.y() >= self.sound_top:
+            self.sound_picked.emit(n)
+            if p.x() >= 114:
+                self._drag = (n, p.x(), self.effect["sounds"][n]["time"])
+            return
         row = int((p.y() - self.TOP) // self.ROW)
         if p.y() >= self.TOP and 0 <= row < len(self.rows) and self.rows[row][1]:
             self.picked.emit(self.rows[row][1][0])
@@ -333,7 +357,12 @@ class Timeline(QWidget):
             self._to(p.x())
 
     def mouseMoveEvent(self, e):
-        if e.buttons() & Qt.MouseButton.LeftButton and e.position().x() >= 100:
+        if self._drag:
+            n, x0, t0 = self._drag
+            d = self.effect["duration"]
+            if n < len(self.effect["sounds"]) and abs(e.position().x() - x0) > 2:
+                self.sound_moved.emit(n, round(max(0.0, min(d, t0 + (e.position().x() - x0) / max(1, self.width() - 126) * d)), 2))
+        elif e.buttons() & Qt.MouseButton.LeftButton and e.position().x() >= 100:
             self._to(e.position().x())
 
     def keyPressEvent(self, e):

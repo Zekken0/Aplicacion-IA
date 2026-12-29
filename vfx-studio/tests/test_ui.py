@@ -241,3 +241,75 @@ def test_impact_frame_refraction_and_toon(win):
         base, previous = shot, base
     assert base != previous
     assert not win.errors
+
+
+def test_sound_panel(win, tmp_path, monkeypatch):
+    from vfx import sound
+    monkeypatch.setattr(sound.Player, "open", lambda self: True)
+    p = win.sounds
+    win.choose(next(win.library.item(i) for i in range(win.library.count()) if win.library.item(i).text() == "Combo de 3 golpes"))
+    win.preview.play(False)
+    n, start = len(win.effect["sounds"]), copy.deepcopy(win.effect)
+    assert p.list.count() == n > 5
+    # añadir desde la biblioteca, junto a un golpe
+    h = win.effect["hits"][1]
+    win._seek(h["time"] + .03)
+    p.search.setText("trueno")
+    p.tree.setCurrentItem(p.tree.topLevelItem(0))
+    p._listen(p.tree.topLevelItem(0))
+    assert win.player.voices
+    p.add()
+    s = win.effect["sounds"][-1]
+    assert s["hit"] == h["id"] and s["time"] == h["time"] and p.list.currentRow() == n
+    # variantes
+    p.search.setText("choque agudo")
+    p.tree.setCurrentItem(p.tree.topLevelItem(0).child(0))
+    p.add_variant()
+    p.add_variant()
+    assert len(s["clips"]) == 2
+    p.variants.setCurrentRow(0)
+    p.remove_variant()
+    assert win.effect["sounds"][-1]["clips"] == ["choque_agudo/1"]
+    # ajustes con ayuda, arrastre y silencio
+    for key, row in p.rows.items():
+        row.show_help()
+        row.popup.close()
+    p.rows["volume"].try_value(-10.0)
+    win._drag_sound(n, 1.11)
+    s = win.effect["sounds"][-1]
+    assert (s["volume"], s["time"]) == (-10, 1.11)
+    p.list.item(n).setCheckState(Qt.CheckState.Unchecked)
+    assert s["muted"]
+    p.duplicate()
+    p.remove()
+    p.add_recipe("Explosión grande")
+    assert len(win.effect["sounds"]) == n + 5
+    p.automatic()
+    model.validate(win.effect)
+    while win.history and win.effect != start:
+        win.undo()
+    assert win.effect == start and p.list.count() == n
+    # reproducir dispara voces; pausar y saltar las apaga
+    win.player.voices.clear()
+    win.preview.seek(0)
+    for _ in range(40):
+        win.preview.advance(.016)
+    assert win.player.voices
+    # importar
+    sound.write_wav(tmp_path / "a.wav", win.player.library.data("trueno/1"))
+    assert p.import_files([str(tmp_path / "a.wav")]) == ["mio/a.wav"]
+    assert p.tree.topLevelItemCount() == 1
+    sound.shared().own.clear()
+
+
+def test_timeline_sound_drag(win, qapp):
+    t = win.timeline
+    y = t.sound_top + t.ROW // 2
+    seen = []
+    t.sound_moved.connect(lambda i, x: seen.append((i, x)))
+    from PySide6.QtCore import QPoint
+    QTest.mousePress(t, Qt.MouseButton.LeftButton, pos=QPoint(200, y))
+    from PySide6.QtGui import QMouseEvent
+    from PySide6.QtCore import QEvent, QPointF
+    t.mouseMoveEvent(QMouseEvent(QEvent.Type.MouseMove, QPointF(260, y), QPointF(260, y), Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
+    assert seen and seen[-1][0] == 0 and seen[-1][1] > 0 and win.effect["sounds"][0]["time"] == seen[-1][1]

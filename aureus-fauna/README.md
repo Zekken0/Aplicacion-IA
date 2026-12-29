@@ -128,6 +128,8 @@ El primero es el realista. Pendientes: anime, toon y estilizado.
 
 `generador/nuevos.py CARPETA_DE_ORIGINALES [ids]` monta los modelos de la tabla (copias de Objaverse) con `traspaso.py`, que lleva los movimientos del uapití o del lobo a cualquier cuadrúpedo, sea cual sea su esqueleto. `pelajes.py` hace colores, rayas, melena, crines y crías; `conejo_gallina.py`, los movimientos del conejo y la gallina; `pollito.py`, el pollito, hecho desde cero. Antes de usar un modelo nuevo hay que mirar sus texturas: se descartaron dos porque eran copias sacadas de otros sitios.
 
+`felinos.py` hace el andar, el trote y el galope de gatos, leones y tigres (no se copian del lobo). La piel del gato original viene torcida respecto a su esqueleto y con una articulación de más en el antebrazo: `endereza_gato` lo corrige. La melena está en `pelajes.melena`.
+
 `generador/golpes.py [ids]` añade `herido` y `morir` a los animales que no los tienen, en todas sus versiones, sin tocar mallas ni texturas. Se ejecuta después de rehacer un modelo.
 
 ## Vida y zonas (Godot)

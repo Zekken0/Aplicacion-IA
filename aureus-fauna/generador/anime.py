@@ -445,7 +445,7 @@ def aguila(id):
 # ---------------------------------------------------------------- terrestres
 # base -> ojo izquierdo, ojo derecho y hocico (en la postura de reposo), radio del ojo, suavidad de sombras y picos de pelo (relativos al tamano)
 BASE = dict(
-    caballo=((.11, 1.395, 1.44), (-.04, 1.395, 1.44), (.035, 1.02, 1.60), .034, .010, .004), perro=((.045, .503, .388), (-.045, .503, .388), (0, .470, .455), .021, .012, .004), gato=((.020, .248, .213), (-.024, .248, .213), (0, .236, .236), .0125, .010, .004), cerdo=((.08, .482, .862), (-.07, .482, .862), (.005, .37, 1.02), .026, .010, 0),
+    caballo=((.11, 1.395, 1.44), (-.04, 1.395, 1.44), (.035, 1.02, 1.60), .034, .010, .004), perro=((.045, .503, .388), (-.045, .503, .388), (0, .470, .455), .021, .012, .004), gato=((.0150, .2455, .2335), (-.0146, .2455, .2335), (0, .231, .254), .0125, .010, .004), cerdo=((.08, .482, .862), (-.07, .482, .862), (.005, .37, 1.02), .026, .010, 0),
     conejo=((.026, .175, .177), (-.026, .175, .177), (0, .150, .205), .0115, .014, .006), gallina=((.012, .3805, .139), (-.012, .3805, .139), (0, .372, .172), .0058, .010, .004), leona=((.08, .935, .70), (-.03, .935, .70), (.022, .865, .82), .024, .010, .005), elefante=((.31, 2.39, 1.93), (-.29, 2.39, 1.93), (.01, 1.95, 2.25), .070, .010, 0),
     chital=((.060, 1.172, .520), (-.066, 1.128, .518), (0, 1.085, .655), .029, .016, .006), carnero=((.068, .945, .690), (-.060, .893, .668), (.02, .85, .785), .028, .030, .012), vaca=((.095, 1.245, 1.07), (-.145, 1.215, 1.07), (-.025, .97, 1.22), .046, .012, .004),
     cocodrilo=((.09, .757, 1.225), (-.09, .757, 1.225), (0, .70, 1.64), .036, .008, .004), rata=((.013, .144, .037), (-.013, .144, .037), (0, .133, .065), .0072, .025, .010), oso_polar=((.105, .600, 1.138), (-.075, .600, 1.138), (.02, .48, 1.20), .034, .020, .010),
@@ -555,8 +555,11 @@ def terrestre(id):
     if base == 'gato': m.mallas = [x for x in m.mallas if x['mat']['nombre'] == 'SHD_frip']
     if base == 'uapiti': m.mallas = [x for x in m.mallas if x['mat']['nombre'] != 'material']
     tam = float(np.ptp(np.concatenate([x['v'] for x in m.mallas]), 0)[1:].max()); med = (I + D) / 2; colores3d(m, tam, [(I, R * 1.05), (D, R * 1.05)], picos, luz=LUZ.get(id, (1.12, .82)), sat=.40 if id == 'alce' or base == 'elefante' else 1.22)
-    if id.startswith('tigre'): from pelajes import pinta_felino; pinta_felino(id, True)(m)
-    for x, c in pelo_: _, e = trozos(x); q = np.bincount(e, c.mean(1)) / np.bincount(e); u = np.median(c, 0); f_ = np.digitize(q, np.quantile(q, [.33, .67])); x['c'] = np.c_[np.clip(u * np.array([.72, 1.05, 1.45])[f_][e][:, None], 0, 1), np.ones(len(e))]
+    if base == 'leona': from pelajes import pinta_felino; pinta_felino('leona' if id == 'cachorro_leon' else id, True)(m)
+    for x, c in pelo_:
+        _, e = trozos(x); q = np.bincount(e, c.mean(1)) / np.bincount(e); u = np.median(c, 0); f_ = np.digitize(q, np.quantile(q, [.33, .67])); K = np.clip(u * np.array([.72, 1.05, 1.45])[f_][:, None], 0, 1)
+        if id == 'leon' and x['mat']['nombre'] == 'melena': from pelajes import h, lin; pal = lin(np.array([h(k) for k in ('#e9a648', '#b0642c', '#6b3a22', '#472719')])); cm = np.stack([np.bincount(e, c[:, k]) for k in range(3)], 1) / np.bincount(e)[:, None]; g = lin(np.array([h(k) for k in ('#c08a48', '#8a5429', '#553320', '#3a2317')])); K = pal[np.linalg.norm(cm[:, None] / 1.05 - g[None], axis=2).argmin(1)]      # corona dorada, cuello canela, nuca y pecho oscuros
+        x['c'] = np.c_[K[e], np.ones(len(e))]
     n0 = sum(len(x['f']) for x in m.mallas); gorro = [x for x in m.mallas if 'c' in x and base == 'carnero']
     for x in m.mallas:
         if n0 > 22000: aligerar(x, max(.45, 16000 / n0))

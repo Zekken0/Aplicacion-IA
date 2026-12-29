@@ -88,6 +88,21 @@ def podar(m, v, w, tope):
     return w[:, vivos]
 
 
+def abrir_patas(m, G=14):
+    """El gato tiene las patas muy juntas: se le separan mientras se hace la envoltura, para que no se peguen."""
+    from scipy.spatial.transform import Rotation as Rot
+    H = m.G0.copy()
+    for i, n in enumerate(m.nombres):
+        if not n.startswith(('Bone_011', 'Bone_023', 'Bone_015', 'Bone_019')): continue
+        o = m.G0[i, :3, 3]; R = np.eye(4); R[:3, :3] = Rot.from_euler('z', G * np.sign(o[0]), degrees=True).as_matrix(); R[:3, 3] = o - R[:3, :3] @ o
+        for k in range(len(H)):
+            p = k
+            while p >= 0 and p != i: p = m.padre[p]
+            if p == i: H[k] = R @ m.G0[k]
+    for x in m.mallas: v = m.piel(H, x); x['n'] = m.piel(H, dict(x, v=x['v'] + x['n'] * 1e-4)) - v; x['v'] = v
+    m.G0 = H
+
+
 def abrir_alas(m, id):
     """Pone el modelo con las alas abiertas y las patas fuera, para que la envoltura no las pegue al cuerpo."""
     r = glb.leer(SAL / f'{id}.glb', {}); H = r.G0[[r.nombres.index(n) for n in m.nombres]]
@@ -104,6 +119,7 @@ def abrir_alas(m, id):
 def hacer(a):
     id, anime = a; sub = 'anime/' if anime else ''; ruta = SAL / f'{sub}{id}.glb'; cat = next(x for x in json.loads((SAL / 'catalogo.json').read_text()) if x['id'] == id); m = glb.leer(ruta, 'todos')
     if id in MAS and (anime or id in ('cisne_mudo', 'pato', 'pata', 'patito')): abrir_alas(m, id)
+    if id.startswith('gat'): abrir_patas(m)
     P, C, W = muestras(m, 160000, np.random.default_rng(3)); v, f, h = malla(P, CARAS); t = cKDTree(P); d, i = t.query(v, 40)
     # Cada vertice baja hasta la superficie de verdad: la envoltura engorda las alas, las aletas y las patas finas.
     q = np.exp(-(d / h) ** 2 / 2) + 1e-9; q /= q.sum(1, keepdims=True); cerca = (P[i] * q[..., None]).sum(1); w = (W[i] * q[..., None]).sum(1); g = v + (cerca - v) * .75

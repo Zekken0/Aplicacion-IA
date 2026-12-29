@@ -49,8 +49,19 @@ def cerdo(o):
     return m, PROPIO, dict(cuello=.55, tronco=.7, ritmo=dict(caminar=.85, trotar=.8, correr=1.1)), 'uapiti', .88
 
 
+def endereza_gato(m, ruta):
+    """La piel viene torcida respecto a los huesos si se le aplica la postura del archivo. La malla guardada es recta y
+    simetrica: se pone sobre el esqueleto con un giro de lado, una escala y un sitio, haciendo coincidir las juntas."""
+    import json; b = open(ruta, 'rb').read(); n = int.from_bytes(b[12:16], 'little'); j = json.loads(b[20:20 + n]); B = b[28 + n:]; k = [i for i, x in enumerate(m.mallas) if x['mat']['nombre'] == 'SHD_frip'][0]; x = m.mallas[k]; mk = [q for q in j['nodes'] if 'mesh' in q][k]['mesh']; a = j['accessors'][j['meshes'][mk]['primitives'][0]['attributes']['POSITION']]; v = j['bufferViews'][a['bufferView']]
+    P = -np.ndarray((a['count'], 3), '<f4', B, v.get('byteOffset', 0) + a.get('byteOffset', 0), (v.get('byteStride') or 12, 4)).astype(float); W = np.zeros((len(P), len(m.nombres))); [np.add.at(W, (np.arange(len(P)), x['j'][:, q]), x['w'][:, q]) for q in range(4)]; C, D = [], []
+    for i, p in enumerate(m.padre):
+        w = np.minimum(W[:, p], W[:, i]) if p >= 0 else np.zeros(1)
+        if w.sum() > 1: C.append((P * w[:, None]).sum(0) / w.sum()); D.append(m.G0[i, :3, 3])
+    C, D = np.array(C), np.array(D); c, d = C.mean(0), D.mean(0); H = (C - c).T @ (D - d); an = np.arctan2(H[2, 0] - H[0, 2], H[0, 0] + H[2, 2]); R = t.Rot.from_euler('y', an).as_matrix(); Q = (C - c) @ R.T; e = (Q * (D - d)).sum() / (Q ** 2).sum(); V = (P - c) @ R.T * e + d; suelo = min(m.G0[i, 1, 3] for i, q in enumerate(m.nombres) if '_end' in q and ('014' in q or '026' in q or '018' in q or '022' in q)); V[:, 1] += suelo - V[:, 1].min(); x['v'] = V * -100      # -100: la escala que gato() quita
+
+
 def gato(o):
-    m = t.crudo(f'{o}/gato_5.glb'); a = np.arctan2(628, 343); R = np.eye(4); R[:3, :3] = t.Rot.from_euler('y', -a).as_matrix()
+    m = t.crudo(f'{o}/gato_5.glb'); endereza_gato(m, f'{o}/gato_5.glb'); a = np.arctan2(628, 343); R = np.eye(4); R[:3, :3] = t.Rot.from_euler('y', -a).as_matrix()
     for x in m.mallas:      # cada pieza viene a su escala; la piel y los bigotes, ademas, del reves
         z = dict(SHD_eye=1, whiskers=-3.5).get(x['mat']['nombre'], -100); x['v'] = x['v'] / z @ R[:3, :3].T
         if z < 0: x['f'] = x['f'][:, ::-1]; x['n'] = -x['n']
@@ -59,7 +70,8 @@ def gato(o):
         c = np.cross(x['v'][x['f'][:, 1]] - x['v'][x['f'][:, 0]], x['v'][x['f'][:, 2]] - x['v'][x['f'][:, 0]]); x['n'] = x['n'] * (1 if (c * x['n'][x['f'][:, 0]]).sum() > 0 else -1)
     m.G0 = R @ m.G0; b = lambda k: 'Bone' if k == 0 else f'Bone.{k:03d}'
     c = m.G0[:, 0, 3].copy(); cx = np.mean([m.G0[t.indices(m, dict(a=b(k)))['a'], 0, 3] for k in (0, 1, 2, 3)]); m.G0[:, 0, 3] -= cx; [x.__setitem__('v', x['v'] - [cx, 0, 0]) for x in m.mallas]
-    izq = m.G0[t.indices(m, dict(a=b(15)))['a'], 0, 3] > 0; d = ([b(k) for k in range(15, 19)], [b(k) for k in range(19, 23)]); q = ([b(k) for k in range(11, 15)], [b(k) for k in range(23, 27)]); q = q if m.G0[t.indices(m, dict(a=b(11)))['a'], 0, 3] > 0 else q[::-1]; d = d if izq else d[::-1]
+    # los huesos 017 y 021 parten el antebrazo por la mitad: no se doblan
+    izq = m.G0[t.indices(m, dict(a=b(15)))['a'], 0, 3] > 0; d = ([b(15), b(16), b(18), 'Bone.018_end'], [b(19), b(20), b(22), 'Bone.022_end']); q = ([b(k) for k in range(11, 15)], [b(k) for k in range(23, 27)]); q = q if m.G0[t.indices(m, dict(a=b(11)))['a'], 0, 3] > 0 else q[::-1]; d = d if izq else d[::-1]
     return m, dict(col=[b(0), b(1), b(2)], cue=[b(3)], cab=b(4), cola=[b(k) for k in range(5, 11)], DI=d[0], DD=d[1], TI=q[0], TD=q[1]), dict(ritmo=dict(caminar=.7, trotar=.7, correr=.7)), 'lobo_gris', .30
 
 
@@ -74,10 +86,10 @@ def ojos_gato(m):
     for x in m.mallas:
         if x is piel: continue
         v = m.piel(G, x)
-        if x['mat']['nombre'] == 'whiskers': v = (v - v.mean(0)) * .8 + [cx, .234, .222]
+        if x['mat']['nombre'] == 'whiskers': v = (v - v.mean(0)) * .8 + [0, .229, .241]
         else:
             k = v[:, 0] > np.median(v[:, 0])
-            for q, s in ((k, 1), (~k, -1)): c = (v[q].max(0) + v[q].min(0)) / 2; near = V[(np.abs(V[:, 1] - .248) < .006) & (np.abs(V[:, 2] - .213) < .006) & ((V[:, 0] - cx) * s > 0)]; ex = near[:, 0].mean(); R = t.Rot.from_euler('y', 24 * s, degrees=True).as_matrix(); v[q] = (v[q] - c) * .92 @ R.T + [ex - .003 * s, .248, .2115]
+            for q, s in ((k, 1), (~k, -1)): c = (v[q].max(0) + v[q].min(0)) / 2; R = t.Rot.from_euler('y', 20 * s, degrees=True).as_matrix(); v[q] = (v[q] - c) * 1.04 @ R.T + [.0002 + .0148 * s, .2455, .2300]
         x['v'] = v @ inv[:3, :3].T + inv[:3, 3]; x['mat'].update(rug=.15 if x['mat']['nombre'] == 'SHD_eye' else .8)
 
 
@@ -126,6 +138,7 @@ def montar(id, o):
     if id == 'elefante': trompa(m, propio)
     medir(m, alto)
     if id == 'gato': ojos_gato(m)
+    if id in ('gato', 'leona'): import felinos; A = felinos.andares(m, R, **(dict(cola=11) if id == 'gato' else dict(cola=1.5, seg=(1.12, .70, .56), grande=True))); [C.pop(c) for c in A]; C.update(A)
     if id == 'leona': m.mallas = [x for x in m.mallas if x['mat']['nombre'] != 'Glass']      # la cornea tapaba los ojos pintados
     return m, u
 
@@ -165,7 +178,7 @@ def aclara(m): p = F_(); return p.tinte(m, lambda C, P, uv, mat: None if 'eye' i
 def cria_de(cab, f, e, antes=None): return lambda m: F_().cria(antes(m) if antes else m, cab, f, e)
 def felino(q, mel=False, bebe=False):
     def f(m):
-        p = F_(); p.pinta_felino(q)(m); mel and p.melena(m); return p.cria(m, 'Cabeca', 1.28, .42) if bebe else m
+        p = F_(); p.pinta_felino(q)(m); mel and p.melena(p.cria(m, 'Cabeca', 1.13, 1.0)); return p.cria(m, 'Cabeca', 1.28, .42) if bebe else m
     return f
 ESP = dict(
     caballo=('caballo', 'Caballo alazán', 'Equus caballus', caballo_v(None, '#5a2c14')), caballo_negro=('caballo', 'Caballo negro', 'Equus caballus', caballo_v('#2a2422', '#141112')), caballo_blanco=('caballo', 'Caballo blanco', 'Equus caballus', caballo_v('#e4dfd6', '#f1ede5', lo=.74, hi=1.12, salva=lambda C, P: F_().sm(.15, .07, F_().lum(C)) * F_().sm(1.36, 1.42, P[..., 2]))), potro=('caballo', 'Potro', 'Equus caballus', lambda m: F_().cria(caballo_v('#a8794a', '#5b3b22', salva=lambda C, P: F_().sm(.15, .07, F_().lum(C)) * F_().sm(1.36, 1.42, P[..., 2]))(m), 'neck.004', 1.18, .60)),

@@ -25,6 +25,20 @@ def importar(relativo, carpeta):
     herramientas.import_asset_tasks([tarea])
 
 
+def versiones(malla, lista):
+    """Versión ligera y foto lejana como LOD: Unreal cambia de una a otra según lo que ocupe en pantalla."""
+    try:
+        editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+        for i, relativo in enumerate(lista):
+            otra = importar_malla(relativo)
+            if otra:
+                editor.set_lod_from_static_mesh(malla, i + 1, otra, 0, True)
+        editor.set_lod_screen_sizes(malla, [1.0, 0.35, 0.12][:len(lista) + 1])
+        activos.save_loaded_asset(malla)
+    except Exception as e:
+        unreal.log_warning("TerraForja: versiones lejanas no configuradas: {}".format(e))
+
+
 def importar_malla(relativo):
     """Importa un GLB en su propia carpeta y devuelve su StaticMesh."""
     nombre = os.path.splitext(os.path.basename(relativo))[0]
@@ -169,6 +183,8 @@ def objetos(paso):
                 activo = activos.load_asset(info["prefab"])
             if activo is None:
                 activo = importar_malla(info["modelo"])
+                if activo and info.get("versiones"):
+                    versiones(activo, info["versiones"])
                 if activo and info["colision"]:
                     solida(activo, importar_malla(info["tronco"]) if info.get("tronco") else None)
             recursos[r] = activo

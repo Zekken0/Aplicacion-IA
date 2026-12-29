@@ -13,8 +13,9 @@ import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
 import { parseSky, effectiveSky, hasTuning, flip, MOON } from './core/skyTune.js';
 import { dirOf } from './view/liveSky.js';
 import { ClimateSound } from './climateSound.js';
-import { Solids, trunkOf } from './core/trunk.js';
-import { flattenItems } from './export/common.js';
+import { Solids, trunkOf, solidKind } from './core/trunk.js';
+import { bakeImpostor } from './view/impostor.js';
+import { flattenItems, plainColor } from './export/common.js';
 import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
 import { ZONES, newZone, localEffect } from './core/zones.js';
 import { readValues, writeProject } from './core/paint.js';
@@ -65,6 +66,7 @@ export class App extends EventTarget {
   async setDoc(doc, file = null) {
     this.stopCycle(); this.view.water.clearBodies(); this.loading = doc.assets; this.retire(doc); this.bodies = []; this.water = 'mar'; this.zoneDraw = null; this.farTrees = []; clearTimeout(this.aroundTimer);
     for (const a of doc.assets.values()) await this.hydrate(a).catch((e) => { console.error(e); a.parts = placeholderParts([2, 4, 2]); a.box = partsBox(a.parts); a.thumb ||= thumbnail(partsGroup(a.parts)); this.toast(`No se pudo preparar «${a.name}»: ${e.message}`, 'error'); });
+    for (const a of this.doc?.assets.values() || []) a.card?.dispose();
     this.doc = doc; this.file = file; this.history.clear(); this.selection.clear(); this.placing = null; this.view.setGhost(null); this.path.points = [];
     this.applyEffects(); this.view.gizmo.detach(); this.view.objects.bind(doc.assets, doc.objects); this.scatter.assets = new Set([...this.scatter.assets].filter((id) => doc.assets.has(id)));
     this.view.setTerrain(doc.terrain, doc.grass); this.view.showSelection([], doc.objects, doc.assets); this.view.showPath([], [], doc.terrain);
@@ -245,7 +247,8 @@ export class App extends EventTarget {
       if (!a.glb && a.catalog) a.glb = new Uint8Array(await (await fetch(`modelos/${a.catalog}.glb`)).arrayBuffer()); a.parts = flattenParts(await parseGlb(a.glb)); if (!a.parts.length) throw new Error('El modelo no contiene mallas.');
       if (a.glbFar) a.far = flattenParts(await parseGlb(a.glbFar));
     }
-    a.box = partsBox(a.parts); if (a.kind !== 'water') a.thumb ||= a.catalog ? `modelos/mini/${a.catalog}.webp` : thumbnail(partsGroup(a.parts));
+    a.box = partsBox(a.parts); if (!a.card && a.far && solidKind(a) === 'arbol' && a.box.max.y > 2) { try { a.card = bakeImpostor(this.view.renderer, a.far, a.box, plainColor(a.far.find((p) => /hoja/i.test(p.material.name)) || a.far[0])); } catch (e) { console.error(e); } }
+    if (a.kind !== 'water') a.thumb ||= a.catalog ? `modelos/mini/${a.catalog}.webp` : thumbnail(partsGroup(a.parts));
     return a;
   }
   pool(id) { return this.loading?.get(id) || this.doc?.assets.get(id); }
@@ -288,7 +291,7 @@ export class App extends EventTarget {
   }
   async plantParts(bytes) { return flattenParts(await parseGlb(bytes)); }
   async updatePlant(a, text) {
-    const next = { ...a, plant: { ...a.plant, text, preset: undefined }, glb: undefined, glbFar: undefined, parts: undefined, far: undefined, thumb: undefined, pack: undefined }; await this.hydrate(next);
+    const next = { ...a, plant: { ...a.plant, text, preset: undefined }, glb: undefined, glbFar: undefined, parts: undefined, far: undefined, card: undefined, thumb: undefined, pack: undefined }; await this.hydrate(next);
     Object.assign(a, next); this.view.objects.dirty.add(a.id); this.refreshSelection(); this.view.invalidateShadows(); this.setDirty(); this.emit('assets'); this.emit('selection');
   }
   // Los modelos que ya no vienen con la app se cambian por su equivalente del generador.
@@ -531,7 +534,7 @@ export class App extends EventTarget {
     if (!cfg.on) { V.around.build(null); return V.invalidate(); }
     const s = surround(d.terrain, cfg, d.env.water ? d.env.waterLevel : null), count = new Map(); this.around = s.mesh();
     for (const o of d.objects.values()) if (o.scatter) count.set(o.asset, (count.get(o.asset) || 0) + 1);
-    const kinds = [...count].map(([id, n]) => [d.assets.get(id), n]).filter(([a]) => a.kind === 'mesh' && a.box.max.y * (a.scale || 1) > 2.5).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a), sets = kinds.map((a) => ({ parts: a.far || a.parts, matrices: [] }));
+    const kinds = [...count].map(([id, n]) => [d.assets.get(id), n]).filter(([a]) => a.kind === 'mesh' && a.box.max.y * (a.scale || 1) > 2.5).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a), sets = kinds.map((a) => ({ parts: a.card?.parts || a.far || a.parts, matrices: [] }));
     if (kinds.length && cfg.tipo !== 'mar') for (const t of s.trees(cfg.arboles)) {
       const k = Math.min(kinds.length - 1, Math.floor(t.pick * kinds.length)), a = kinds[k], z = (a.scale || 1) * t.size, o = { id: `lejos${this.farTrees.length}`, asset: a.id, name: a.name, p: t.p, q: [0, Math.sin(t.turn / 2), 0, Math.cos(t.turn / 2)], s: [z, z, z], scatter: true };
       this.farTrees.push(o); sets[k].matrices.push(objMatrix(o));

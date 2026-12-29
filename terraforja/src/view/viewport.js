@@ -20,9 +20,9 @@ import { hits, moves, needsPost, windVector } from '../core/effects.js';
 import { CameraRig } from './cameraRig.js';
 
 export const QUALITY = {
-  baja: { name: 'Baja', ratio: 0.75, shadow: 0, grass: 32, veg: 150, lod: 0.6, water: 14, still: true },
-  media: { name: 'Media', ratio: 1, shadow: 1024, grass: 56, veg: 300, lod: 1, water: 40 },
-  alta: { name: 'Alta', ratio: 1.5, shadow: 2048, grass: 96, veg: 700, lod: 1.8, water: 70 },
+  baja: { name: 'Baja', ratio: 0.75, shadow: 0, grass: 32, veg: 220, detail: 0.7, lod: 0.6, water: 14, still: true },
+  media: { name: 'Media', ratio: 1, shadow: 1024, grass: 56, veg: 500, detail: 1, lod: 1, water: 40 },
+  alta: { name: 'Alta', ratio: 1.5, shadow: 2048, grass: 96, veg: 1100, detail: 1.6, lod: 1.8, water: 70 },
 };
 
 export class Viewport {
@@ -202,7 +202,7 @@ export class Viewport {
     const q = (this.q = QUALITY[id] || QUALITY.media); this.live.setQuality(QUALITY[id] ? id : 'media');
     this.baseRatio = this.ratio = q.ratio === 0.75 ? 0.75 : Math.min(devicePixelRatio, q.ratio);
     this.renderer.setPixelRatio(this.ratio);
-    this.terrainView.lodScale = q.lod; this.grass.far = q.grass; this.grass.reset(); this.objects.vegFar = q.veg; this.objects.cam.x = 1e9; this.water.uniforms.lod_distance.value = q.water;
+    this.terrainView.lodScale = q.lod; this.grass.far = q.grass; this.grass.reset(); this.objects.vegFar = q.veg; this.objects.detail = q.detail; this.objects.cam.x = 1e9; this.water.uniforms.lod_distance.value = q.water;
     this.setShadows();
     if (q.shadow) { this.sun.shadow.mapSize.set(q.shadow, q.shadow); this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; }
     this.shadowAt.set(1e9, 0, 0); this.resize();

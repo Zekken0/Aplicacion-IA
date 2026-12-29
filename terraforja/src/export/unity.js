@@ -50,6 +50,7 @@ export function buildUnity(ctx) {
       if (ref && !ctx.refOk(ref)) warnings.push(`No se encontró ${ref}: si sigue faltando al importar, «${asset.name}» usará su modelo de la app.`);
       const o = { nombre: asset.name, tipo: asset.kind, modelo: '', prefab: ref, colision: !!asset.collision };
       if (drawn) Object.assign(o, addModel(asset.file, models.get(asset.id).obj));
+      if (models.get(asset.id)?.lods?.length) o.versiones = models.get(asset.id).lods.map((l, i) => addModel(`${asset.file}_v${i + 1}`, l));
       if (asset.collision && models.get(asset.id)?.trunk) { o.tronco = `modelos/${asset.file}_tronco.obj`; files.set(o.tronco, models.get(asset.id).trunk); }
       // Cada agua lleva sus valores; un río, además, el rumbo medio de su cauce.
       if (asset.kind === 'water') { const v = { ...ctx.waters.get(asset.id).values }; if (asset.points) { const p = asset.points[0], q = asset.points.at(-1); v.flow_direction = (Math.atan2(q[0] - p[0], -(q[2] - p[2])) * 180) / Math.PI; } o.agua = waterProps(v); }

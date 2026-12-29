@@ -36,7 +36,7 @@ export function buildUnreal(ctx) {
       if (ref && !ctx.refOk(ref)) warnings.push(`No se encontró ${ref}: si sigue faltando al importar, «${asset.name}» usará su modelo de la app.`);
       const trunk = drawn && asset.collision && models.get(asset.id).trunkGlb; if (trunk) files.set(`modelos/${asset.file}_tronco.glb`, trunk);
       if (drawn) files.set(`modelos/${asset.file}.glb`, models.get(asset.id).staticGlb);
-      assets.push({ nombre: asset.name, tipo: asset.kind, modelo: drawn ? `modelos/${asset.file}.glb` : '', prefab: ref, colision: !!asset.collision, tronco: trunk ? `modelos/${asset.file}_tronco.glb` : '' });
+      assets.push({ nombre: asset.name, tipo: asset.kind, modelo: drawn ? `modelos/${asset.file}.glb` : '', prefab: ref, colision: !!asset.collision, tronco: trunk ? `modelos/${asset.file}_tronco.glb` : '', versiones: (drawn && models.get(asset.id).lods || []).map((b, i) => { const f = `modelos/${asset.file}_v${i + 1}.glb`; files.set(f, b); return f; }) });
     }
     const { p, q, s } = trs(m);
     if (asset.kind === 'light' || src?.luz?.on) { const l = { ...LIGHT, ...src?.luz }; lights[objects.length] = { propia: asset.kind === 'light', p: r(toUnreal.pos([p[0], p[1] + l.altura, p[2]])), color: l.color, fuerza: round(l.fuerza), alcance: round(l.alcance * 100) }; }

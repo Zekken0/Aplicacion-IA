@@ -32,7 +32,7 @@ function singleMesh(parts) {
     const s = p.geometry.index ? p.geometry.toNonIndexed() : p.geometry, c = s.attributes.position.count;
     names.forEach((n, i) => arrays[i].push(s.attributes[n]?.array || new Float32Array(c * (n === 'uv' ? 2 : 3)).fill(n === 'color' ? 1 : 0)));
     g.addGroup(start, c, mats.length); start += c;
-    const m = p.material.isWater ? new THREE.MeshStandardMaterial({ color: p.material.flat || waterColor, transparent: true, opacity: 0.85, roughness: 0.1 }) : p.material; mats.push(m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, roughness: 0.9 }));
+    const m = p.material.isWater ? new THREE.MeshStandardMaterial({ color: p.material.flat || waterColor, transparent: true, opacity: 0.85, roughness: 0.1 }) : p.material; mats.push(m.isMeshStandardMaterial ? m : new THREE.MeshStandardMaterial({ color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest, roughness: 0.9 }));
   }
   names.forEach((n, i) => { const k = n === 'uv' ? 2 : 3, a = new Float32Array(start * k); let o = 0; for (const x of arrays[i]) { a.set(x, o); o += x.length; } g.setAttribute(n, new THREE.BufferAttribute(a, k)); });
   return new THREE.Mesh(g, mats.length > 1 ? mats : mats[0]);
@@ -125,6 +125,7 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
     return { files: new Map([[`${slug(doc.name)}.glb`, await toGlb(root)]]), warnings: doc.terrain.grass.some((g) => g) ? ['El pasto pintado no se incluye en el GLB: expórtalo a un motor para conservarlo.'] : [] };
   }
 
+  const objOf = async (parts, f) => { const textures = new Map(), tex = []; for (const p of parts) { let n = null; if (p.material.map?.image) { n = `${f}_t${textures.size}.png`; textures.set(n, await canvasBytes(textureCanvas(p.material.map), 'image/png')); } tex.push(n); } return { ...partsToObj(parts, f, (i) => tex[i]), textures, materials: parts.map((p, i) => materialInfo(p, f, i, tex[i])) }; };
   const used = new Set(flattenItems(doc).map((i) => i.asset)), models = new Map(), packs = new Map(), names = new Set();
   for (const a of used) {
     let f = slug(a.name), k = 2; while (names.has(f.toLowerCase())) f = `${slug(a.name)}_${k++}`; names.add(f.toLowerCase()); a.file = f;
@@ -144,6 +145,9 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
       }
       m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures, materials: a.parts.map((p, i) => materialInfo(p, f, i, tex[i])) };
     }
+    // Versiones para media distancia y para lo lejano: el motor cambia solo de una a otra.
+    const lods = a.card && (engine === 'unity' || engine === 'unreal') ? [a.far, a.card.cross()] : [];
+    if (engine === 'unity') m.lods = await Promise.all(lods.map((p, i) => objOf(p, `${f}_v${i + 1}`))); if (engine === 'unreal') m.lods = await Promise.all(lods.map((p) => toGlb(singleMesh(p))));
     if (a.collision && (engine === 'unity' || engine === 'unreal') && solidKind(a) === 'arbol' && trunkOf(a)) {
       const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(trunkMesh(trunkOf(a)), 3)); geometry.computeVertexNormals(); const part = { geometry, material: new THREE.MeshStandardMaterial() };
       if (engine === 'unity') m.trunk = partsToObj([part], `${f}_tronco`).obj.replace(/^(mtllib|usemtl) .*\n/gm, ''); else m.trunkGlb = await toGlb(new THREE.Mesh(geometry, part.material));
@@ -160,7 +164,6 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
     if (places.length || farGround) { const hp = new Map(); for (const m of horizonModels) hp.set(m, await sharedPack(`montanas/${m}.tscn`)); ctx.horizon = { places, packs: hp, ground: farGround && (await toGlb(farGround)) }; }
     return buildGodot(ctx);
   }
-  const objOf = async (parts, f) => { const textures = new Map(), tex = []; for (const p of parts) { let n = null; if (p.material.map?.image) { n = `${f}_t${textures.size}.png`; textures.set(n, await canvasBytes(textureCanvas(p.material.map), 'image/png')); } tex.push(n); } return { ...partsToObj(parts, f, (i) => tex[i]), textures, materials: parts.map((p, i) => materialInfo(p, f, i, tex[i])) }; };
   if (engine === 'unity') {
     if (hasGrass) ctx.grassObj = await objOf(grassPart(grassParts, (x, e) => Math.hypot(x.x, x.z) < e * 0.2) || grassParts, 'pasto_del_mapa'); // matas redondas: Unity las reparte al azar
     ctx.horizonObj = new Map(); for (const m of horizonModels) ctx.horizonObj.set(m, await objOf(horizonParts.get(m), `horizonte_${m}`));

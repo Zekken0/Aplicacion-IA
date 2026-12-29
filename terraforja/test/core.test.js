@@ -178,7 +178,7 @@ describe('zonas de ambiente', () => {
 
 describe('Generador de árboles 0.18', () => {
   const S = JSON.parse(readFile(new URL('../public/herramientas/ajustes.json', import.meta.url))), L = JSON.parse(readFile(new URL('../public/herramientas/lista.json', import.meta.url)));
-  it('hay 70 árboles, 132 plantas y 41 rocas, cada uno con sus valores', () => { expect([L.arboles.length, L.cesped.length, L.rocas.length]).toEqual([70, 132, 41]); expect([S.modelo, S.cesped, S.roca].map((x) => x.valores.length)).toEqual([70, 132, 41]); expect(S.roca.cabecera).toBe('generador-de-rocas 1'); });
+  it('hay 70 árboles del programa y 28 de TerraForja, 132 plantas y 41 rocas, cada uno con sus valores', () => { expect([L.arboles.length, L.cesped.length, L.rocas.length]).toEqual([98, 132, 41]); expect([S.modelo, S.cesped, S.roca].map((x) => x.valores.length)).toEqual([98, 132, 41]); expect(S.roca.cabecera).toBe('generador-de-rocas 1'); });
   it('las rocas al azar respetan los límites de cada control', () => { const F = S.roca.secciones.flatMap((s) => s.campos).filter((f) => f.t !== 'c'); for (const v of S.roca.valores) { const p = randomLook(randomShape(v)); expect(Object.keys(p).sort()).toEqual(Object.keys(v).sort()); for (const f of F) { expect(Number.isFinite(p[f.k]), f.k).toBe(true); if (f.t === 'o') expect(p[f.k]).toBeLessThan(f.o.length); } } });
   const brush = { look: 0, font: 1, size: 0.05, opacity: 0.9, color: [1, 0, 0] };
   it('pintar: un trazo, cambio de plano en la esquina, texto, mover y borrar', () => {
@@ -228,4 +228,9 @@ describe('colisión de árboles y sonido del clima', async () => {
     expect(w.p[2]).toBeGreaterThan(5 + 0.8 + 0.25); w.place(11.8, 9); for (let i = 0; i < 100; i++) w.step(1 / 60, { forward: 1 }); expect(w.p[2]).toBeLessThan(2); // bajo la copa se pasa
   });
   it('la lluvia pasa de suave a fuerte y la intensidad baja todo', () => { const c = { sonido_volumen: 1, intensidad: 1, sonido_lluvia: 0.2, sonido_viento: 0.5 }; expect(climateGoals(c).lluvia_suave).toBeGreaterThan(climateGoals(c).lluvia_fuerte); expect(climateGoals({ ...c, sonido_lluvia: 1 }).lluvia_suave).toBe(0); expect(climateGoals({ ...c, intensidad: 0 }).viento).toBe(0); });
+});
+
+it('los árboles altos guardan el detalle hasta más lejos y todos acaban en su foto', async () => {
+  const { reach } = await import('../src/view/objectsView.js'), T = (h) => ({ card: {}, box: { min: { y: 0 }, max: { y: h } } });
+  expect(reach({}, 1)).toEqual([55, Infinity]); const a = reach(T(5)), b = reach(T(20)); expect(b[0]).toBeGreaterThan(a[0]); for (const [x, y] of [a, b, reach(T(3), 0.5, 0.7)]) expect(y).toBeGreaterThan(x);
 });

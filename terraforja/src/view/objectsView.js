@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dress } from './surfaceFx.js';
+import { raycastCard } from './impostor.js';
 
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 // Copia de un material con el aspecto propio de un objeto.
@@ -11,11 +12,14 @@ function personal(src, m) {
 }
 export const objMatrix = (o, out = new THREE.Matrix4()) => out.compose(P.fromArray(o.p), Q.fromArray(o.q), S.fromArray(o.s));
 const NEAR = 55; // metros con el modelo detallado; más allá, el ligero
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// Hasta dónde llega cada versión. Los árboles tienen además su foto para lo lejano: cuanto más altos, más lejos cambian.
+export const reach = (asset, scale = 1, k = 1) => { if (!asset.card) return [NEAR, Infinity]; const h = (asset.box.max.y - asset.box.min.y) * scale; return [clamp(h * 3.4, 24, 65) * k, clamp(h * 8, 65, 170) * k]; };
 
 // Todos los objetos que comparten modelo se dibujan juntos (instancing).
 // La vegetación sembrada solo se envía a la GPU si está cerca de la cámara.
 export class ObjectsView {
-  constructor() { this.group = new THREE.Group(); this.sets = new Map(); this.dirty = new Set(); this.vegFar = 250; this.cam = new THREE.Vector3(1e9, 0, 0); this.eye = new THREE.Vector3(1e9, 0, 0); }
+  constructor() { this.group = new THREE.Group(); this.sets = new Map(); this.dirty = new Set(); this.vegFar = 250; this.cam = new THREE.Vector3(1e9, 0, 0); this.eye = new THREE.Vector3(1e9, 0, 0); this.detail = 1; }
 
   bind(assets, objects) {
     this.assets = assets; this.objects = objects;
@@ -36,7 +40,7 @@ export class ObjectsView {
   update(eye, cam, wide = 0) {
     const far = Math.max(this.vegFar, wide);
     if (cam.distanceToSquared(this.cam) > (far * 0.12) ** 2 || Math.abs(far / (this.far || 1) - 1) > 0.2) { this.cam.copy(cam); this.far = far; for (const [id, s] of this.sets) if (s.hasScatter) this.dirty.add(id); }
-    if (eye.distanceToSquared(this.eye) > 144) { this.eye.copy(eye); for (const [id, s] of this.sets) if (s.levels.length > 1) this.dirty.add(id); }
+    if (eye.distanceToSquared(this.eye) > 64) { this.eye.copy(eye); for (const [id, s] of this.sets) if (s.levels.length > 1) this.dirty.add(id); }
     if (!this.dirty.size) return false;
     for (const id of this.dirty) this.rebuild(id);
     this.dirty.clear();
@@ -49,21 +53,22 @@ export class ObjectsView {
     this.solo ||= new Map(); const own = [...ids].filter((q) => this.objects.get(q).mat && !this.objects.get(q).hidden), keep = new Set(own.map((q) => `${id}#${q}`));
     for (const k of this.solo.get(id) || []) if (!keep.has(k)) { this.sets.get(k)?.levels.forEach((l) => l.parts.forEach((p) => p.material.dispose())); this.dropSet(k); }
     this.solo.set(id, keep); own.forEach((q) => this.buildSolo(id, asset, q));
-    const far2 = (this.far || this.vegFar) ** 2, lists = asset.far ? [[], []] : [[]]; let hasScatter = false;
+    const far2 = (this.far || this.vegFar) ** 2, lists = asset.card ? [[], [], []] : asset.far ? [[], []] : [[]]; let hasScatter = false;
     for (const oid of ids) {
       const o = this.objects.get(oid);
       if (o.hidden || o.mat) continue;
       if (o.scatter) { hasScatter = true; if ((o.p[0] - this.cam.x) ** 2 + (o.p[2] - this.cam.z) ** 2 > far2) continue; }
-      const e = this.eye; lists[asset.far && (o.p[0] - e.x) ** 2 + (o.p[1] - e.y) ** 2 + (o.p[2] - e.z) ** 2 > NEAR * NEAR ? 1 : 0].push(oid);
+      const e = this.eye; if (lists.length === 1) { lists[0].push(oid); continue; }
+      const d = Math.hypot(o.p[0] - e.x, o.p[1] - e.y, o.p[2] - e.z), [a, b] = reach(asset, o.s[1], this.detail); lists[d < a ? 0 : d < b || !asset.card ? 1 : 2].push(oid);
     }
     let set = this.sets.get(id);
-    if (!set || set.parts !== asset.parts || set.far !== asset.far) { this.dropSet(id); for (const p of [...asset.parts, ...(asset.far || [])]) dress(p.material, !!((asset.plant && asset.plant.kind !== 'roca') || asset.pack || asset.packScene || /árbol|planta|natural/i.test(asset.cat || ''))); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, levels: lists.map((_, i) => ({ parts: i ? asset.far : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
+    if (!set || set.parts !== asset.parts || set.far !== asset.far || set.card !== asset.card) { this.dropSet(id); for (const p of [...asset.parts, ...(asset.far || [])]) dress(p.material, !!((asset.plant && asset.plant.kind !== 'roca') || asset.pack || asset.packScene || /árbol|planta|natural/i.test(asset.cat || ''))); this.sets.set(id, (set = { parts: asset.parts, far: asset.far, card: asset.card, levels: lists.map((_, i) => ({ parts: i === 2 ? asset.card.parts : i ? asset.far || asset.parts : asset.parts, cap: 0, meshes: [], ids: [] })) })); }
     set.hasScatter = hasScatter;
     set.levels.forEach((l, i) => {
       const shown = lists[i];
       if (l.cap < shown.length) {
         l.meshes.forEach((m) => { this.group.remove(m); m.dispose(); }); l.cap = Math.max(8, Math.ceil(shown.length * 1.5));
-        l.meshes = l.parts.map((p) => { const m = new THREE.InstancedMesh(p.geometry, p.material, l.cap); m.castShadow = m.receiveShadow = !p.material.transparent; m.userData.level = l; m.userData.volume = asset.kind === 'volume'; if (p.material.isWater) m.renderOrder = 4; this.group.add(m); return m; });
+        l.meshes = l.parts.map((p) => { const m = new THREE.InstancedMesh(p.geometry, p.material, l.cap); m.castShadow = m.receiveShadow = !p.material.transparent; m.userData.level = l; m.userData.volume = asset.kind === 'volume'; if (p.card) { m.customDepthMaterial = p.depth; m.raycast = raycastCard; } if (p.material.isWater) m.renderOrder = 4; this.group.add(m); return m; });
       }
       l.ids = shown;
       for (const m of l.meshes) { shown.forEach((oid, k) => m.setMatrixAt(k, objMatrix(this.objects.get(oid), M))); m.count = shown.length; m.visible = shown.length > 0; m.instanceMatrix.needsUpdate = true; if (shown.length) m.computeBoundingSphere(); }

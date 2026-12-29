@@ -14,7 +14,8 @@ public static class TerraForjaImporter
     [Serializable] class Agua { public bool activa; public float nivel; }
     [Serializable] class Ciclo { public bool activo; public float segundos, cambio; public int inicial; public CicloAmbiente.Momento[] momentos; }
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
-    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab, tronco; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
+    [Serializable] class Version { public string modelo; public Mat[] materiales; }
+    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab, tronco; public bool colision; public Mat[] materiales; public Version[] versiones; public CicloAmbiente.Propiedad[] agua; }
     [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; public Efecto[] detalle; }
     [Serializable] class Zona { public string nombre; public float[] p, q, s; public float transicion; public bool clima; public Efecto[] efectos; }
     [Serializable] class Efecto
@@ -500,6 +501,7 @@ public static class TerraForjaImporter
         var aguaMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Entorno/Agua.mat");
         var pendientes = new List<KeyValuePair<GameObject, Objeto>>();
         var modelos = new Dictionary<int, GameObject>();
+        var versiones = new Dictionary<string, KeyValuePair<GameObject, Dictionary<string, Material>>>();
         var materiales = new Dictionary<int, Dictionary<string, Material>>();
         for (int i = 0; i < m.objetos.Length; i++)
         {
@@ -561,9 +563,37 @@ public static class TerraForjaImporter
                     if (soloTronco != null) break;
                 }
             }
+            if (!propio && r.versiones != null && r.versiones.Length > 0) Versiones(go, r.versiones, o.recurso, dir, gen, versiones);
             if (o.sembrado) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
         for (int i = 0; i < pendientes.Count; i++) foreach (var d in pendientes[i].Value.detalle) Detalle(pendientes[i].Key, d, gen, i);
+    }
+
+    // De cerca el modelo completo, a media distancia el ligero y a lo lejos una foto en dos planos.
+    static void Versiones(GameObject go, Version[] lista, int recurso, string dir, string gen, Dictionary<string, KeyValuePair<GameObject, Dictionary<string, Material>>> listas)
+    {
+        float[] cambios = { 0.35f, 0.12f, 0.004f };
+        var lods = new List<LOD> { new LOD(cambios[0], go.GetComponentsInChildren<Renderer>()) };
+        for (int k = 0; k < lista.Length && k < 2; k++)
+        {
+            string clave = recurso + "_" + k;
+            KeyValuePair<GameObject, Dictionary<string, Material>> d;
+            if (!listas.TryGetValue(clave, out d))
+            {
+                d = new KeyValuePair<GameObject, Dictionary<string, Material>>(AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + lista[k].modelo), CrearMateriales(lista[k].materiales, dir, gen));
+                listas[clave] = d;
+            }
+            if (d.Key == null) continue;
+            var h = (GameObject)PrefabUtility.InstantiatePrefab(d.Key);
+            h.name = "Version" + (k + 1);
+            h.transform.SetParent(go.transform, false);
+            PonerMateriales(h, d.Value);
+            lods.Add(new LOD(cambios[k + 1], h.GetComponentsInChildren<Renderer>()));
+        }
+        if (lods.Count < 2) return;
+        var grupo = go.AddComponent<LODGroup>();
+        grupo.SetLODs(lods.ToArray());
+        grupo.RecalculateBounds();
     }
 
     static Transform Hijo(Transform padre, string nombre)

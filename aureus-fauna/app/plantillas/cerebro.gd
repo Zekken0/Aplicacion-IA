@@ -276,7 +276,7 @@ func ir_a(sitio: Vector3, corriendo := false) -> void:
 			_vuelo = 2
 			_fase = 0.0
 			return
-		if _vuelo == 0 and (corriendo or _en_alto or andar <= 0.0 or _llano(sitio - _yo.global_position).length() > 20.0):
+		if _vuelo == 0 and (corriendo or _en_alto or andar <= 0.0 or _llano(sitio - _yo.global_position).length() > 20.0 or sitio.y - _yo.global_position.y > maxf(alto * _escala * 1.5, 0.3)):
 			_despegar(Vector3.INF, sitio)
 			return
 	_quiere = correr if corriendo else andar

@@ -196,7 +196,7 @@ namespace AureusFauna
             if (tipo == Tipo.Suelo && ratosDeVuelo.y > 0)
             {
                 if (vuelo == 2 || vuelo == 4) { vuelo = 2; fase = 0; return; }
-                if (vuelo == 0 && (corriendo || enAlto || andar <= 0 || Llano(sitio - transform.position).magnitude > 20)) { Despegar(Ninguno, sitio); return; }
+                if (vuelo == 0 && (corriendo || enAlto || andar <= 0 || Llano(sitio - transform.position).magnitude > 20 || sitio.y - transform.position.y > Mathf.Max(alto * escala * 1.5f, 0.3f))) { Despegar(Ninguno, sitio); return; }
             }
             quiere = corriendo ? correr : andar;
             Cambiar(Estado.Ir);

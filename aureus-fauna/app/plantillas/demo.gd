@@ -244,8 +244,8 @@ func _process(delta: float) -> void:
 	_sol.light_color = Color(1.0, 0.72, 0.5).lerp(Color.WHITE, clampf(_hora * 1.5 - 0.4, 0.0, 1.0))
 	_ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_ambiente.ambient_light_color = Color(0.20, 0.28, 0.46).lerp(Color(0.62, 0.70, 0.80), _hora)
-	_ambiente.ambient_light_energy = lerpf(0.75, 0.6, _hora)
-	_ambiente.background_energy_multiplier = lerpf(0.12, 1.0, _hora)
+	_ambiente.ambient_light_energy = lerpf(1.7, 0.6, _hora)
+	_ambiente.background_energy_multiplier = lerpf(0.35, 1.0, _hora)
 
 
 func _physics_process(delta: float) -> void:

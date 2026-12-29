@@ -792,6 +792,8 @@ def models():
                 for o in obs[1:]:  # Godot busca cada hoja por su nombre exacto
                     rename(o)
                 glb(f'{file}_LOD{k}.glb', obs + (col if not k else []))
+            if col and (q.get('carga') or {}).get('colision'):  # las que están siempre puestas
+                glb(f'{file}_colision.glb', col)
         elif MOTOR == 'Unreal Engine':
             root = bpy.data.objects.new(name, None)
             root['fbx_type'] = 'LodGroup'

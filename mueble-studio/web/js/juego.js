@@ -10,8 +10,8 @@ import { sinBase } from './castillos.js';
 import { contenido } from './salas.js';
 import { setColliders, juntar, separar, normalizeSet } from './conjunto.js';
 import { itemMeshes, houseMesh, sinParpadeo, mergeSolids } from './meshes.js';
-import { buildHouse, buildFence, base, levelH, rect, ruina, itemWear, levels, voids, voidGuards } from './house.js';
-import { box, placed } from './solids.js';
+import { buildHouse, buildFence, base, levelH, rect, ruina, itemWear, levels, on, openingAt, voids, voidGuards } from './house.js';
+import { box, placed, skin } from './solids.js';
 import { glb } from './export.js';
 import { aspecto, plano, VARIACION } from './aspecto.js';
 import { zip } from './zip.js';
@@ -26,7 +26,7 @@ import { GUIA_ABRIR } from './abribles.js';
 import { Hojas, animaciones } from './bisagras.js';
 import { JUEGO, alumbran } from './luces.js';
 
-export const MOTORES = ['Unity', 'Unreal Engine', 'Godot', 'Otro'];
+export const MOTORES = ['Godot', 'Unity', 'Unreal Engine', 'Otro'];
 const RAD = Math.PI / 180, plainName = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 36) || 'Modelo';
 /** Misma forma con menos caras: sin cantos redondeados y con curvas de menos lados. */
 const coarse = (L, k) => k === 1 ? L : k > .7 ? L.map(s => s.t === 'malla3' ? { ...s, lod: 1 } : s.t === 'box' && s.r ? { ...s, seg: 1 } : s.t === 'loft' && !s.skin ? { ...s, n: s.n > 10 ? Math.max(10, Math.round(s.n * k / 2) * 2) : s.n } : s) : L.map(s => s.t === 'malla3' ? { ...s, lod: k > .45 ? 2 : 3 } : s.t === 'box' ? { ...s, r: 0 } : s.t === 'loft' && !s.skin ? { ...s, n: Math.max(6, Math.round(s.n * k)) } : s.malla ? s.entera ? s : sparse(s, k > .45 ? 2 : 4) : s.uv ? menos(s, k > .45 ? 2 : 4) : s);
@@ -98,12 +98,23 @@ function boxes(s) {
 }
 /** Volúmenes con los que choca el jugador. Lo colgado, lo plano y lo blando no estorba. */
 export function itemColliders(it) {
-  if (it.parts) return setColliders(it, itemColliders); const d = DEF[it.type], [w, y, h] = itemSize(it); if (d.colliders) return d.colliders(it.p, it).map(s => ({ s })); if (d.flat || d.soft || d.mount === 'pared' || d.mount === 'techo') return [];
+  if (it.parts) return setColliders(it, itemColliders); const d = DEF[it.type], [w, y, h] = itemSize(it); if (['escalones', 'tarima'].includes(it.type) && h < .5) { const L = h * TENDIDA; return [{ s: conRampa(w, y, h, [L, L, L, .01]) }]; } if (it.type === 'porche') { const L = .13 * TENDIDA; return [{ s: conRampa(w - .1, y - .02, .13, [L, L, L, .01]) }, ...[-1, 1].map(k => ({ s: box(.2, .2, h - .55, k * (w / 2 - .22), -y / 2 + .24, 0) }))]; } if (d.colliders) return d.colliders(it.p, it).map(s => ({ s })); if (d.flat || d.soft || d.mount === 'pared' || d.mount === 'techo') return [];
   return [{ s: box(w, y, h, 0, 0, 0) }];
+}
+/** Bloque con las caras de los lados en rampa: un personaje sube sin tener que saltar. `r`: cuánto sale por [izquierda, delante, derecha, detrás]. */
+const conRampa = (w, d, h, r) => skin([[0, 1], [h, 0]].map(([z, k]) => [[-w / 2 - r[0] * k, -d / 2 - r[1] * k, z], [w / 2 + r[2] * k, -d / 2 - r[1] * k, z], [w / 2 + r[2] * k, d / 2 + r[3] * k, z], [-w / 2 - r[0] * k, d / 2 + r[3] * k, z]]));
+const TENDIDA = 2.1; // metros de rampa por metro de alto: unos 25 grados
+/** Rampas invisibles en las puertas que dan a la calle. */
+function umbrales(p) {
+  const h = base(p, 0), out = []; if (h < .03) return out; for (const q of on(p, 0)) for (const o of q.room.openings) {
+    if (o.kind !== 'puerta') continue; const [x, y] = openingAt(q, o), [nx, ny] = { s: [0, -1], n: [0, 1], e: [1, 0], o: [-1, 0] }[o.wall]; if (on(p, 0).some(v => { const [a, b, c, d] = rect(v), X = x + nx * .35, Y = y + ny * .35; return v !== q && X > a && X < c && Y > b && Y < d; })) continue;
+    const L = h * TENDIDA; out.push(...placed([conRampa(o.w, .3, h - .004, [.02, L, .02, 0])], { s: 0, n: 180, e: 90, o: 270 }[o.wall], x + nx * .1, y + ny * .1));
+  } return out;
 }
 export function houseColliders(p, o) {
   const out = [], add = (L, k) => out.push(...L.map(s => ({ s, k }))), move = (it, x, y, z) => { for (const { s } of itemColliders(it)) add(placed([s], it.rot, it.x + x, it.y + y).map(q => ({ ...q, at: [q.at[0], q.at[1], q.at[2] + it.z + z] })), 'objeto'); };
   for (const q of buildHouse(p)) { if (/^(suelo|forjado|techo|muro|fachada|zocalo|pilares|monticulos)/.test(q.k)) add(q.solids.flatMap(boxes), 'muro'); if (/^(tejado|cubierta|terraza)/.test(q.k)) add(q.solids, 'tejado'); }
+  add(umbrales(p), 'muro');
   for (let l = 1; l < levels(p); l++) add(voids(p, l - 1).flatMap(voidGuards).map(s => ({ ...s, at: [s.at[0], s.at[1], s.at[2] + base(p, l)] })), 'muro');
   if (o.jardin) { const F = []; buildFence(p, F); add(F, 'cerca'); }
   for (const r of p.rooms) for (const i of r.items) if (o.muebles || DEF[i.type].stair) move(i, r.x, r.y, base(p, r.level)); if (o.jardin) for (const i of p.yard) if (DEF[i.type].mount !== 'tejado') move(i, 0, 0, 0);
@@ -119,7 +130,7 @@ function colliderGroup(L, name, motor, godot = motor === 'Godot') {
 const HOW = {
   Unity: 'Unity: instala el paquete glTFast (com.unity.cloud.gltfast) para importar GLB. Crea un objeto con LOD Group y arrastra _LOD0, _LOD1 y _LOD2 a sus niveles. Para que el cambio sea suave, en LOD Group pon Fade Mode en «Cross Fade» y marca «Animate Cross-fading»; con URP activa además «LOD Cross Fade» en el URP Asset. A las mallas de _colision ponles Mesh Collider y desactiva su Mesh Renderer.',
   'Unreal Engine': 'Unreal Engine 5: arrastra los GLB al Content Browser; al importar, activa la opción de unir mallas si quieres un solo Static Mesh. Añade _LOD1 y _LOD2 en la sección LOD del editor de Static Mesh. Para que el cambio sea suave, activa «Dithered LOD Transition» en los materiales. Usa _colision como malla de colisión y ocúltala en el juego.',
-  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las colisiones ya van dentro de _LOD0 (nombres acabados en -colonly y -convcolonly) y Godot crea los cuerpos estáticos al importar.',
+  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las paredes, los suelos y los muebles ya chocan: Godot crea los cuerpos al importar y se ponen solos en la capa de física que mira tu personaje. Si prefieres elegirla, está en la propiedad «Capas» del modelo. Para ver las colisiones en el juego, marca Depurar > Formas de colisión visibles. No arrastres los _LOD sueltos: solo _LOD0 lleva colisiones.',
   Otro: 'Cualquier motor que lea glTF 2.0 (.glb).',
 };
 const SIEMPRE = '- Lo que más cuesta es el número de materiales: cada uno es una orden de dibujo. Con el peso «Mínimo» hay uno por modelo.\n- Repite el mismo modelo en vez de importar copias: todas comparten malla y texturas.\n- El nivel _LOD2 sirve a partir de unos 25 m en objetos y 60 m en casas. Más lejos, deja de dibujar los objetos pequeños.\n- Usa las colisiones de _colision, nunca la malla visible.';
@@ -155,6 +166,7 @@ async function pack(name, motor, lod, colliders, files, rows, folder = '', level
     if (motor === 'Godot') { const raiz = folder === 'interior/' ? '' : folder, hechas = rows.texturas ||= new Set(); b = await compartir(b, folder === 'interior/' ? '../texturas/' : 'texturas/', (n, c) => { const q = `${raiz}texturas/${n}`; if (!hechas.has(q)) { hechas.add(q); files.push([q, c]); } }); }
     files.push([f, b]); model.lods.push(f);
   }
+  if (carga && colliders.length && (motor === 'Godot' || rows.para === 'Godot')) { model.carga.colision = true; if (motor === 'Godot') { const g = colliderGroup(colliders, name, motor), f = `${folder}${name}_colision.glb`; rows.push([f, tris(g), 0]); files.push([f, await glb(g)]); } }
   if (motor === 'Godot' && levels > 1) for (const [f, t] of Object.entries(conFundido(folder, name, levels, hojas.lista, carga, VARIACION[aspecto()]))) if (!files.some(q => q[0] === f)) files.push([f, new Blob([t])]);
   if (motor === 'Godot' && levels > 1) for (const n of audios(hojas.lista)) { const f = `${folder}sonidos/${n}.ogg`; if (!files.some(q => q[0] === f)) files.push([f, new Blob([await archivo(n)])]); }
   if ((motor === 'Godot' || rows.para === 'Godot') && levels > 1) for (const { tv } of hojas.lista.filter(q => q.tv)) { rows.teles = true; const f = `${folder}videos/${tv.video}.tres`; if (tv.video && !files.some(q => q[0] === f)) files.push([f, await cinta(tv, '../' + GUION_CINTA, rows.tell)]); }
@@ -227,7 +239,7 @@ async function exportGameItem_(it, motor, p, peso, abribles) {
 const FBX = {
   Unity: 'Unity: descomprime y arrastra la carpeta entera a Assets. Cada FBX trae sus niveles _LOD0, _LOD1 y _LOD2 y Unity crea solo el LOD Group. Para que el cambio sea suave, en LOD Group pon Fade Mode en «Cross Fade» y marca «Animate Cross-fading»; con URP activa además «LOD Cross Fade» en el URP Asset. En _colision.fbx activa Generate Colliders y quita el Mesh Renderer.',
   'Unreal Engine': 'Unreal Engine 5: importa el FBX con «Import Mesh LODs» activado y «Auto Generate Collision» desactivado. Los niveles y las colisiones (nombres UCX_) van dentro del mismo archivo. Para que el cambio sea suave, activa «Dithered LOD Transition» en los materiales.',
-  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las colisiones van dentro de _LOD0 (nombres acabados en -convcolonly) y Godot crea los cuerpos estáticos al importar.',
+  Godot: 'Godot 4: copia toda la carpeta al proyecto y, cuando termine de importar, arrastra a tu escena el archivo que acaba en _juego.tscn: es el único que hay que usar. Cambia solo entre los niveles según la distancia, con un fundido suave y sin saltos. En sus propiedades, «Alcance» aleja o acerca el cambio y «Fundido» lo hace más largo. Las paredes, los suelos y los muebles ya chocan: Godot crea los cuerpos al importar y se ponen solos en la capa de física que mira tu personaje. Si prefieres elegirla, está en la propiedad «Capas» del modelo. Para ver las colisiones en el juego, marca Depurar > Formas de colisión visibles. No arrastres los _LOD sueltos: solo _LOD0 lleva colisiones.',
   Otro: 'Cualquier programa que lea FBX. Los niveles van en el mismo archivo, con nombres _LOD0, _LOD1 y _LOD2; las colisiones, en _colision.fbx.',
 }, UVS = { false: 'Texturas repetidas en el canal UV 0. El nivel 0 lleva además un canal UV 1 sin solapes, para mapas de luz.', true: 'Cada nivel usa una sola textura: _color para el color base' };
 const MASK = { Unity: ', _mascara para metal (rojo), oclusión (verde) y lisura (alfa); en _mascara desactiva sRGB', Godot: ' y _ORM (oclusión, rugosidad y metal), ya conectadas en el material' };

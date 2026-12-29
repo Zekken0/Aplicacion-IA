@@ -8,7 +8,7 @@ import { GUION_CINTA, GUION_TELE, guionCinta, guionTele } from './telegodot.js';
 
 export const GUION = 'cambio_suave.gd';
 /** Escena que junta los niveles; es lo que se arrastra al juego. */
-export const escena = (name, levels, hojas = [], carga = null, vario = [0, 0]) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${carga ? `[ext_resource type="Script" path="${GUION_CERCA}" id="c"]\n${carga.fotos ? `[ext_resource type="Texture2D" path="${carga.fotos.archivo}" id="fotos"]\n` : ''}` : ''}${niveles(levels, carga).map(l => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${vario[0] || vario[1] ? `variacion = Vector2(${vario.join(', ')})\n` : ''}${carga ? `caja = AABB(${carga.caja.join(', ')})\n` : ''}${niveles(levels, carga).map(l => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}${carga ? `\n[node name="Carga" type="Node" parent="."]\nscript = ExtResource("c")\n${datosGodot(carga)}` : ''}`;
+export const escena = (name, levels, hojas = [], carga = null, vario = [0, 0]) => `[gd_scene format=3]\n\n[ext_resource type="Script" path="${GUION}" id="s"]\n${hojas.length ? `[ext_resource type="Script" path="${GUION_ABRIR}" id="a"]\n${audios(hojas).map(n => `[ext_resource type="AudioStream" path="sonidos/${n}.ogg" id="${n}"]\n`).join('')}` : ''}${carga ? `[ext_resource type="Script" path="${GUION_CERCA}" id="c"]\n${carga.colision ? `[ext_resource type="PackedScene" path="${name}_colision.glb" id="choca"]\n` : ''}${carga.fotos ? `[ext_resource type="Texture2D" path="${carga.fotos.archivo}" id="fotos"]\n` : ''}` : ''}${niveles(levels, carga).map(l => `[ext_resource type="PackedScene" path="${name}_LOD${l}.glb" id="${l}"]\n`).join('')}\n[node name="${name}" type="Node3D"]\nscript = ExtResource("s")\n${vario[0] || vario[1] ? `variacion = Vector2(${vario.join(', ')})\n` : ''}${carga ? `caja = AABB(${carga.caja.join(', ')})\n` : ''}${niveles(levels, carga).map(l => `\n[node name="LOD${l}" parent="." instance=ExtResource("${l}")]\n`).join('')}${carga?.colision ? '\n[node name="Colision" parent="." instance=ExtResource("choca")]\n' : ''}${hojas.length ? `\n[node name="Abribles" type="Node" parent="."]\nscript = ExtResource("a")\npiezas = ${piezasGodot(hojas)}\nsonidos = {${audios(hojas).map(n => `"${n}": ExtResource("${n}")`).join(', ')}}\n` : ''}${carga ? `\n[node name="Carga" type="Node" parent="."]\nscript = ExtResource("c")\n${datosGodot(carga)}` : ''}`;
 /** Los niveles que la escena trae puestos; con carga, solo el más lejano. */
 const niveles = (n, carga) => carga ? [n - 1] : Array.from({ length: n }, (_, l) => l);
 export const guion = `@tool
@@ -34,6 +34,16 @@ extends Node3D
 		if is_node_ready(): _preparar()
 ## Lo que ocupa el modelo. Vacío: se mide solo.
 @export var caja := AABB()
+## Capas de física de las paredes, el suelo y los muebles. Sin ninguna marcada se ponen solas para que choque tu personaje.
+@export_flags_3d_physics var capas := 0:
+	set(v):
+		capas = v
+		if is_node_ready(): poner_capas()
+
+const GRUPO := "fhs_modelos"
+static var _capa := 1 # las que hacen falta para que choquen todos los personajes
+static var _gente: Array = [] # personajes del juego
+static var _vigila: Node # un solo modelo está pendiente de los personajes nuevos
 
 const LEJOS := 100000.0
 const SOMBREADOR := """
@@ -108,6 +118,44 @@ static var _hechos := {} # las copias del mismo modelo comparten materiales; no 
 
 func _ready() -> void:
 	_preparar()
+	if Engine.is_editor_hint(): return
+	add_to_group(GRUPO)
+	_vigilar()
+	poner_capas.call_deferred()
+
+func _enter_tree() -> void:
+	if is_node_ready() and not Engine.is_editor_hint(): _vigilar()
+func _exit_tree() -> void:
+	if _vigila != self: return
+	get_tree().node_added.disconnect(_nuevo)
+	_vigila = null
+	for m in get_tree().get_nodes_in_group(GRUPO):
+		if m != self and m.get_script() == get_script() and m.is_inside_tree():
+			m._vigilar.call_deferred()
+			return
+
+## Busca a los personajes que ya están y espera a los que lleguen.
+func _vigilar() -> void:
+	if is_instance_valid(_vigila) or not is_inside_tree(): return
+	_vigila = self
+	get_tree().node_added.connect(_nuevo)
+	for c in get_tree().root.find_children("*", "CharacterBody3D", true, false): _suma(c)
+func _nuevo(n: Node) -> void:
+	if n is CharacterBody3D: _suma.call_deferred(n)
+func _suma(c: Node) -> void:
+	if not is_instance_valid(c) or c in _gente: return
+	_gente = personas()
+	_gente.append(c)
+	if c.collision_mask == 0 or c.collision_mask & _capa: return
+	_capa |= c.collision_mask & -c.collision_mask # la primera de las que mira el personaje
+	if is_inside_tree(): get_tree().call_group(GRUPO, "poner_capas")
+
+## Los personajes que hay ahora en el juego.
+func personas() -> Array: return _gente.filter(func(c: Variant) -> bool: return is_instance_valid(c) and c.is_inside_tree())
+## Pone las capas de física a todo lo que choca.
+func poner_capas() -> void:
+	if Engine.is_editor_hint(): return
+	for c in find_children("*", "StaticBody3D", true, false): c.collision_layer = capas if capas else _capa
 
 ## Lo que ocupa, dónde está su centro y a qué distancias cambia de versión.
 func medio() -> Vector3: return _medio
@@ -122,6 +170,7 @@ func rehacer() -> void:
 	if a and not Engine.is_editor_hint(): a.desmontar()
 	_preparar()
 	if a and not Engine.is_editor_hint(): a.montar()
+	poner_capas.call_deferred()
 
 func _preparar() -> void:
 	var niveles: Array[Node] = []

@@ -34,7 +34,7 @@ export function marco(v, shift) {
 const V3 = v => `Vector3(${v.join(', ')})`, AB = b => `AABB(${b.map(r).join(', ')})`;
 /** Las propiedades del nudo «Carga» en la escena. */
 export const datosGodot = c => `niveles = PackedStringArray(${c.niveles.map(f => `"${f}"`).join(', ')})\nsalas = [${c.salas.map(s => `{ "escena": "${s.escena}", "sitio": ${V3(s.sitio)}, "caja": ${AB(s.caja)}, "luz": ${s.luz} }`).join(', ')}]\nvanos = [${c.vanos.map(v => `{ "a": ${v.a}, "b": ${v.b}, "tapa": ${!!v.tapa}, "n": ${V3(v.n)}, "puntos": PackedVector3Array(${v.puntos.flat().join(', ')}) }`).join(', ')}]\n${c.fotos ? `fotos = ExtResource("fotos")\nventanas = [${c.fotos.marcos.map((m, i) => { const x = i % c.fotos.cols / c.fotos.cols, y = Math.floor(i / c.fotos.cols) / c.fotos.filas; return `{ "sala": ${m.sala}, "puntos": PackedVector3Array(${m.esquinas.flat().join(', ')}), "uv": Rect2(${[x, y, 1 / c.fotos.cols, 1 / c.fotos.filas].map(v => +v.toFixed(5)).join(', ')}) }`; }).join(', ')}]\n` : ''}${c.abierta ? 'distancia_interior = 30.0\n' : ''}`;
-export const GUIA_CERCA = 'Lo de dentro se carga solo al acercarse. De lejos solo está en memoria _LOD2, con una foto de cada habitación en su ventana; la carpeta «interior» y los niveles detallados entran y salen solos. En el nodo «Carga» de la escena, «Distancia interior» dice a cuántos metros aparecen los muebles y «Siempre cargada» lo deja todo puesto, por si hay personajes viviendo dentro mientras el jugador está lejos. Las colisiones también se cargan al acercarse. Si al publicar el juego eliges a mano qué escenas exportar, incluye la carpeta entera.';
+export const GUIA_CERCA = 'Lo de dentro se carga solo al acercarse. De lejos solo está en memoria _LOD2, con una foto de cada habitación en su ventana; la carpeta «interior» y los niveles detallados entran y salen solos. En el nodo «Carga» de la escena, «Distancia interior» dice a cuántos metros aparecen los muebles y «Siempre cargada» lo deja todo puesto, por si hay personajes viviendo dentro mientras el jugador está lejos. Las paredes, los suelos y las escaleras chocan siempre, también de lejos (_colision); los muebles, al acercarse la cámara o el personaje. Si al publicar el juego eliges a mano qué escenas exportar, incluye la carpeta entera.';
 export const guionCerca = `@tool
 extends Node
 ## Carga la casa detallada y sus muebles solo cuando hacen falta, y dibuja solo las habitaciones que se ven.
@@ -131,15 +131,23 @@ func _decidir(ya: bool) -> void:
 	var centro: float = (_modelo.global_transform * _modelo.medio()).distance_to(_modelo.global_transform * (ojo as Vector3))
 	var cambios: Array = _modelo.cambios()
 	var encima: bool = _modelo.caja.grow(2.0).has_point(ojo)
+	# con la cámara lejos o en alto manda el personaje: lo que tiene cerca tiene que estar
+	var pies: Variant = null
+	for c: Node3D in _modelo.personas():
+		var aqui: Vector3 = _modelo.global_transform.affine_inverse() * c.global_position
+		if pies == null or aqui.distance_squared_to(ojo) < (pies as Vector3).distance_squared_to(ojo): pies = aqui
+	if pies != null: encima = encima or _modelo.caja.grow(2.0).has_point(pies)
 	for q in _partes:
 		var d := centro
 		var entra: float
 		var sale: float
 		if q.sala < 0:
+			if pies != null: d = minf(d, _lejos(_modelo.caja, pies) + cambios[0])
 			entra = cambios[q.nivel] * 1.15 + 5.0
 			sale = cambios[q.nivel] * 1.35 + 12.0
 		else:
 			d = _lejos(_caja if fotos else salas[q.sala].caja, ojo)
+			if pies != null: d = minf(d, _lejos(salas[q.sala].caja, pies))
 			entra = distancia_interior * 1.3 + 4.0
 			sale = distancia_interior * 1.6 + 10.0
 		if siempre_cargada or d < entra: _pedir(q, ya or encima)
@@ -173,6 +181,8 @@ func _montar(q: Dictionary, e: PackedScene) -> void:
 	q.nudo = n
 	if q.sala < 0:
 		n.name = "LOD%d" % q.nivel
+		if _modelo.has_node("Colision"): # ya están puestas, y siempre
+			for c in n.find_children("*", "StaticBody3D", true, false): c.free()
 		_modelo.add_child(n)
 		_modelo.rehacer()
 		_hojas.clear()

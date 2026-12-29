@@ -50,6 +50,7 @@ QSlider::groove:horizontal{height:4px;background:#34465e;border-radius:2px} QSli
 QSlider::handle:horizontal{width:14px;margin:-6px 0;border-radius:7px;background:#cfe2ff} QSlider::handle:horizontal:focus{background:#ffd98a}
 QSlider::handle:horizontal:disabled{background:#4a5a70} QSlider::sub-page:horizontal:disabled{background:#34465e}
 QScrollBar:vertical{background:#141c28;width:11px} QScrollBar::handle:vertical{background:#3b4d68;border-radius:5px;min-height:30px}
+QScrollBar:horizontal{background:#141c28;height:11px} QScrollBar::handle:horizontal{background:#3b4d68;border-radius:5px;min-width:30px}
 QScrollBar::add-line,QScrollBar::sub-line{height:0;width:0}
 QFrame#help{border:1px solid #5a86bd;background:#1c2636} QToolTip{background:#0e1520;color:#e7edf6;border:1px solid #5a86bd;padding:4px}
 QMenu{background:#1c2636;border:1px solid #465b76} QMenu::item{padding:6px 22px} QMenu::item:selected{background:#315b85} QMenu::indicator{width:13px;height:13px;margin-left:6px;border:1px solid #7f95b2;border-radius:3px} QMenu::indicator:checked{background:#5aa9ff}
@@ -114,7 +115,7 @@ class Main(QMainWindow):
         self.history, self.future = [], []
         self._merge, self._saved, self._loading = ("", 0.0), copy.deepcopy(self.effect), False
         self.resize(1500, 920)
-        self.setMinimumSize(1180, 640)
+        self.setMinimumSize(1260, 660)
         self.setStyleSheet(STYLE)
         self._build()
         self.fill_library()
@@ -132,7 +133,7 @@ class Main(QMainWindow):
         v.setSpacing(6)
         bar = QHBoxLayout()
         logo = QLabel("✦ VFX STUDIO")
-        logo.setStyleSheet("font-size:16pt;font-weight:bold;color:#8fc7ff")
+        logo.setStyleSheet("font-size:14pt;font-weight:bold;color:#8fc7ff")
         bar.addWidget(logo)
         bar.addSpacing(12)
         for text, slot, tip in (("Nuevo", self.new, "Empezar un efecto desde cero (Ctrl+N)"), ("Abrir", self.open, "Abrir un proyecto .vfx.json (Ctrl+O)"),
@@ -152,7 +153,7 @@ class Main(QMainWindow):
         tools.setMenu(menu)
         bar.addWidget(tools)
         bar.addStretch()
-        bar.addWidget(button("★ Guardar en mi biblioteca", self.save_library, "Añade este efecto a la categoría «Mis efectos»"))
+        bar.addWidget(button("★ A mi biblioteca", self.save_library, "Añade este efecto a la categoría «Mis efectos»"))
         bar.addWidget(button("Exportar a Godot", self.export, "Crea una escena .tscn y sus texturas para Godot 4.3 o superior", primary=True))
         v.addLayout(bar)
         split = QSplitter()
@@ -176,7 +177,7 @@ class Main(QMainWindow):
 
     def _build_library(self):
         tabs = QTabWidget()
-        tabs.setMinimumWidth(290)
+        tabs.setMinimumWidth(270)
         # prefabs
         w = QWidget()
         v = QVBoxLayout(w)
@@ -234,6 +235,7 @@ class Main(QMainWindow):
     def _build_center(self):
         split = QSplitter(Qt.Orientation.Vertical)
         split.setChildrenCollapsible(False)
+        split.setMinimumWidth(620)
         top = QWidget()
         v = QVBoxLayout(top)
         v.setContentsMargins(0, 0, 0, 0)
@@ -251,7 +253,7 @@ class Main(QMainWindow):
         self.play_b.setToolTip("Pausar o reproducir (Espacio)")
         self.play_b.toggled.connect(self._toggle_play)
         row.addWidget(self.play_b)
-        row.addWidget(button("↺ Reiniciar", self.preview.restart, "Volver al principio"))
+        row.addWidget(button("↺ Inicio", self.preview.restart, "Volver al principio"))
         self.speed = QComboBox()
         self.speed.setAccessibleName("Velocidad de reproducción")
         self.speed.setToolTip("La cámara lenta ayuda a detectar saltos y cortes")
@@ -325,8 +327,12 @@ class Main(QMainWindow):
         self.sounds.edit.connect(self._sound_edit)
         self.sounds.say.connect(self.say)
         self.sounds.selected.connect(self._sound_selected)
-        tabs.addTab(self.sounds, "Sonido")
-        self.info_tabs = tabs
+        self.sounds.setMinimumWidth(700)
+        area = QScrollArea()                # en ventanas estrechas se desplaza en lugar de apretarse
+        area.setWidgetResizable(True)
+        area.setWidget(self.sounds)
+        tabs.addTab(area, "Sonido")
+        self.info_tabs, self.sound_tab = tabs, area
         guide = QTextBrowser()
         guide.setHtml(guides.GUIDE + guides.SHORTCUTS + guides.CREDITS)
         guide.setOpenExternalLinks(True)
@@ -415,7 +421,7 @@ class Main(QMainWindow):
         self.timeline.update()
 
     def _pick_sound(self, i):
-        self.info_tabs.setCurrentWidget(self.sounds)
+        self.info_tabs.setCurrentWidget(self.sound_tab)
         self.sounds.list.setCurrentRow(i)
 
     def _drag_sound(self, i, t):
@@ -547,7 +553,7 @@ class Main(QMainWindow):
     def _build_inspector(self):
         panel = QFrame()
         panel.setObjectName("panel")
-        panel.setMinimumWidth(350)
+        panel.setMinimumWidth(336)
         v = QVBoxLayout(panel)
         v.setSpacing(5)
         self.name = QLineEdit()

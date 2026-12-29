@@ -49,7 +49,7 @@ Evita el blanco puro como color inicial; el brillo ya lo aclara. Prueba el efect
 <li>Lee «Cómo se hace» para entender el papel de cada capa.</li>
 <li>Usa <b>Herramientas → Cambiar tono</b> para crear variantes de otro elemento en segundos.</li>
 <li>Cambia <b>una sola cosa cada vez</b> y compara con Ctrl+Z y Ctrl+Y.</li>
-<li>Guarda el resultado con <b>Guardar en mi biblioteca</b>.</li>
+<li>Guarda el resultado con <b>★ A mi biblioteca</b>.</li>
 </ol>
 
 <h3>7. Errores comunes</h3>

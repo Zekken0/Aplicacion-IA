@@ -1,5 +1,5 @@
 # Arranca el ejecutable en una carpeta aparte y comprueba el informe que escribe.
-param([string]$Dir, [string]$Mesa = "", [switch]$NeedGL)
+param([string]$Dir, [string]$Mesa = "", [switch]$NeedGL, [switch]$NeedAudio)
 New-Item -ItemType Directory -Force $Dir | Out-Null
 Copy-Item "dist/VFX Studio.exe" $Dir
 if ($Mesa) {
@@ -23,4 +23,8 @@ if ($p.ExitCode -ne 0) { throw "El ejecutable terminó con código $($p.ExitCode
 if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "prefabs=116")) { throw "Biblioteca incompleta" }
 if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "sonidos=355")) { throw "Faltan sonidos" }
 if (Select-String -Path "$Dir/humo.txt" -Pattern "Falta el componente") { throw "El componente de audio no se incluyó" }
+if ($NeedAudio) {
+  if (-not (Select-String -Path "$Dir/humo.txt" -Pattern "audio=ok")) { throw "El sonido no se inició" }
+  if (Select-String -Path "$Dir/humo.txt" -Pattern "nivel=0.000") { throw "El sonido no llegó al dispositivo" }
+}
 if ($NeedGL -and -not (Select-String -Path "$Dir/humo.txt" -Pattern "gl=ok")) { throw "La vista 3D no funciona" }

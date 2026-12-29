@@ -26,6 +26,9 @@ jobs:
       - name: Comprobar que el ejecutable arranca sin gráfica
         shell: pwsh
         run: ./tests/smoke.ps1 -Dir "$pwd/humo-sin-gl"
+      - name: Instalar un dispositivo de audio virtual
+        if: ${{ !cancelled() }}
+        uses: LABSN/sound-ci-helpers@v1
       - name: Comprobar la vista 3D con OpenGL por software
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -34,7 +37,7 @@ jobs:
         run: |
           gh release download --repo pal1000/mesa-dist-win --pattern "mesa3d-*-release-msvc.7z" --dir mesa
           7z x (Get-Item mesa/*.7z).FullName -omesa -y | Out-Null
-          ./tests/smoke.ps1 -Dir "$pwd/humo-con-gl" -Mesa "$pwd/mesa/x64" -NeedGL
+          ./tests/smoke.ps1 -Dir "$pwd/humo-con-gl" -Mesa "$pwd/mesa/x64" -NeedGL -NeedAudio
       - uses: actions/upload-artifact@v4
         if: always()
         with:

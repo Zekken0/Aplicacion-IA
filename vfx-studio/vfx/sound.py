@@ -252,7 +252,7 @@ class Player:
     def __init__(self, library):
         self.library, self.volume, self.muted = library, .8, False
         self.voices, self.lock, self.device, self.error = [], threading.Lock(), None, ""
-        self.missing = set()
+        self.missing, self.peak = set(), 0.0      # peak: nivel máximo enviado, para diagnóstico
 
     def open(self):
         if self.device or self.error:
@@ -260,14 +260,19 @@ class Player:
         if miniaudio is None:
             self.error = "Falta el componente de audio."
             return False
-        try:
-            self.device = miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.FLOAT32, nchannels=2, sample_rate=RATE, buffersize_msec=30)
-            stream = self._stream()
-            next(stream)
-            self.device.start(stream)
-        except Exception as e:
-            self.device, self.error = None, str(e) or type(e).__name__
-        return bool(self.device)
+        B = miniaudio.Backend
+        # Si el sistema de audio habitual falla, se prueban los alternativos de Windows.
+        for backends in ([], [B.DSOUND], [B.WINMM]):
+            try:
+                device = miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.FLOAT32, nchannels=2, sample_rate=RATE, buffersize_msec=30, backends=backends)
+                stream = self._stream()
+                next(stream)
+                device.start(stream)
+                self.device, self.error = device, ""
+                return True
+            except Exception as e:
+                self.error = self.error or str(e) or type(e).__name__
+        return False
 
     def close(self):
         if self.device:
@@ -290,6 +295,7 @@ class Player:
                     alive.append(v)
             self.voices = alive
         out = limit(out * (0.0 if self.muted else self.volume))
+        self.peak = max(self.peak, float(np.abs(out).max(initial=0)))
         return np.repeat(out.astype(np.float32), 2)
 
     def add(self, voice):

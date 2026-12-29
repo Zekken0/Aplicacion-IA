@@ -1094,7 +1094,7 @@ def main(argv=None):
         def finish():
             error = getattr(w, "gl_error", "")
             w.grab().save(out + ".png")
-            Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\nsonidos={len(w.player.library.clips)}\naudio={w.player.error or 'ok'}\ngl={error or 'ok'}\n", encoding="utf-8")
+            Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\nsonidos={len(w.player.library.clips)}\naudio={'ok' if w.player.device else w.player.error}\nnivel={w.player.peak:.3f}\ngl={error or 'ok'}\n", encoding="utf-8")
             w.preview.play(False)
             app.exit(0)
         QTimer.singleShot(2500, finish)

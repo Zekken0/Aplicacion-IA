@@ -59,6 +59,7 @@ TEXTURES = (
     # portales: silueta y su borde
     "forma_grieta", "borde_grieta", "forma_puerta", "borde_puerta", "forma_arco", "borde_arco", "forma_ovalo", "borde_ovalo", "bloques", "dragon", "fenix",
     "hilos", "flor_fuego", "corona_fuego", "pixel",
+    "corona_solar", "plasma_solar", "galaxia_fuego", "onda_aspera", "grietas_rayo", "laminas_fuego", "pincelada_tinta", "forma_gota", "borde_gota", "forma_rasgadura", "borde_rasgadura", "contornos", "grieta_larga", "esquirla",
 )
 FLIPBOOKS = {   # textura animada o con variantes -> (columnas, filas)
     **dict.fromkeys(("runas", "humo", "fuego", "explosion", "rayo", "arcos", "nube", "polvo", "digital", "roca", "cristal", "poligono"), (4, 4)),
@@ -73,13 +74,17 @@ VARIANTS = {"pincel", "tinta", "roca", "cristal", "runas", "nube", "poligono", "
             "humo_variado", "hojas_reales", "rayo_grueso"}
 SURFACES = {"Lisa": None, "Roca": "sup_roca", "Roca oscura": "sup_roca_oscura", "Tierra": "sup_tierra", "Lava": "sup_lava", "Hielo": "sup_hielo",
             "Nieve": "sup_nieve"}
-WORLDS = {"Ninguno": None, "Abismo estelar": "abismo", "Galaxia": "galaxia", "Infierno": "infierno", "Dimensión oscura": "oscura", "Selva": "selva", "Bosque brumoso": "bosque", "Cascada": "cascada", "Bosque nevado": "nieve",
+WORLDS = {"Ninguno": None, "Abismo estelar": "abismo", "Cielo de tormenta": "tormenta", "Reino de tinta": "tinta", "Reino violeta": "violeta", "Galaxia": "galaxia", "Infierno": "infierno", "Dimensión oscura": "oscura", "Selva": "selva", "Bosque brumoso": "bosque", "Cascada": "cascada", "Bosque nevado": "nieve",
           "Desierto": "desierto", "Playa": "playa", "Mar de nubes": "nubes", "Noche estrellada": "noche", "Ruinas": "ruinas", "Ciudad": "ciudad"}
 GLOWING = {"Lava"}          # su canal alfa indica qué zonas emiten luz
 
 from .paths import PATHS  # noqa: E402
 
-RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Dragón")
+# nombre: (archivo, tipo). Las criaturas ondulan por la cola; las plantas, por la punta; los objetos no siguen recorridos.
+MODELS = {"Dragón": ("dragon", 0), "Pez koi": ("koi", 0), "Liana con espinas": ("liana", 1), "Montañas de tinta": ("montanas", 2), "Castillo flotante": ("castillo", 2), "Farol": ("farol", 2)}
+MASKS = {"Ninguna": None, "Círculo": "disco", "Óvalo": "forma_ovalo", "Arco": "forma_arco", "Puerta": "forma_puerta", "Grieta": "forma_grieta", "Gota": "forma_gota", "Rasgadura": "forma_rasgadura"}
+GRADIENTS = ("Vida", "Forma")
+RENDERS = ("Cartel", "Estirada", "Suelo", "Estela", "Esfera", "Cilindro", "Arco", "Terreno", "Bloque", "Cubo", "Cinta", "Modelo 3D")
 SHAPES = ("Punto", "Esfera", "Superficie de esfera", "Caja", "Anillo", "Disco")
 DIRECTIONS = ("Arriba", "Abajo", "Hacia fuera", "Hacia dentro", "Adelante")
 EMISSIONS = ("Continuo", "Ráfaga")
@@ -302,13 +307,22 @@ _P = [
     # -------------------------------------------------- Aspecto y tamaño
     Prop("render", "Render Mode", "Tipo de geometría", "Aspecto y tamaño", "enum", "Cartel", H(
         "Decide sobre qué forma se dibuja la textura.",
-        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz. Cubo: dado limpio con aristas encendidas. Cinta: banda ondulante que sigue una trayectoria. Dragón: criatura 3D que serpentea por ella.",
-        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares. Cubo: efectos digitales y cadenas. Cinta: portales y lazos de energía. Dragón: invocaciones.",
+        "Cartel: mira siempre a la cámara. Estirada: se alarga con la velocidad. Suelo: plana, a ras de suelo. Estela: cinta que sigue el recorrido. Esfera y Cilindro: volúmenes 3D. Arco: tajo de espada que se barre. Terreno: malla que hunde o levanta el suelo. Bloque: roca 3D con luz. Cubo: dado limpio con aristas encendidas. Cinta: banda ondulante que sigue una trayectoria. Modelo 3D: dragón, pez, lianas, montañas y más.",
+        "Cartel: humo y brillos. Estirada: chispas y lluvia. Suelo: círculos mágicos y ondas. Estela: cometas y energía. Esfera: escudos. Cilindro: columnas, tornados y haces. Arco: cortes. Terreno: cráteres y ondas sísmicas. Bloque: escombros y pilares. Cubo: efectos digitales y cadenas. Cinta: portales y lazos de energía. Modelo 3D: invocaciones y escenarios.",
         "Las geometrías 3D dan volumen real al girar la cámara.",
         "«Cartel» es la más sencilla y barata.",
-        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Cubo, 12; Arco, 384; Cinta, 3200; Dragón, 24 000; Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
+        2, "Cartel, Estirada y Suelo usan 2 triángulos por partícula; Estela, 40; Bloque, 48; Cubo, 12; Arco, 384; Cinta, 3200; Modelo 3D, entre 440 (farol) y 24 000 (dragón); Cilindro y Esfera, 1024; Terreno, 3072. Usa las 3D con muy pocas partículas.",
         "Los efectos profesionales mezclan varias: un cilindro para el volumen, carteles para el detalle y un plano en el suelo para asentarlo."),
         options=RENDERS, basic=True, samples=("Cartel", "Estela")),
+    Prop("model", "3D Model", "Modelo", "Aspecto y tamaño", "enum", "Dragón", H(
+        "Qué objeto dibuja la geometría «Modelo 3D».",
+        "Dragón, pez y lianas se doblan siguiendo un recorrido. Montañas, castillo y farol se colocan como cualquier partícula.",
+        "Invocaciones, hechizos de naturaleza y escenarios en miniatura.",
+        "Los modelos grandes y detallados son protagonistas: usa uno o dos.",
+        "Los sencillos, como el farol, admiten decenas de copias.",
+        2, "Dragón, 24 000 triángulos; montañas, 9 000; castillo, 6 700; liana, 2 300; pez, 2 000; farol, 440.",
+        "Sus tres colores son una paleta. En la liana: tallo, brillo de la raíz y puntas. En las montañas: roca, líneas doradas y base."),
+        options=tuple(MODELS), basic=True, samples=("Dragón", "Pez koi")),
     Prop("size", "Particle Size", "Tamaño de partícula", "Aspecto y tamaño", "float", .3, H(
         "Tamaño base de cada partícula, en metros.",
         "Cambia la escala y la cobertura del efecto.",
@@ -447,11 +461,11 @@ _P = [
         0, .95, basic=True, samples=(0, .7)),
     # ------------------------------------------------------- Trayectoria
     Prop("path", "Path", "Recorrido", "Trayectoria", "enum", "Ninguna", H(
-        "Curva que siguen las geometrías «Cinta», «Dragón» y «Cubo».",
+        "Curva que siguen las geometrías «Cinta», «Modelo 3D» y «Cubo».",
         "La cinta la dibuja entera, el dragón vuela por ella y los cubos se reparten como eslabones de una cadena.",
-        "Círculo: portales (inclínalo 90°). Infinito: cadenas retorcidas. Vuelo en círculo: criatura que ronda. Espiral: sube alrededor del personaje. Ataque: carrera, giro y picado. Salida: brota hacia delante, ideal desde un portal.",
+        "Círculo: portales (inclínalo 90°). Infinito: cadenas retorcidas. Vuelo en círculo: criatura que ronda. Espiral: sube alrededor del personaje. Ataque: carrera, giro y picado. Salida: brota hacia delante, ideal desde un portal. Tallo: crece hacia arriba. Reptar: avanza entrando y saliendo del suelo. Trampa: se enrosca. Arco de plasma: bucle que nace y muere en una superficie.",
         "Las curvas largas y con giros lucen más el cuerpo del dragón.",
-        "«Ninguna»: los cubos se comportan como partículas normales; la cinta y el dragón usan un círculo.",
+        "«Ninguna»: los cubos se comportan como partículas normales; la cinta usa un círculo, y los modelos fijos, su posición.",
         0, "La curva se calcula en la tarjeta gráfica: todas cuestan lo mismo.",
         "Gírala con «Orientación» e «Inclinación», igual que cualquier capa."),
         options=PATHS, basic=True, samples=("Círculo", "Espiral")),
@@ -482,6 +496,15 @@ _P = [
         0, "No tiene coste.",
         "Un valor negativo invierte el sentido en curvas cerradas. Lo colosal siempre se mueve despacio."),
         -3, 3, 2, basic=True, samples=(.08, .6)),
+    Prop("path_random", "Path Variation", "Variación entre copias", "Trayectoria", "float", 0.0, H(
+        "Hace distinta cada copia: tamaño del recorrido, velocidad y momento de la onda.",
+        "Con varias partículas en la misma capa, evita que parezcan clones.",
+        "Muros de lianas, bancos de peces y haces de cintas.",
+        "Cada copia va a su aire.",
+        "Todas idénticas y sincronizadas.",
+        0, "No tiene coste.",
+        "Combínala con «Ángulo aleatorio» 1 para que cada liana mire hacia un lado."),
+        0, 1, basic=True, samples=(0, .7)),
     Prop("path_twist", "Path Twist", "Torsión", "Trayectoria", "float", 0.0, H(
         "Vueltas que da la sección sobre sí misma a lo largo del recorrido.",
         "Retuerce la cinta o gira cada cubo un poco más que el anterior.",
@@ -701,6 +724,24 @@ _P = [
         0, "No tiene coste.",
         "Búscale el encuadre con la cámara de frente: es el ángulo que verá el jugador."),
         -180, 180, 0, "°", samples=(-90, 90)),
+    Prop("gradient", "Gradient Mode", "Reparto del color", "Color", "enum", "Vida", H(
+        "Decide si los tres colores cambian con el tiempo o se reparten por la forma.",
+        "«Vida»: la partícula pasa de un color a otro. «Forma»: los tres se ven a la vez, de abajo arriba, del centro al borde o a lo largo del tajo.",
+        "«Forma» para burbujas bicolor, tajos de tinta, ondas con borde dorado y rayos que cambian de tono con la altura.",
+        "«Forma» da mucha riqueza con una sola capa.",
+        "«Vida» es lo habitual para fuego, humo y chispas.",
+        0, "No tiene coste.",
+        "En «Esfera» y «Cilindro» el color inicial es la base y el final, la parte alta. En «Suelo» y «Cartel», el inicial es el centro."),
+        options=GRADIENTS, basic=True, samples=("Vida", "Forma")),
+    Prop("mask", "Mask", "Máscara", "Material", "enum", "Ninguna", H(
+        "Recorta la capa con una silueta.",
+        "La textura se mueve y gira por dentro, pero nunca sale de la forma elegida.",
+        "Interiores de portales, escudos con dibujo, ventanas y emblemas animados.",
+        "Las siluetas irregulares, como Gota o Rasgadura, cuentan una historia por sí solas.",
+        "«Ninguna» deja la textura completa.",
+        1, "Una lectura de textura más por píxel.",
+        "Usa la misma silueta en el borde («borde_gota» con «Gota») y todo encajará. La máscara no gira con la textura si usas «Desplazamiento» en lugar de «Giro»."),
+        options=tuple(MASKS), samples=("Ninguna", "Gota")),
     Prop("dispersion", "Dispersion", "Dispersión de color", "Material", "float", 0.0, H(
         "Separa el rojo, el verde y el azul, como la luz al cruzar un prisma.",
         "Los bordes de la textura se tiñen de arcoíris; el centro queda del color original.",
@@ -938,6 +979,15 @@ HIT_PROPS = {p.key: p for p in (
         0, "No tiene coste.",
         "A 60 fotogramas por segundo: ligero 0.03–0.06 s, medio 0.08–0.13 s y remate 0.13–0.33 s. Ajústalo a ojo."),
         0, .6, 2, "s", True, 2, samples=(0, .3)),
+    Prop("flash_time", "Impact Frame Length", "Duración del fotograma", "Combo", "float", .07, H(
+        "Segundos que dura el fotograma de impacto en blanco y negro.",
+        "Alarga o acorta el instante congelado.",
+        "0.05–0.08 en combate normal. 0.12–0.2 para el golpe que decide la escena.",
+        "Muy dramático, casi una viñeta.",
+        "Un parpadeo que se siente más que se ve.",
+        0, "No tiene coste.",
+        "Solo cuenta si «Fotograma de impacto» es mayor que 0. Evita encadenar varios."),
+        .03, .4, unit=" s", samples=(.05, .2)),
     Prop("chroma", "Chromatic Hit", "Prisma en pantalla", "Combo", "float", 0.0, H(
         "Separa los colores de toda la imagen durante un instante al golpear.",
         "La pantalla parece vibrar dentro de un cristal y se recompone en un tercio de segundo.",

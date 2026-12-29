@@ -56,30 +56,33 @@ QFrame#help{border:1px solid #5a86bd;background:#1c2636} QToolTip{background:#0e
 QMenu{background:#1c2636;border:1px solid #465b76} QMenu::item{padding:6px 22px} QMenu::item:selected{background:#315b85} QMenu::indicator{width:13px;height:13px;margin-left:6px;border:1px solid #7f95b2;border-radius:3px} QMenu::indicator:checked{background:#5aa9ff}
 """
 
-PATH_RENDERS = ("Cubo", "Cinta", "Dragón")
+PATH_RENDERS = ("Cubo", "Cinta", "Modelo 3D")
 # Propiedades que solo cuentan con ciertos valores: el resto se atenúa.
 RELEVANT = {
     "radius": lambda l: l["shape"] != "Punto",
     "shape_height": lambda l: l["shape"] in ("Caja", "Anillo", "Disco"),
     "turbulence_scale": lambda l: l["turbulence"] > 0,
+    "model": lambda l: l["render"] == "Modelo 3D",
+    "mask": lambda l: l["render"] in ("Cartel", "Suelo", "Estirada"),
+    "gradient": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
     "taper": lambda l: l["render"] == "Cilindro",
     "stretch": lambda l: l["render"] in ("Estirada", "Estela"),
-    "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno", "Cinta", "Dragón"),
+    "aspect": lambda l: l["render"] not in ("Estela", "Arco", "Terreno", "Cinta", "Modelo 3D"),
     "angle": lambda l: l["render"] not in ("Estirada", "Estela"),
     "angle_random": lambda l: l["render"] not in ("Estirada", "Estela"),
     "spin": lambda l: l["render"] not in ("Estirada", "Estela"),
-    **{k: (lambda l: l["render"] in PATH_RENDERS) for k in ("path", "path_radius", "path_length", "path_speed", "path_twist", "wave", "wave_freq", "wave_speed")},
-    "dispersion": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Dragón"),
+    **{k: (lambda l: l["render"] in PATH_RENDERS) for k in ("path", "path_radius", "path_length", "path_random", "path_speed", "path_twist", "wave", "wave_freq", "wave_speed")},
+    "dispersion": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
     "arc": lambda l: l["render"] == "Arco",
     "thickness": lambda l: l["render"] == "Arco",
     "sweep": lambda l: l["render"] == "Arco",
     "terrain_depth": lambda l: l["render"] == "Terreno",
     "terrain_rim": lambda l: l["render"] == "Terreno",
     "terrain_rough": lambda l: l["render"] == "Terreno",
-    "world": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Dragón"),
+    "world": lambda l: l["render"] not in ("Terreno", "Bloque", "Cubo", "Modelo 3D"),
     "world_yaw": lambda l: l["world"] != "Ninguno",
     "surface": lambda l: l["render"] in ("Terreno", "Bloque"),
-    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro", "Cinta", "Dragón"),
+    "collision": lambda l: l["render"] not in ("Estela", "Terreno", "Suelo", "Arco", "Esfera", "Cilindro", "Cinta", "Modelo 3D"),
     "fresnel": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "soft_ends": lambda l: l["render"] in ("Esfera", "Cilindro"),
     "erosion_soft": lambda l: l["erosion"] > 0,
@@ -151,7 +154,7 @@ class Main(QMainWindow):
         bar.addWidget(self.redo_b)
         tools = QPushButton("Herramientas")
         menu = QMenu(tools)
-        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Exportar solo el sonido (WAV)…", self.export_wav)):
+        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Guardar toma de cámara aquí", self.add_shot), ("Quitar tomas de cámara", self.clear_shots), ("Exportar solo el sonido (WAV)…", self.export_wav)):
             a = QAction(text, menu)
             a.triggered.connect(lambda _=False, s=slot: s())
             menu.addAction(a)
@@ -298,6 +301,12 @@ class Main(QMainWindow):
             c.setToolTip(tip)
             c.toggled.connect(lambda s, a=attr: (setattr(self.preview, a, (.8 if s else 0.0) if a == "bloom" else s), self.preview.update()))
             menu.addAction(c)
+        c = QAction("Cámara cinematográfica", menu)
+        c.setCheckable(True)
+        c.setChecked(True)
+        c.setToolTip("Sigue las tomas guardadas en el efecto. Si mueves la cámara, tomas el control hasta que vuelvas al inicio")
+        c.toggled.connect(lambda on: (setattr(self.preview, "cinematic", on), self.preview.restart()))
+        menu.addAction(c)
         view.setMenu(menu)
         row.addWidget(view)
         bg = QComboBox()
@@ -387,7 +396,7 @@ class Main(QMainWindow):
         self.hit_name.textEdited.connect(self._hit_rename)
         v.addWidget(self.hit_name)
         self.hit_rows = {}
-        for k in ("time", "shake", "stop", "chroma", "flash"):
+        for k in ("time", "shake", "stop", "chroma", "flash", "flash_time"):
             r = PropRow(HIT_PROPS[k])
             r.changed.connect(self._hit_changed)
             self.hit_rows[k] = r
@@ -506,6 +515,19 @@ class Main(QMainWindow):
         d = HitDialog(options, self._thumb, 0.0 if last is None else round(min(60, last + .3), 2), self)
         if d.exec() == HitDialog.DialogCode.Accepted and d.effect():
             self.insert(d.effect(), **d.values())
+
+    def add_shot(self):
+        """Guarda la vista actual como toma en el instante que marca la línea de tiempo."""
+        p = self.preview
+        t = round(p.elapsed % max(.1, self.effect["duration"]), 2)
+        shot = [t, round(p.distance, 2), round(p.target.y(), 2), round(p.pitch, 1), round(p.yaw, 1)]
+        self.edit("", lambda: self.effect.update(camera=sorted([c for c in self.effect["camera"] if abs(c[0] - t) > .02] + [shot])))
+        n = len(self.effect["camera"])
+        self.say(f"Toma guardada en {t:.2f} s ({n} en total). Mueve la cámara, elige otro momento y guarda la siguiente.")
+
+    def clear_shots(self):
+        self.edit("", lambda: self.effect.update(camera=[]))
+        self.say("Cámara libre: el efecto ya no tiene tomas.")
 
     def tool_combine(self):
         """Mezcla cualquier efecto con el actual: un portal con un combo, un aura con un golpe…"""
@@ -848,7 +870,7 @@ class Main(QMainWindow):
         self.mat_apply.setText(f"Aplicar a «{l['name']}»")
         for g, sec in self.sections:
             if g == "Trayectoria":
-                sec.header.setChecked(l["render"] in ("Cinta", "Dragón") or l["path"] != "Ninguna")
+                sec.header.setChecked(l["render"] in ("Cinta", "Modelo 3D") or l["path"] != "Ninguna")
             elif g in ("Arco de espada", "Terreno"):
                 sec.header.setChecked(l["render"] == {"Arco de espada": "Arco"}.get(g, "Terreno"))
         if self.solo_b.isChecked():

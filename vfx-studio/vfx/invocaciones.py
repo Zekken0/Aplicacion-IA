@@ -25,7 +25,7 @@ def cinta(name, note, c=HILO, base=None, **v):
 
 
 def dragon(name, note, c=JADE, base=None, **v):
-    d = dict(texture="punto", c=c, base=base or dict(UNA, lifetime=5), render="Dragón", path="Ataque", path_radius=2.2, path_length=.62, path_speed=.42, wave=.3, wave_freq=2.5, wave_speed=.35, size=1, fade_in=0, fade_out=.14, height=0)
+    d = dict(texture="punto", c=c, base=base or dict(UNA, lifetime=5), render="Modelo 3D", model="Dragón", path="Ataque", path_radius=2.2, path_length=.62, path_speed=.42, wave=.3, wave_freq=2.5, wave_speed=.35, size=1, fade_in=0, fade_out=.14, height=0)
     d.update(v)
     return L(name, note, **d)
 

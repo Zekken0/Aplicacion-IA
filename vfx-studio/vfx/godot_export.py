@@ -12,7 +12,7 @@ import numpy as np
 
 from . import paths
 from .shaders import SOLID_LIB
-from .properties import FLIPBOOKS, GLOWING, SURFACES, VARIANTS, WORLDS
+from .properties import FLIPBOOKS, GLOWING, MASKS, MODELS, SURFACES, VARIANTS, WORLDS
 from .renderer import rotation
 from .sound import write_wav
 
@@ -37,10 +37,18 @@ signal hit(index: int, hit_name: String)
 ## Bus de audio. Crea uno llamado «SFX» en tu proyecto para que el jugador ajuste los efectos aparte.
 @export var sound_bus := &"Master"
 
-## [segundo, sacudida, pausa, nombre, fotograma de impacto, prisma]
+## [segundo, sacudida, pausa, nombre, fotograma de impacto, prisma, duración del fotograma]
 var hits: Array = %s
 
+## Actívalo para que el efecto use su propia cámara con las tomas de abajo.
+@export var cinematic_camera := false
+## [segundo, distancia, altura, inclinación, giro]
+var shots: Array = %s
+
 var _run := 0
+var _clock := 0.0
+var _cinema: Camera3D
+var _old_camera: Camera3D
 var _shake := 0.0
 var _camera: Camera3D
 var _frozen := false
@@ -58,7 +66,14 @@ func play() -> void:
 	for layer in get_children():
 		if layer is GPUParticles3D and not layer.one_shot:
 			_start(layer, run)
+	if cinematic_camera and not shots.is_empty() and _cinema == null:
+		_old_camera = get_viewport().get_camera_3d()
+		_cinema = Camera3D.new()
+		_cinema.fov = 42.0
+		add_child(_cinema)
+		_cinema.make_current()
 	while run == _run:
+		_clock = 0.0
 		for layer in get_children():
 			if layer is GPUParticles3D and layer.one_shot:
 				_start(layer, run)
@@ -76,6 +91,11 @@ func play() -> void:
 
 func stop() -> void:
 	_run += 1
+	if is_instance_valid(_cinema):
+		if is_instance_valid(_old_camera):
+			_old_camera.make_current()
+		_cinema.queue_free()
+		_cinema = null
 	for layer in get_children():
 		if layer is GPUParticles3D:
 			layer.emitting = false
@@ -162,7 +182,7 @@ func _run_hits(run: int) -> void:
 			_shake = h[1]
 			_camera = get_viewport().get_camera_3d()
 		if impact_frames and h[4] > 0.0:
-			_flash(h[4])
+			_flash(h[4], h[6])
 		if impact_frames and h[5] > 0.0:
 			_prism(h[5])
 		if hit_stop and h[2] > 0.0 and not _frozen:
@@ -194,12 +214,12 @@ func _overlay(code_text: String, strength: float) -> CanvasLayer:
 	return layer
 
 
-func _flash(strength: float) -> void:
+func _flash(strength: float, seconds: float) -> void:
 	var layer := _overlay("""	vec3 c = texture(screen, SCREEN_UV).rgb;
 	float l = dot(c, vec3(0.3, 0.55, 0.15));
 	COLOR = vec4(mix(c, mix(vec3(0.93, 0.94, 0.97), vec3(0.02, 0.02, 0.04), smoothstep(0.3, 0.38, l)), strength), 1.0);
 """, strength)
-	await get_tree().create_timer(0.07, true, false, true).timeout
+	await get_tree().create_timer(seconds, true, false, true).timeout
 	layer.queue_free()
 
 
@@ -226,7 +246,31 @@ func _exit_tree() -> void:
 		_camera.v_offset = 0.0
 
 
+func _film() -> void:
+	var a: Array = shots[0]
+	var b: Array = shots[0]
+	for s in shots:
+		b = s
+		if s[0] >= _clock:
+			break
+		a = s
+	var u := smoothstep(a[0], b[0], _clock) if b[0] > a[0] else 0.0
+	if _clock >= b[0]:
+		u = 1.0
+	var c := []
+	for i in range(1, 5):
+		c.append(lerpf(a[i], b[i], u))
+	var pitch := deg_to_rad(c[2])
+	var yaw := deg_to_rad(c[3])
+	var center := Vector3(0.0, c[1], 0.0)
+	_cinema.position = center + Vector3(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw)) * c[0]
+	_cinema.look_at(to_global(center))
+
+
 func _process(delta: float) -> void:
+	_clock += delta
+	if is_instance_valid(_cinema):
+		_film()
 	if _shake > 0.0:
 		_shake = move_toward(_shake, 0.0, delta / maxf(Engine.time_scale, 0.01) * 3.0)
 		if is_instance_valid(_camera):
@@ -260,7 +304,7 @@ uniform vec2 cells = vec2(1.0);
 uniform float heat = 0.0;
 uniform float toon = 0.0;
 uniform float dispersion = 0.0;
-%(refdecl)s%(worlddecl)suniform vec3 hot = vec3(1.0);
+%(maskdecl)s%(refdecl)s%(worlddecl)suniform vec3 hot = vec3(1.0);
 uniform vec3 warm = vec3(1.0);
 uniform vec3 cold = vec3(1.0);
 varying float age;
@@ -289,7 +333,7 @@ void fragment() {
 	}
 %(sample)s
 %(split)s	float a = t.a;
-%(edgefade)s	if (erosion > 0.0) {
+%(masked)s%(edgefade)s	if (erosion > 0.0) {
 		float th = erosion * age * (1.0 + erosion_soft) - erosion_soft;
 		a *= smoothstep(th, th + erosion_soft, texture(noise, p * 0.8 + vec2(rnd, rnd * 3.7)).a);
 	}
@@ -300,7 +344,7 @@ void fragment() {
 	}
 	float body = a;
 	float fl = 0.5 + 0.5 * sin(TIME * 23.0 + rnd * 50.0) * sin(TIME * 37.0 + rnd * 70.0 + 1.0);
-	vec4 tint = %(tint)s;
+%(spread)s	vec4 tint = %(tint)s;
 	vec3 c = pow(tint.rgb, vec3(2.2));
 	float m = max(t.r, max(t.g, t.b)) * smoothstep(0.0, 0.9, t.a);
 	c = mix(c, pow(m < 0.5 ? mix(cold, warm, m * 2.0) : mix(warm, hot, m * 2.0 - 1.0), vec3(2.2)), heat);
@@ -472,6 +516,7 @@ uniform float path_length = 1.0;
 uniform float path_speed = 0.2;
 uniform float path_scale = 1.0;
 uniform float path_twist = 0.0;
+uniform float path_random = 0.0;
 uniform float wave = 0.3;
 uniform float wave_freq = 3.0;
 uniform float wave_speed = 0.5;
@@ -481,8 +526,9 @@ uniform float amount = 1.0;
 # La cinta es un plano cuyos vértices se recolocan sobre la curva; MODEL_MATRIX trae la escala de la partícula.
 _RIBBON = """	vec3 spot;
 	float k = max(length(MODEL_MATRIX[0].xyz), 0.0001);
-	float head = curve_head(path_kind, INSTANCE_CUSTOM.y * life, path_speed, float(INSTANCE_ID) / amount);
-	boost = curve_ribbon(path_kind, UV.x, 1.0 - UV.y, k * reach, path_radius, path_length, head, INSTANCE_CUSTOM.x + path_twist * TAU * UV.x, wave, wave_freq, TIME * wave_speed * TAU * 0.5, rnd, spot);
+	float grow = mix(1.0, 0.55 + 0.75 * fract(rnd * 7.31), path_random);
+	float head = curve_head(path_kind, INSTANCE_CUSTOM.y * life, path_speed * mix(1.0, 0.7 + 0.6 * fract(rnd * 13.7), path_random), float(INSTANCE_ID) / amount);
+	boost = curve_ribbon(path_kind, UV.x, 1.0 - UV.y, k * reach, path_radius * grow, path_length, head, INSTANCE_CUSTOM.x + path_twist * TAU * UV.x, wave, wave_freq, TIME * wave_speed * TAU * 0.5, rnd, spot);
 	VERTEX = spot / k;
 """
 _CREATURE = """shader_type spatial;
@@ -494,6 +540,7 @@ uniform float erosion_soft = 0.25;
 uniform float tall = 1.0;
 uniform float tumble = 0.0;
 uniform float reach = 1.0;
+uniform int sort = 0;
 uniform vec3 color_a = vec3(1.0);
 uniform vec3 color_b = vec3(1.0);
 uniform vec3 color_c = vec3(1.0);
@@ -558,36 +605,51 @@ _CUBE_VERTEX = """	key = VERTEX;
 	}
 """
 # La malla guarda en cada vértice: lado, arriba, adelante; UV = ancla y balanceo; COLOR = pieza, punta, ángulo.
-_DRAGON_VERTEX = """	key = vec3(COLOR.r * 8.0, COLOR.g, COLOR.b);
+_DRAGON_VERTEX = """	key = vec3(COLOR.r * 8.0, COLOR.g * 1.25, COLOR.b);
 	along = UV.x * 1.5;
 	float sway = 1.0 - UV.y;
-	float s = curve_head(path_kind, seconds, path_speed, index) - along * path_length;
-	curve_frame(path_kind, s, path_radius, wave * smoothstep(-0.1, 0.35, along + 0.05), wave_freq, phase, p, t, b, n);
-	float open = curve_closed(path_kind) ? 1.0 : smoothstep(-0.002, 0.03, s);
-	shown = step(0.01, open);
-	vec3 l = VERTEX * path_scale * k * reach * vec3(open, open, 1.0);
-	l.xy += vec2(sin(phase * 1.6 + VERTEX.z * 46.0 + VERTEX.x * 60.0), cos(phase * 1.3 + VERTEX.z * 38.0 + VERTEX.y * 50.0)) * sway * path_scale * 0.05;
-	facing = mat3(MODEL_MATRIX) * (b * NORMAL.x + n * NORMAL.y + t * NORMAL.z);
-	VERTEX = (p + b * l.x + n * l.y + t * l.z) / k;
+	mat3 yaw = turn(vec3(0.0, 1.0, 0.0), INSTANCE_CUSTOM.x);
+	if (path_kind == 0) {
+		facing = mat3(MODEL_MATRIX) * (yaw * NORMAL);
+		VERTEX = yaw * (VERTEX * vec3(1.0, tall, 1.0) * reach);
+	} else {
+		float grow = mix(1.0, 0.55 + 0.75 * fract(rnd * 7.31), path_random);
+		float quick = mix(1.0, 0.7 + 0.6 * fract(rnd * 13.7), path_random);
+		float span = path_scale * grow;
+		float ph = phase + fract(rnd * 3.9) * TAU * path_random;
+		float s = curve_head(path_kind, seconds, path_speed * quick, index) - along * path_length;
+		float bend = sort == 1 ? 1.0 - min(along, 1.0) : smoothstep(-0.1, 0.35, along + 0.05);
+		curve_frame(path_kind, s, path_radius * grow, wave * bend, wave_freq, ph, p, t, b, n);
+		float open = curve_closed(path_kind) ? 1.0 : smoothstep(-0.002, 0.03, s);
+		shown = step(0.01, open);
+		vec3 l = VERTEX * span * k * reach * vec3(open, open, 1.0);
+		l.xy += vec2(sin(ph * 1.6 + VERTEX.z * 46.0 + VERTEX.x * 60.0), cos(ph * 1.3 + VERTEX.z * 38.0 + VERTEX.y * 50.0)) * sway * span * 0.05;
+		facing = mat3(MODEL_MATRIX) * (yaw * (b * NORMAL.x + n * NORMAL.y + t * NORMAL.z));
+		VERTEX = yaw * (p + b * l.x + n * l.y + t * l.z) / k;
+	}
 """
 
 
-def dragon_obj(npy):
-    """El modelo del dragón como .obj, con los datos extra en el color y las coordenadas UV."""
+def model_obj(npy):
+    """Un modelo de data/models como .obj, con los datos extra en el color y las coordenadas UV."""
     a = np.load(npy).astype(np.float32)
     rows, index = np.unique(np.round(a, 5), axis=0, return_inverse=True)
     index = index.reshape(-1) + 1
-    out = ["# Dragon de VFX Studio"]
-    out += ["v %.5f %.5f %.5f %.4f %.4f %.4f" % (r[0], r[1], r[2], r[8] / 8, min(1, max(0, r[9])), min(1, max(0, r[10]))) for r in rows]
+    out = ["# Modelo de VFX Studio"]
+    out += ["v %.5f %.5f %.5f %.4f %.4f %.4f" % (r[0], r[1], r[2], r[8] / 8, min(1, max(0, r[9] / 1.25)), min(1, max(0, r[10]))) for r in rows]
     out += ["vt %.5f %.4f" % (max(0, r[3]) / 1.5, r[7]) for r in rows]
     out += ["vn %.4f %.4f %.4f" % tuple(r[4:7]) for r in rows]
     out += ["f " + " ".join(f"{i}/{i}/{i}" for i in t) for t in index.reshape(-1, 3)]
     return "\n".join(out) + "\n"
 
 
+def _mask(layer):
+    return MASKS[layer["mask"]] if layer["render"] in ("Cartel", "Suelo", "Estirada") else None
+
+
 def shader_code(layer):
     r = layer["render"]
-    if r in ("Cubo", "Dragón"):
+    if r in ("Cubo", "Modelo 3D"):
         cube = r == "Cubo"
         return _CREATURE % dict(lib=_PATH_UNIFORMS, solid=SOLID_LIB, vertex=_CUBE_VERTEX if cube else _DRAGON_VERTEX,
                                 grain="vec2(rnd, rnd * 3.7) + key.xy * 0.3" if cube else "vec2(key.z * 2.0, along * 9.0)",
@@ -610,6 +672,7 @@ def shader_code(layer):
         refdecl="uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;\n" if layer["blend"] == "Refracción" else "",
         edgefade="\tvec2 margin = min(p, 1.0 - p);\n\ta *= smoothstep(0.0, 0.07, min(margin.x, margin.y));\n" if layer["distortion"] > 0 and layer["render"] in ("Cartel", "Suelo") and still else "",
         clampuv="\n\t\tq = clamp(q, vec2(0.004), vec2(0.996));" if still else "",
+        masked="\ta *= texture(mask, vec2(p.x, 1.0 - p.y)).a;\n" if _mask(layer) else "", maskdecl="uniform sampler2D mask : filter_linear_mipmap, repeat_disable;\n" if _mask(layer) else "",
         split="" if layer["dispersion"] <= 0 or layer["texture"] in FLIPBOOKS else
         "\tvec2 prism = tile == vec2(1.0) ? (q - 0.5) * dispersion * 0.075 : vec2(0.02, 0.03) * dispersion;\n\tvec4 t_red = pick(q + prism);\n\tvec4 t_blue = pick(q - prism);\n"
         "\tvec3 split = vec3(t_red.a, t.a, t_blue.a);\n\tt = max(t, max(t_red, t_blue));\n\tsplit /= max(t.a, 0.001);\n",
@@ -619,7 +682,9 @@ def shader_code(layer):
         refract=_REFRACT if layer["blend"] == "Refracción" else "",
         trails=", particle_trails" if r == "Estela" else "",
         vertex={"Cartel": _BILLBOARD, "Suelo": _SPIN_Y, "Esfera": _SPIN_Y, "Cilindro": _SPIN_Y, "Arco": _ARC, "Cinta": _RIBBON}.get(r, ""),
-        uniforms=_ARC_UNIFORMS if r == "Arco" else _PATH_UNIFORMS + "uniform float reach = 1.0;\n" if r == "Cinta" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" else "COLOR",
+        uniforms=_ARC_UNIFORMS if r == "Arco" else _PATH_UNIFORMS + "uniform float reach = 1.0;\n" if r == "Cinta" else "", tint="texture(ramp, vec2(age, 0.5))" if r == "Arco" and layer["gradient"] == "Vida" else "COLOR" if layer["gradient"] == "Vida" else
+        "vec4(mix(mix(hot, warm, min(1.0, spread * 2.0)), cold, max(0.0, spread * 2.0 - 1.0)), %s.a)" % ("texture(ramp, vec2(age, 0.5))" if r == "Arco" else "COLOR"),
+        spread="" if layer["gradient"] == "Vida" else "\tfloat spread = %s;\n" % {"Esfera": "h", "Cilindro": "h", "Arco": "UV.x", "Cinta": "UV.x", "Estela": "1.0 - UV.y"}.get(r, "min(1.0, length(p - 0.5) * 2.0)"),
         uvfix=" * 2.0" if r == "Cilindro" else "",        # la mitad inferior del UV es de las tapas
         sample=sample, mesh=_MESH if r in ("Esfera", "Cilindro") else "")
 
@@ -674,7 +739,7 @@ def _layer_node(doc, l, index, ext, name):
     for u in stops:
         a, b, t = (c[0], c[1], u * 2) if u < .5 else (c[1], c[2], u * 2 - 1)
         alpha = l["opacity"] * (_smooth(0, fi, u) if fi > 0 else 1) * (1 - _smooth(1 - fo, 1, u) if fo > 0 else 1)
-        cols += ([1, 1, 1] if l["render"] in ("Cubo", "Dragón") else [a[i] + (b[i] - a[i]) * t for i in range(3)]) + [alpha]   # estos usan los colores como paleta
+        cols += ([1, 1, 1] if l["render"] in ("Cubo", "Modelo 3D") else [a[i] + (b[i] - a[i]) * t for i in range(3)]) + [alpha]   # estos usan los colores como paleta
     grad = doc.add("Gradient", f"offsets = PackedFloat32Array({', '.join(map(_n, stops))})\ncolors = PackedColorArray({', '.join(map(_n, cols))})\n")
     ramp = doc.add("GradientTexture1D", f"gradient = {grad}\n")
 
@@ -734,9 +799,11 @@ def _layer_node(doc, l, index, ext, name):
     vec = lambda v: f"Vector3({', '.join(map(_n, v))})"
     cx, cy = FLIPBOOKS.get(l["texture"], (1, 1))
     refs = [f"shader_parameter/cells = Vector2({_n(cx)}, {_n(cy)})"]
+    if _mask(l):
+        refs.append(f'shader_parameter/mask = ExtResource("{ext[_mask(l)]}")')
     if WORLDS[l["world"]]:
         refs += [f'shader_parameter/pano = ExtResource("{ext["mundo_" + WORLDS[l["world"]]]}")', f"shader_parameter/world_yaw = {_n(l['world_yaw'] / 360)}"]
-    if l["heat"] > 0:
+    if l["heat"] > 0 or l["gradient"] == "Forma":
         refs += [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("hot", "warm", "cold"), c)]
     if r == "Arco":
         p.update(arc=math.radians(l["arc"]), thickness=l["thickness"], sweep=l["sweep"], reach=size / 2)
@@ -747,12 +814,12 @@ def _layer_node(doc, l, index, ext, name):
     elif r == "Bloque":
         p = dict(emission_power=l["emission_power"], tall=l["aspect"], tumble=l["angle_random"])
         refs = []
-    elif r in ("Cubo", "Dragón"):
+    elif r in ("Cubo", "Modelo 3D"):
         p = dict(emission_power=l["emission_power"], erosion=l["erosion"], erosion_soft=l["erosion_soft"], tall=l["aspect"], tumble=l["angle_random"], reach=size)
-        refs = [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("color_a", "color_b", "color_c"), c)]
-    if r in ("Cubo", "Dragón", "Cinta"):
-        kind = l["path"] if l["path"] != "Ninguna" or r == "Cubo" else "Círculo"
-        p.update(path_radius=l["path_radius"], path_length=l["path_length"], path_speed=l["path_speed"], path_twist=l["path_twist"], wave=l["wave"], wave_freq=l["wave_freq"],
+        refs = [f"shader_parameter/{k} = {vec(v)}" for k, v in zip(("color_a", "color_b", "color_c"), c)] + ([f"shader_parameter/sort = {MODELS[l['model']][1]}"] if r != "Cubo" else [])
+    if r in ("Cubo", "Modelo 3D", "Cinta"):
+        kind = paths.kind_of(l)
+        p.update(path_radius=l["path_radius"], path_length=l["path_length"], path_speed=l["path_speed"], path_twist=l["path_twist"], path_random=l["path_random"], wave=l["wave"], wave_freq=l["wave_freq"],
                  wave_speed=l["wave_speed"], life=L_, amount=l["amount"], path_scale=paths.length(kind) * l["path_radius"] * l["path_length"], reach=size)
         refs.append(f"shader_parameter/path_kind = {paths.PATHS.index(kind)}")
     if r in ("Bloque", "Terreno") and SURFACES[l["surface"]]:
@@ -783,8 +850,8 @@ def _layer_node(doc, l, index, ext, name):
         mesh = doc.add("BoxMesh", f"material = {mat}\nsize = Vector3(1, 1, 1)\n")
     elif r == "Cinta":
         mesh = doc.add("PlaneMesh", f"material = {mat}\nsize = Vector2(1, 1)\nsubdivide_width = 159\nsubdivide_depth = 9\n")
-    elif r == "Dragón":
-        mesh = 'ExtResource("malla_dragon")'
+    elif r == "Modelo 3D":
+        mesh = f'ExtResource("malla_{MODELS[l["model"]][0]}")'
         extra = [f"material_override = {mat}"]
     elif r == "Suelo":
         mesh = doc.add("QuadMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(height)})\norientation = 1\n")
@@ -799,7 +866,7 @@ def _layer_node(doc, l, index, ext, name):
         mesh = doc.add("QuadMesh", f"material = {mat}\nsize = Vector2({_n(size)}, {_n(height)})\n")
 
     reach = min(60, R + H + speed * L_ + abs(l["gravity"]) * L_ * L_ / 2 + max(size, height) + 1)
-    if l["render"] in ("Cubo", "Dragón", "Cinta"):
+    if l["render"] in ("Cubo", "Modelo 3D", "Cinta"):
         reach = max(reach, l["path_radius"] * 5 + size)
     elif drag > 0:
         reach = min(reach, R + H + speed / drag + max(size, height) + abs(l["gravity"]) * L_ / drag + 1)
@@ -851,7 +918,7 @@ def _sound_nodes(effect, library, folder):
 def build(effect, folder, library=None, sound_folder=""):
     """Devuelve (texto de la escena, texturas usadas, sonidos usados). Las rutas son relativas a la escena."""
     e = validate(effect)
-    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {"mundo_" + WORLDS[l["world"]] for l in e["layers"] if WORLDS[l["world"]] and l["render"] not in ("Bloque", "Terreno", "Cubo", "Dragón")} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
+    textures = sorted({l["texture"] for l in e["layers"]} | {"ruido"} | {_mask(l) for l in e["layers"] if _mask(l)} | {"mundo_" + WORLDS[l["world"]] for l in e["layers"] if WORLDS[l["world"]] and l["render"] not in ("Bloque", "Terreno", "Cubo", "Modelo 3D")} | {SURFACES[l["surface"]] for l in e["layers"] if l["render"] in ("Bloque", "Terreno") and SURFACES[l["surface"]]})
     ext = {t: f"tex_{t}" for t in textures}
     doc, nodes, names = _Doc(), [], set()
     for i, l in enumerate(e["layers"]):
@@ -861,19 +928,19 @@ def build(effect, folder, library=None, sound_folder=""):
             name, k = f"{base} {k}", k + 1
         names.add(name)
         nodes.append(_layer_node(doc, l, i, ext, name))
-    hits = "[" + ", ".join(f"[{_n(h['time'])}, {_n(h['shake'])}, {_n(h['stop'])}, {_s(h['name'])}, {_n(h['flash'])}, {_n(h['chroma'])}]" for h in e["hits"]) + "]"
+    hits = "[" + ", ".join(f"[{_n(h['time'])}, {_n(h['shake'])}, {_n(h['stop'])}, {_s(h['name'])}, {_n(h['flash'])}, {_n(h['chroma'])}, {_n(h['flash_time'])}]" for h in e["hits"]) + "]"
     if any(l["collision"] != "Atraviesa" for l in e["layers"]):
         nodes.append('[node name="ColisionSuelo" type="GPUParticlesCollisionBox3D" parent="."]\n'
                      "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)\nsize = Vector3(60, 1, 60)\n")
     voices, files = _sound_nodes(e, library, sound_folder) if library else ([], {})
     nodes += voices
-    script = doc.add("GDScript", f"script/source = {_s(SCRIPT % (_n(e['duration']), hits))}\n")
+    script = doc.add("GDScript", f"script/source = {_s(SCRIPT % (_n(e['duration']), hits, "[" + ", ".join("[" + ", ".join(map(_n, c)) + "]" for c in e["camera"]) + "]"))}\n")
     root = "".join(ch for ch in e["name"] if ch not in '.:@/"%\\').strip() or "VFX"
-    dragon = any(l["render"] == "Dragón" for l in e["layers"])
-    parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + len(files) + dragon + 1} format=3]\n"]
+    meshes = sorted({MODELS[l["model"]][0] for l in e["layers"] if l["render"] == "Modelo 3D"})
+    parts = [f"[gd_scene load_steps={len(doc.subs) + len(ext) + len(files) + len(meshes) + 1} format=3]\n"]
     parts.append("\n".join(f'[ext_resource type="Texture2D" path="{folder}/{t}{".jpg" if t.startswith("mundo_") else ".png"}" id="{i}"]' for t, i in ext.items()) + "\n")
-    if dragon:
-        parts.append(f'[ext_resource type="ArrayMesh" path="{folder}/dragon.obj" id="malla_dragon"]\n')
+    if meshes:
+        parts.append("\n".join(f'[ext_resource type="ArrayMesh" path="{folder}/{m}.obj" id="malla_{m}"]' for m in meshes) + "\n")
     if files:
         kinds = {".wav": "AudioStreamWAV", ".ogg": "AudioStreamOggVorbis", ".mp3": "AudioStreamMP3"}
         parts.append("\n".join(f'[ext_resource type="{kinds[Path(f).suffix]}" path="{sound_folder}/{f}" id="{i}"]' for f, i in files.values()) + "\n")
@@ -897,8 +964,8 @@ def export(effect, path, texture_dir, library=None):
             shutil.copyfile(Path(texture_dir).parent / "worlds" / f"{t[6:]}.jpg", target / f"{t}.jpg")
         else:
             shutil.copyfile(Path(texture_dir) / f"{t}.png", target / f"{t}.png")
-    if any(l["render"] == "Dragón" for l in effect["layers"]):
-        (target / "dragon.obj").write_text(dragon_obj(Path(texture_dir).parent / "models" / "dragon.npy"), encoding="ascii")
+    for m in {MODELS[l["model"]][0] for l in effect["layers"] if l["render"] == "Modelo 3D"}:
+        (target / f"{m}.obj").write_text(model_obj(Path(texture_dir).parent / "models" / f"{m}.npy"), encoding="ascii")
     if files:
         (path.parent / sound_folder).mkdir(parents=True, exist_ok=True)
     for clip, (name, _) in files.items():

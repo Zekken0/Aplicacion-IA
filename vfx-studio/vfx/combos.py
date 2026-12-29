@@ -21,7 +21,7 @@ def golpe(name, layers, contact=0.0, shake=.15, stop=.04, flash=0.0, chroma=0.0)
     e = new_effect(name, CB, "", layers, .1)
     for l in layers:
         l["hit"] = 1
-    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop, flash=flash, chroma=chroma)]
+    e["hits"] = [dict(id=1, name=name, time=contact, shake=shake, stop=stop, flash=flash, chroma=chroma, flash_time=.07)]
     return e
 
 

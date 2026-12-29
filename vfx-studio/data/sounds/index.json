@@ -2902,5 +2902,287 @@
     "peak": 0
    }
   ]
+ },
+ {
+  "id": "retumbo_creciente",
+  "name": "Retumbo creciente",
+  "category": "Tensión y graves",
+  "description": "Grave que crece durante casi tres segundos: algo colosal se acerca.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "retumbo_creciente/1",
+    "file": "retumbo_creciente_1.ogg",
+    "seconds": 2.8,
+    "peak": 1.773
+   },
+   {
+    "id": "retumbo_creciente/2",
+    "file": "retumbo_creciente_2.ogg",
+    "seconds": 2.2,
+    "peak": 1.414
+   }
+  ]
+ },
+ {
+  "id": "haz_colosal",
+  "name": "Impacto de haz colosal",
+  "category": "Ciencia ficción",
+  "description": "Un rayo gigante golpea y sigue empujando.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "haz_colosal/1",
+    "file": "haz_colosal_1.ogg",
+    "seconds": 2.4,
+    "peak": 0.009
+   },
+   {
+    "id": "haz_colosal/2",
+    "file": "haz_colosal_2.ogg",
+    "seconds": 2.4,
+    "peak": 0.026
+   },
+   {
+    "id": "haz_colosal/3",
+    "file": "haz_colosal_3.ogg",
+    "seconds": 2.6,
+    "peak": 0.009
+   }
+  ]
+ },
+ {
+  "id": "haz_bucle",
+  "name": "Haz continuo",
+  "category": "Ciencia ficción",
+  "description": "El rugido de un rayo gigante mientras dura.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "haz_bucle/1",
+    "file": "haz_bucle_1.ogg",
+    "seconds": 3.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "nova_solar",
+  "name": "Nova solar",
+  "category": "Explosiones",
+  "description": "Explosión de estrella: grave inmenso y larga cola de fuego.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "nova_solar/1",
+    "file": "nova_solar_1.ogg",
+    "seconds": 4.2,
+    "peak": 0.007
+   },
+   {
+    "id": "nova_solar/2",
+    "file": "nova_solar_2.ogg",
+    "seconds": 3.6,
+    "peak": 0.008
+   }
+  ]
+ },
+ {
+  "id": "lava_bucle",
+  "name": "Lava",
+  "category": "Tierra y rocas",
+  "description": "Borboteo denso y crujidos de roca al rojo.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "lava_bucle/1",
+    "file": "lava_bucle_1.ogg",
+    "seconds": 5.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "cuerda_jade",
+  "name": "Cuerda de jade",
+  "category": "Magia",
+  "description": "Cuerdas pulsadas de aire oriental, para técnicas de tinta y agua.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "cuerda_jade/1",
+    "file": "cuerda_jade_1.ogg",
+    "seconds": 3.8,
+    "peak": 0.138
+   },
+   {
+    "id": "cuerda_jade/2",
+    "file": "cuerda_jade_2.ogg",
+    "seconds": 3.8,
+    "peak": 0.061
+   },
+   {
+    "id": "cuerda_jade/3",
+    "file": "cuerda_jade_3.ogg",
+    "seconds": 3.8,
+    "peak": 0.011
+   },
+   {
+    "id": "cuerda_jade/4",
+    "file": "cuerda_jade_4.ogg",
+    "seconds": 3.8,
+    "peak": 0.004
+   },
+   {
+    "id": "cuerda_jade/5",
+    "file": "cuerda_jade_5.ogg",
+    "seconds": 3.8,
+    "peak": 0.003
+   },
+   {
+    "id": "cuerda_jade/6",
+    "file": "cuerda_jade_6.ogg",
+    "seconds": 3.8,
+    "peak": 0.004
+   }
+  ]
+ },
+ {
+  "id": "campanillas",
+  "name": "Campanillas",
+  "category": "Magia",
+  "description": "Destellos cristalinos y afinados.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "campanillas/1",
+    "file": "campanillas_1.ogg",
+    "seconds": 3.2,
+    "peak": 0.543
+   },
+   {
+    "id": "campanillas/2",
+    "file": "campanillas_2.ogg",
+    "seconds": 3.2,
+    "peak": 0.202
+   },
+   {
+    "id": "campanillas/3",
+    "file": "campanillas_3.ogg",
+    "seconds": 3.2,
+    "peak": 0.259
+   }
+  ]
+ },
+ {
+  "id": "burbuja_magica",
+  "name": "Burbuja mágica",
+  "category": "Agua",
+  "description": "Esfera de agua que se infla.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "burbuja_magica/1",
+    "file": "burbuja_magica_1.ogg",
+    "seconds": 2.2,
+    "peak": 0.669
+   },
+   {
+    "id": "burbuja_magica/2",
+    "file": "burbuja_magica_2.ogg",
+    "seconds": 1.9,
+    "peak": 0.031
+   }
+  ]
+ },
+ {
+  "id": "pincelada",
+  "name": "Pincelada",
+  "category": "Magia",
+  "description": "Seda y agua que cortan el aire.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "pincelada/1",
+    "file": "pincelada_1.ogg",
+    "seconds": 1.25,
+    "peak": 0.151
+   },
+   {
+    "id": "pincelada/2",
+    "file": "pincelada_2.ogg",
+    "seconds": 1.2,
+    "peak": 0.155
+   },
+   {
+    "id": "pincelada/3",
+    "file": "pincelada_3.ogg",
+    "seconds": 1.4,
+    "peak": 0.225
+   },
+   {
+    "id": "pincelada/4",
+    "file": "pincelada_4.ogg",
+    "seconds": 1.15,
+    "peak": 0.141
+   }
+  ]
+ },
+ {
+  "id": "lianas_brotar",
+  "name": "Lianas que brotan",
+  "category": "Tierra y rocas",
+  "description": "Tallos que revientan el suelo y se retuercen.",
+  "loop": false,
+  "clips": [
+   {
+    "id": "lianas_brotar/1",
+    "file": "lianas_brotar_1.ogg",
+    "seconds": 1.7,
+    "peak": 0.005
+   },
+   {
+    "id": "lianas_brotar/2",
+    "file": "lianas_brotar_2.ogg",
+    "seconds": 1.4,
+    "peak": 0.005
+   },
+   {
+    "id": "lianas_brotar/3",
+    "file": "lianas_brotar_3.ogg",
+    "seconds": 2.0,
+    "peak": 0.005
+   }
+  ]
+ },
+ {
+  "id": "lianas_bucle",
+  "name": "Lianas vivas",
+  "category": "Tierra y rocas",
+  "description": "Crujido lento de madera que se mueve.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "lianas_bucle/1",
+    "file": "lianas_bucle_1.ogg",
+    "seconds": 5.65,
+    "peak": 0
+   }
+  ]
+ },
+ {
+  "id": "grieta_bucle",
+  "name": "Grieta dimensional",
+  "category": "Magia",
+  "description": "Zumbido inestable con viento de otro mundo.",
+  "loop": true,
+  "clips": [
+   {
+    "id": "grieta_bucle/1",
+    "file": "grieta_bucle_1.ogg",
+    "seconds": 5.65,
+    "peak": 0
+   }
+  ]
  }
 ]

@@ -152,6 +152,13 @@ Estudia «Eclipse de veintisiete golpes», «Danza del estoque» y «Último asa
 <li><b>Cubo:</b> colores para aristas, cara iluminada y cara en sombra. Con un recorrido forma una cadena; sin él, son partículas sólidas.</li></ul>
 <p><b>Dispersión de color</b> tiñe de arcoíris el borde de una capa, y <b>Prisma en pantalla</b> (en «Combo») lo hace con toda la imagen durante un golpe. Úsalos poco: son la guinda.</p>
 <p>Receta de una definitiva: escenario (cielo, nubes) → criatura que entra → pausa → rayo e impacto → consecuencias lentas. Estúdiala en «Dragón de jade».</p>
+
+<h3>17. Escenas de cine</h3>
+<p><b>Cámara cinematográfica:</b> coloca la línea de tiempo en un instante, encuadra con el ratón y pulsa <b>Herramientas → Guardar toma de cámara aquí</b>. Repite en otro momento: la cámara viajará de una toma a otra.
+Si la mueves durante la reproducción, tomas el control hasta volver al inicio. En Godot, activa <i>cinematic_camera</i>.</p>
+<p><b>Telón:</b> una esfera de 50 m con «Mundo interior» cambia el escenario entero durante unos segundos. Quita esa capa si solo quieres el efecto.</p>
+<p><b>Degradado «Forma»:</b> reparte los tres colores por la figura. <b>Máscara:</b> encierra una textura en una silueta.</p>
+<p><b>Aprender de un vídeo:</b> anota en qué segundo cambia algo, qué forma domina y qué queda en silencio. «Rayo solar orbital» se construyó así: impacto a los 3.0 s, cambios de color a los 4.9 y 7.0, vacío a los 9.2 y nova a los 9.4.</p>
 """
 
 SHORTCUTS = """

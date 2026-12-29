@@ -3,11 +3,11 @@ from .properties import PROPS
 
 GROUPS = ["Luz y energía", "Fuego y humo", "Agua y hielo", "Electricidad", "Naturaleza y tierra",
           "Magia y símbolos", "Impacto", "Ciencia ficción",
-          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos", "Portales"]
+          "Espada y combate", "Terreno", "Realistas", "Estilos de juegos", "Portales", "Sol, tinta y cristal"]
 
 # Propiedades que un material puede guardar y sobrescribir.
 KEYS = ("texture", "blend", "emission_power", "core", "erosion", "erosion_soft", "distortion", "scroll_x", "scroll_y",
-        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon", "world", "world_yaw", "dispersion")
+        "tile_x", "tile_y", "fresnel", "soft_ends", "flipbook", "color", "color_mid", "color_end", "opacity", "flicker", "heat", "surface", "toon", "world", "world_yaw", "dispersion", "gradient", "mask")
 # Al aplicar un material se parte de estos valores, para no heredar restos del anterior.
 BASE = {k: PROPS[k].default for k in KEYS}
 
@@ -171,6 +171,13 @@ ALL = [
     M("Flor de fuego dorado", 11, "flor_fuego", ("#fff4d0", "#ffc458", "#ff962a"), "Explosiones de energía estilizadas.", "Pétalos con filo encendido, filamentos y borde de prisma.", emission_power=1.6, erosion=1, erosion_soft=.18, dispersion=.3),
     M("Corona de fuego", 11, "corona_fuego", ("#fff4d0", "#ffc458", "#ff962a"), "Fuego a ras de suelo alrededor de un impacto.", "Lenguas radiales con el centro vacío.", emission_power=1.5, erosion=1, dispersion=.25),
     M("Píxel de luz", 12, "pixel", ("#ffffff", "#8ad4ff", "#3a6aff"), "Partículas de simulación y mundos digitales.", "Cuadrado nítido con borde brillante.", emission_power=3),
+    M("Plasma solar", 11, "plasma_solar", ("#fff4d0", "#ffb040", "#c0400a"), "Superficie de estrellas en «Esfera».", "Granulado que hierve.", blend="Alfa", heat=.5, tile_x=2, scroll_x=.05, emission_power=1.6),
+    M("Corona solar", 11, "corona_solar", ("#fff0c0", "#ffb03a", "#ff6a1a"), "Eclipses y novas.", "Anillo con llamaradas y bucles de plasma.", emission_power=2.1, distortion=.1),
+    M("Láminas de plasma", 11, "laminas_fuego", ("#fff0b8", "#ffb81e", "#ff8a0a"), "Rayos colosales en «Cilindro».", "Cortinas que caen y se retuercen.", emission_power=1.8, tile_x=2, tile_y=2, scroll_y=2.6, distortion=.5, fresnel=-1),
+    M("Grietas incandescentes", 11, "grietas_rayo", ("#fff0c0", "#ff9a2a", "#ff5a0a"), "Suelo tras un impacto.", "Ramas de lava desde el centro.", emission_power=1.6, flicker=.2),
+    M("Tinta dorada", 11, "pincelada_tinta", ("#fff6b8", "#ffd84a", "#4ae0a0"), "Tajos en «Arco» de estilo oriental.", "De oro a jade a lo largo del trazo.", emission_power=1.6, gradient="Forma", dispersion=.15),
+    M("Remolino de contornos", 11, "contornos", ("#2a9ab0", "#1a6a90", "#1a3a70"), "Fondo de portales estilizados.", "Líneas concéntricas recortadas por una silueta.", emission_power=1.2, mask="Gota"),
+    M("Esquirla de cristal", 11, "esquirla", ("#e8f0ff", "#b8c8ff", "#a0a0ff"), "Aire roto y ventanas.", "Cristal con facetas.", emission_power=1),
 ]
 for _m in ALL:
     _m["group"] = GROUPS[_m["group"]]

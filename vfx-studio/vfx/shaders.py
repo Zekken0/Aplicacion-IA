@@ -16,7 +16,7 @@ uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uT
 uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
 uniform int uFrames; uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
 uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
-uniform int uPath; uniform float uPathK, uPathR, uPathL, uPathV, uTwist, uWave, uWaveF, uWaveV; uniform sampler2D uModel;
+uniform int uPath, uSort; uniform float uPathRnd, uPathK, uPathR, uPathL, uPathV, uTwist, uWave, uWaveF, uWaveV; uniform sampler2D uModel;
 out vec3 vPos, vObj, vN; out float vDig; out float vWorldY; out vec2 vUV; out float vU, vAlpha, vHeight, vRim; out vec2 vSeed; flat out float vFrame;
 const float TAU = 6.28318530718;
 //PATHLIB
@@ -173,23 +173,29 @@ void main(){
       if(!curve_closed(uPath)) extra=step(0.0,sp);
       curve_frame(uPath,sp,uPathR,uWave,uWaveF,uClock*uWaveV*TAU,p,t,b,n);
       l=turn(vec3(1,0,0),ang+uTwist*TAU*fi)*(l*s);
-      W=uRot*(p+t*l.x+n*l.y+b*l.z)+uPos;
+      W=C+uRot*(p+t*l.x+n*l.y+b*l.z);
     } else {
       l=turn(uAngleR>0.0?normalize(vec3(rnd(20u),rnd(21u),rnd(22u))-.5):vec3(0,1,0),ang)*(l*s);
       W=C+uRot*l;
     }
   } else if(uRender==10){                // cinta: los pliegues juntan las líneas y las hacen brillar
-    vec3 p; float g=curve_ribbon(uPath,uv.x,uv.y,s,uPathR,uPathL,curve_head(uPath,age,uPathV,fi),ang+uTwist*TAU*uv.x,uWave,uWaveF,uClock*uWaveV*TAU*.5,rnd(19u),p);
-    W=uRot*p+uPos; extra=g;
-  } else if(uRender==11){                // dragón: cada vértice se ancla a un punto del cuerpo
+    vec3 p; float r1=mix(1.0,.55+.75*rnd(23u),uPathRnd), r2=mix(1.0,.7+.6*rnd(24u),uPathRnd), g=curve_ribbon(uPath,uv.x,uv.y,s,uPathR*r1,uPathL,curve_head(uPath,age,uPathV*r2,fi),ang+uTwist*TAU*uv.x,uWave,uWaveF,uClock*uWaveV*TAU*.5,rnd(19u),p);
+    W=C+uRot*p; extra=g;
+  } else if(uRender==11){                // modelo 3D: cada vértice se ancla a un punto del recorrido
     int i=gl_VertexID*3; vec4 m0=texelFetch(uModel,ivec2(i%1536,i/1536),0), m1=texelFetch(uModel,ivec2((i+1)%1536,(i+1)/1536),0), m2=texelFetch(uModel,ivec2((i+2)%1536,(i+2)/1536),0);
-    float a=m0.w, sp=curve_head(uPath,age,uPathV,fi)-a*uPathL, ph=uClock*uWaveV*TAU; vec3 p,t,b,n;
-    curve_frame(uPath,sp,uPathR,uWave*smoothstep(-.1,.35,a+.05),uWaveF,ph,p,t,b,n);
-    float thick=s, open=curve_closed(uPath)?1.0:smoothstep(-.002,.03,sp);
-    vec3 l=m0.xyz*uPathK*thick*vec3(open,open,1.0);
-    float sw=m1.w*uPathK*.05; l+=vec3(sin(ph*1.6+m0.z*46.0+m0.x*60.0),cos(ph*1.3+m0.z*38.0+m0.y*50.0),0)*sw;
-    W=uRot*(p+b*l.x+n*l.y+t*l.z)+uPos; vN=uRot*(b*m1.x+n*m1.y+t*m1.z);
-    vObj=m2.xyz; vDig=a; extra=open>.01?1.0:0.0; uv=vec2(m2.z,a);
+    mat3 yw=turn(vec3(0,1,0),ang);
+    if(uPath==0){ W=C+uRot*(yw*(m0.xyz*vec3(1,uAspect,1)*s)); vN=uRot*(yw*m1.xyz); }
+    else {
+      float r1=mix(1.0,.55+.75*rnd(23u),uPathRnd), r2=mix(1.0,.7+.6*rnd(24u),uPathRnd), a=m0.w, K=uPathK*r1;
+      float sp=curve_head(uPath,age,uPathV*r2,fi)-a*uPathL, ph=uClock*uWaveV*TAU+rnd(25u)*TAU*uPathRnd; vec3 p,t,b,n;
+      float bend=uSort==1?1.0-min(a,1.0):smoothstep(-.1,.35,a+.05);
+      curve_frame(uPath,sp,uPathR*r1,uWave*bend,uWaveF,ph,p,t,b,n);
+      float open=curve_closed(uPath)?1.0:smoothstep(-.002,.03,sp);
+      vec3 l=m0.xyz*K*s*vec3(open,open,1.0);
+      float sw=m1.w*K*.05; l+=vec3(sin(ph*1.6+m0.z*46.0+m0.x*60.0),cos(ph*1.3+m0.z*38.0+m0.y*50.0),0)*sw;
+      W=C+uRot*(yw*(p+b*l.x+n*l.y+t*l.z)); vN=uRot*(yw*(b*m1.x+n*m1.y+t*m1.z)); extra=open>.01?1.0:0.0; vDig=a;
+    }
+    vObj=m2.xyz; uv=vec2(m2.z,m0.w);
   } else {
     float a=uv.x*TAU+ang; vec3 l,n;
     if(uRender==4){ float t=(uv.y-.5)*3.14159265; n=vec3(cos(t)*cos(a),sin(t),cos(t)*sin(a)); l=n*s*.5; l.y*=uAspect; }
@@ -249,8 +255,19 @@ vec3 dragon_color(vec3 k, float run, vec3 n, vec3 v, vec3 l, vec3 body, vec3 man
 		c = mix(vec3(1.0), glow, rim) * 3.2 * power;
 	} else if (part < 4.5) {
 		c = vec3(1.0, 0.96, 0.88) * (d + spec * 0.6);
-	} else {
+	} else if (part < 5.5) {
 		c = vec3(0.30, 0.03, 0.05) * d + mane * 0.35 * power;
+	} else if (part < 6.5) {
+		// superficie lisa con vetas: base encendida, cuerpo y puntas claras
+		float up = clamp(k.y, 0.0, 1.0);
+		float vein = 0.5 + 0.5 * sin(k.z * 37.7 + sin(up * 23.0) * 1.5);
+		vec3 skin = mix(body, mix(body, horn, 0.55), smoothstep(0.45, 1.0, up)) * (0.55 + 0.55 * vein);
+		skin = mix(skin, horn, smoothstep(1.02, 1.2, k.y) * 0.8);
+		float root = (1.0 - smoothstep(0.0, 0.55, up));
+		c = skin * d + mane * root * (0.25 + 0.6 * d) * (0.5 + 0.5 * vein) * power;
+		c += (mix(body, mane, 0.6) * rim * 0.75 + vec3(spec * 0.35)) * power;
+	} else {
+		c = mix(mane, vec3(1.0), 0.25 + 0.35 * abs(dot(n, v))) * (0.9 + 0.8 * abs(dot(n, v))) * power;
 	}
 	return c;
 }
@@ -263,7 +280,7 @@ uniform float uOpacity, uEmit, uCore, uErosion, uErosionSoft, uDistort, uFresnel
 uniform vec2 uScroll, uTile; uniform int uFlipbook, uRender;
 out vec4 frag;
 uniform vec2 uCells; uniform float uFlip, uHeat; uniform sampler2D uSurf; uniform int uSurface;
-uniform float uToon, uDisp; uniform int uRefract; uniform sampler2D uScene;
+uniform float uToon, uDisp; uniform int uGrad, uMasked; uniform sampler2D uMask; uniform int uRefract; uniform sampler2D uScene;
 uniform int uWorld; uniform float uWorldYaw; uniform sampler2D uPano; uniform vec3 uCam;
 vec3 world(vec2 wobble){               // panorama visto en la dirección de la mirada: queda infinitamente lejos
   vec3 d=normalize(vPos-uCam); d.xy+=wobble; d=normalize(d);
@@ -285,7 +302,7 @@ void main(){
   if(uRender==9||uRender==11){
     float n=texture(uNoise,uRender==9?vSeed+vObj.xy*.3:vec2(vUV.x*2.0,vUV.y*9.0)).a, al=clamp(vAlpha,0.0,1.0)*uOpacity;
     float th=max(1.0-al,uErosion*vU*(1.0+uErosionSoft)-uErosionSoft), glow=1.0-smoothstep(0.0,.10,n-th*1.02);
-    if(n<th*1.02||vAlpha<=0.0||(vWorldY<0.0&&uRender==9)) discard;     // aparece y desaparece deshaciéndose
+    if(n<th*1.02||vAlpha<=0.0||vWorldY<0.0) discard;     // aparece y desaparece deshaciéndose
     vec3 v=normalize(uCam-vPos), L=normalize(vec3(.45,.8,.55)), c;
     if(uRender==9){ c=cube_color(vObj,normalize(cross(dFdx(vPos),dFdy(vPos))),v,L,uC0,uC1,uC2,uEmit); }
     else c=dragon_color(vObj,vDig,normalize(vN),v,L,uC0,uC1,uC2,uEmit);
@@ -327,6 +344,7 @@ void main(){
     vec4 tr=texture(uTex,uv+o), tb=texture(uTex,uv-o); split=vec3(tr.a,t.a,tb.a); t=max(t,max(tr,tb)); split/=max(t.a,1e-3);
   }
   float a=t.a;
+  if(uMasked==1) a*=texture(uMask,vUV).a;
   if(uErosion>0.0){
     float n=texture(uNoise,vUV*.8+vSeed).a, th=uErosion*vU*(1.0+uErosionSoft)-uErosionSoft;
     a*=smoothstep(th,th+uErosionSoft,n);
@@ -367,7 +385,8 @@ void main(){
   }
   float body=a; a*=vAlpha*uOpacity;
   if(a<.002) discard;
-  vec3 c=vU<.5?mix(uC0,uC1,vU*2.0):mix(uC1,uC2,vU*2.0-1.0);
+  float cu=uGrad==0?vU:uRender==4||uRender==5?vHeight:uRender==6||uRender==10?vUV.x:uRender==3?1.0-vUV.y:min(1.0,length(vUV-.5)*2.0);
+  vec3 c=cu<.5?mix(uC0,uC1,cu*2.0):mix(uC1,uC2,cu*2.0-1.0);
   float heat=max(t.r,max(t.g,t.b))*smoothstep(0.0,.9,t.a);
   c=mix(c,heat<.5?mix(uC2,uC1,heat*2.0):mix(uC1,uC0,heat*2.0-1.0),uHeat);
   c=mix(c,vec3(1),uCore*smoothstep(.45,1.0,body)*(1.0-vU*.6))*mix(t.rgb,vec3(1),uHeat*.6)*uEmit;

@@ -14,10 +14,10 @@ from PySide6.QtGui import QColor, QImage, QMatrix4x4, QSurfaceFormat, QVector3D
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from . import paths, shaders as S
-from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS, WORLDS
+from .properties import COLLISIONS, DIRECTIONS, FLIPBOOKS, GLOWING, RENDERS, SHAPES, SURFACES, TEXTURES, VARIANTS, MODELS, GRADIENTS, MASKS, WORLDS
 
 GRID = {"Esfera": (32, 16), "Cilindro": (64, 8), "Estela": (1, 20), "Arco": (48, 4), "Terreno": (64, 24), "Bloque": (6, 4), "Cubo": (3, 2), "Cinta": (160, 10)}
-SOLID = {"Terreno", "Bloque", "Cubo", "Dragón"}        # escriben profundidad
+SOLID = {"Terreno", "Bloque", "Cubo", "Modelo 3D"}        # escriben profundidad
 # uniform -> propiedad (sin conversión)
 _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness", uRadius="radius", uShapeH="shape_height",
                uThick="thickness", uSweep="sweep", uDepth="terrain_depth", uRim="terrain_rim", uRough="terrain_rough", uSpeed="speed", uSpeedR="speed_random", uGravity="gravity", uDrag="drag", uOrbit="orbit",
@@ -25,7 +25,7 @@ _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness"
                uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
                uEmit="emission_power", uCore="core", uHeat="heat", uToon="toon", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
-               uFresnel="fresnel", uEnds="soft_ends", uDisp="dispersion", uPathR="path_radius", uPathL="path_length", uPathV="path_speed", uTwist="path_twist", uWave="wave", uWaveF="wave_freq", uWaveV="wave_speed")
+               uFresnel="fresnel", uEnds="soft_ends", uDisp="dispersion", uPathR="path_radius", uPathL="path_length", uPathRnd="path_random", uPathV="path_speed", uTwist="path_twist", uWave="wave", uWaveF="wave_freq", uWaveV="wave_speed")
 _ANGLES = dict(uSpread="spread", uAngle="angle", uSpin="spin", uArc="arc")
 _ADD = {"Aditiva": 0.0, "Suave": .45, "Alfa": 1.0, "Refracción": 1.0}
 
@@ -96,9 +96,10 @@ class Preview(QOpenGLWidget):
         self.effect, self.elapsed, self.speed = None, 0.0, 1.0
         self.solo = frozenset()        # capas aisladas; vacío = todas
         self.impact = True             # sacudida y pausa de los golpes
-        self._freeze, self._shake, self._shake_age, self._flash, self._chroma = 0.0, 0.0, 9.0, 0.0, 0.0
+        self._freeze, self._shake, self._shake_age, self._flash, self._chroma, self._lasts = 0.0, 0.0, 9.0, 0.0, 0.0, .07
         self.background = "#0b1018"
         self.bloom, self.show_grid, self.show_dummy = .8, True, False
+        self.cinematic, self._free = True, False   # las tomas mandan hasta que la persona mueve la cámara
         self.reset_camera()
         self._drag = QPoint()
         self._ok, self._fbo, self._size = False, None, None
@@ -130,11 +131,21 @@ class Preview(QOpenGLWidget):
             self.timer.stop()
 
     def restart(self):
+        self._free = False
         self.seek(0)
+
+    def follow_camera(self):
+        """Coloca la cámara según las tomas del efecto, si las tiene."""
+        shots = self.effect.get("camera") if self.effect else None
+        if shots and self.cinematic and not self._free:
+            from .model import camera_at
+            self.distance, h, self.pitch, self.yaw = camera_at(shots, self.elapsed % max(.1, self.effect["duration"]))
+            self.target = QVector3D(0, h, 0)
 
     def seek(self, seconds):
         self.elapsed = max(0.0, float(seconds))
         self._freeze, self._shake_age = 0.0, 9.0
+        self.follow_camera()
         self.time_changed.emit(self.elapsed)
         self.jumped.emit()
         self.update()
@@ -157,13 +168,14 @@ class Preview(QOpenGLWidget):
         if self.impact and self.effect:
             d = max(.1, self.effect["duration"])
             base = self.elapsed // d * d
-            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"], h["flash"], h["chroma"]) for h in self.effect["hits"] for k in (0, 1))
-            for t, stop, shake, flash, chroma in marks:
+            marks = sorted((base + k * d + max(h["time"], .001), h["stop"], h["shake"], h["flash"], h["chroma"], h["flash_time"]) for h in self.effect["hits"] for k in (0, 1))
+            for t, stop, shake, flash, chroma, lasts in marks:
                 if self.elapsed < t <= new and (stop > 0 or shake > 0 or flash > 0 or chroma > 0):
                     new, self._freeze = t, stop
-                    self._shake, self._shake_age, self._flash, self._chroma = shake, 0.0, flash, chroma
+                    self._shake, self._shake_age, self._flash, self._chroma, self._lasts = shake, 0.0, flash, chroma, lasts
                     break
         self.elapsed = new
+        self.follow_camera()
         self.crossed.emit(old, new)
 
     # ------------------------------------------------------------- OpenGL
@@ -180,7 +192,7 @@ class Preview(QOpenGLWidget):
             self.p_dummy = Program(S.DUMMY_VS, S.DUMMY_FS)
             self.vao = gl.glGenVertexArrays(1)
             self.tex = {n: self._texture(n) for n in (*TEXTURES, *filter(None, SURFACES.values()))}
-            self._load_dragon()
+            self.models = {}
             self.worlds = {}                   # se cargan al usarse: son grandes
             self._fbo = self._size = None
             self._ok = True
@@ -189,19 +201,21 @@ class Preview(QOpenGLWidget):
             # Fuera de initializeGL: un diálogo aquí bloquearía el contexto.
             QTimer.singleShot(0, lambda m=str(e): self.failed.emit(m))
 
-    def _load_dragon(self):
+    def _model(self, name):
         """El modelo viaja en una textura de números: el sombreador lee cada vértice por su índice."""
-        a = np.load(self.texture_dir.parent / "models" / "dragon.npy").astype(np.float32)
-        self.dragon_count = len(a)
-        w, texels = 1536, a.reshape(-1, 4)
-        h = -(-len(texels) // w)
-        full = np.zeros((h * w, 4), np.float32)
-        full[:len(texels)] = texels
-        self.dragon = gl.glGenTextures(1)
-        gl.glBindTexture(gl.GL_TEXTURE_2D, self.dragon)
-        gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA32F, w, h, 0, gl.GL_RGBA, gl.GL_FLOAT, full.tobytes())
-        for k in (gl.GL_TEXTURE_MIN_FILTER, gl.GL_TEXTURE_MAG_FILTER):
-            gl.glTexParameteri(gl.GL_TEXTURE_2D, k, gl.GL_NEAREST)
+        if name not in self.models:
+            a = np.load(self.texture_dir.parent / "models" / f"{name}.npy").astype(np.float32)
+            w, texels = 1536, a.reshape(-1, 4)
+            h = -(-len(texels) // w)
+            full = np.zeros((h * w, 4), np.float32)
+            full[:len(texels)] = texels
+            t = gl.glGenTextures(1)
+            gl.glBindTexture(gl.GL_TEXTURE_2D, t)
+            gl.glTexImage2D(gl.GL_TEXTURE_2D, 0, gl.GL_RGBA32F, w, h, 0, gl.GL_RGBA, gl.GL_FLOAT, full.tobytes())
+            for k in (gl.GL_TEXTURE_MIN_FILTER, gl.GL_TEXTURE_MAG_FILTER):
+                gl.glTexParameteri(gl.GL_TEXTURE_2D, k, gl.GL_NEAREST)
+            self.models[name] = t, len(a)
+        return self.models[name]
 
     def _world(self, name):
         if name not in self.worlds:
@@ -330,6 +344,7 @@ class Preview(QOpenGLWidget):
         gl.glUniform1i(p["uScene"], 3)
         gl.glUniform1i(p["uPano"], 4)
         gl.glUniform1i(p["uModel"], 5)
+        gl.glUniform1i(p["uMask"], 6)
         gl.glActiveTexture(gl.GL_TEXTURE1)
         gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex["ruido"])
         gl.glActiveTexture(gl.GL_TEXTURE0)
@@ -364,17 +379,26 @@ class Preview(QOpenGLWidget):
             gl.glUniform1i(p["uRender"], RENDERS.index(l["render"]))
             gx, gy = GRID.get(l["render"], (1, 1))
             verts = gx * gy * 6
-            kind = l["path"] if l["path"] != "Ninguna" or l["render"] == "Cubo" else "Círculo"
+            kind = paths.kind_of(l)
             gl.glUniform1i(p["uPath"], paths.PATHS.index(kind))
             gl.glUniform1f(p["uPathK"], paths.length(kind) * l["path_radius"] * l["path_length"])
-            if l["render"] == "Dragón":
-                verts = self.dragon_count
+            if l["render"] == "Modelo 3D":
+                file, sort = MODELS[l["model"]]
+                gl.glUniform1i(p["uSort"], sort)
                 gl.glActiveTexture(gl.GL_TEXTURE5)
-                gl.glBindTexture(gl.GL_TEXTURE_2D, self.dragon)
+                tex, verts = self._model(file)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, tex)
                 gl.glActiveTexture(gl.GL_TEXTURE0)
             gl.glUniform2i(p["uGrid"], gx, gy)
             for u, k in (("uC0", "color"), ("uC1", "color_mid"), ("uC2", "color_end")):
                 gl.glUniform3f(p[u], *_rgb(l[k]))
+            mask = MASKS[l["mask"]] if l["render"] in ("Cartel", "Suelo", "Estirada") else None
+            gl.glUniform1i(p["uMasked"], int(mask is not None))
+            if mask:
+                gl.glActiveTexture(gl.GL_TEXTURE6)
+                gl.glBindTexture(gl.GL_TEXTURE_2D, self.tex[mask])
+                gl.glActiveTexture(gl.GL_TEXTURE0)
+            gl.glUniform1i(p["uGrad"], GRADIENTS.index(l["gradient"]))
             gl.glUniform1f(p["uAdd"], _ADD[l["blend"]])
             gl.glUniform2f(p["uScroll"], l["scroll_x"], l["scroll_y"])
             gl.glUniform2f(p["uTile"], l["tile_x"], l["tile_y"])
@@ -444,7 +468,7 @@ class Preview(QOpenGLWidget):
         self.p_final.use()
         gl.glUniform1i(self.p_final["uSrc"], 0)
         gl.glUniform1i(self.p_final["uBloom"], 1)
-        flash = self._flash if self.impact and self._shake_age < .07 else 0.0
+        flash = self._flash if self.impact and self._shake_age < self._lasts else 0.0
         gl.glUniform1f(self.p_final["uFlash"], flash)
         gl.glUniform1f(self.p_final["uChroma"], self._chroma * math.exp(-self._shake_age * 8) if self.impact else 0.0)
         gl.glUniform1f(self.p_final["uAmt"], self.bloom * .28)
@@ -463,6 +487,7 @@ class Preview(QOpenGLWidget):
         d = e.position().toPoint() - self._drag
         self._drag = e.position().toPoint()
         if e.buttons() & (Qt.MouseButton.RightButton | Qt.MouseButton.MiddleButton):
+            self._free = True
             self.target.setY(max(-5, min(20, self.target.y() + d.y() * self.distance * .0015)))
         elif e.buttons() & Qt.MouseButton.LeftButton:
             self._orbit(-d.x() * .4, d.y() * .35)
@@ -491,10 +516,12 @@ class Preview(QOpenGLWidget):
             super().keyPressEvent(e)
 
     def _orbit(self, yaw, pitch):
+        self._free = True
         self.yaw += yaw
         self.pitch = max(-5, min(88, self.pitch + pitch))
         self.update()
 
     def _zoom(self, f):
+        self._free = True
         self.distance = max(.8, min(45, self.distance * f))
         self.update()

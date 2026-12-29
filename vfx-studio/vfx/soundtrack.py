@@ -174,6 +174,21 @@ TRACKS = {
     "Dragón que cruza el portal": [(C, "Carga corta", .25, -3), ("onda_expansiva", .27, -5, .8), ("rugido", 1.15, 0, .7), ("grave_profundo", 1.15, -4, .8), ("fuego_propulsor", 1, -5, .9), ("viento_rafaga", 1.7, -5, .8), ("aspiracion", 4.1, -6, .8)],
     "Dragón guardián": [(B, "viento_bucle", 0), (B, "ambiente_misterio", 0), (B, "zumbido_oscuro", -8)],
     "Ascenso del dragón": [("rugido", .3, -5, .9), ("viento_rafaga", .8, -5, 1), (C, "Carga larga", 2.54, -1), (C, "Impacto sagrado", 2.56, 2), ("brillo", 2.9, -5, 1)],
+    # estudios de referencia: tiempos medidos en los vídeos originales
+    "Rayo solar orbital": [("retumbo_creciente", 2.35, 1, .95), ("zumbido_oscuro", 0, -4, .8, 2.6), ("aspiracion", 2.7, -4, .7),
+                           ("haz_colosal", 3.0, 3, .9), ("grave_profundo", 3.0, 0, .8), ("haz_bucle", 3.1, 4, .95, 5.85), ("roca_romper", 3.05, -8, .8), ("rayo_explosion", 4.15, -11, .9),
+                           ("haz_colosal", 4.9, 1, 1.12), ("rayo_explosion", 4.92, -7, 1), ("rayo_zap", 6.0, -12, .9), ("haz_colosal", 7.0, 2, 1), ("grave_profundo", 7.0, -1, .7), ("rayo_explosion", 7.9, -10, .8),
+                           ("aspiracion", 9.2, -2, .8), ("nova_solar", 9.42, 3, 1), ("explosion_grande", 9.44, -3, .75), ("onda_expansiva", 9.5, -5, .8), ("derrumbe", 9.9, -8, .8), ("lava_bucle", 10.2, 3, 1, 2.8)],
+    "Tinta de jade": [("zumbido_oscuro", .5, 0, 1.3, 7.2), ("grave_profundo", .56, 1, 1.1), ("grave_profundo", 1.5, -2, 1.3), ("grave_profundo", 4.76, 0, 1.1), ("grave_profundo", 6.6, 2, 1), ("grave_profundo", 8.75, 1, .8), ("grave_profundo", 11.72, 3, .8), ("agua_bucle", 8.2, 0, .8, 3.4), ("burbuja_magica", .75, 0, 1), ("cuerda_jade", .55, -1, 1), ("agua_salpicar", .6, -8, 1), ("campanillas", 1.0, -9, 1),
+                      (C, "Impacto de agua", 2.05, 0), ("grave_profundo", 2.05, 2, 1), ("campanillas", 2.1, -5, 1.1), ("cuerda_jade", 2.1, 0, .75),
+                      ("pincelada", 3.5, -1, 1), ("cuerda_jade", 3.52, -6, 1.12), ("pincelada", 4.1, -1, 1.1), ("agua_salpicar", 4.12, -9, 1.2), ("pincelada", 4.75, 0, .9), ("cuerda_jade", 4.77, -5, .9), ("pincelada", 5.7, 0, .85), ("agua_ola", 5.75, -6, 1),
+                      ("gong", 6.6, -5, 1), ("roca_golpe", 6.62, -8, .8), ("cuerda_jade", 6.65, 0, 1), ("campanillas", 6.9, -7, 1),
+                      ("grave_profundo", 8.25, 2, .9), ("campanillas", 8.3, -3, .9), ("cuerda_jade", 8.35, 1, .67), ("ambiente_misterio", 8.2, 0, 1.1, 3.6), ("viento_rafaga", 9.2, -9, .8), ("cuerda_jade", 10.2, -3, 1), ("aspiracion", 11.5, -5, 1),
+                      (C, "Impacto sagrado", 11.7, 0), ("nova_solar", 11.72, -7, 1.3), ("gong", 11.72, -3, .75), ("cuerda_jade", 11.75, 0, .5)],
+    "Portal de contornos": [(B, "grieta_bucle", 0), (B, "energia_bucle", -8)], "Grieta al reino violeta": [(B, "grieta_bucle", 1), (B, "viento_bucle", -10)],
+    "Embestida de lianas": [("magia_naturaleza", .2, -5, 1), ("lianas_brotar", .3, 1, 1), ("roca_romper", .32, -6, 1), ("lianas_brotar", .75, -2, 1.12), ("lianas_brotar", 1.15, -1, .9), ("roca_golpe", 1.15, -7, .9), ("lianas_bucle", .6, -2, 1, 2.8)],
+    "Muro de lianas": [("roca_romper", .3, -3, .9), ("lianas_brotar", .32, 2, .85), ("lianas_brotar", .5, -3, 1.1), ("grave_profundo", .32, -6, 1), ("magia_naturaleza", .6, -6, .9), ("lianas_bucle", .7, 0, .9, 3.4)],
+    "Trampa de lianas": [("roca_golpe", .25, -4, 1), ("lianas_brotar", .27, 1, 1), ("lianas_brotar", .8, -3, 1.2), ("golpe_carne", 1.5, -6, .8), ("lianas_bucle", .7, 0, 1.1, 2.2)],
     # combos con una firma sonora propia
     "Desvío perfecto": [(C, "Choque de armas", .05, 2), ("choque_agudo", .06, -8, 1.4), ("golpe_estallido", .05, -10, 1.2)],
     "Aviso mortal": [("gong", .02, -4, 1.4), ("grave_profundo", .02, -5, 1)],
@@ -207,7 +222,9 @@ def track(effect, library):
         if t[0] == C:
             out += build(library, t[1], at, ident, t[3])
         elif library.by_id[t[0]]["loop"]:            # un bucle dentro de una ráfaga dura lo que el efecto
-            out.append(_loop(library, t[0], t[2], length=max(.5, effect["duration"] - .6), pitch=t[3]))
+            s = _loop(library, t[0], t[2], length=t[4] if len(t) > 4 else max(.5, effect["duration"] - .6), pitch=t[3])
+            s["time"] = float(at)
+            out.append(s)
         else:
             from .model import new_sound
             s = new_sound(library.family_clips(t[0]), library.by_id[t[0]]["name"], time=at, volume=float(t[2]), pitch=float(t[3]))

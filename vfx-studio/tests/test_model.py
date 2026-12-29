@@ -6,7 +6,7 @@ import pytest
 
 from vfx import godot_export, guides, materials, model, prefabs, sound
 from vfx.app import TEXTURES, THUMBS
-from vfx.properties import GROUPS, PROPS, TEXTURES as TEX
+from vfx.properties import GROUPS, MODELS, PROPS, TEXTURES as TEX
 
 V1 = {"name": "Fogata", "category": "Aventura", "description": "x", "amount": 180, "lifetime": 1.6, "speed": 95,
       "gravity": -22, "size": 7, "color": "#ff8a24"}
@@ -26,10 +26,10 @@ def test_help_is_complete(p):
 
 
 def test_library_content():
-    assert len(prefabs.ALL) >= 174 and len(materials.ALL) >= 130
+    assert len(prefabs.ALL) >= 181 and len(materials.ALL) >= 137
     assert len({e["name"] for e in prefabs.ALL}) == len(prefabs.ALL)
     for c in model.CATEGORIES:
-        assert sum(e["category"] == c for e in prefabs.ALL) >= 8
+        assert sum(e["category"] == c for e in prefabs.ALL) >= 7
     used = {m["values"]["texture"] for m in materials.ALL}
     assert used <= set(TEX)
     for t in TEX:
@@ -188,23 +188,23 @@ def test_paths_and_dragon():
     import numpy as np
     from vfx import paths, shaders
     for kind in paths.PATHS[1:]:
-        assert 3 < paths.length(kind) < 20, kind
+        assert 1.5 < paths.length(kind) < 20, kind
         if kind in paths.CLOSED:
             assert np.allclose(paths.point(kind, 0), paths.point(kind, 1), atol=1e-6)
     assert "PATHLIB" not in shaders.PARTICLE_VS and "SOLIDLIB" not in shaders.PARTICLE_FS
     a = np.load(TEXTURES.parent / "models" / "dragon.npy")
     assert a.shape[1] == 12 and len(a) % 3 == 0 and np.isfinite(a).all()
     assert np.abs(np.linalg.norm(a[:, 4:7].astype(float), axis=1) - 1).max() < .02
-    obj = godot_export.dragon_obj(TEXTURES.parent / "models" / "dragon.npy")
+    obj = godot_export.model_obj(TEXTURES.parent / "models" / "dragon.npy")
     assert obj.count("\nf ") == len(a) // 3
 
 
-@pytest.mark.parametrize("render", ["Cinta", "Dragón", "Cubo"])
+@pytest.mark.parametrize("render", ["Cinta", "Modelo 3D", "Cubo"])
 @pytest.mark.parametrize("path", ["Ninguna", "Infinito", "Ataque"])
 def test_path_layers_export(render, path):
     e = model.new_effect("x", layers=[model.new_layer("c", render=render, path=path, dispersion=.5)])
     text, _, _ = godot_export.build(e, "t")
-    assert ("dragon.obj" in text) == (render == "Dragón") and "path_kind" in text
+    assert ("dragon.obj" in text) == (render == "Modelo 3D") and "path_kind" in text
     assert "%(" not in text
 
 
@@ -212,3 +212,38 @@ def test_chroma_hit_reaches_godot():
     e = copy.deepcopy(prefabs.by_name("Cadena de Möbius"))
     assert max(h["chroma"] for h in e["hits"]) == 1
     assert "_prism(h[5])" in godot_export.build(e, "t")[0]
+
+
+def test_v7_dragon_layers_become_models():
+    e = model.new_effect("x")
+    raw = copy.deepcopy(e)
+    raw["layers"][0]["render"] = "Dragón"
+    del raw["layers"][0]["model"], raw["camera"]
+    v = model.validate(raw)
+    assert v["layers"][0]["render"] == "Modelo 3D" and v["layers"][0]["model"] == "Dragón" and v["camera"] == []
+
+
+def test_camera_shots():
+    e = prefabs.by_name("Rayo solar orbital")
+    assert model.camera_at(e["camera"], -1) == e["camera"][0][1:] and model.camera_at(e["camera"], 99) == e["camera"][-1][1:]
+    assert model.validate(e)["camera"] == e["camera"]
+    assert "cinematic_camera" in godot_export.build(e, "t")[0]
+    for bad in ([[0, 1, 2]], [[0, 1, 2, 3, float("nan")]], "x", [[True, 1, 1, 1, 1]]):
+        with pytest.raises(ValueError):
+            model.validate(dict(copy.deepcopy(e), camera=bad))
+
+
+@pytest.mark.parametrize("name", list(MODELS))
+def test_models(name):
+    import numpy as np
+    file, _ = MODELS[name]
+    a = np.load(TEXTURES.parent / "models" / f"{file}.npy")
+    assert a.shape[1] == 12 and len(a) % 3 == 0 and np.isfinite(a).all() and set(a[:, 8]) <= set(range(8))
+    e = model.new_effect("x", layers=[model.new_layer("c", render="Modelo 3D", model=name, gradient="Forma", mask="Gota")])
+    assert f"{file}.obj" in godot_export.build(e, "t")[0]
+
+
+def test_mask_and_shape_gradient_export():
+    e = model.new_effect("x", layers=[model.new_layer("c", mask="Gota", gradient="Forma", texture="contornos")])
+    text, textures, _ = godot_export.build(e, "t")
+    assert "forma_gota" in textures and "shader_parameter/mask" in text and "spread" in text

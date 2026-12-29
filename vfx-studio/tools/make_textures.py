@@ -738,7 +738,129 @@ def resonance():
     save("pixel", ss(.80, .74, np.maximum(np.abs(gx), np.abs(gy))) * (.75 + .25 * ss(.5, .74, np.maximum(np.abs(gx), np.abs(gy)))))
 
 
+
+# ------------------------------------------------------------------ sol, grietas y tinta
+def cosmic():
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    n = 512
+    x, y, r, th = grid(n)
+    a = th / TAU % 1
+
+    def polar(seed, u, v, base=4, off=0.0):
+        """Ruido estirado en radios: u repeticiones alrededor, v hacia fuera."""
+        b = fbm(n, base, seed, 5)
+        return norm(map_coordinates(b, [((np.broadcast_to(v, a.shape) + off) * n) % n, (a * u * n) % n], order=1, mode="wrap"))
+
+    def line(px, py, w, lum=1.0, out=None):
+        """Trazo suave de grosor variable (coordenadas -1..1)."""
+        t = np.linspace(0, 1, 420)
+        k = np.linspace(0, 1, len(px))
+        X, Y, Wd = np.interp(t, k, px), np.interp(t, k, py), np.interp(t, np.linspace(0, 1, len(w)), w)
+        canvas = np.zeros((n, n))
+        for i in range(len(t)):
+            cx, cy, q = (X[i] + 1) * n / 2, (1 - Y[i]) * n / 2, max(Wd[i] * n / 2, .5)
+            R = int(q * 4) + 2
+            x0, x1, y0, y1 = max(0, int(cx) - R), min(n, int(cx) + R), max(0, int(cy) - R), min(n, int(cy) + R)
+            if x0 < x1 and y0 < y1:
+                gy, gx = np.mgrid[y0:y1, x0:x1]
+                canvas[y0:y1, x0:x1] = np.maximum(canvas[y0:y1, x0:x1], np.exp(-((gx - cx) ** 2 + (gy - cy) ** 2) / (q * q * 1.3)) * lum)
+        return canvas
+
+    g = np.random.default_rng(77)
+    # corona solar: borde rugoso, llamaradas y bucles de plasma
+    rim = .56 + .05 * polar(1, 3, .1) + .13 * polar(2, 5, .3) ** 3
+    d = r - rim
+    v = np.exp(-(np.abs(r - .565) / .022) ** 2) + .85 * ss(.06, -.02, d) * ss(.50, .56, r) * (.35 + .9 * polar(3, 6, r * .5)) + .35 * np.exp(-np.clip(r - .56, 0, 9) / .10) * (r > .55)
+    for f0, span, h in ((.20, .040, .33), (.44, .050, .28), (.70, .030, .20), (.86, .036, .24), (.06, .022, .16)):
+        q = np.linspace(0, np.pi, 40)
+        for k in range(3):
+            ang = (f0 - span * np.cos(q) * (1 - .12 * k)) * TAU
+            rad = .55 + (h * (1 - .13 * k)) * np.sin(q) ** .8 + .012 * np.sin(q * 7 + k)
+            v = np.maximum(v, line(rad * np.cos(ang), rad * np.sin(ang), [.011, .006, .006, .011], .95 - .2 * k))
+    save("corona_solar", np.clip(v, 0, 1) * border(n))
+    # plasma: superficie de estrella, repetible
+    p, q = fbm(n, 4, 91, 6), fbm(n, 9, 92, 5)
+    cell = 1 - np.abs(2 * p - 1)
+    v = norm(cell ** 2.2 * .7 + q * .55)
+    save("plasma_solar", .25 + .75 * ss(.18, .85, v), np.ones((n, n)))
+    # galaxia de fuego: brazos que caen hacia el centro
+    sp = a * 5 + 1.35 * np.log(r + .06) + .30 * (polar(5, 2, r * .3) - .5)
+    arm = np.abs(((sp % 1) - .5) * 2)
+    fil = polar(6, 6, r * .9 + a * .0, 5)
+    v = ss(.55, 1, arm) ** 1.2 * (.25 + 1.1 * fil ** 1.6) * ss(1, .55, r) * ss(.02, .16, r) + .8 * np.exp(-(r / .10) ** 2)
+    save("galaxia_fuego", np.clip(v * 1.25, 0, 1) * border(n))
+    # anillo áspero: frente de onda que raspa el suelo
+    e = .80 + .10 * polar(7, 9, .2) + .06 * polar(8, 16, .4)
+    d = r - e
+    v = np.exp(-(d / .012) ** 2) + ss(.0, -.55, d) * 0 + ss(.01, -.02, d) * np.exp(np.clip(d, -1, 0) / .20) * (.18 + .62 * polar(9, 12, r * .22) ** 1.7)
+    save("onda_aspera", np.clip(v, 0, 1) * border(n))
+    # grietas de rayo que salen del centro, con ramas
+    v = np.zeros((n, n))
+    for k in range(9):
+        ang, px, py = k / 9 * TAU + g.uniform(-.25, .25), [0.0], [0.0]
+        L = g.uniform(.62, .95)
+        for s in range(15):
+            ang += g.normal(0, .34)
+            aim = k / 9 * TAU
+            ang += (aim - ang) * .22
+            px.append(px[-1] + np.cos(ang) * L / 15)
+            py.append(py[-1] + np.sin(ang) * L / 15)
+        v = np.maximum(v, line(px, py, [.020, .013, .009, .003]))
+        for b in g.choice(range(4, 13), 3, replace=False):
+            aa, bx, by = ang + g.choice([-1, 1]) * g.uniform(.6, 1.2), [px[b]], [py[b]]
+            for s in range(6):
+                aa += g.normal(0, .5)
+                bx.append(bx[-1] + np.cos(aa) * .045)
+                by.append(by[-1] + np.sin(aa) * .045)
+            v = np.maximum(v, line(bx, by, [.008, .002], .8))
+    save("grietas_rayo", np.clip(v + .55 * gaussian_filter(v, 5) + .35 * gaussian_filter(v, 14), 0, 1) * border(n))
+    # columna de fuego: láminas verticales repetibles en vertical
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    b1, b2 = fbm(n, 3, 101, 5), fbm(n, 6, 102, 5)
+    wv = map_coordinates(b1, [(yy * .5 * n) % n, (xx * 2 * n) % n], order=1, mode="wrap")
+    f = np.abs(np.sin(np.pi * (xx * 4 + 1.6 * (b1 - .5) + .8 * (wv - .5))))
+    v = (1 - f) ** 2.6 + .45 * ss(.45, .9, b2) + .25 * b1
+    save("laminas_fuego", np.clip(v, 0, 1))
+    # tinta: pincelada húmeda con borde encendido e hilos
+    u, w = xx, (yy - .5) * 2
+    edge = .46 + .30 * norm(fbm(n, 5, 111, 5)) + .10 * np.sin(u * 9)
+    d = np.abs(w + .10 * np.sin(u * 5 + 1)) - edge * ss(0, .10, u) * ss(1, .72, u)
+    fib = norm(map_coordinates(fbm(n, 4, 112, 5), [(w * 1.6 * n) % n, (u * .5 * n) % n], order=1, mode="wrap"))
+    v = ss(.02, -.05, d) * (.22 + .75 * fib ** 1.6) + .95 * np.exp(-(d / .022) ** 2) * ss(0, .1, u) * ss(1, .8, u)
+    save("pincelada_tinta", np.clip(v, 0, 1) * ss(1, .97, u) * ss(0, .03, u))
+    # siluetas de portal: gota irregular y rasgadura alta
+    def shape(name, right, left, w=.010):
+        rows = np.linspace(-1, 1, len(right))
+        R, Lf = np.interp(-y[:, 0], rows, right)[:, None], np.interp(-y[:, 0], rows, left)[:, None]
+        d = np.maximum(x - R, Lf - x)
+        d = gaussian_filter(d, 1.2)
+        inside = (R - Lf) > .004
+        save(f"forma_{name}", ss(.006, -.006, d) * inside)
+        save(f"borde_{name}", np.clip((np.exp(-(d / w) ** 2) + .40 * np.exp(-np.abs(d) / .045)) * ss(0, .02, R - Lf + .03), 0, 1) * border(n))
+    # de arriba abajo
+    shape("gota", [.0, .10, .30, .46, .58, .60, .52, .44, .40, .34, .20, .0], [.0, -.22, -.40, -.52, -.56, -.54, -.50, -.46, -.40, -.26, -.06, .0], .016)
+    shape("rasgadura", [.20, .23, .20, .32, .27, .40, .36, .46, .30, .33, .16, .20, .05, .08, .0], [.20, .15, .06, .04, -.08, -.02, -.14, -.12, -.33, -.20, -.22, -.12, -.14, -.05, .0])
+    # contornos: remolino de líneas finas para el fondo de un portal
+    warp = polar(13, 2, r * .2) - .5
+    c = r * 7.5 - a * 1.0 + warp * .9 + .25 * np.sin(th * 3)
+    ln = np.exp(-((np.abs((c % 1) - .5)) / .050) ** 2) * (.35 + .65 * polar(14, 2, .3)) + .5 * np.exp(-((np.abs(((c * 1.7 + .3) % 1) - .5)) / .035) ** 2) * polar(15, 3, .1) ** 2
+    save("contornos", np.clip(ln, 0, 1) * ss(.03, .22, r) * border(n))
+    # grieta larga en el suelo
+    px = np.linspace(-.95, .95, 24)
+    py = np.cumsum(g.normal(0, .045, 24))
+    py -= np.linspace(py[0], py[-1], 24)
+    v = line(px, py, [.003, .022, .045, .030, .012, .002])
+    for b in (5, 9, 14, 18):
+        s = g.choice([-1, 1])
+        v = np.maximum(v, line([px[b], px[b] + .10, px[b] + .20], [py[b], py[b] + s * .09, py[b] + s * .13], [.016, .008, .001]))
+    save("grieta_larga", ss(.25, .55, v) * border(n))
+    # esquirla de cristal facetada
+    tri = np.maximum.reduce([x * np.cos(q) + y * np.sin(q) - o for q, o in ((.3, .52), (1.75, .78), (2.9, .44), (4.1, .50), (5.4, .60))])
+    fac = np.where(x * .8 + y * .35 > .05, .55, .30) + np.where(y - x * .5 > .18, .22, 0)
+    save("esquirla", np.clip(ss(.01, -.01, tri) * fac + .9 * np.exp(-(tri / .014) ** 2) + .35 * np.exp(-((x * .8 + y * .35 - .05) / .008) ** 2) * (tri < 0), 0, 1) * border(n))
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance()
+    basics(); shapes(); magic(); fluids(); tileables(); combat(); styles(); portals(); resonance(); cosmic()
     print(len(list(OUT.glob("*.png"))), "texturas")

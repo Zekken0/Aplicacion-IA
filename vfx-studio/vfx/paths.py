@@ -6,7 +6,7 @@ función en Python, para medir la curva. Si cambias una, cambia la otra (hay una
 import math
 from functools import lru_cache
 
-PATHS = ("Ninguna", "Círculo", "Infinito", "Vuelo en círculo", "Espiral", "Ataque", "Salida")
+PATHS = ("Ninguna", "Círculo", "Infinito", "Vuelo en círculo", "Espiral", "Ataque", "Salida", "Tallo", "Reptar", "Trampa", "Arco de plasma")
 CLOSED = {"Círculo", "Infinito", "Vuelo en círculo"}
 # Puntos de control de «Ataque», para radio 1: carrera a ras de suelo, giro, subida y picado.
 ATTACK = ((-2.6, .16, -.55), (-1.5, .12, -.75), (-.35, .12, -.72), (.75, .20, -.50), (1.38, .42, .02), (1.05, .78, .50), (.15, 1.12, .62),
@@ -31,6 +31,10 @@ vec3 curve_raw(int kind, float s) {{
 		vec3 p3 = i < {_N - 2} ? ATTACK[i + 2] : 2.0 * p2 - p1;
 		return 0.5 * (2.0 * p1 + (p2 - p0) * f + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * f * f + (3.0 * p1 - p0 - 3.0 * p2 + p3) * f * f * f);
 	}}
+	if (kind == 7) return vec3(0.16 * sin(s * 5.2) * s + 0.55 * s * s * s, 2.1 * s - 0.55 * s * s * s * s, 0.14 * sin(s * 4.3 + 1.0) * s);
+	if (kind == 8) return vec3(s * 4.0, 0.62 * sin(s * 11.0) * smoothstep(0.0, 0.08, s) - 0.10, 0.30 * sin(s * 7.4 + 0.6));
+	if (kind == 9) {{ float r = mix(1.0, 0.40, smoothstep(0.0, 0.55, s)); return vec3(cos(a * 3.1) * r, s * 1.9 - 0.04, sin(a * 3.1) * r); }}
+	if (kind == 10) return vec3(-0.5 * cos(a * 0.5) * (1.0 + 0.35 * sin(a * 0.5)), 1.15 * sin(a * 0.5), 0.06 * sin(a));
 	float w = smoothstep(0.0, 0.25, s);
 	return vec3(s * 4.0, 0.30 * sin(s * 7.5) * w, 0.45 * sin(s * 6.0) * w);
 }}
@@ -50,7 +54,7 @@ vec3 curve_at(int kind, float s, float radius, float swell, float freq, float ph
 void curve_frame(int kind, float s, float radius, float swell, float freq, float phase, out vec3 p, out vec3 t, out vec3 b, out vec3 n) {{
 	p = curve_at(kind, s, radius, swell, freq, phase);
 	t = normalize(curve_at(kind, s + 0.004, radius, swell, freq, phase) - curve_at(kind, s - 0.004, radius, swell, freq, phase) + vec3(1e-6, 0.0, 0.0));
-	b = normalize(cross(t, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0, 1e-5));
+	b = (kind == 7 || kind == 10) ? normalize(cross(t, vec3(0.0, 0.0, 1.0)) + vec3(1e-5, 0.0, 0.0)) : normalize(cross(t, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0, 1e-5));   // los tallos suben: su referencia es otra
 	n = cross(b, t);
 }}
 // Ruido suave y periódico en g (0-1): sin costura en curvas cerradas.
@@ -103,6 +107,16 @@ def point(kind, s):
         p0 = ATTACK[i - 1] if i else [2 * x - y for x, y in zip(p1, p2)]
         p3 = ATTACK[i + 2] if i < _N - 2 else [2 * y - x for x, y in zip(p1, p2)]
         return tuple(.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3) for a, b, c, d in zip(p0, p1, p2, p3))
+    step = lambda a, b: (lambda q: q * q * (3 - 2 * q))(min(1, max(0, (s - a) / (b - a))))
+    if kind == "Tallo":
+        return .16 * math.sin(s * 5.2) * s + .55 * s ** 3, 2.1 * s - .55 * s ** 4, .14 * math.sin(s * 4.3 + 1) * s
+    if kind == "Reptar":
+        return s * 4, .62 * math.sin(s * 11) * step(0, .08) - .10, .30 * math.sin(s * 7.4 + .6)
+    if kind == "Trampa":
+        r = 1 - .60 * step(0, .55)
+        return math.cos(a * 3.1) * r, s * 1.9 - .04, math.sin(a * 3.1) * r
+    if kind == "Arco de plasma":
+        return -.5 * math.cos(a / 2) * (1 + .35 * math.sin(a / 2)), 1.15 * math.sin(a / 2), .06 * math.sin(a)
     w = min(1, max(0, s / .25))
     w = w * w * (3 - 2 * w)
     return s * 4, .30 * math.sin(s * 7.5) * w, .45 * math.sin(s * 6) * w
@@ -113,3 +127,11 @@ def length(kind):
     """Longitud de la curva con radio 1."""
     p = [point(kind, i / 400) for i in range(401)]
     return sum(math.dist(a, b) for a, b in zip(p, p[1:]))
+
+
+def kind_of(layer):
+    """Recorrido que usa de verdad una capa: los objetos fijos no siguen ninguno."""
+    from .properties import MODELS
+    if layer["render"] == "Modelo 3D" and MODELS[layer["model"]][1] == 2:
+        return "Ninguna"
+    return layer["path"] if layer["path"] != "Ninguna" or layer["render"] == "Cubo" else "Círculo"

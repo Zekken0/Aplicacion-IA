@@ -9,12 +9,12 @@ from pathlib import Path
 
 from .properties import DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 7
+FORMAT, FORMAT_VERSION = "vfx-studio", 8
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
               "Estilo anime", "Estilo soulslike", "Acción y leyendas",
-              "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas", "Dragones y energía viva"]
+              "Portales", "Iconos de los videojuegos", "Técnicas de espadachín", "Resonancia y definitivas", "Dragones y energía viva", "Naturaleza, tinta y cosmos"]
 USER_CATEGORY = "Mis efectos"
 _HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
 _V1_CATEGORIES = {"Aventura": CATEGORIES[0], "Magia": CATEGORIES[1], "Elementos": CATEGORIES[2],
@@ -60,7 +60,7 @@ def new_sound(clips, name="Sonido", **values):
 
 def new_effect(name="Efecto nuevo", category=USER_CATEGORY, description="", layers=None, duration=3.0, **extra):
     e = {"name": name, "category": category, "description": description, "duration": float(duration),
-         "steps": [], "tips": [], "hits": [], "sounds": [], "layers": layers or [new_layer("Partículas")]}
+         "steps": [], "tips": [], "hits": [], "sounds": [], "camera": [], "layers": layers or [new_layer("Partículas")]}
     e.update(extra)
     return e
 
@@ -110,7 +110,7 @@ def validate(d):
         if not isinstance(raw, dict) or not isinstance(raw.get("id"), int) or raw["id"] < 1 or raw["id"] in {h["id"] for h in out["hits"]}:
             raise ValueError("Hay un golpe no válido en el combo.")
         out["hits"].append({"id": raw["id"], "name": str(raw.get("name") or f"Golpe {raw['id']}"),
-                            **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop", "flash", "chroma")}})
+                            **{k: check(HIT_PROPS[k], raw.get(k, HIT_PROPS[k].default)) for k in ("time", "shake", "stop", "flash", "chroma", "flash_time")}})
     ids = {h["id"] for h in out["hits"]}
     if not isinstance(d.get("sounds", []), list):
         raise ValueError("La lista de sonidos no es válida.")
@@ -120,10 +120,21 @@ def validate(d):
         s = new_sound(raw["clips"], str(raw.get("name") or f"Sonido {i}"), **{k: raw[k] for k in SOUND_PROPS if k in raw})
         s["muted"], s["hit"] = bool(raw.get("muted", False)), raw.get("hit") if raw.get("hit") in ids else 0
         out["sounds"].append(s)
+    shots = d.get("camera", [])
+    if not isinstance(shots, list) or len(shots) > 64:
+        raise ValueError("Las tomas de cámara no son válidas.")
+    for c in shots:
+        if not isinstance(c, (list, tuple)) or len(c) != 5 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in c):
+            raise ValueError("Hay una toma de cámara no válida.")
+        t, dist, height, pitch, yaw = map(float, c)
+        out["camera"].append([min(60.0, max(0.0, t)), min(45.0, max(.8, dist)), min(30.0, max(-5.0, height)), min(88.0, max(-30.0, pitch)), min(720.0, max(-720.0, yaw))])
+    out["camera"].sort(key=lambda c: c[0])
     out["layers"] = []
     for i, raw in enumerate(d["layers"], 1):
         if not isinstance(raw, dict):
             raise ValueError(f"La capa {i} no es válida.")
+        if raw.get("render") == "Dragón":      # formato 7: el dragón era una geometría propia
+            raw = dict(raw, render="Modelo 3D", model="Dragón")
         try:
             layer = new_layer(str(raw.get("name") or f"Capa {i}"), str(raw.get("note") or ""),
                               **{k: raw[k] for k in PROPS if k in raw})
@@ -161,6 +172,18 @@ def load_file(path):
     return loads(Path(path).read_text(encoding="utf-8"))
 
 
+def camera_at(shots, t):
+    """Cámara (distancia, altura, inclinación, giro) en el instante t, con movimiento suave entre tomas."""
+    if t <= shots[0][0]:
+        return shots[0][1:]
+    for a, b in zip(shots, shots[1:]):
+        if t < b[0]:
+            u = (t - a[0]) / max(b[0] - a[0], 1e-6)
+            u = u * u * (3 - 2 * u)
+            return [x + (y - x) * u for x, y in zip(a[1:], b[1:])]
+    return shots[-1][1:]
+
+
 # ---------------------------------------------------------------- rendimiento
 def layer_cost(l):
     """Píxeles cubiertos aproximados (m²) que pinta una capa en su peor momento."""
@@ -173,8 +196,8 @@ def layer_cost(l):
         area *= .5 * l["thickness"] * l["arc"] / 360
     elif l["render"] == "Cinta":
         area = l["size"] * max(s0, s1) * l["path_radius"] * l["path_length"] * 6
-    elif l["render"] == "Dragón":
-        area = l["path_radius"] ** 2 * l["path_length"] * 1.2
+    elif l["render"] == "Modelo 3D":
+        area = l["path_radius"] ** 2 * l["path_length"] * (1.2 if l["model"] == "Dragón" else .25) if l["path"] != "Ninguna" else (l["size"] * max(s0, s1)) ** 2 * .6
     elif l["render"] == "Terreno":
         area *= .4
     elif l["render"] == "Estela":
@@ -217,7 +240,7 @@ def performance(effect):
         tips.append("Hay muchas partículas: prueba con menos y un poco más grandes.")
     if any(l["render"] in ("Esfera", "Cilindro") and l["amount"] > 20 for l in layers):
         tips.append("Hay geometría 3D repetida muchas veces: usa Cartel para las cantidades grandes.")
-    if sum(l["amount"] for l in layers if l["render"] == "Dragón") > 2:
+    if sum(l["amount"] for l in layers if l["render"] == "Modelo 3D" and l["model"] == "Dragón") > 2:
         tips.append("Cada dragón tiene 24 000 triángulos: usa uno o dos a la vez.")
     if any(l["opacity"] < .04 for l in layers):
         tips.append("Hay capas casi invisibles: cuestan igual que las visibles, quizá sobren.")
@@ -299,6 +322,8 @@ def shift_hue(effect, degrees):
 
 def scale(effect, factor):
     """Cambia la escala física del efecto sin alterar su aspecto ni su ritmo."""
+    for c in effect["camera"]:
+        c[1], c[2] = min(45.0, c[1] * factor), min(30.0, c[2] * factor)
     for l in effect["layers"]:
         for k in ("size", "radius", "shape_height", "height", "pos_x", "pos_z", "speed", "gravity", "turbulence", "terrain_depth", "terrain_rim"):
             p = PROPS[k]
@@ -318,7 +343,7 @@ def _fit_duration(effect):
     effect["duration"] = min(DURATION.hi, max(effect["duration"], round(end + .3, 2)))
 
 
-def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05, flash=0.0, chroma=0.0, strict=True):
+def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, roll=0.0, scale_by=1.0, hue=0.0, shake=.2, stop=.05, flash=0.0, chroma=0.0, flash_time=.07, strict=True):
     """Añade una copia de `prefab` como golpe en el instante `time`. Devuelve los id nuevos.
 
     Si el prefab ya es un combo, sus golpes se conservan, desplazados. Con strict=False también
@@ -342,7 +367,7 @@ def insert_hit(effect, prefab, time, name=None, x=0.0, y=0.0, z=0.0, yaw=0.0, ro
         ids, hits = {}, []
     else:
         ids = {}
-        hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop), flash=float(flash), chroma=float(chroma))]
+        hits = [dict(id=nid, name=name or p["name"], time=float(time), shake=float(shake), stop=float(stop), flash=float(flash), chroma=float(chroma), flash_time=float(flash_time))]
     first = 0 if loose else hits[0]["id"]
     a = math.radians(yaw)
     for l in p["layers"]:

@@ -254,6 +254,8 @@ def main():
             put(fam, clips)
     for meta, clips in synth().values():
         put(meta, [level(c, -22) if meta["loop"] else level(shot(c, 0)) for c in clips])
+    from make_sounds import write                    # familias sintetizadas de make_sounds.py
+    index = write(index)
     (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
     n = sum(len(f["clips"]) for f in index)
     print(len(index), "familias,", n, "sonidos,", sum(p.stat().st_size for p in OUT.glob("*.ogg")) // 1024, "KB; faltan:", missing)

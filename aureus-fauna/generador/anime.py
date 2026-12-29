@@ -445,11 +445,13 @@ def aguila(id):
 # ---------------------------------------------------------------- terrestres
 # base -> ojo izquierdo, ojo derecho y hocico (en la postura de reposo), radio del ojo, suavidad de sombras y picos de pelo (relativos al tamano)
 BASE = dict(
+    caballo=((.11, 1.395, 1.44), (-.04, 1.395, 1.44), (.035, 1.02, 1.60), .034, .010, .004), perro=((.045, .503, .388), (-.045, .503, .388), (0, .470, .455), .021, .012, .004), gato=((.020, .248, .213), (-.024, .248, .213), (0, .236, .236), .0125, .010, .004), cerdo=((.08, .482, .862), (-.07, .482, .862), (.005, .37, 1.02), .026, .010, 0),
+    conejo=((.026, .175, .177), (-.026, .175, .177), (0, .150, .205), .0115, .014, .006), gallina=((.012, .3805, .139), (-.012, .3805, .139), (0, .372, .172), .0058, .010, .004), leona=((.08, .935, .70), (-.03, .935, .70), (.022, .865, .82), .024, .010, .005), elefante=((.31, 2.39, 1.93), (-.29, 2.39, 1.93), (.01, 1.95, 2.25), .070, .010, 0),
     chital=((.060, 1.172, .520), (-.066, 1.128, .518), (0, 1.085, .655), .029, .016, .006), carnero=((.068, .945, .690), (-.060, .893, .668), (.02, .85, .785), .028, .030, .012), vaca=((.095, 1.245, 1.07), (-.145, 1.215, 1.07), (-.025, .97, 1.22), .046, .012, .004),
     cocodrilo=((.09, .757, 1.225), (-.09, .757, 1.225), (0, .70, 1.64), .036, .008, .004), rata=((.013, .144, .037), (-.013, .144, .037), (0, .133, .065), .0072, .025, .010), oso_polar=((.105, .600, 1.138), (-.075, .600, 1.138), (.02, .48, 1.20), .034, .020, .010),
     ganso=((.028, .601, .167), (-.018, .601, .167), (.005, .575, .245), .0125, .014, .006), rana=((.0105, .0405, .0195), (-.0115, .0405, .0195), (0, .036, .032), .0066, .012, 0), uapiti=((.11, 1.605, 1.06), (-.11, 1.605, 1.06), (0, 1.36, 1.31), .036, .016, .007))
 CAFE = ("#5a3120", "#b9774a")
-IRIS = dict(carnero=("#c98f2c", "#f0cf7a"), cocodrilo=("#c9b02c", "#f0e58a"), aligator_blanco=("#4f9fd0", "#b9e3f5"), cocodrilo_nilo=("#a9b83a", "#e3ea94"), rana=("#c98a24", "#f2cd72"), rana_ojos_rojos=("#d8231f", "#ff8a5c"), rana_dardo_azul=("#2b2f6e", "#6f86d8"), rana_dardo_dorada=("#6b4a1e", "#c79a4c"), rana_bermeja=("#c98a24", "#f2cd72"), rata=("#3a2630", "#8d5f6e"), rata_blanca=("#d23a4e", "#ff9aa2"))
+IRIS = dict(gato=("#6d8f2c", "#d3e27a"), gato_negro=("#c9a21c", "#f7e27a"), leona=("#b8791e", "#f2c860"), tigre=("#b98a1e", "#f4d868"), tigre_blanco=("#3f8fc4", "#b5e2f7"), gallina=("#c0621c", "#f0b060"), conejo_blanco=("#b8324a", "#f58a9a"), carnero=("#c98f2c", "#f0cf7a"), cocodrilo=("#c9b02c", "#f0e58a"), aligator_blanco=("#4f9fd0", "#b9e3f5"), cocodrilo_nilo=("#a9b83a", "#e3ea94"), rana=("#c98a24", "#f2cd72"), rana_ojos_rojos=("#d8231f", "#ff8a5c"), rana_dardo_azul=("#2b2f6e", "#6f86d8"), rana_dardo_dorada=("#6b4a1e", "#c79a4c"), rana_bermeja=("#c98a24", "#f2cd72"), rata=("#3a2630", "#8d5f6e"), rata_blanca=("#d23a4e", "#ff9aa2"))
 
 
 def enlazar(m, H):
@@ -476,7 +478,7 @@ def puntos(m, n, donde, hn, pose=None, semilla=0):
 
 
 def cabeza(m):
-    N = m.nombres; i = next((i for i, n in enumerate(N) if 'head' in n.lower() or n == 'cabeza'), None); return i if i is not None else m.padre[next(j for j, q in enumerate(N) if q.startswith('eye_L'))]
+    N = m.nombres; i = next((i for i, n in enumerate(N) if 'head' in n.lower() or n == 'cabeza' or n.startswith(('cab', 'Cabeca', 'Golova', 'Bone_004'))), None); return i if i is not None else m.padre[next(j for j, q in enumerate(N) if q.startswith('eye_L'))]
 
 
 def cara(m, base, id=None):
@@ -484,6 +486,8 @@ def cara(m, base, id=None):
     oi, od, ho, R, *_ = BASE[base]
     if base == 'uapiti':
         V = np.concatenate([x['v'] for x in m.mallas if x['mat']['nombre'] == 'material']); I, D = V[V[:, 0] > 0].mean(0), V[V[:, 0] < 0].mean(0); b0 = glb.leer(SAL / 'uapiti.glb', []); k = (I[0] - D[0]) / .22; h = (I + D) / 2 + np.array([0, -.245, .25]) * k; return I, D, h, R * k
+    if base == 'leona':      # los globos de los ojos son una pieza aparte
+        x = min((x for x in m.mallas if x['mat']['nombre'] == 'Leao'), key=lambda x: len(x['f'])); v = x['v']; q = v[:, 0] > (v[:, 0].min() + v[:, 0].max()) / 2; I, D = [(v[k].min(0) + v[k].max(0)) / 2 for k in (q, ~q)]; k = np.linalg.norm(I - D) / .107; return I, D, (I + D) / 2 + np.array([0, -.075, .12]) * k, .023 * k
     b = glb.leer(SAL / f'{base}.glb', 'todos'); H = b.clips['reposo'][0]; T = np.array([oi, od, ho]); c = T.mean(0); L = np.linalg.norm(T[2] - (T[0] + T[1]) / 2); P, _, U, M = puntos(b, 200000, lambda q: np.linalg.norm(q - c, axis=1) < 2.2 * L, None, H); i = [0, 0, cKDTree(P).query(T[2])[1]]
     for q, L_ in ((0, 1), (1, -1)): d = np.linalg.norm((P - T[q])[:, 1:], axis=1); k = np.flatnonzero((d < .25 * R) & (np.abs(P[:, 0] - T[q][0]) < 2.2 * R)); i[q] = k[np.argmax(P[k, 0] * L_)]
     if id == base: return P[i[0]], P[i[1]], P[i[2]], R
@@ -496,6 +500,9 @@ def cara(m, base, id=None):
 def escala_de(m, b): e = lambda z: np.ptp(np.concatenate([x['v'] for x in z.mallas]), 0).max(); return max(e(m) / e(b), .3) * 1.3
 
 
+PELOS = ('feather', 'melena', 'crin')      # tiras con transparencia: un color por tira
+
+
 def colores3d(m, tam, quita, picos, k=7, junta=.085, sat=1.22, fino=230, luz=(1, .9)):
     """Alisa el color en el espacio (sin costuras entre trozos de textura) y lo reduce a pocos tonos con borde en picos."""
     from scipy.ndimage import gaussian_filter, map_coordinates
@@ -503,9 +510,9 @@ def colores3d(m, tam, quita, picos, k=7, junta=.085, sat=1.22, fino=230, luz=(1,
     from variantes import posiciones
     P, _, U, M = puntos(m, 1200000, lambda q: np.ones(len(q)), None); tex = [np.asarray((x['mat']['base'] or Image.new('RGB', (8, 8), tuple(int(255 * v ** (1 / 2.2)) for v in x['mat']['color'][:3]))).convert('RGB'), float) / 255 for x in m.mallas]; C = np.empty_like(P)
     for i, t in enumerate(tex): q = M == i; h, w = t.shape[:2]; C[q] = t[np.minimum((U[q, 1] % 1.00001 * h).astype(int), h - 1), np.minimum((U[q, 0] % 1.00001 * w).astype(int), w - 1)]
-    ok = np.ones(len(P), bool)
+    ok = np.array([x['mat']['nombre'] not in PELOS[1:] for x in m.mallas])[M]
     for i, x in enumerate(m.mallas):
-        if x['mat']['nombre'] == 'feather': t = np.asarray(x['mat']['base'].convert('RGBA'))[..., 3]; q = np.flatnonzero(M == i); hh, ww = t.shape; ok[q] = t[np.minimum((U[q, 1] % 1.00001 * hh).astype(int), hh - 1), np.minimum((U[q, 0] % 1.00001 * ww).astype(int), ww - 1)] > 140
+        if x['mat']['nombre'] in PELOS: t = np.asarray(x['mat']['base'].convert('RGBA'))[..., 3]; q = np.flatnonzero(M == i); hh, ww = t.shape; ok[q] = t[np.minimum((U[q, 1] % 1.00001 * hh).astype(int), hh - 1), np.minimum((U[q, 0] % 1.00001 * ww).astype(int), ww - 1)] > 140
     for o, r in quita: ok &= np.linalg.norm(P - o, axis=1) > r
     h = tam / fino; a = P.min(0) - 6 * h; n = np.ceil((np.ptp(P, 0) + 12 * h) / h).astype(int); I = ((P[ok] - a) / h + .5).astype(int); j = np.ravel_multi_index(I.T, n); den = gaussian_filter(np.bincount(j, minlength=n.prod()).reshape(n).astype(np.float32), 1.5) + 1e-6; cam = np.stack([gaussian_filter(np.bincount(j, C[ok][:, c], n.prod()).reshape(n).astype(np.float32), 1.5) / den for c in range(3)], -1)
     E = np.array([[.3, .59, .11], [.9, -.75, -.15], [-.3, -.6, .9]]); q = np.random.default_rng(2).choice(len(I), 12000); L = cam[tuple(I[q].T)] @ E.T; c, e = kmeans2(L + np.random.default_rng(1).normal(0, 1e-4, L.shape), k, 30, minit='++', seed=4); nn = np.bincount(e, minlength=k); c, nn = c[nn > 0], nn[nn > 0]
@@ -516,7 +523,7 @@ def colores3d(m, tam, quita, picos, k=7, junta=.085, sat=1.22, fino=230, luz=(1,
     rgb = c @ np.linalg.inv(E).T; Y = rgb @ [.3, .59, .11]; rgb = np.clip(Y[:, None] + (rgb - Y[:, None]) * sat, 0, 1) ** luz[1] * luz[0]; mx = rgb.max(1, keepdims=True); rgb = np.where(mx > .97, rgb / np.maximum(mx, 1e-6) * .97 + (mx - .97) * .25, rgb).clip(0, 1); hecho = {}
     for x in m.mallas:
         x.pop('c', None); mt = x['mat']
-        if mt['nombre'] == 'feather':             # un color por pluma
+        if mt['nombre'] in PELOS:             # un color por pluma
             _, e = trozos(x); k_ = e.max() + 1; nv = np.bincount(e, minlength=k_); ce = np.stack([np.bincount(e, x['v'][:, i], k_) / nv for i in range(3)], -1); g = ((ce - a) / h).T; f = np.stack([map_coordinates(cam[..., i], g, order=1, mode='nearest') for i in range(3)], -1) @ E.T; x['c'] = np.c_[lineal(np.clip(rgb[np.stack([((f - y) ** 2).sum(-1) for y in c], -1).argmin(-1)], 0, 1))[e], np.ones(len(e))]; continue
         if mt['nombre'] in ('Lana', 'Pala'):      # textura repetida: color por punto
             g = ((x['v'] - a) / h).T; f = np.stack([map_coordinates(cam[..., i], g, order=1, mode='nearest') for i in range(3)], -1) @ E.T; x['c'] = np.c_[lineal(np.clip(rgb[np.stack([((f - y) ** 2).sum(-1) for y in c], -1).argmin(-1)], 0, 1)), np.ones(len(f))]; continue
@@ -525,21 +532,31 @@ def colores3d(m, tam, quita, picos, k=7, junta=.085, sat=1.22, fino=230, luz=(1,
             ids = [i for i, y in enumerate(m.mallas) if (id_(y['mat']['base']), y['mat']['nombre']) == ke or y is x]; Q, Qe = (posiciones(m, m.G0, ids, 1024, e) for e in (False, True)); Q = np.where((np.abs(Q[..., 0]) < Qe[..., 0] - 2 * h)[..., None], Qe, Q); z = Q[..., 2] + .4 * Q[..., 1]; Q = Q + np.stack([0 * z, picos * tam * (pico(z, .035 * tam) - .5), 0 * z], -1); g = ((Q - a) / h).reshape(-1, 3).T
             f = np.stack([map_coordinates(cam[..., i], g, order=1, mode='nearest') for i in range(3)], -1).reshape(1024, 1024, 3) @ E.T; e = np.stack([((f - y) ** 2).sum(-1) for y in c], -1).argmin(-1); w = np.stack([gaussian_filter((e == i).astype(np.float32), 2.2) for i in range(len(c))], -1) ** 14; w /= w.sum(-1, keepdims=True); hecho[ke] = [Image.fromarray((np.clip(w @ rgb, 0, 1) * 255).astype(np.uint8)), ids]
     for (_, nom), (im, ids) in hecho.items():
-        mt = material('cuerpo', im)
+        a_ = m.mallas[ids[0]]['mat']; mt = material('cuerpo', im)
+        if a_['alfa'] == 'MASK' and a_['base'] is not None and a_['base'].mode == 'RGBA' and a_.get('nombre') == 'Main': im.putalpha(a_['base'].split()[3].resize(im.size)); mt.update(alfa='MASK', corte=.4)      # gallina: cola y cresta son laminas recortadas
         for i in ids: m.mallas[i]['mat'] = mt
     for x in m.mallas:
-        if 'c' in x and x['mat']['nombre'] != 'feather': x['mat'] = material('cuerpo')
+        if 'c' in x and x['mat']['nombre'] not in PELOS: x['mat'] = material('cuerpo')
     return cam, a, h
 
 
-LUZ = dict(oso_polar=(1.55, .8), vaca=(1.45, .85), vaca_frisona=(1.45, .85), vaca_jersey=(1.3, .85), ternero=(1.4, .85), alce=(1.2, .82), reno=(1.3, .8), toro_angus=(1.2, .8), oso_negro=(1.2, .8), aligator_blanco=(1.25, .85), carnero_negro=(1.2, .75), oveja_negra=(1.2, .75), cocodrilo=(1.3, .8), cocodrilo_nilo=(1.25, .8), ganso=(1.2, .8), ganso_canada=(1.15, .85))      # brillo y gamma
+LUZ = dict(oso_polar=(1.55, .8), vaca=(1.45, .85), vaca_frisona=(1.45, .85), vaca_jersey=(1.3, .85), ternero=(1.4, .85), alce=(1.2, .82), reno=(1.3, .8), toro_angus=(1.2, .8), oso_negro=(1.2, .8), aligator_blanco=(1.25, .85), carnero_negro=(1.2, .75), oveja_negra=(1.2, .75), cocodrilo=(1.3, .8), cocodrilo_nilo=(1.25, .8), ganso=(1.2, .8), ganso_canada=(1.15, .85), caballo_negro=(1.25, .72), gato_negro=(1.25, .72), perro_negro=(1.25, .72), elefante=(1.35, .8), cria_elefante=(1.35, .8), caballo_blanco=(1.05, .95), gallina_blanca=(1.05, .95), conejo_blanco=(1.05, .95), tigre_blanco=(1.05, .95), pollito=(1.05, .95), tigre=(1.08, .92), leon=(1.1, .9), leona=(1.1, .9))      # brillo y gamma
 
 
 def terrestre(id):
     from variantes import V
-    base = V[id][0] if id in V else id; m = glb.leer(SAL / f'{id}.glb', 'todos'); enlazar(m, m.clips['reposo'][0]); I, D, ho, R = cara(enlazado(GEMELO[id]), base, GEMELO[id]) if id in GEMELO else cara(m, base, id); _, _, _, _, liso, picos = BASE[base]
+    from nuevos import ESP
+    base = V[id][0] if id in V else ESP[id][0] if id in ESP else id; m = glb.leer(SAL / f'{id}.glb', 'todos'); enlazar(m, m.clips['reposo'][0]); I, D, ho, R = cara(enlazado(GEMELO[id]), base, GEMELO[id]) if id in GEMELO else cara(m, base, id); _, _, _, _, liso, picos = BASE[base]
+    pelo_ = [(x, x['c'][:, :3].copy()) for x in m.mallas if x['mat']['nombre'] in PELOS[1:]]
+    if base == 'leona':      # sin bigotes ni pestanas: con tinta parecen pinchos
+        for x in m.mallas:
+            if len(x['f']) > 6300: _, e = trozos(x); k = np.bincount(e[x['f'][:, 0]], minlength=e.max() + 1) > 100; x['f'] = x['f'][k[e[x['f'][:, 0]]]]
+        m.mallas = [x for x in m.mallas if len(x['f']) > 1200 or x['mat']['nombre'] in PELOS]
+    if base == 'gato': m.mallas = [x for x in m.mallas if x['mat']['nombre'] == 'SHD_frip']
     if base == 'uapiti': m.mallas = [x for x in m.mallas if x['mat']['nombre'] != 'material']
-    tam = float(np.ptp(np.concatenate([x['v'] for x in m.mallas]), 0)[1:].max()); med = (I + D) / 2; colores3d(m, tam, [(I, R * 1.05), (D, R * 1.05)], picos, luz=LUZ.get(id, (1.12, .82)), sat=.40 if id == 'alce' else 1.22)
+    tam = float(np.ptp(np.concatenate([x['v'] for x in m.mallas]), 0)[1:].max()); med = (I + D) / 2; colores3d(m, tam, [(I, R * 1.05), (D, R * 1.05)], picos, luz=LUZ.get(id, (1.12, .82)), sat=.40 if id == 'alce' or base == 'elefante' else 1.22)
+    if id.startswith('tigre'): from pelajes import pinta_felino; pinta_felino(id, True)(m)
+    for x, c in pelo_: _, e = trozos(x); q = np.bincount(e, c.mean(1)) / np.bincount(e); u = np.median(c, 0); f_ = np.digitize(q, np.quantile(q, [.33, .67])); x['c'] = np.c_[np.clip(u * np.array([.72, 1.05, 1.45])[f_][e][:, None], 0, 1), np.ones(len(e))]
     n0 = sum(len(x['f']) for x in m.mallas); gorro = [x for x in m.mallas if 'c' in x and base == 'carnero']
     for x in m.mallas:
         if n0 > 22000: aligerar(x, max(.45, 16000 / n0))
@@ -547,9 +564,12 @@ def terrestre(id):
     hh = cabeza(m)
     ej = uni(I - D); fw = uni(ho - med - ej * ((ho - med) @ ej)); up = np.cross(fw, ej); up = up if up[1] > 0 else -up; lados = []
     P = np.concatenate([x['v'] for x in m.mallas]); N = np.concatenate([x['n'] for x in m.mallas])
-    for o, L in ((I, 1), (D, -1)): k = np.linalg.norm(P - o, axis=1); k = np.argsort(k)[:max(12, int((k < R * 1.2).sum()))]; n = N[k][N[k] @ (ej * L) > 0]; n = uni(uni(n.sum(0) if len(n) else ej * L) + ej * L * .8 + fw * .25); lados.append((o, n, up))
+    for o, L in ((I, 1), (D, -1)): k = np.linalg.norm(P - o, axis=1); k = np.argsort(k)[:max(12, int((k < R * 1.2).sum()))]; n = N[k][N[k] @ (ej * L) > 0]; n = uni(uni(n.sum(0) if len(n) else ej * L) + ej * L * .8 + fw * .25); n = uni(ej * L * .55 + fw * .80 + up * .22) if base == 'leona' else n; lados.append((o, n, up))
+    if base == 'leona':      # la cuenca es honda: el dibujo va sobre un globo que asoma
+        th, ph = np.meshgrid(np.linspace(0, np.pi, 25), np.linspace(0, 2 * np.pi, 33), indexing='ij'); e_ = np.stack([np.sin(th) * np.cos(ph), np.cos(th), np.sin(th) * np.sin(ph)], -1).reshape(-1, 3); gf = rejilla(25, 33); [m.mallas.append(dict(nombre='globo', v=o + e_ * R * 1.55, n=e_, uv=np.zeros((len(e_), 2)), j=np.zeros((len(e_), 4), int), w=np.tile([1., 0, 0, 0], (len(e_), 1)), f=gf, mat=material('globo'))) for o, _, _ in lados]
     a, b = IRIS.get(id, IRIS.get(base, CAFE)); raja = base == 'cocodrilo'; rana = base == 'rana'; enf = dict(cocodrilo=.55, oso_polar=.30, carnero=.12).get(base, .10 if id in ('uapiti', 'ciervo_rojo', 'alce', 'reno', 'toro_angus') else -.02); enf = -.02 if id in ('panda', 'osezno') else enf
-    ojo(m, None, None, None, R * (1.25 if id in ('osezno', 'cervatillo', 'ternero', 'panda') else 1), dibujo_ojo(a, b, parpado=.10, enfado=enf, redondo=not raja, pupila=(.10, .46) if raja else (.36, .22) if rana else (.42, .16) if base == 'carnero' else (.30, .36)), hh, ['cuerpo'], 1.0, .70 if id in ('oveja', 'oveja_negra', 'carnero') else .48 if base == 'carnero' else .30 if base in ('chital', 'ganso', 'cocodrilo', 'vaca') else .14, lados)
+    ojo(m, None, None, None, R * (1.25 if id in ('osezno', 'cervatillo', 'ternero', 'panda') else 1), dibujo_ojo(a, b, parpado=.10, enfado=.28 if base == 'leona' and id != 'cachorro_leon' else enf, redondo=not raja, pupila=(.10, .46) if raja else (.36, .22) if rana else (.42, .16) if base == 'carnero' else (.30, .36)), hh, ['globo' if base == 'leona' else 'cuerpo'], 1.0, .03 if base == 'leona' else .70 if id in ('oveja', 'oveja_negra', 'carnero') else .48 if base == 'carnero' else .30 if base in ('chital', 'ganso', 'cocodrilo', 'vaca') else .14, lados)
+    m.mallas = [x for x in m.mallas if x['nombre'] != 'globo']
     if base == 'ganso':      # las puntas de las alas son laminas: a doble cara, para que por debajo no asome la tinta
         for x in m.mallas:
             if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], doble=True)
@@ -564,7 +584,12 @@ def terrestre(id):
         if id == 'pato': q = np.asarray(b, float) / 255; r_, g_, b_ = np.moveaxis(q, -1, 0); q = q.copy(); q[(q.max(-1) < .5) & (g_ > r_ + .06) & (b_ > r_)] = (.04, .36, .19); q[(g_ > .55) & (b_ < .4)] = (.98, .80, .16); b = Image.fromarray((q * 255).astype(np.uint8))
         for x in m.mallas:
             if x['mat']['nombre'] == 'cuerpo': x['mat'] = dict(x['mat'], base=b)
-    linea(m, .0021 * tam * dict(rana=1.25, rata=1.25, ganso=.75).get(base, 1), ['cuerpo']); return m, None
+    for x in m.mallas:
+        if x['mat']['nombre'] in PELOS: im = np.ones((*x['mat']['base'].size[::-1], 4)); a_ = np.asarray(x['mat']['base'].convert('RGBA'), float) / 255; im[..., :3] = np.where(a_[..., :3] > .80, 1, .86); im[..., 3] = a_[..., 3] > .42; x['mat'] = material('mechones', Image.fromarray((im * 255).astype(np.uint8)), alfa='MASK', doble=True)
+    fino = None
+    if base == 'gallina':      # sin tinta en las laminas
+        x = m.mallas[0]; a_ = np.asarray(x['mat']['base'].split()[3], float) / 255; q = np.minimum((x['uv'] % 1.00001)[x['f']].mean(1) * a_.shape[::-1], np.array(a_.shape[::-1]) - 1).astype(int); from scipy.ndimage import uniform_filter; lam = uniform_filter(a_, 41)[q[:, 1], q[:, 0]] < .985; T_ = cKDTree(x['v'][np.unique(x['f'][lam])]); fino = lambda v, n: T_.query(v)[0] < 1e-6
+    linea(m, .0021 * tam * dict(rana=1.25, rata=1.25, ganso=.75, gallina=1.2).get(base, 1), ['cuerpo'], quitar=fino); return m, None
 
 
 def especies():
@@ -580,7 +605,8 @@ def trozos(x):
 
 def terrestres():
     from variantes import V
-    return [*BASE, *(i for i, v in V.items() if v[0] in BASE)]
+    from nuevos import ESP
+    return [*BASE, *(i for i, v in V.items() if v[0] in BASE), *(i for i in ESP if i not in BASE)]
 
 
 def hacer(id):
@@ -594,5 +620,5 @@ def hacer(id):
 
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4) as ex:
+    with ProcessPoolExecutor(2) as ex:
         for t in ex.map(hacer, sys.argv[1:] or list(especies())): print(t, flush=True)

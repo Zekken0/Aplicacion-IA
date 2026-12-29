@@ -47,9 +47,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 30,
+"dano": 10,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "arpia": {
@@ -100,9 +104,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 32,
+"dano": 11,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "halcon_peregrino": {
@@ -153,9 +161,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 20,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "condor_andino": {
@@ -206,9 +218,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 40,
+"dano": 6,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "buho_real": {
@@ -259,9 +275,13 @@
 "actividad": 1,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 18,
+"dano": 6,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "lechuza": {
@@ -312,9 +332,13 @@
 "actividad": 1,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 17,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "albatros": {
@@ -372,9 +396,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 107,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "gaviota": {
@@ -432,9 +460,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 32,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "pelicano": {
@@ -492,9 +524,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 59,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "fragata": {
@@ -545,9 +581,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 66,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "flamenco": {
@@ -603,9 +643,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 84,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "garza_azulada": {
@@ -661,9 +705,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 51,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "anade_real": {
@@ -721,9 +769,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 17,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "cisne": {
@@ -781,9 +833,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 75,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "pinguino_rey": {
@@ -817,7 +873,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 39,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "paloma": {
 "alto": 0.162,
@@ -872,9 +933,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 11,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "guacamayo": {
@@ -925,9 +990,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 40,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "tucan": {
@@ -978,9 +1047,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 17,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "ave_del_paraiso": {
@@ -1031,9 +1104,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 18,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "colibri": {
@@ -1084,9 +1161,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 2,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "vencejo": {
@@ -1119,7 +1200,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 5,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "golondrina": {
 "alto": 0.069,
@@ -1169,9 +1255,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 6,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "cuervo": {
@@ -1227,9 +1317,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 29,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "pavo_real": {
@@ -1285,9 +1379,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 113,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "martin_pescador": {
@@ -1338,9 +1436,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 3,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "picamaderos": {
@@ -1391,9 +1493,13 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 16,
+"dano": 0,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ]
 },
 "petirrojo": {
@@ -1403,7 +1509,10 @@
 "caza": [],
 "teme": [
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 0,
 "miedo": 4,
@@ -1452,10 +1561,14 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 4,
+"dano": 0,
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ]
 },
 "gorrion": {
@@ -1465,7 +1578,10 @@
 "caza": [],
 "teme": [
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 6,
 "miedo": 4,
@@ -1514,10 +1630,14 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 4,
+"dano": 0,
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ]
 },
 "ganso": {
@@ -1567,7 +1687,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "ganso_blanco": {
 "alto": 0.63,
@@ -1616,7 +1741,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "ganso_canada": {
 "alto": 0.725,
@@ -1665,7 +1795,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "azulejo": {
 "alto": 0.125,
@@ -1674,7 +1809,10 @@
 "caza": [],
 "teme": [
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 0,
 "miedo": 4,
@@ -1718,10 +1856,14 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 4,
+"dano": 0,
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ]
 },
 "mirlo": {
@@ -1731,7 +1873,10 @@
 "caza": [],
 "teme": [
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 0,
 "miedo": 4,
@@ -1780,10 +1925,14 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 4,
+"dano": 0,
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ]
 },
 "canario": {
@@ -1793,7 +1942,10 @@
 "caza": [],
 "teme": [
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 0,
 "miedo": 4,
@@ -1837,10 +1989,14 @@
 "actividad": 0,
 "bebe": "beber",
 "duerme": "dormir",
+"vida": 4,
+"dano": 0,
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ]
 },
 "cisne_mudo": {
@@ -1890,7 +2046,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "pato": {
 "alto": 0.351,
@@ -1939,7 +2100,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "pata": {
 "alto": 0.351,
@@ -1988,7 +2154,12 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 16,
+"dano": 3,
+"una": [
+"morir",
+"herido"
+]
 },
 "patito": {
 "alto": 0.146,
@@ -2040,7 +2211,250 @@
 "actividad": 0,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
+},
+"gallina": {
+"alto": 0.408,
+"radio": 0.104,
+"largo": 0.381,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 4,
+"miedo": 2,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.378,
+0,
+2.062
+],
+"velocidad": [
+0.378,
+0,
+2.371
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 10,
+"dano": 2,
+"una": [
+"herido",
+"morir"
+]
+},
+"gallina_blanca": {
+"alto": 0.408,
+"radio": 0.104,
+"largo": 0.381,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 4,
+"miedo": 2,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.378,
+0,
+2.062
+],
+"velocidad": [
+0.378,
+0,
+2.371
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 10,
+"dano": 2,
+"una": [
+"herido",
+"morir"
+]
+},
+"gallo": {
+"alto": 0.548,
+"radio": 0.123,
+"largo": 0.56,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 4,
+"miedo": 2,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.446,
+0,
+2.433
+],
+"velocidad": [
+0.446,
+0,
+2.798
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 10,
+"dano": 2,
+"una": [
+"herido",
+"morir"
+]
+},
+"pollito": {
+"alto": 0.122,
+"radio": 0.031,
+"largo": 0.093,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
+],
+"manada": 4,
+"miedo": 2,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [
+"gallina",
+"gallina_blanca"
+],
+"tipo": "tierra",
+"paso": [
+0.113,
+0,
+0.619
+],
+"velocidad": [
+0.113,
+0,
+0.711
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 2,
+"dano": 0,
+"una": [
+"herido",
+"morir"
+]
 },
 "atun": {
 "alto": 0.625,
@@ -2074,7 +2488,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 77,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_vela": {
 "alto": 1.192,
@@ -2105,7 +2524,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 198,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_espada": {
 "alto": 1.231,
@@ -2136,7 +2560,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 300,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "dorado_mahi": {
 "alto": 0.408,
@@ -2167,7 +2596,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 55,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "barracuda": {
 "alto": 0.325,
@@ -2201,7 +2635,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 30,
+"dano": 14,
+"una": [
+"morir",
+"herido"
+]
 },
 "caballa": {
 "alto": 0.09,
@@ -2236,7 +2675,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 9,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "salmon": {
 "alto": 0.27,
@@ -2269,7 +2713,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 36,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "trucha_arcoiris": {
 "alto": 0.186,
@@ -2302,7 +2751,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 17,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "carpa": {
 "alto": 0.271,
@@ -2335,7 +2789,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 22,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "koi": {
 "alto": 0.219,
@@ -2366,7 +2825,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 20,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_dorado": {
 "alto": 0.092,
@@ -2397,7 +2861,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "lucio": {
 "alto": 0.215,
@@ -2432,7 +2901,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 16,
+"dano": 6,
+"una": [
+"morir",
+"herido"
+]
 },
 "lobina_negra": {
 "alto": 0.149,
@@ -2463,7 +2937,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 13,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "perca": {
 "alto": 0.121,
@@ -2496,7 +2975,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 7,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pirana": {
 "alto": 0.163,
@@ -2529,7 +3013,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 6,
+"dano": 5,
+"una": [
+"morir",
+"herido"
+]
 },
 "escalar": {
 "alto": 0.185,
@@ -2560,7 +3049,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 2,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "betta": {
 "alto": 0.056,
@@ -2591,7 +3085,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 2,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_payaso": {
 "alto": 0.044,
@@ -2622,7 +3121,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 2,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "angel_emperador": {
 "alto": 0.224,
@@ -2653,7 +3157,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 9,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "cirujano_azul": {
 "alto": 0.115,
@@ -2684,7 +3193,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 5,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "cirujano_amarillo": {
 "alto": 0.133,
@@ -2715,7 +3229,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_leon": {
 "alto": 0.239,
@@ -2746,7 +3265,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 8,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "ballesta_payaso": {
 "alto": 0.217,
@@ -2777,7 +3301,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 11,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_erizo": {
 "alto": 0.188,
@@ -2808,7 +3337,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 15,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_cofre": {
 "alto": 0.071,
@@ -2839,7 +3373,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 4,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_luna": {
 "alto": 3.005,
@@ -2870,7 +3409,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 137,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "morena": {
 "alto": 0.245,
@@ -2901,7 +3445,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 116,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "anguila": {
 "alto": 0.068,
@@ -2932,7 +3481,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 30,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pargo_rojo": {
 "alto": 0.319,
@@ -2966,7 +3520,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 25,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "siluro": {
 "alto": 0.411,
@@ -2997,7 +3556,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 110,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "bacalao": {
 "alto": 0.293,
@@ -3031,7 +3595,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 36,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "arapaima": {
 "alto": 0.529,
@@ -3062,7 +3631,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 147,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "tetra_neon": {
 "alto": 0.013,
@@ -3095,7 +3669,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 2,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "pez_disco": {
 "alto": 0.129,
@@ -3126,7 +3705,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "caballito_de_mar": {
 "alto": 0.128,
@@ -3157,7 +3741,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 2,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "tiburon_blanco": {
 "alto": 1.624,
@@ -3194,7 +3783,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 260,
+"dano": 55,
+"una": [
+"morir",
+"herido"
+]
 },
 "tiburon_azul": {
 "alto": 0.822,
@@ -3229,7 +3823,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 120,
+"dano": 28,
+"una": [
+"morir",
+"herido"
+]
 },
 "tiburon_martillo": {
 "alto": 0.966,
@@ -3264,7 +3863,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 160,
+"dano": 32,
+"una": [
+"morir",
+"herido"
+]
 },
 "tiburon_ballena": {
 "alto": 2.711,
@@ -3295,7 +3899,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 600,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "manta": {
 "alto": 0.658,
@@ -3326,7 +3935,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 160,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "raya_aguila": {
 "alto": 0.237,
@@ -3359,7 +3973,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 243,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "raya_latigo": {
 "alto": 0.128,
@@ -3392,7 +4011,12 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
-"una": []
+"vida": 133,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "lobo_gris": {
 "alto": 0.971,
@@ -3414,7 +4038,16 @@
 "oveja",
 "oveja_negra",
 "muflon",
-"ternero"
+"ternero",
+"lechon",
+"potro",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 8,
@@ -3465,8 +4098,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 60,
+"dano": 16,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "vaca": {
@@ -3474,7 +4111,12 @@
 "radio": 0.406,
 "largo": 2.801,
 "caza": [],
-"teme": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
 "manada": 10,
 "miedo": 3,
 "agua": "vadea",
@@ -3518,6 +4160,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 150,
+"dano": 14,
 "una": [
 "alerta",
 "echarse",
@@ -3535,6 +4179,10 @@
 "lobo_gris",
 "lobo_artico",
 "lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "cocodrilo",
 "cocodrilo_nilo",
 "aligator_blanco"
@@ -3577,6 +4225,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -3593,7 +4243,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 6,
 "miedo": 9,
@@ -3633,6 +4287,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
@@ -3649,7 +4305,10 @@
 "teme": [
 "coyote",
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 1.5,
 "miedo": 4,
@@ -3699,7 +4358,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "quieta",
-"una": []
+"vida": 4,
+"dano": 1,
+"una": [
+"morir",
+"herido"
+]
 },
 "uapiti": {
 "alto": 2.348,
@@ -3709,7 +4373,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 9,
 "miedo": 16,
@@ -3749,6 +4417,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -3804,11 +4474,14 @@
 "actividad": 0,
 "bebe": "olfatear",
 "duerme": "reposo",
+"vida": 180,
+"dano": 34,
 "una": [
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ]
 },
 "ciervo_rojo": {
@@ -3819,7 +4492,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 9,
 "miedo": 16,
@@ -3859,6 +4536,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -3875,7 +4554,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 9,
 "miedo": 16,
@@ -3915,6 +4598,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -3931,7 +4616,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 9,
 "miedo": 16,
@@ -3971,6 +4660,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -4023,6 +4714,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 170,
+"dano": 26,
 "una": [
 "echarse",
 "levantarse",
@@ -4040,6 +4733,10 @@
 "lobo_gris",
 "lobo_artico",
 "lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "oso_polar"
 ],
 "manada": 9,
@@ -4080,6 +4777,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -4096,7 +4795,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 9,
 "miedo": 16,
@@ -4136,6 +4839,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 85,
+"dano": 12,
 "una": [
 "echarse",
 "levantarse",
@@ -4154,6 +4859,10 @@
 "lobo_artico",
 "lobo_negro",
 "coyote",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "oso_pardo",
 "oso_polar",
 "cocodrilo",
@@ -4200,6 +4909,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 18,
+"dano": 0,
 "una": [
 "echarse",
 "levantarse",
@@ -4217,6 +4928,10 @@
 "lobo_gris",
 "lobo_artico",
 "lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "cocodrilo",
 "cocodrilo_nilo",
 "aligator_blanco"
@@ -4259,6 +4974,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 30,
+"dano": 4,
 "una": [
 "echarse",
 "levantarse",
@@ -4315,11 +5032,14 @@
 "actividad": 0,
 "bebe": "olfatear",
 "duerme": "reposo",
+"vida": 180,
+"dano": 34,
 "una": [
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ]
 },
 "oso_negro": {
@@ -4366,11 +5086,14 @@
 "actividad": 0,
 "bebe": "olfatear",
 "duerme": "reposo",
+"vida": 180,
+"dano": 34,
 "una": [
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ]
 },
 "panda": {
@@ -4417,11 +5140,14 @@
 "actividad": 0,
 "bebe": "olfatear",
 "duerme": "reposo",
+"vida": 180,
+"dano": 34,
 "una": [
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ]
 },
 "osezno": {
@@ -4470,11 +5196,14 @@
 "actividad": 0,
 "bebe": "olfatear",
 "duerme": "reposo",
+"vida": 40,
+"dano": 6,
 "una": [
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ]
 },
 "lobo_artico": {
@@ -4497,7 +5226,16 @@
 "oveja",
 "oveja_negra",
 "muflon",
-"ternero"
+"ternero",
+"lechon",
+"potro",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 8,
@@ -4548,8 +5286,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 60,
+"dano": 16,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "lobo_negro": {
@@ -4572,7 +5314,16 @@
 "oveja",
 "oveja_negra",
 "muflon",
-"ternero"
+"ternero",
+"lechon",
+"potro",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 8,
@@ -4623,8 +5374,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 60,
+"dano": 16,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "coyote": {
@@ -4635,6 +5390,7 @@
 "cervatillo",
 "oveja",
 "oveja_negra",
+"lechon",
 "rata",
 "rata_blanca",
 "raton",
@@ -4644,7 +5400,14 @@
 "cisne_mudo",
 "pato",
 "pata",
-"patito"
+"patito",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 0,
@@ -4695,8 +5458,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 35,
+"dano": 10,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "zorro_rojo": {
@@ -4718,7 +5485,14 @@
 "gorrion",
 "azulejo",
 "mirlo",
-"canario"
+"canario",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 0,
@@ -4769,8 +5543,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 20,
+"dano": 6,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "zorro_artico": {
@@ -4792,7 +5570,14 @@
 "gorrion",
 "azulejo",
 "mirlo",
-"canario"
+"canario",
+"conejo",
+"conejo_blanco",
+"conejo_gris",
+"gallina",
+"gallina_blanca",
+"gallo",
+"pollito"
 ],
 "teme": [],
 "manada": 0,
@@ -4843,8 +5628,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "echarse",
+"vida": 20,
+"dano": 6,
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ]
 },
 "vaca_frisona": {
@@ -4852,7 +5641,12 @@
 "radio": 0.405,
 "largo": 2.791,
 "caza": [],
-"teme": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
 "manada": 10,
 "miedo": 3,
 "agua": "vadea",
@@ -4896,6 +5690,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 150,
+"dano": 14,
 "una": [
 "alerta",
 "echarse",
@@ -4953,6 +5749,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 190,
+"dano": 30,
 "una": [
 "alerta",
 "echarse",
@@ -4966,7 +5764,12 @@
 "radio": 0.372,
 "largo": 2.568,
 "caza": [],
-"teme": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
 "manada": 10,
 "miedo": 3,
 "agua": "vadea",
@@ -5010,6 +5813,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 150,
+"dano": 14,
 "una": [
 "alerta",
 "echarse",
@@ -5027,6 +5832,10 @@
 "lobo_gris",
 "lobo_artico",
 "lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "cocodrilo",
 "cocodrilo_nilo",
 "aligator_blanco"
@@ -5078,6 +5887,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 45,
+"dano": 0,
 "una": [
 "alerta",
 "echarse",
@@ -5094,7 +5905,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 6,
 "miedo": 18,
@@ -5134,6 +5949,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
@@ -5150,7 +5967,10 @@
 "teme": [
 "coyote",
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 1.5,
 "miedo": 4,
@@ -5200,7 +6020,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "quieta",
-"una": []
+"vida": 4,
+"dano": 1,
+"una": [
+"morir",
+"herido"
+]
 },
 "raton": {
 "alto": 0.063,
@@ -5210,7 +6035,10 @@
 "teme": [
 "coyote",
 "zorro_rojo",
-"zorro_artico"
+"zorro_artico",
+"gato",
+"gato_negro",
+"gato_gris"
 ],
 "manada": 1.5,
 "miedo": 4,
@@ -5260,7 +6088,12 @@
 "actividad": 1,
 "bebe": "olfatear",
 "duerme": "quieta",
-"una": []
+"vida": 4,
+"dano": 1,
+"una": [
+"morir",
+"herido"
+]
 },
 "carnero_blanco": {
 "alto": 0.982,
@@ -5270,7 +6103,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 6,
 "miedo": 9,
@@ -5310,6 +6147,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
@@ -5326,7 +6165,11 @@
 "teme": [
 "lobo_gris",
 "lobo_artico",
-"lobo_negro"
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
 ],
 "manada": 6,
 "miedo": 9,
@@ -5366,6 +6209,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
@@ -5384,6 +6229,10 @@
 "lobo_artico",
 "lobo_negro",
 "coyote",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "oso_pardo",
 "cocodrilo",
 "cocodrilo_nilo",
@@ -5427,6 +6276,8 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
@@ -5445,6 +6296,10 @@
 "lobo_artico",
 "lobo_negro",
 "coyote",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco",
 "oso_pardo"
 ],
 "manada": 6,
@@ -5485,10 +6340,1611 @@
 "actividad": 0,
 "bebe": "pastar",
 "duerme": "descansar",
+"vida": 50,
+"dano": 9,
 "una": [
 "echarse",
 "levantarse",
 "saltar",
+"herido",
+"morir"
+]
+},
+"caballo": {
+"alto": 1.542,
+"radio": 0.325,
+"largo": 2.633,
+"caza": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 10,
+"miedo": 6,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.368,
+6.576,
+11.066
+],
+"velocidad": [
+1.368,
+6.3,
+12.726
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 140,
+"dano": 18,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"caballo_negro": {
+"alto": 1.542,
+"radio": 0.325,
+"largo": 2.633,
+"caza": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 10,
+"miedo": 6,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.368,
+6.576,
+11.066
+],
+"velocidad": [
+1.368,
+6.3,
+12.726
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 140,
+"dano": 18,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"caballo_blanco": {
+"alto": 1.542,
+"radio": 0.325,
+"largo": 2.633,
+"caza": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 10,
+"miedo": 6,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+1.368,
+6.576,
+11.066
+],
+"velocidad": [
+1.368,
+6.3,
+12.726
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 140,
+"dano": 18,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"potro": {
+"alto": 0.946,
+"radio": 0.195,
+"largo": 1.622,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 10,
+"miedo": 6,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [
+"caballo",
+"caballo_negro",
+"caballo_blanco"
+],
+"tipo": "tierra",
+"paso": [
+0.821,
+3.944,
+6.638
+],
+"velocidad": [
+0.821,
+3.944,
+7.634
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 55,
+"dano": 4,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"perro": {
+"alto": 0.525,
+"radio": 0.112,
+"largo": 0.841,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 2,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.523,
+1.265,
+3.691
+],
+"velocidad": [
+0.523,
+1.265,
+4.245
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "olfatear",
+"duerme": "echarse",
+"vida": 40,
+"dano": 10,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"perro_negro": {
+"alto": 0.525,
+"radio": 0.112,
+"largo": 0.841,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 2,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.523,
+1.265,
+3.691
+],
+"velocidad": [
+0.523,
+1.265,
+4.245
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "olfatear",
+"duerme": "echarse",
+"vida": 40,
+"dano": 10,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"perro_pastor": {
+"alto": 0.525,
+"radio": 0.112,
+"largo": 0.841,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 2,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.523,
+1.265,
+3.691
+],
+"velocidad": [
+0.523,
+1.265,
+4.245
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "olfatear",
+"duerme": "echarse",
+"vida": 40,
+"dano": 10,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"cachorro": {
+"alto": 0.269,
+"radio": 0.056,
+"largo": 0.441,
+"caza": [],
+"teme": [],
+"manada": 6,
+"miedo": 2,
+"agua": "vadea",
+"jugador": "ignorar",
+"sigue": [
+"perro",
+"perro_negro"
+],
+"tipo": "tierra",
+"paso": [
+0.261,
+0.633,
+1.842
+],
+"velocidad": [
+0.261,
+0.633,
+2.118
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "olfatear",
+"duerme": "echarse",
+"vida": 12,
+"dano": 2,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"gato": {
+"alto": 0.276,
+"radio": 0.07,
+"largo": 0.533,
+"caza": [
+"rata",
+"rata_blanca",
+"raton",
+"petirrojo",
+"gorrion",
+"azulejo",
+"mirlo",
+"canario",
+"pollito"
+],
+"teme": [],
+"manada": 0,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.354,
+0.863,
+2.591
+],
+"velocidad": [
+0.354,
+0.863,
+2.979
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 16,
+"dano": 4,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"gato_negro": {
+"alto": 0.276,
+"radio": 0.07,
+"largo": 0.533,
+"caza": [
+"rata",
+"rata_blanca",
+"raton",
+"petirrojo",
+"gorrion",
+"azulejo",
+"mirlo",
+"canario",
+"pollito"
+],
+"teme": [],
+"manada": 0,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.354,
+0.863,
+2.591
+],
+"velocidad": [
+0.354,
+0.863,
+2.979
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 16,
+"dano": 4,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"gato_gris": {
+"alto": 0.276,
+"radio": 0.07,
+"largo": 0.533,
+"caza": [
+"rata",
+"rata_blanca",
+"raton",
+"petirrojo",
+"gorrion",
+"azulejo",
+"mirlo",
+"canario",
+"pollito"
+],
+"teme": [],
+"manada": 0,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.354,
+0.863,
+2.591
+],
+"velocidad": [
+0.354,
+0.863,
+2.979
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 16,
+"dano": 4,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"gatito": {
+"alto": 0.149,
+"radio": 0.039,
+"largo": 0.286,
+"caza": [],
+"teme": [],
+"manada": 0,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [
+"gato",
+"gato_gris",
+"gato_negro"
+],
+"tipo": "tierra",
+"paso": [
+0.184,
+0.449,
+1.347
+],
+"velocidad": [
+0.184,
+0.449,
+1.549
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 5,
+"dano": 1,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"cerdo": {
+"alto": 0.884,
+"radio": 0.307,
+"largo": 1.734,
+"caza": [],
+"teme": [
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 6,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.931,
+4.274,
+7.607
+],
+"velocidad": [
+0.931,
+2.25,
+5
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 70,
+"dano": 9,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"lechon": {
+"alto": 0.371,
+"radio": 0.153,
+"largo": 0.754,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"leon",
+"leona",
+"tigre",
+"tigre_blanco"
+],
+"manada": 6,
+"miedo": 2.5,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [
+"cerdo"
+],
+"tipo": "tierra",
+"paso": [
+0.391,
+1.795,
+3.195
+],
+"velocidad": [
+0.391,
+1.795,
+3.674
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 14,
+"dano": 0,
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+]
+},
+"conejo": {
+"alto": 0.27,
+"radio": 0.078,
+"largo": 0.312,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 8,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.16,
+0,
+1.057
+],
+"velocidad": [
+0.16,
+0,
+1.216
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 8,
+"dano": 0,
+"una": [
+"herido",
+"morir"
+]
+},
+"conejo_blanco": {
+"alto": 0.27,
+"radio": 0.078,
+"largo": 0.312,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 8,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.16,
+0,
+1.057
+],
+"velocidad": [
+0.16,
+0,
+1.216
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 8,
+"dano": 0,
+"una": [
+"herido",
+"morir"
+]
+},
+"conejo_gris": {
+"alto": 0.27,
+"radio": 0.078,
+"largo": 0.312,
+"caza": [],
+"teme": [
+"lobo_gris",
+"lobo_artico",
+"lobo_negro",
+"coyote",
+"zorro_rojo",
+"zorro_artico"
+],
+"manada": 5,
+"miedo": 8,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.16,
+0,
+1.057
+],
+"velocidad": [
+0.16,
+0,
+1.216
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+],
+"alerta": [
+0.6,
+0,
+0
+],
+"descansar": [
+1.2,
+18,
+45
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "descansar",
+"vida": 8,
+"dano": 0,
+"una": [
+"herido",
+"morir"
+]
+},
+"leon": {
+"alto": 1.034,
+"radio": 0.402,
+"largo": 2.242,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"vaca",
+"vaca_frisona",
+"vaca_jersey",
+"ternero",
+"cerdo",
+"lechon",
+"caballo",
+"caballo_negro",
+"caballo_blanco",
+"potro",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon"
+],
+"teme": [],
+"manada": 10,
+"miedo": 7,
+"agua": "evita",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.878,
+2.227,
+6.901
+],
+"velocidad": [
+0.878,
+2.227,
+7.936
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 170,
+"dano": 38,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"leona": {
+"alto": 0.975,
+"radio": 0.218,
+"largo": 2.242,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"vaca",
+"vaca_frisona",
+"vaca_jersey",
+"ternero",
+"cerdo",
+"lechon",
+"caballo",
+"caballo_negro",
+"caballo_blanco",
+"potro",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon"
+],
+"teme": [],
+"manada": 10,
+"miedo": 7,
+"agua": "evita",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.878,
+2.227,
+6.901
+],
+"velocidad": [
+0.878,
+2.227,
+7.936
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 150,
+"dano": 34,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"cachorro_leon": {
+"alto": 0.419,
+"radio": 0.092,
+"largo": 0.973,
+"caza": [],
+"teme": [],
+"manada": 10,
+"miedo": 7,
+"agua": "evita",
+"jugador": "huir",
+"sigue": [
+"leona"
+],
+"tipo": "tierra",
+"paso": [
+0.369,
+0.935,
+2.897
+],
+"velocidad": [
+0.369,
+0.935,
+3.332
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 30,
+"dano": 5,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"tigre": {
+"alto": 0.975,
+"radio": 0.218,
+"largo": 2.242,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"vaca",
+"vaca_frisona",
+"vaca_jersey",
+"ternero",
+"cerdo",
+"lechon",
+"caballo",
+"caballo_negro",
+"caballo_blanco",
+"potro",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon"
+],
+"teme": [],
+"manada": 0,
+"miedo": 7,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.878,
+2.227,
+6.901
+],
+"velocidad": [
+0.878,
+2.227,
+7.936
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 180,
+"dano": 40,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"tigre_blanco": {
+"alto": 0.975,
+"radio": 0.218,
+"largo": 2.242,
+"caza": [
+"uapiti",
+"ciervo_rojo",
+"cierva",
+"venado_cola_blanca",
+"reno",
+"chital",
+"chital_macho",
+"cervatillo",
+"corzo",
+"vaca",
+"vaca_frisona",
+"vaca_jersey",
+"ternero",
+"cerdo",
+"lechon",
+"caballo",
+"caballo_negro",
+"caballo_blanco",
+"potro",
+"carnero",
+"carnero_blanco",
+"carnero_negro",
+"oveja",
+"oveja_negra",
+"muflon"
+],
+"teme": [],
+"manada": 0,
+"miedo": 7,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.878,
+2.227,
+6.901
+],
+"velocidad": [
+0.878,
+2.227,
+7.936
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"olfatear": [
+2.5,
+3,
+8
+],
+"sentarse": [
+1.2,
+8,
+22
+],
+"echarse": [
+0.9,
+15,
+40
+],
+"aullar": [
+0.25,
+4,
+7
+]
+},
+"anda": 0.5,
+"actividad": 2,
+"bebe": "olfatear",
+"duerme": "",
+"vida": 180,
+"dano": 40,
+"una": [
+"morder",
+"herido",
+"morir"
+]
+},
+"elefante": {
+"alto": 3.059,
+"radio": 0.872,
+"largo": 3.936,
+"caza": [],
+"teme": [],
+"manada": 12,
+"miedo": 5,
+"agua": "vadea",
+"jugador": "defenderse",
+"sigue": [],
+"tipo": "tierra",
+"paso": [
+0.59,
+0,
+1.204
+],
+"velocidad": [
+0.59,
+0,
+1.385
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "reposo",
+"vida": 500,
+"dano": 60,
+"una": [
+"herido",
+"morir"
+]
+},
+"cria_elefante": {
+"alto": 1.413,
+"radio": 0.406,
+"largo": 1.706,
+"caza": [],
+"teme": [],
+"manada": 12,
+"miedo": 5,
+"agua": "vadea",
+"jugador": "huir",
+"sigue": [
+"elefante"
+],
+"tipo": "tierra",
+"paso": [
+0.031,
+0,
+0.067
+],
+"velocidad": [
+0.031,
+0,
+0.077
+],
+"terreno": 35,
+"calma": {
+"reposo": [
+3,
+3,
+9
+],
+"pastar": [
+7,
+6,
+18
+]
+},
+"anda": 0.5,
+"actividad": 0,
+"bebe": "pastar",
+"duerme": "reposo",
+"vida": 160,
+"dano": 12,
+"una": [
 "herido",
 "morir"
 ]
@@ -5543,13 +7999,16 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
+"vida": 150,
+"dano": 40,
 "una": [
 "bostezar",
 "morder",
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ]
 },
 "rana": {
@@ -5586,7 +8045,12 @@
 "actividad": 1,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "cocodrilo_nilo": {
 "alto": 0.775,
@@ -5638,13 +8102,16 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
+"vida": 150,
+"dano": 40,
 "una": [
 "bostezar",
 "morder",
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ]
 },
 "aligator_blanco": {
@@ -5697,13 +8164,16 @@
 "actividad": 2,
 "bebe": "",
 "duerme": "",
+"vida": 150,
+"dano": 40,
 "una": [
 "bostezar",
 "morder",
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ]
 },
 "rana_ojos_rojos": {
@@ -5740,7 +8210,12 @@
 "actividad": 1,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "rana_dardo_azul": {
 "alto": 0.025,
@@ -5776,7 +8251,12 @@
 "actividad": 1,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "rana_dardo_dorada": {
 "alto": 0.025,
@@ -5812,7 +8292,12 @@
 "actividad": 1,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 },
 "rana_bermeja": {
 "alto": 0.046,
@@ -5848,6 +8333,11 @@
 "actividad": 1,
 "bebe": "",
 "duerme": "reposo",
-"una": []
+"vida": 3,
+"dano": 0,
+"una": [
+"morir",
+"herido"
+]
 }
 }

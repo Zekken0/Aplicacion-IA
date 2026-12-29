@@ -16,6 +16,8 @@
 0.822
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -33,7 +35,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.468,
 "hondo": 0.2027,
@@ -57,6 +61,8 @@
 1.0509
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -73,7 +79,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.5537,
 "hondo": 0.225,
@@ -97,6 +105,8 @@
 0.4366
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -113,7 +123,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2262,
 "hondo": 0.1029,
@@ -137,6 +149,8 @@
 1.201
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -152,7 +166,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.6475,
 "hondo": 0.2864,
@@ -176,6 +192,8 @@
 0.8272
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -192,7 +210,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.5298,
 "hondo": 0.1807,
@@ -216,6 +236,8 @@
 0.4409
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -232,7 +254,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2819,
 "hondo": 0.1222,
@@ -256,6 +280,8 @@
 1.1354
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -272,7 +298,9 @@
 "flota": true,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.5558,
 "hondo": 0.2935,
@@ -296,6 +324,8 @@
 0.6186
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -313,7 +343,9 @@
 "flota": true,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2621,
 "hondo": 0.1562,
@@ -337,6 +369,8 @@
 1.1071
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -353,7 +387,9 @@
 "flota": true,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.4668,
 "hondo": 0.1999,
@@ -377,6 +413,8 @@
 1.1468
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -392,7 +430,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2417,
 "hondo": 0.0931,
@@ -416,6 +456,8 @@
 1.5892
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -433,7 +475,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 1.0702,
 "hondo": 0.597,
@@ -457,6 +501,8 @@
 1.1418
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -473,7 +519,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.6443,
 "hondo": 0.3795,
@@ -497,6 +545,8 @@
 0.5095
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -514,7 +564,9 @@
 "flota": true,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.228,
 "hondo": 0.1079,
@@ -538,6 +590,8 @@
 1.4688
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -555,7 +609,9 @@
 "flota": true,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.8165,
 "hondo": 0.2461,
@@ -579,10 +635,16 @@
 0.9498
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "paloma",
@@ -601,6 +663,8 @@
 0.359
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -618,7 +682,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.1617,
 "hondo": 0.0761,
@@ -642,6 +708,8 @@
 0.9651
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -658,7 +726,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2435,
 "hondo": 0.0848,
@@ -682,6 +752,8 @@
 0.5406
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -698,7 +770,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2201,
 "hondo": 0.1129,
@@ -722,6 +796,8 @@
 0.5741
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -737,7 +813,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.1753,
 "hondo": 0.0976,
@@ -761,6 +839,8 @@
 0.0907
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -776,7 +856,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.0315,
 "hondo": 0.0105,
@@ -800,10 +882,16 @@
 0.2291
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "aletear"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "golondrina",
@@ -822,6 +910,8 @@
 0.2806
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -837,7 +927,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.069,
 "hondo": 0.0305,
@@ -861,6 +953,8 @@
 0.6999
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -878,7 +972,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.3226,
 "hondo": 0.1733,
@@ -902,6 +998,8 @@
 1.9368
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -919,7 +1017,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.6523,
 "hondo": 0.3099,
@@ -943,6 +1043,8 @@
 0.1749
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -958,7 +1060,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.0793,
 "hondo": 0.0303,
@@ -982,6 +1086,8 @@
 0.5269
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -997,7 +1103,9 @@
 "flota": false,
 "una": [
 "despegar",
-"aterrizar"
+"aterrizar",
+"morir",
+"herido"
 ],
 "alto": 0.2396,
 "hondo": 0.0744,
@@ -1021,6 +1129,8 @@
 0.1757
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -1039,7 +1149,9 @@
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ],
 "alto": 0.1026,
 "hondo": 0.036,
@@ -1063,6 +1175,8 @@
 0.1859
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -1081,7 +1195,9 @@
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ],
 "alto": 0.1101,
 "hondo": 0.0389,
@@ -1107,6 +1223,8 @@
 0.8407
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1121,7 +1239,11 @@
 "licencia": "CC-BY-NC-4.0"
 },
 "calado": 0.2592,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "anime": true,
@@ -1142,6 +1264,8 @@
 0.8407
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1157,7 +1281,11 @@
 "variante": true
 },
 "calado": 0.2592,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "anime": true,
@@ -1178,6 +1306,8 @@
 0.9667
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1193,7 +1323,11 @@
 "variante": true
 },
 "calado": 0.2981,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "azulejo",
@@ -1212,6 +1346,8 @@
 0.2094
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -1230,7 +1366,9 @@
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ],
 "alto": 0.1252,
 "hondo": 0.0425,
@@ -1254,6 +1392,8 @@
 0.3038
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -1272,7 +1412,9 @@
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ],
 "alto": 0.1555,
 "hondo": 0.0558,
@@ -1296,6 +1438,8 @@
 0.162
 ],
 "clips": [
+"morir",
+"herido",
 "planear",
 "posado",
 "acicalarse",
@@ -1314,7 +1458,9 @@
 "una": [
 "despegar",
 "aterrizar",
-"saltar"
+"saltar",
+"morir",
+"herido"
 ],
 "alto": 0.0943,
 "hondo": 0.0335,
@@ -1340,6 +1486,8 @@
 1.3128
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1355,7 +1503,11 @@
 "variante": true
 },
 "calado": 0.3435,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pato",
@@ -1375,6 +1527,8 @@
 0.553
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1391,7 +1545,11 @@
 },
 "anime": true,
 "calado": 0.1707,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pata",
@@ -1411,6 +1569,8 @@
 0.553
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1427,7 +1587,11 @@
 },
 "anime": true,
 "calado": 0.1707,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "patito",
@@ -1447,6 +1611,8 @@
 0.1823
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "volar",
 "pastar",
@@ -1463,7 +1629,170 @@
 },
 "anime": true,
 "calado": 0.0698,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
+},
+{
+"id": "gallina",
+"nombre": "Gallina",
+"cient": "Gallus domesticus",
+"grupo": "Aves",
+"medida": 0.367,
+"eje": "largo",
+"centro": [
+-0.0011,
+0.2047,
+0.0021
+],
+"caja": [
+0.2085,
+0.4084,
+0.3809
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Chicken Rig",
+"fuente": "https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f",
+"licencia": "CC-BY-NC-4.0"
+},
+"anime": true
+},
+{
+"id": "gallina_blanca",
+"nombre": "Gallina blanca",
+"cient": "Gallus domesticus",
+"grupo": "Aves",
+"medida": 0.367,
+"eje": "largo",
+"centro": [
+-0.0011,
+0.2047,
+0.0021
+],
+"caja": [
+0.2085,
+0.4084,
+0.3809
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Chicken Rig",
+"fuente": "https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "gallo",
+"nombre": "Gallo",
+"cient": "Gallus domesticus",
+"grupo": "Aves",
+"medida": 0.544,
+"eje": "largo",
+"centro": [
+-0.0013,
+0.2748,
+-0.0527
+],
+"caja": [
+0.246,
+0.5485,
+0.5598
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Chicken Rig",
+"fuente": "https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "pollito",
+"nombre": "Pollito",
+"cient": "Gallus domesticus",
+"grupo": "Aves",
+"medida": 0.087,
+"eje": "largo",
+"centro": [
+-0.0003,
+0.061,
+0.0212
+],
+"caja": [
+0.0625,
+0.1216,
+0.093
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Chicken Rig",
+"fuente": "https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f",
+"licencia": "CC-BY-NC-4.0",
+"variante": true
+},
+"anime": true
 },
 {
 "id": "atun",
@@ -1482,9 +1811,15 @@
 1.503
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_vela",
@@ -1503,9 +1838,15 @@
 2.808
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_espada",
@@ -1524,9 +1865,15 @@
 3.976
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "dorado_mahi",
@@ -1545,9 +1892,15 @@
 1.2
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "barracuda",
@@ -1566,9 +1919,15 @@
 1.3
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "caballa",
@@ -1587,9 +1946,15 @@
 0.35
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "salmon",
@@ -1608,9 +1973,15 @@
 0.9
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "trucha_arcoiris",
@@ -1629,9 +2000,15 @@
 0.55
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "carpa",
@@ -1650,9 +2027,15 @@
 0.65
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "koi",
@@ -1671,9 +2054,15 @@
 0.6
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_dorado",
@@ -1692,9 +2081,15 @@
 0.18
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "lucio",
@@ -1713,9 +2108,15 @@
 0.95
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "lobina_negra",
@@ -1734,9 +2135,15 @@
 0.45
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "perca",
@@ -1755,9 +2162,15 @@
 0.3
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pirana",
@@ -1776,9 +2189,15 @@
 0.28
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "escalar",
@@ -1797,9 +2216,15 @@
 0.13
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "betta",
@@ -1818,9 +2243,15 @@
 0.075
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_payaso",
@@ -1839,9 +2270,15 @@
 0.09
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "angel_emperador",
@@ -1860,9 +2297,15 @@
 0.35
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "cirujano_azul",
@@ -1881,9 +2324,15 @@
 0.25
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "cirujano_amarillo",
@@ -1902,9 +2351,15 @@
 0.18
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_leon",
@@ -1923,9 +2378,15 @@
 0.33
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "ballesta_payaso",
@@ -1944,9 +2405,15 @@
 0.4
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_erizo",
@@ -1965,9 +2432,15 @@
 0.5
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_cofre",
@@ -1986,9 +2459,15 @@
 0.2
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_luna",
@@ -2007,9 +2486,15 @@
 2.2
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "morena",
@@ -2028,9 +2513,15 @@
 1.97
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "anguila",
@@ -2049,9 +2540,15 @@
 0.792
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pargo_rojo",
@@ -2070,9 +2567,15 @@
 0.7
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "siluro",
@@ -2091,9 +2594,15 @@
 1.9
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "bacalao",
@@ -2112,9 +2621,15 @@
 0.9
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "arapaima",
@@ -2133,9 +2648,15 @@
 2.3
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "tetra_neon",
@@ -2154,9 +2675,15 @@
 0.035
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "pez_disco",
@@ -2175,9 +2702,15 @@
 0.17
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "caballito_de_mar",
@@ -2196,9 +2729,15 @@
 0.0454
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "tiburon_blanco",
@@ -2217,9 +2756,15 @@
 4.5
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "tiburon_azul",
@@ -2238,9 +2783,15 @@
 3.0
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "tiburon_martillo",
@@ -2259,9 +2810,15 @@
 3.012
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "tiburon_ballena",
@@ -2280,9 +2837,15 @@
 9.0
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "manta",
@@ -2301,9 +2864,15 @@
 5.0
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "raya_aguila",
@@ -2322,9 +2891,15 @@
 3.222
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "raya_latigo",
@@ -2343,9 +2918,15 @@
 2.156
 ],
 "clips": [
+"morir",
+"herido",
 "nadar"
 ],
-"anime": true
+"anime": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "lobo_gris",
@@ -2365,6 +2946,8 @@
 1.6257
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -2377,7 +2960,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -2571,6 +3156,8 @@
 0.4899
 ],
 "clips": [
+"morir",
+"herido",
 "mirar",
 "olfatear",
 "asearse",
@@ -2587,7 +3174,11 @@
 "licencia": "CC-BY-4.0"
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "uapiti",
@@ -2656,6 +3247,7 @@
 2.3481
 ],
 "clips": [
+"herido",
 "jadear",
 "reposo",
 "olfatear",
@@ -2670,7 +3262,8 @@
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -3122,6 +3715,7 @@
 1.9824
 ],
 "clips": [
+"herido",
 "jadear",
 "reposo",
 "olfatear",
@@ -3136,7 +3730,8 @@
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -3167,6 +3762,7 @@
 1.6173
 ],
 "clips": [
+"herido",
 "jadear",
 "reposo",
 "olfatear",
@@ -3181,7 +3777,8 @@
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -3212,6 +3809,7 @@
 1.6833
 ],
 "clips": [
+"herido",
 "jadear",
 "reposo",
 "olfatear",
@@ -3226,7 +3824,8 @@
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -3257,6 +3856,7 @@
 0.8687
 ],
 "clips": [
+"herido",
 "jadear",
 "reposo",
 "olfatear",
@@ -3271,7 +3871,8 @@
 "atacar",
 "zarpazo",
 "embestir",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -3301,6 +3902,8 @@
 1.6257
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -3313,7 +3916,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -3345,6 +3950,8 @@
 1.6257
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -3357,7 +3964,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -3389,6 +3998,8 @@
 1.1676
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -3401,7 +4012,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -3433,6 +4046,8 @@
 0.8085
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -3445,7 +4060,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -3477,6 +4094,8 @@
 0.7254
 ],
 "clips": [
+"herido",
+"morir",
 "reposo",
 "olfatear",
 "sentarse",
@@ -3489,7 +4108,9 @@
 "caminar"
 ],
 "una": [
-"morder"
+"morder",
+"herido",
+"morir"
 ],
 "credito": {
 "autor": "Animal Animator",
@@ -3772,6 +4393,8 @@
 0.4715
 ],
 "clips": [
+"morir",
+"herido",
 "mirar",
 "olfatear",
 "asearse",
@@ -3789,7 +4412,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "raton",
@@ -3809,6 +4436,8 @@
 0.2448
 ],
 "clips": [
+"morir",
+"herido",
 "mirar",
 "olfatear",
 "asearse",
@@ -3826,7 +4455,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "carnero_blanco",
@@ -4065,6 +4698,1081 @@
 "voz": true
 },
 {
+"id": "caballo",
+"nombre": "Caballo alazán",
+"cient": "Equus caballus",
+"grupo": "Mamíferos",
+"medida": 2.423,
+"eje": "largo",
+"centro": [
+-0.0006,
+0.7757,
+0.3274
+],
+"caja": [
+0.6503,
+1.5423,
+2.6331
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "victory_mirosya",
+"perfil": "https://sketchfab.com/victory_mirosya",
+"titulo": "лошадь horse",
+"fuente": "https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530",
+"licencia": "CC-BY-4.0"
+},
+"anime": true
+},
+{
+"id": "caballo_negro",
+"nombre": "Caballo negro",
+"cient": "Equus caballus",
+"grupo": "Mamíferos",
+"medida": 2.423,
+"eje": "largo",
+"centro": [
+-0.0006,
+0.7757,
+0.3274
+],
+"caja": [
+0.6503,
+1.5423,
+2.6331
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "victory_mirosya",
+"perfil": "https://sketchfab.com/victory_mirosya",
+"titulo": "лошадь horse",
+"fuente": "https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "caballo_blanco",
+"nombre": "Caballo blanco",
+"cient": "Equus caballus",
+"grupo": "Mamíferos",
+"medida": 2.423,
+"eje": "largo",
+"centro": [
+-0.0006,
+0.7757,
+0.3274
+],
+"caja": [
+0.6503,
+1.5423,
+2.6331
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "victory_mirosya",
+"perfil": "https://sketchfab.com/victory_mirosya",
+"titulo": "лошадь horse",
+"fuente": "https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "potro",
+"nombre": "Potro",
+"cient": "Equus caballus",
+"grupo": "Mamíferos",
+"medida": 1.497,
+"eje": "largo",
+"centro": [
+-0.0003,
+0.4755,
+0.2175
+],
+"caja": [
+0.3902,
+0.9456,
+1.6221
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "victory_mirosya",
+"perfil": "https://sketchfab.com/victory_mirosya",
+"titulo": "лошадь horse",
+"fuente": "https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "perro",
+"nombre": "Labrador",
+"cient": "Canis familiaris",
+"grupo": "Mamíferos",
+"medida": 0.835,
+"eje": "largo",
+"centro": [
+-0.0072,
+0.2607,
+0.0668
+],
+"caja": [
+0.2249,
+0.5252,
+0.8414
+],
+"clips": [
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"herido",
+"morir",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Yury Misiyuk",
+"perfil": "https://sketchfab.com/Tim0",
+"titulo": "Dog",
+"fuente": "https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48",
+"licencia": "CC-BY-4.0"
+},
+"anime": true
+},
+{
+"id": "perro_negro",
+"nombre": "Labrador negro",
+"cient": "Canis familiaris",
+"grupo": "Mamíferos",
+"medida": 0.835,
+"eje": "largo",
+"centro": [
+-0.0072,
+0.2607,
+0.0668
+],
+"caja": [
+0.2249,
+0.5252,
+0.8414
+],
+"clips": [
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"herido",
+"morir",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Yury Misiyuk",
+"perfil": "https://sketchfab.com/Tim0",
+"titulo": "Dog",
+"fuente": "https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "perro_pastor",
+"nombre": "Perro pastor",
+"cient": "Canis familiaris",
+"grupo": "Mamíferos",
+"medida": 0.835,
+"eje": "largo",
+"centro": [
+-0.0072,
+0.2607,
+0.0668
+],
+"caja": [
+0.2249,
+0.5252,
+0.8414
+],
+"clips": [
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"herido",
+"morir",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Yury Misiyuk",
+"perfil": "https://sketchfab.com/Tim0",
+"titulo": "Dog",
+"fuente": "https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "cachorro",
+"nombre": "Cachorro de labrador",
+"cient": "Canis familiaris",
+"grupo": "Mamíferos",
+"medida": 0.438,
+"eje": "largo",
+"centro": [
+-0.0036,
+0.1336,
+0.0438
+],
+"caja": [
+0.1125,
+0.269,
+0.4414
+],
+"clips": [
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"herido",
+"morir",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Yury Misiyuk",
+"perfil": "https://sketchfab.com/Tim0",
+"titulo": "Dog",
+"fuente": "https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"anime": true,
+"id": "gato",
+"nombre": "Gato naranja",
+"cient": "Felis catus",
+"grupo": "Mamíferos",
+"medida": 0.516,
+"eje": "largo",
+"centro": [
+-0.0248,
+0.1378,
+-0.0286
+],
+"caja": [
+0.1395,
+0.2755,
+0.5331
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "guillaume bolis",
+"perfil": "https://sketchfab.com/guillaume.bolis.neko",
+"titulo": "3d modelling my cat: Fripouille",
+"fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+"licencia": "CC-BY-4.0"
+}
+},
+{
+"anime": true,
+"id": "gato_negro",
+"nombre": "Gato negro",
+"cient": "Felis catus",
+"grupo": "Mamíferos",
+"medida": 0.516,
+"eje": "largo",
+"centro": [
+-0.0248,
+0.1378,
+-0.0286
+],
+"caja": [
+0.1395,
+0.2755,
+0.5331
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "guillaume bolis",
+"perfil": "https://sketchfab.com/guillaume.bolis.neko",
+"titulo": "3d modelling my cat: Fripouille",
+"fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+"licencia": "CC-BY-4.0",
+"variante": true
+}
+},
+{
+"anime": true,
+"id": "gato_gris",
+"nombre": "Gato gris atigrado",
+"cient": "Felis catus",
+"grupo": "Mamíferos",
+"medida": 0.516,
+"eje": "largo",
+"centro": [
+-0.0248,
+0.1378,
+-0.0286
+],
+"caja": [
+0.1395,
+0.2755,
+0.5331
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "guillaume bolis",
+"perfil": "https://sketchfab.com/guillaume.bolis.neko",
+"titulo": "3d modelling my cat: Fripouille",
+"fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+"licencia": "CC-BY-4.0",
+"variante": true
+}
+},
+{
+"anime": true,
+"id": "gatito",
+"nombre": "Gatito",
+"cient": "Felis catus",
+"grupo": "Mamíferos",
+"medida": 0.278,
+"eje": "largo",
+"centro": [
+-0.0098,
+0.0743,
+-0.0103
+],
+"caja": [
+0.0787,
+0.1486,
+0.2864
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "guillaume bolis",
+"perfil": "https://sketchfab.com/guillaume.bolis.neko",
+"titulo": "3d modelling my cat: Fripouille",
+"fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
+"licencia": "CC-BY-4.0",
+"variante": true
+}
+},
+{
+"id": "cerdo",
+"nombre": "Cerdo",
+"cient": "Sus domesticus",
+"grupo": "Mamíferos",
+"medida": 1.746,
+"eje": "largo",
+"centro": [
+-0.0002,
+0.4404,
+0.1678
+],
+"caja": [
+0.6133,
+0.8841,
+1.7341
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "hendrikReyneke",
+"perfil": "https://sketchfab.com/hendrikReyneke",
+"titulo": "Pig",
+"fuente": "https://sketchfab.com/3d-models/pig-041ea96fc6ae4839bf9ce16f8ea4ad68",
+"licencia": "CC-BY-4.0"
+},
+"anime": true
+},
+{
+"id": "lechon",
+"nombre": "Lechón",
+"cient": "Sus domesticus",
+"grupo": "Mamíferos",
+"medida": 0.759,
+"eje": "largo",
+"centro": [
+-0.0001,
+0.1849,
+0.0833
+],
+"caja": [
+0.307,
+0.3713,
+0.754
+],
+"clips": [
+"reposo",
+"pastar",
+"descansar",
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"echarse",
+"levantarse",
+"saltar",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "hendrikReyneke",
+"perfil": "https://sketchfab.com/hendrikReyneke",
+"titulo": "Pig",
+"fuente": "https://sketchfab.com/3d-models/pig-041ea96fc6ae4839bf9ce16f8ea4ad68",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "conejo",
+"nombre": "Conejo",
+"cient": "Oryctolagus cuniculus",
+"grupo": "Mamíferos",
+"medida": 0.309,
+"eje": "largo",
+"centro": [
+0.0001,
+0.1353,
+0.072
+],
+"caja": [
+0.1558,
+0.2702,
+0.3116
+],
+"clips": [
+"reposo",
+"pastar",
+"alerta",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Rabbit Rigged",
+"fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
+"licencia": "CC-BY-4.0"
+},
+"anime": true
+},
+{
+"id": "conejo_blanco",
+"nombre": "Conejo blanco",
+"cient": "Oryctolagus cuniculus",
+"grupo": "Mamíferos",
+"medida": 0.309,
+"eje": "largo",
+"centro": [
+0.0001,
+0.1353,
+0.072
+],
+"caja": [
+0.1558,
+0.2702,
+0.3116
+],
+"clips": [
+"reposo",
+"pastar",
+"alerta",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Rabbit Rigged",
+"fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "conejo_gris",
+"nombre": "Conejo gris",
+"cient": "Oryctolagus cuniculus",
+"grupo": "Mamíferos",
+"medida": 0.309,
+"eje": "largo",
+"centro": [
+0.0001,
+0.1353,
+0.072
+],
+"caja": [
+0.1558,
+0.2702,
+0.3116
+],
+"clips": [
+"reposo",
+"pastar",
+"alerta",
+"descansar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "FourthGreen",
+"perfil": "https://sketchfab.com/FourthGreen",
+"titulo": "Rabbit Rigged",
+"fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "leon",
+"nombre": "León",
+"cient": "Panthera leo",
+"grupo": "Mamíferos",
+"medida": 2.185,
+"eje": "largo",
+"centro": [
+-0.0103,
+0.5201,
+-0.2463
+],
+"caja": [
+0.8031,
+1.0338,
+2.242
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Pebegou",
+"perfil": "https://sketchfab.com/Pebegou",
+"titulo": "Free strong lioness - 4k",
+"fuente": "https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "leona",
+"nombre": "Leona",
+"cient": "Panthera leo",
+"grupo": "Mamíferos",
+"medida": 2.185,
+"eje": "largo",
+"centro": [
+-0.0087,
+0.4909,
+-0.2463
+],
+"caja": [
+0.4362,
+0.9753,
+2.242
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Pebegou",
+"perfil": "https://sketchfab.com/Pebegou",
+"titulo": "Free strong lioness - 4k",
+"fuente": "https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "cachorro_leon",
+"nombre": "Cachorro de león",
+"cient": "Panthera leo",
+"grupo": "Mamíferos",
+"medida": 0.951,
+"eje": "largo",
+"centro": [
+-0.0036,
+0.2111,
+-0.0876
+],
+"caja": [
+0.1832,
+0.4194,
+0.9732
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Pebegou",
+"perfil": "https://sketchfab.com/Pebegou",
+"titulo": "Free strong lioness - 4k",
+"fuente": "https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "tigre",
+"nombre": "Tigre",
+"cient": "Panthera tigris",
+"grupo": "Mamíferos",
+"medida": 2.185,
+"eje": "largo",
+"centro": [
+-0.0087,
+0.4909,
+-0.2463
+],
+"caja": [
+0.4362,
+0.9753,
+2.242
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Pebegou",
+"perfil": "https://sketchfab.com/Pebegou",
+"titulo": "Free strong lioness - 4k",
+"fuente": "https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "tigre_blanco",
+"nombre": "Tigre blanco",
+"cient": "Panthera tigris",
+"grupo": "Mamíferos",
+"medida": 2.185,
+"eje": "largo",
+"centro": [
+-0.0087,
+0.4909,
+-0.2463
+],
+"caja": [
+0.4362,
+0.9753,
+2.242
+],
+"clips": [
+"morir",
+"herido",
+"reposo",
+"olfatear",
+"sentarse",
+"echarse",
+"aullar",
+"grunir",
+"morder",
+"trotar",
+"correr",
+"caminar"
+],
+"una": [
+"morder",
+"herido",
+"morir"
+],
+"credito": {
+"autor": "Pebegou",
+"perfil": "https://sketchfab.com/Pebegou",
+"titulo": "Free strong lioness - 4k",
+"fuente": "https://sketchfab.com/3d-models/free-strong-lioness-4k-84d56e6cfcf247cb8fe468312f371677",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
+"id": "elefante",
+"nombre": "Elefante asiático",
+"cient": "Elephas maximus",
+"grupo": "Mamíferos",
+"medida": 3.808,
+"eje": "largo",
+"centro": [
+-0.0399,
+1.5074,
+0.2952
+],
+"caja": [
+1.7448,
+3.0594,
+3.9364
+],
+"clips": [
+"reposo",
+"pastar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "exegetpro",
+"perfil": "https://sketchfab.com/exegetpro",
+"titulo": "Elephant CYCLE",
+"fuente": "https://sketchfab.com/3d-models/elephant-cycle-50e17ba5c2dc4e3d9ed0effc7d2f9fd5",
+"licencia": "CC-BY-4.0"
+},
+"anime": true
+},
+{
+"id": "cria_elefante",
+"nombre": "Cría de elefante",
+"cient": "Elephas maximus",
+"grupo": "Mamíferos",
+"medida": 1.655,
+"eje": "largo",
+"centro": [
+-0.0188,
+0.5895,
+0.1501
+],
+"caja": [
+0.8124,
+1.4131,
+1.7055
+],
+"clips": [
+"reposo",
+"pastar",
+"herido",
+"morir",
+"correr",
+"caminar"
+],
+"una": [
+"herido",
+"morir"
+],
+"credito": {
+"autor": "exegetpro",
+"perfil": "https://sketchfab.com/exegetpro",
+"titulo": "Elephant CYCLE",
+"fuente": "https://sketchfab.com/3d-models/elephant-cycle-50e17ba5c2dc4e3d9ed0effc7d2f9fd5",
+"licencia": "CC-BY-4.0",
+"variante": true
+},
+"anime": true
+},
+{
 "anime": true,
 "id": "cocodrilo",
 "nombre": "Aligátor americano",
@@ -4083,6 +5791,7 @@
 3.4525
 ],
 "clips": [
+"herido",
 "reposo",
 "descansar",
 "bostezar",
@@ -4100,7 +5809,8 @@
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -4129,6 +5839,8 @@
 0.0737
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "saltar"
 ],
@@ -4140,7 +5852,11 @@
 "licencia": "CC-BY-4.0"
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "anime": true,
@@ -4161,6 +5877,7 @@
 3.9782
 ],
 "clips": [
+"herido",
 "reposo",
 "descansar",
 "bostezar",
@@ -4178,7 +5895,8 @@
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -4209,6 +5927,7 @@
 3.4376
 ],
 "clips": [
+"herido",
 "reposo",
 "descansar",
 "bostezar",
@@ -4226,7 +5945,8 @@
 "atacar",
 "coletazo",
 "levantarse",
-"morir"
+"morir",
+"herido"
 ],
 "credito": {
 "autor": "AnimalMesh 3D",
@@ -4256,6 +5976,8 @@
 0.0627
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "saltar"
 ],
@@ -4268,7 +5990,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "rana_dardo_azul",
@@ -4288,6 +6014,8 @@
 0.0406
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "saltar"
 ],
@@ -4300,7 +6028,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "rana_dardo_dorada",
@@ -4320,6 +6052,8 @@
 0.0406
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "saltar"
 ],
@@ -4332,7 +6066,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 },
 {
 "id": "rana_bermeja",
@@ -4352,6 +6090,8 @@
 0.0737
 ],
 "clips": [
+"morir",
+"herido",
 "reposo",
 "saltar"
 ],
@@ -4364,6 +6104,10 @@
 "variante": true
 },
 "anime": true,
-"voz": true
+"voz": true,
+"una": [
+"morir",
+"herido"
+]
 }
 ]

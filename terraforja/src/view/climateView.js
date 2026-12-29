@@ -46,5 +46,7 @@ export class ClimateView {
       ['vaiven_frecuencia', 'giro', 'parpadeo_frecuencia'].forEach((n, i) => { l.phase[i] = wrap(l.phase[i] + c[n] * dt, Math.PI * 2); }); [u.fase_vaiven.value, u.fase_giro.value, u.fase_parpadeo.value] = l.phase; u.uOjo.value.copy(eye); u.uPixel.value = pixel;
     }
   }
+  // Racha de este momento, para el sonido: 1 = el viento medio.
+  breeze(t) { const w = this.clima; if (!w) return 1; const g = this.on ? this.gust : t * w.rafagas_frecuencia; return Math.max(0, 1 + w.rafagas * (0.6 * Math.sin(g) + 0.4 * Math.sin(g * 2.7 + 1.3))); }
   place(eye, pixel) { for (const l of this.layers) if (l.mesh.visible) { l.mesh.material.uniforms.uOjo.value.copy(eye); l.mesh.material.uniforms.uPixel.value = pixel; } }
 }

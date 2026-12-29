@@ -3,6 +3,7 @@
 Uso: python3 tools/cielo.py <script_que_lanza_wine>   (después de tools/entorno.py)
 - src/view/cielo.glsl y src/view/clima.glsl: las funciones, tal cual las escribe el programa.
 - public/entorno/cielo_ajustes.json y clima_ajustes.json: los controles, con sus nombres y explicaciones.
+- public/entorno/clima/: los sonidos del clima.
 - public/entorno/ruido_nubes.png: el ruido con el que se forman las nubes.
 - public/entorno/cielos.json: añade a cada cielo incluido sus valores.
 """
@@ -43,11 +44,11 @@ def sky_controls(s):
 CLIMA = [
     ('Intensidad', [('intensidad', 'Intensidad', 'Partículas, niebla, rayos, nieve y cambio de cielo, todo a la vez.')]),
     ('Viento', [('viento_direccion', 'Dirección (°)', 'Hacia dónde sopla.'), ('viento_fuerza', 'Fuerza (m/s)', 'Inclina la lluvia y arrastra hojas, nieve y polvo.'), ('rafagas', 'Ráfagas', ''), ('rafagas_frecuencia', 'Frecuencia de las ráfagas', '')]),
-    ('Rayos', [('rayos_activos', 'Rayos automáticos', 'Caen solos de vez en cuando, en el juego.'), ('rayos_por_minuto', 'Rayos por minuto', ''), ('rayos_energia', 'Fuerza del destello', ''), ('rayos_duracion', 'Duración (s)', ''), ('rayos_color', 'Color', '')]),
+    ('Rayos', [('rayos_activos', 'Rayos automáticos', 'Caen solos de vez en cuando.'), ('rayos_por_minuto', 'Rayos por minuto', ''), ('rayos_energia', 'Fuerza del destello', ''), ('rayos_duracion', 'Duración (s)', ''), ('rayos_color', 'Color', '')]),
     ('Niebla del clima', [('niebla_activa', 'Con niebla', 'La cantidad y el color se cambian arriba, en Luz y niebla.'), ('niebla_cielo', 'Sobre el cielo', 'Cuánto tapa el horizonte y las nubes.'), ('niebla_densidad_altura', 'Niebla baja', 'Capa pegada al suelo, en el juego.'), ('niebla_altura', 'Hasta qué altura (m)', 'Altura de la niebla baja.')]),
     ('Suelo: nieve y agua', [('nieve_suelo', 'Nieve acumulada', 'Cubre lo que mira hacia arriba. No cae bajo techo.'), ('nieve_color', 'Color de la nieve', ''), ('humedad', 'Suelo mojado', ''), ('charcos', 'Charcos', 'Necesita suelo mojado.')]),
     ('Fenómenos del cielo', [('aurora', 'Aurora boreal', 'Se ve de noche.'), ('aurora_color_a', 'Aurora: color de abajo', ''), ('aurora_color_b', 'Aurora: color de arriba', ''), ('arcoiris', 'Arcoíris', 'Sale en el lado contrario al sol, y mejor con el sol bajo.'), ('tornado', 'Tornado', ''), ('tornado_azimut', 'Dirección del tornado (°)', '')]),
-    ('Sonido (en el juego)', [('sonido_volumen', 'Volumen general', ''), *((f'sonido_{k}', n, '') for k, n in (('lluvia', 'Lluvia'), ('viento', 'Viento'), ('truenos', 'Truenos'), ('granizo', 'Granizo'), ('arena', 'Arena'), ('fuego', 'Fuego'), ('grillos', 'Grillos'), ('pajaros', 'Pájaros'), ('estruendo', 'Estruendo')))]),
+    ('Sonido', [('sonido_volumen', 'Volumen general', ''), *((f'sonido_{k}', n, '') for k, n in (('lluvia', 'Lluvia'), ('viento', 'Viento'), ('truenos', 'Truenos'), ('granizo', 'Granizo'), ('arena', 'Arena'), ('fuego', 'Fuego'), ('grillos', 'Grillos'), ('pajaros', 'Pájaros'), ('estruendo', 'Estruendo')))]),
 ]
 CAPA = [('activa', 'Activa', ''), ('forma', 'Forma', ''), ('densidad', 'Cantidad', 'Partículas alrededor de la cámara.'), ('area', 'Zona alrededor de la cámara (m)', ''), ('altura', 'Altura de la zona (m)', ''), ('velocidad', 'Velocidad de caída (m/s)', 'En negativo, suben.'), ('variacion_velocidad', 'Variación de velocidad', ''), ('influencia_viento', 'Cuánto la arrastra el viento', ''), ('vaiven', 'Vaivén', ''), ('vaiven_frecuencia', 'Rapidez del vaivén', ''), ('giro', 'Giro', ''), ('volteo', 'Volteo', 'Como una hoja que da vueltas al caer.'), ('tamano', 'Tamaño (m)', ''), ('variacion_tamano', 'Variación de tamaño', ''), ('estiramiento', 'Estiramiento', 'Alarga la partícula en la dirección en que cae.'), ('suavidad', 'Suavidad', ''), ('color_a', 'Color', ''), ('color_b', 'Segundo color', 'Cada partícula sale entre uno y otro.'), ('opacidad', 'Opacidad', ''), ('brillo', 'Brillo propio', 'Para brasas, luciérnagas o magia.'), ('parpadeo', 'Parpadeo', ''), ('parpadeo_frecuencia', 'Rapidez del parpadeo', ''), ('aditivo', 'Sumar luz', 'Para cosas que brillan.'), ('choca', 'Choca con el suelo y los techos', 'En el juego.'), ('salpicaduras', 'Salpicaduras', 'En el juego.'), ('salpicadura_tamano', 'Tamaño de las salpicaduras', ''), ('salpicadura_duracion', 'Duración de las salpicaduras', '')]
 
@@ -69,6 +70,7 @@ with tempfile.TemporaryDirectory() as d:
     json.dump(sky_controls(s), open(f'{PUB}/cielo_ajustes.json', 'w'), ensure_ascii=False, separators=(',', ':'))
     clima, capa = read('clima/clima.gd'), read('clima/clima_capa.gd')
     json.dump({'clima': [{'titulo': t, 'campos': [field(clima, *f) for f in l]} for t, l in CLIMA], 'capa': [field(capa, *f) for f in CAPA]}, open(f'{PUB}/clima_ajustes.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+    shutil.copytree(f'{d}/e/godot/entorno/clima/sonidos', f'{PUB}/clima', dirs_exist_ok=True, ignore=shutil.ignore_patterns('*.import'))
     shutil.copy(f'{d}/e/godot/entorno/ruido_nubes.png', f'{PUB}/ruido_nubes.png')
 L = json.load(open(f'{PUB}/cielos.json'))
 # Un clima neutro, que no cambia el cielo: los cielos listos lo usan para llevar aurora, partículas o sonidos.

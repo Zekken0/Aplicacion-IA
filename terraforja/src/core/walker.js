@@ -17,6 +17,7 @@ export class Walker {
     const swim = !this.onWater && w !== null && w - g > DEEP && p[1] - EYES < w - 1, l = Math.hypot(forward, side) || 1, sin = Math.sin(yaw), cos = Math.cos(yaw), under = swim && p[1] < w - 0.2;
     const speed = (swim ? 3 : 5) * (fast ? 1.9 : 1) * dt, dive = swim && (under || Math.abs(pitch) > 0.45) ? Math.cos(pitch) : 1;
     p[0] = clamp(p[0] + ((-sin * forward * dive + cos * side) / l) * speed, -m, m); p[2] = clamp(p[2] + ((-cos * forward * dive - sin * side) / l) * speed, -m, m);
+    if (this.world.solid) { const q = this.world.solid(p[0], p[2], p[1] - EYES); p[0] = clamp(q[0], -m, m); p[2] = clamp(q[1], -m, m); }
     const wasAbove = w !== null && before[1] - EYES >= w - 0.3; g = this.world.ground(p[0], p[2]); w = this.world.water(p[0], p[2]);
     let splash = 0;
     if (swim && w !== null) {

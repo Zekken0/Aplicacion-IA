@@ -1,3 +1,4 @@
+import { solidKind, trunkOf, trunkMesh } from '../core/trunk.js';
 import { tuneSkyFiles } from '../core/skyTune.js';
 import * as THREE from 'three';
 import { toGlb } from '../assets/importer.js';
@@ -142,6 +143,10 @@ export async function exportMap(engine, map, view, { base, refOk, layerBytes, en
         tex.push(n);
       }
       m.obj = { ...partsToObj(a.parts, f, (i) => tex[i]), textures, materials: a.parts.map((p, i) => materialInfo(p, f, i, tex[i])) };
+    }
+    if (a.collision && (engine === 'unity' || engine === 'unreal') && solidKind(a) === 'arbol' && trunkOf(a)) {
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(trunkMesh(trunkOf(a)), 3)); geometry.computeVertexNormals(); const part = { geometry, material: new THREE.MeshStandardMaterial() };
+      if (engine === 'unity') m.trunk = partsToObj([part], `${f}_tronco`).obj.replace(/^(mtllib|usemtl) .*\n/gm, ''); else m.trunkGlb = await toGlb(new THREE.Mesh(geometry, part.material));
     }
     models.set(a.id, m);
   }

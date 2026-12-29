@@ -204,6 +204,7 @@ describe('ajustes del cielo y del clima', async () => {
   });
   it('un cambio gana al clima, y el clima guarda viento y capas', () => {
     const val = v({ ajustes: { cielo: { cloud_cover: 0.11 }, clima: { viento_fuerza: 9, rayos_activos: 1 }, capas: [{ densidad: 777 }], capasNuevas: 1 } }), e = effectiveSky(parseSky(fog.entorno, fog.tiempo), val), t = str(tuneSkyFiles(files(fog), val).get('godot/entorno/clima.tscn'));
+    for (const f of JSON.parse(readFileSync('public/entorno/clima_ajustes.json', 'utf8')).clima.flatMap((g) => g.campos)) expect(e.clima, f.k).toHaveProperty(f.k); // ningún control se queda sin valor
     expect(e.cielo.cloud_cover).toBe(0.11); expect(e.capas.length).toBe(parseSky(fog.entorno, fog.tiempo).clima.capas.length + 1); expect(t).toMatch(/cielo_clima = .*"cloud_cover": 0\.11/); expect(t).toContain('viento_fuerza = 9.0'); expect(t).toContain('rayos_activos = true'); expect(t).toContain('densidad = 777\n'); expect(t).toContain(`name="Particulas${e.capas.length}"`); expect((t.match(/viento_fuerza/g) || []).length).toBe(1);
   });
   it('con el sol bajo el horizonte alumbra la luna', () => { const val = v({ sunElevation: -12 }), o = tuneSkyFiles(files(day), val), s = momentScene({ values: val }, o, 'res://m', '1_x'); expect(str(o.get('godot/entorno/cielo_environment.tres'))).toContain('follow_light = false'); const y = Number(s.find(([f]) => f === '1_x.tscn')[1].match(/Transform3D\(([^)]*)\)/)[1].split(',')[5]); expect(y).toBeGreaterThan(0.3); expect(s.some(([f]) => f === '1_x_sombra.tres')).toBe(true); expect(flip(flip(33))).toBeCloseTo(33); });
@@ -214,4 +215,17 @@ describe('ajustes del cielo y del clima', async () => {
     const a = night(0), b = night(1); expect(a).toContain('name="Particulas1"'); expect(a).toContain('sonido_grillos = 0.6'); expect(a).toMatch(/tonemap_exposure": 5\.5/); expect(a).toMatch(/^luz_arriba = Vector3\(0\.04/m); expect(a).toMatch(/^sol_energia = 0\.18$/m); expect(b).toContain('rayos_activos = true'); expect(b).toContain('estiramiento = 45');
   });
   it('los datos del ciclo llevan los cambios', () => { const val = v({ ajustes: { cielo: { cloud_speed: 7 } } }); expect(cycleData({ name: 'x', values: val }, tuneSkyFiles(files(day), val), '')).toContain('"cloud_speed": 7.0'); });
+});
+
+describe('colisión de árboles y sonido del clima', async () => {
+  const { trunkOf, trunkMesh, sliceCircles, Solids } = await import('../src/core/trunk.js'), { climateGoals } = await import('../src/climateSound.js'), { Walker } = await import('../src/core/walker.js'), THREE = await import('three');
+  const cyl = (r, h, x, y) => new THREE.CylinderGeometry(r, r, h, 12, 4).translate(x, y, 0).toNonIndexed(), tree = { kind: 'mesh', plant: { kind: 'modelo' }, parts: [{ geometry: cyl(0.4, 8, 0, 4), material: { name: 'Corteza' } }, { geometry: new THREE.SphereGeometry(3, 12, 8).translate(0, 7, 0).toNonIndexed(), material: { name: 'Hojas' } }] };
+  it('del árbol solo queda el tronco', () => { const t = trunkOf(tree); expect(t.length).toBeGreaterThan(4); for (const c of t) { expect(c.r).toBeCloseTo(0.4, 1); expect(Math.hypot(c.x, c.z)).toBeLessThan(0.05); } expect(trunkMesh(t).length).toBe(t.length * 8 * 27); });
+  it('dos troncos dan dos círculos y un modelo sin tronco ninguno', () => { const l = sliceCircles([cyl(0.3, 4, -1, 2).attributes.position.array, cyl(0.3, 4, 1, 2).attributes.position.array], 0, 4, 4); expect(l.length).toBe(8); expect(trunkOf({ kind: 'mesh', parts: [tree.parts[1]] })).toBe(null); });
+  it('al caminar se rodea el tronco, también agrandado y movido', () => {
+    const s = new Solids(); s.add(trunkOf(tree), new THREE.Matrix4().compose(new THREE.Vector3(10, 2, 5), new THREE.Quaternion(), new THREE.Vector3(2, 2, 2)).elements);
+    const w = new Walker({ ground: () => 2, water: () => null, limit: 100, solid: (x, z, f) => s.push(x, z, f) }); w.place(10, 9); for (let i = 0; i < 300; i++) w.step(1 / 60, { forward: 1 }); // hacia -Z, contra el tronco
+    expect(w.p[2]).toBeGreaterThan(5 + 0.8 + 0.25); w.place(11.8, 9); for (let i = 0; i < 100; i++) w.step(1 / 60, { forward: 1 }); expect(w.p[2]).toBeLessThan(2); // bajo la copa se pasa
+  });
+  it('la lluvia pasa de suave a fuerte y la intensidad baja todo', () => { const c = { sonido_volumen: 1, intensidad: 1, sonido_lluvia: 0.2, sonido_viento: 0.5 }; expect(climateGoals(c).lluvia_suave).toBeGreaterThan(climateGoals(c).lluvia_fuerte); expect(climateGoals({ ...c, sonido_lluvia: 1 }).lluvia_suave).toBe(0); expect(climateGoals({ ...c, intensidad: 0 }).viento).toBe(0); });
 });

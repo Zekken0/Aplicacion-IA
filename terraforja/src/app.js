@@ -12,6 +12,9 @@ import { GRASS_DEFAULT } from './core/grass.js';
 import { ENV_DEFAULT, VALUES, skyKey, cycleAt } from './core/moments.js';
 import { parseSky, effectiveSky, hasTuning, flip, MOON } from './core/skyTune.js';
 import { dirOf } from './view/liveSky.js';
+import { ClimateSound } from './climateSound.js';
+import { Solids, trunkOf } from './core/trunk.js';
+import { flattenItems } from './export/common.js';
 import { effect, readEffects, presetEffects, tuneWaterBy } from './core/effects.js';
 import { ZONES, newZone, localEffect } from './core/zones.js';
 import { readValues, writeProject } from './core/paint.js';
@@ -49,7 +52,7 @@ export class App extends EventTarget {
     this.skies = new Map(); this.horizonParts = new Map(); this.cycle = null;
     this.follow = true; this.placing = null; this.file = null; this.savedAt = null; this.dirtyFlag = false;
     this.view.onFrame = (dt) => this.frame(dt); this.view.rig.onStopWalk = () => { this.sound.stop(); this.emit('mode'); };
-    this.sound = new WaterSound(); this.view.waterAt = (x, z) => this.waterAt(x, z);
+    this.weatherSound = new ClimateSound(); this.view.onThunder = () => this.weatherSound.thunder(); this.sound = new WaterSound(); this.view.waterAt = (x, z) => this.waterAt(x, z);
     this.bodies = []; this.water = 'mar'; this.zoneDraw = null; this.farTrees = []; // agua elegida en el panel; zona que se está creando; árboles de fuera del mapa
     this.view.rig.onSplash = (x, z, f) => this.splash(x, z, f); this.picking = false;
     this.bindInput(canvas); this.bindGizmo();
@@ -549,8 +552,10 @@ export class App extends EventTarget {
   defaultStart() { const e = this.doc.env, m = [...this.doc.objects.values()].find((o) => this.doc.assets.get(o.asset)?.kind === 'marker'), t = this.view.rig.target; return e.inicio || (m ? [m.p[0], m.p[2]] : [t.x, t.z]); }
   startTest([x, z]) {
     this.cancelPick(); this.doc.env.inicio = [x, z]; this.setDirty(); this.view.setBrush(null);
-    this.sound.start().catch((e) => console.error(e)); this.view.rig.startWalk(x, z); this.emit('mode');
+    this.buildSolids(); this.sound.start().catch((e) => console.error(e)); this.view.rig.startWalk(x, z); this.emit('mode');
   }
+  // En la prueba se choca con los troncos y las rocas marcados como sólidos.
+  buildSolids() { const s = new Solids(); for (const { asset, m } of flattenItems(this.doc)) if (asset.collision && trunkOf(asset)) s.add(trunkOf(asset), m.elements); this.view.solids = s; }
   // Punto con más fondo del agua elegida, sin alejarse mucho de donde se mira.
   deepest() {
     const c = this.view.rig.target, T = this.doc.terrain, n = 110, body = this.body; let best = null;
@@ -694,6 +699,7 @@ export class App extends EventTarget {
   }
   // Un paso de pincel por fotograma, no por evento: el trazo es uniforme.
   frame(dt) {
+    const V = this.view, walls = V.zones.reduce((k, o) => (o.amb.clima ? k : Math.max(k, V.weights.get(o.id) || 0)), 0); this.weatherSound.update(dt, V.wet ? null : V.climate.clima, V.climate.breeze(V.fxTime || 0), walls, !!this.doc && document.hasFocus());
     if (this.sound.ctx?.state === 'running') { this.near = (this.near || 0) - dt; if (this.near <= 0) { this.near = 0.15; this.nearInfo = this.nearWater(); } this.sound.update(dt, this.preview ? this.waterValues : this.nearInfo.values, this.preview ? { water: 0, shore: 0, inside: this.nearInfo.inside } : this.nearInfo); }
     const cyc = this.cycle ? this.stepCycle(dt) : false, s = this.stroke; if (!s) return cyc;
     if (this.mode === 'scatter') { this.scatterStep(s); return true; }

@@ -14,7 +14,7 @@ public static class TerraForjaImporter
     [Serializable] class Agua { public bool activa; public float nivel; }
     [Serializable] class Ciclo { public bool activo; public float segundos, cambio; public int inicial; public CicloAmbiente.Momento[] momentos; }
     [Serializable] class Mat { public string nombre, textura, color; public float recorte, opacidad; public bool dosCaras; }
-    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
+    [Serializable] class Recurso { public string nombre, tipo, modelo, prefab, tronco; public bool colision; public Mat[] materiales; public CicloAmbiente.Propiedad[] agua; }
     [Serializable] class Objeto { public int recurso; public string nombre; public bool sembrado; public float[] p, q, s; public Efecto[] detalle; }
     [Serializable] class Zona { public string nombre; public float[] p, q, s; public float transicion; public bool clima; public Efecto[] efectos; }
     [Serializable] class Efecto
@@ -551,7 +551,16 @@ public static class TerraForjaImporter
             go.transform.localRotation = new Quaternion(o.q[0], o.q[1], o.q[2], o.q[3]);
             go.transform.localScale = Vector3.Scale(escala, V(o.s));
             if (r.colision && !propio)
-                foreach (var f in go.GetComponentsInChildren<MeshFilter>()) f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
+            {
+                // Los árboles chocan solo con el tronco: así se puede pasar entre las hojas.
+                var tronco = string.IsNullOrEmpty(r.tronco) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + r.tronco);
+                var soloTronco = tronco != null ? tronco.GetComponentInChildren<MeshFilter>() : null;
+                foreach (var f in go.GetComponentsInChildren<MeshFilter>())
+                {
+                    f.gameObject.AddComponent<MeshCollider>().sharedMesh = soloTronco != null ? soloTronco.sharedMesh : f.sharedMesh;
+                    if (soloTronco != null) break;
+                }
+            }
             if (o.sembrado) GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
         for (int i = 0; i < pendientes.Count; i++) foreach (var d in pendientes[i].Value.detalle) Detalle(pendientes[i].Key, d, gen, i);

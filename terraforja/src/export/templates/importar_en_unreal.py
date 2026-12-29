@@ -38,9 +38,11 @@ def importar_malla(relativo):
     return None
 
 
-def solida(malla):
-    """Colisión con la forma exacta de la malla."""
+def solida(malla, tronco=None):
+    """Colisión con la forma exacta de la malla o, en los árboles, solo con su tronco."""
     try:
+        if tronco:
+            malla.set_editor_property("complex_collision_mesh", tronco)
         cuerpo = malla.get_editor_property("body_setup")
         cuerpo.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         activos.save_loaded_asset(malla)
@@ -168,7 +170,7 @@ def objetos(paso):
             if activo is None:
                 activo = importar_malla(info["modelo"])
                 if activo and info["colision"]:
-                    solida(activo)
+                    solida(activo, importar_malla(info["tronco"]) if info.get("tronco") else None)
             recursos[r] = activo
         activo = recursos[r]
         if activo is None:

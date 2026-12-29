@@ -21,7 +21,7 @@ export function parseSky(environment, weather) {
   const env = text(environment), cielo = {}; for (const m of env.matchAll(/^shader_parameter\/(\w+) = (?!ExtResource)(.+)$/gm)) cielo[m[1]] = parse(m[2]);
   cielo.exposicion = Number(env.match(/^tonemap_exposure = ([\d.]+)/m)?.[1] ?? 1); cielo.cloud_hd = 1;
   if (!weather) return { cielo, clima: null };
-  const parts = text(weather).split(LAYER), head = props(parts[0]), capas = []; for (let i = 1; i < parts.length; i += 2) capas.push(props(parts[i + 1].split('\n[node')[0]));
+  const parts = text(weather).split(LAYER), head = { sonido_volumen: 1, ...props(parts[0]) }, capas = []; for (let i = 1; i < parts.length; i += 2) capas.push(props(parts[i + 1].split('\n[node')[0]));
   const over = dict(parts[0].match(/^cielo_clima = (\{.*\})$/m)?.[1] || ''), exp = dict(parts[0].match(/^entorno_clima = (\{.*\})$/m)?.[1] || '').tonemap_exposure;
   return { cielo, clima: { valores: head, cielo: exp ? { ...over, exposicion: exp } : over, capas } };
 }

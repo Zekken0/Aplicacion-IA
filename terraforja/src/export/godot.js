@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LIGHT } from '../core/zones.js';
+import { trunkOf } from '../core/trunk.js';
 import { makePortable } from './portable.js';
 import { flattenItems, round, slug, uniqueNamer } from './common.js';
 import { pitchOf, gameGrass } from '../core/grass.js';
@@ -20,6 +21,7 @@ const b64 = (typed) => { const u = new Uint8Array(typed.buffer, typed.byteOffset
 const color = (hex, a = 1) => { const n = parseInt(hex.slice(1), 16); return `Color(${round((n >> 16) / 255, 4)}, ${round(((n >> 8) & 255) / 255, 4)}, ${round((n & 255) / 255, 4)}, ${a})`; };
 const row = (e) => [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]];
 export const transform3D = (e) => `Transform3D(${[...row(e), e[12], e[13], e[14]].map((v) => round(v, 6)).join(', ')})`;
+const trunks = (a) => `PackedFloat32Array(${trunkOf(a).flatMap((c) => [c.x, c.z, c.r, c.y0, c.y1].map((v) => round(v, 4))).join(', ')})`;
 const quote = (s) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 const nodeName = (s) => s.replace(/[.:@/"%\\]/g, '_').trim() || 'Objeto';
 
@@ -116,13 +118,13 @@ pasto = PackedByteArray("${hasGrass ? b64(t.grass) : ''}")
           shape = `puntos = PackedFloat32Array(${f(xz)})\ntriangulos = PackedInt32Array(${g.index.join(', ')})\ncajas = PackedFloat32Array(${f(boxes.flat())})\nprofundidad = ${round(Math.max(3, y - min + 2))}`;
         }
         nodes.push(`[node name=${n} type="Node3D" parent="Objetos"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, ${[12, 13, 14].map((q) => round(i.m.elements[q], 4)).join(', ')})\nscript = ${addExt('Script', `${base}/superficie_agua.gd`)}\n${shape}`, `[node name="Agua" parent="Objetos/${n.slice(1, -1)}" instance=${waterScene(a.file.toLowerCase(), values, !!a.points)}]`);
-      } else { const s = scene(i.asset); nodes.push(`[node name=${n} parent="Objetos"${i.asset.collision && !s.own ? ' groups=["tf_colision"]' : ''} instance=${s.ext}]\n${tr}`); }
+      } else { const s = scene(i.asset); nodes.push(`[node name=${n} parent="Objetos"${i.asset.collision && !s.own ? ' groups=["tf_colision"]' : ''} instance=${s.ext}]\n${tr}${i.asset.collision && !s.own && trunkOf(i.asset) ? `\nmetadata/troncos = ${trunks(i.asset)}` : ''}`); }
     }
   }
   if (scattered.size) {
     const sDis = addExt('Script', `${base}/dispersion.gd`), uniq = uniqueNamer();
     nodes.push('[node name="Vegetacion" type="Node3D" parent="."]');
-    for (const [a, list] of scattered) nodes.push(`[node name=${quote(uniq(nodeName(a.name)))} type="Node3D" parent="Vegetacion"]\nscript = ${sDis}\nescena = ${scene(a).ext}\ncolision = ${!!a.collision}\ntransformaciones = PackedFloat32Array(${list.flatMap(({ m: { elements: e } }) => [...row(e), e[12], e[13], e[14]].map((v) => round(v, 4))).join(', ')})`);
+    for (const [a, list] of scattered) nodes.push(`[node name=${quote(uniq(nodeName(a.name)))} type="Node3D" parent="Vegetacion"]\nscript = ${sDis}\nescena = ${scene(a).ext}\ncolision = ${!!a.collision}${a.collision && trunkOf(a) ? `\ntroncos = ${trunks(a)}` : ''}\ntransformaciones = PackedFloat32Array(${list.flatMap(({ m: { elements: e } }) => [...row(e), e[12], e[13], e[14]].map((v) => round(v, 4))).join(', ')})`);
   }
   const V = ctx.fx.volfog;
   if (V.on) {

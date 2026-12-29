@@ -14,6 +14,19 @@ func _ready() -> void:
 
 
 func _colisionar(n: Node) -> void:
+	# Un árbol choca con su tronco: x, z, radio, desde y hasta qué altura, por cada tramo.
+	if n is Node3D and n.has_meta("troncos"):
+		var t: PackedFloat32Array = n.get_meta("troncos")
+		var cuerpo := StaticBody3D.new()
+		for i in range(0, t.size(), 5):
+			var tramo := CollisionShape3D.new()
+			tramo.shape = CylinderShape3D.new()
+			tramo.shape.radius = t[i + 2]
+			tramo.shape.height = t[i + 4] - t[i + 3]
+			tramo.position = Vector3(t[i], (t[i + 3] + t[i + 4]) * 0.5, t[i + 1])
+			cuerpo.add_child(tramo)
+		n.add_child(cuerpo)
+		return
 	for h in n.get_children():
 		_colisionar(h)
 	if n is MeshInstance3D and n.mesh:

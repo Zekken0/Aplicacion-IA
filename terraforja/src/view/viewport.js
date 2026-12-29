@@ -42,7 +42,7 @@ export class Viewport {
     this.lamps = Array.from({ length: 8 }, () => new THREE.PointLight('#ffd9a0', 0, 18));
     this.scene.add(this.sky.mesh, this.horizon.group, this.around.group, this.terrainView.group, this.grass.mesh, this.objects.group, this.water.mesh, this.water.drops, this.weather.group, this.climate.group, this.fire.mesh, this.sun, this.sun.target, this.hemi, this.ghost, this.overlay, ...this.lamps);
     const self = this;
-    this.rig = new CameraRig(this.camera, canvas, { world: { ground: (x, z) => (this.t ? this.t.heightAt(x, z) : 0), water: (x, z) => this.waterSurface(x, z), get limit() { return self.t ? self.t.size / 2 : 100; } }, changed: () => { this.moved = true; this.invalidate(); } });
+    this.rig = new CameraRig(this.camera, canvas, { world: { ground: (x, z) => (this.t ? this.t.heightAt(x, z) : 0), water: (x, z) => this.waterSurface(x, z), solid: (x, z, feet) => (this.solids ? this.solids.push(x, z, feet) : [x, z]), get limit() { return self.t ? self.t.size / 2 : 100; } }, changed: () => { this.moved = true; this.invalidate(); } });
     this.gizmo = new TransformControls(this.camera, canvas); this.pivot = new THREE.Object3D();
     this.helper = this.gizmo.getHelper(); this.scene.add(this.pivot, this.helper); this.gizmo.addEventListener('change', () => this.invalidate());
     this.gizmo.size = 0.9;
@@ -73,6 +73,7 @@ export class Viewport {
     if (this.fxMoves && (this.heavy || 0) < 4 && document.hasFocus() && now - this.lastInput < 8000 && now - (this.lastFx || 0) > 32) { this.lastFx = now; this.onlyWater = !this.need; this.need = true; }
     this.fxTime = (this.fxTime || 0) + dt;
     if (this.live.step(now, dt, document.hasFocus() && now - this.lastInput < 60000)) { this.sky.refresh(); this.need = true; }
+    if (this.storm(dt, document.hasFocus() && now - this.lastInput < 60000)) this.need = true;
     const a = this.rig.tick(dt), b = this.onFrame(dt);
     if (!this.need && !a && !b) { this.streak = 0; return; }
     if (this.fxMoves) this.advance(Math.min((now - (this.lastDraw || now)) / 1000, 0.1)); this.lastDraw = now;
@@ -170,11 +171,19 @@ export class Viewport {
     if (this.look) this.mix();
     this.setShadows(); this.shadowAt.set(1e9, 0, 0); this.invalidateShadows();
   }
+  // Rayos del clima: caen solos, iluminan la escena un instante y avisan para que suene el trueno.
+  storm(dt, awake) {
+    const c = this.climate.clima, B = (this.bolt ||= { t: 1e9, next: 2 }), u = this.sky.uniforms.uRayo.value; B.t += dt; if (!c) { if (u.x) { u.x = 0; this.hemi.intensity = this.look?.ambient ?? 1; return true; } return false; }
+    if (awake && c.rayos_activos && c.intensidad > 0 && (B.next -= dt * c.intensidad) <= 0) { this.strike(); B.next = (60 / c.rayos_por_minuto) * (0.4 + Math.random() * 1.2); }
+    const long = c.rayos_duracion, t = B.t / long, k = t > 2 ? 0 : Math.max(Math.exp(-t * 5), t > 0.45 ? 0.7 * Math.exp(-(t - 0.45) * 5) : 0) * c.rayos_energia; if (!k && !u.x) return false; // dos pulsos: el rayo y su réplica
+    u.x = k * (this.skyGain || 1); this.hemi.intensity = (this.look?.ambient ?? 1) + k * 0.28; return true;
+  }
+  strike(az = Math.random() * 6.2832, seed = Math.floor(Math.random() * 200)) { const c = this.climate.clima, u = this.sky.uniforms; if (!c) return; (this.bolt ||= { next: 2 }).t = 0; u.uRayo.value.set(0, az, seed, 0); u.uRayoColor.value.setRGB(...c.rayos_color.slice(1), THREE.SRGBColorSpace); this.onThunder?.(); this.invalidate(); }
   get pixel() { return (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.canvas.height); } // lo que mide un píxel a un metro
   // Suelo mojado, nieve y charcos: lo que pidan el clima del cielo o los efectos, lo mayor de los dos.
   wetGround() { const f = this.fxBase, g = this.ground; if (f) surface.uFxClima.value.set(Math.max(g[0], f.rain.on ? f.rain.mojado : 0), Math.max(g[1], f.snow.on ? f.snow.cuajada : 0), Math.max(g[2], f.rain.on ? f.rain.charcos : 0), 0); }
   setClimate(eff, look, gain) {
-    const c = eff?.clima, k = c?.intensidad || 0; this.climate.set(eff, [look.sun.r, look.sun.g, look.sun.b].map((x) => (x * look.power) / Math.PI), gain); this.ground = c ? [c.humedad * k, c.nieve_suelo * k, c.charcos * k] : [0, 0, 0];
+    this.skyGain = gain; const c = eff?.clima, k = c?.intensidad || 0; this.climate.set(eff, [look.sun.r, look.sun.g, look.sun.b].map((x) => (x * look.power) / Math.PI), gain); this.ground = c ? [c.humedad * k, c.nieve_suelo * k, c.charcos * k] : [0, 0, 0];
     if (this.fxBase) this.setEffects(this.fxBase); if (c) this.climate.update(0, this.camera.position, this.pixel); this.invalidate();
   }
   setShadows() { const f = this.fx?.shadows, s = this.sun.shadow; this.renderer.shadowMap.enabled = this.sun.castShadow = this.q.shadow > 0 && f?.on !== false; s.intensity = f?.fuerza ?? 1; s.radius = f?.suavidad ?? 1; }

@@ -1,7 +1,7 @@
 {
   "name": "terraforja",
   "productName": "TerraForja",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Editor de mapas y terrenos para Godot, Unity y Unreal",
   "author": "TerraForja",
   "private": true,

@@ -15,13 +15,22 @@
 #   $Lobo/Cerebro.activo = false                 lo mueves tu
 #   $Lobo/Cerebro.ir_a(Vector3(10, 0, 4))        que vaya a un sitio
 #   $Lobo/Cerebro.asustar(granada.global_position)
-#   $Lobo/Cerebro.morir()
-#   $Lobo/Cerebro.ataco.connect(func(a_quien): ...)   el cerebro no hace dano a nadie: solo avisa
+#
+# Vida y dano:
+#   $Lobo/Cerebro.herir(20, $Jugador)            le quita 20 de vida: se queja, y huye o se defiende. A 0, muere
+#   $Lobo/Cerebro.curar(10)                      $Lobo/Cerebro.vida     lo que le queda
+#   preload("cerebro.gd").herir_cerca(sitio, 3.0, 50.0)          a todos los que haya a 3 m (una explosion, un espadazo)
+#   preload("cerebro.gd").apuntado(desde, direccion, 60.0)       el animal al que apunta una flecha o un disparo (o null)
+#   $Lobo/Cerebro.murio.connect(func(de_quien): ...)             para dar carne, puntos, experiencia...
+#   $Lobo/Cerebro.ataco.connect(func(a_quien): ...)
+#   Si tu jugador tiene una funcion herir(cuanto, de_quien), los animales que se defienden se la llamaran al golpearle.
 extends Node3D
 
 signal estado_cambiado(estado: String)
 signal ataco(a_quien: Node3D)
 signal asustado(de_donde: Vector3)
+signal herido(cuanto: float, de_quien: Node3D)
+signal murio(de_quien: Node3D)
 
 enum Tipo { TIERRA, SALTA, SUELO, VUELA, NADA }
 enum Agua { EVITA, VADEA, FLOTA, VIVE }
@@ -46,6 +55,17 @@ enum Jugador { HUIR, IGNORAR, DEFENDERSE }
 @export var solido := true
 @export_flags_3d_physics var capas_obstaculos := 1
 @export_range(5.0, 80.0, 1.0, "degrees") var cuesta_maxima := 38.0
+@export_group("Vida")
+## La vida que tiene. 0 = no se le puede hacer dano.
+@export_range(0.0, 2000.0, 1.0, "or_greater") var vida_maxima := 0.0
+## Lo que quita cada golpe suyo.
+@export_range(0.0, 500.0, 0.5, "or_greater") var dano := 0.0
+## Los cazadores hieren de verdad a sus presas. Si lo quitas, solo las persiguen.
+@export var peleas := true
+## Segundos que queda el cuerpo antes de desaparecer. 0 = para siempre.
+@export_range(0.0, 600.0, 1.0, "or_greater", "suffix:s") var cuerpo_dura := 25.0
+## Muestra una barra encima cuando esta herido.
+@export var barra_de_vida := false
 @export_group("De su especie")
 @export var agua := Agua.EVITA
 @export var andar := 1.0
@@ -98,6 +118,8 @@ static var _sustos: Array = []
 static var _sustos_en := -100000
 
 var estado := "quieto"
+var vida := 0.0
+var muerto := false
 var velocidad_actual := 0.0
 
 var _yo: Node3D
@@ -156,6 +178,13 @@ var _curioso := false
 var _tono := Color.WHITE
 var _p0 := Vector3.ZERO  # aterrizaje: de donde sale y a que velocidad
 var _v0 := Vector3.ZERO
+var _golpe := 0.0  # segundos que le queda de encajar o dar un golpe, sin moverse
+var _sin_golpes := 99.0
+var _acecha := 0.0  # segundos que puede seguir acercandose despacio, sin que le note la presa
+var _enfado: Node3D  # quien le ha herido
+var _muerto_hace := 0.0
+var _barra: MeshInstance3D
+var _solido: Node3D
 
 
 func _ready() -> void:
@@ -171,6 +200,7 @@ func _ready() -> void:
 
 func _empezar() -> void:
 	_ser_uno_mismo()
+	vida = vida_maxima
 	_escala = maxf(_yo.global_basis.get_scale().x, 0.001)
 	_hogar = _yo.global_position
 	_antes = _hogar
@@ -197,6 +227,7 @@ func _empezar() -> void:
 		f.position.y = maxf(alto * 0.5, capsula.radius)
 		c.add_child(f)
 		_yo.add_child(c)
+		_solido = c
 		_fuera.append(c.get_rid())
 		_cuerpos.append(c.get_rid())
 		_cuerpo = c.get_rid()
@@ -296,10 +327,206 @@ func asustar(de_donde: Vector3) -> void:
 		_cambiar("huir")
 
 
-func morir() -> void:
+## Le quita vida. de_quien: el que golpea (puede faltar); desde: de donde viene, si no es un nodo.
+func herir(cuanto: float, de_quien: Node3D = null, desde := Vector3.INF) -> void:
+	if muerto or vida_maxima <= 0.0 or cuanto <= 0.0 or not _listo:
+		return
+	vida -= cuanto
+	_sin_golpes = 0.0
+	herido.emit(cuanto, de_quien)
+	if vida <= 0.0:
+		morir(de_quien)
+		return
+	_pintar_barra()
+	if not activo:
+		return
+	var de := de_quien.global_position if is_instance_valid(de_quien) else desde
+	if _golpe <= 0.0 and _vuelo == 0 and tipo != Tipo.VUELA and _tiene("herido"):
+		_golpe = _dura("herido") * 0.75
+		_cola.clear()
+		_poner("herido", 1.0, true)
+	if is_instance_valid(de_quien) and _planta_cara(de_quien):
+		_enfado = de_quien
+		_objetivo = de_quien
+		_acecha = 0.0
+		_resta = randf_range(8.0, 14.0)
+		_aliento = maxf(_aliento, 0.7)
+		_cambiar("cazar")
+	elif de != Vector3.INF:
+		asustar(de)
+		_resta = maxf(_resta, 7.0)
+	else:
+		asustar(_yo.global_position - _rumbo)
+
+
+func curar(cuanto: float) -> void:
+	if not muerto:
+		vida = minf(vida + cuanto, vida_maxima)
+		_pintar_barra()
+
+
+func morir(de_quien: Node3D = null) -> void:
+	if muerto:
+		return
+	muerto = true
 	activo = false
+	vida = 0.0
+	_objetivo = null
+	_muerto_hace = 0.0
+	_cola.clear()
+	if is_instance_valid(_solido):  # se puede pasar por encima
+		_cuerpos.erase(_cuerpo)
+		_solido.queue_free()
+	if is_instance_valid(_barra):
+		_barra.visible = false
 	_cambiar("muerto")
-	_poner("morir", 1.0)
+	if _clip != "morir" and _tiene("morir"):
+		_poner("morir", 1.0)
+	murio.emit(de_quien)
+
+
+## Hiere a todos los animales que haya cerca de un sitio. Devuelve a cuantos.
+static func herir_cerca(sitio: Vector3, a_menos_de: float, cuanto: float, de_quien: Node3D = null) -> int:
+	var n := 0
+	for o in _todos.duplicate():
+		if is_instance_valid(o) and not o.muerto and o._yo != de_quien and o._centro().distance_to(sitio) < a_menos_de + o._radio():
+			o.herir(cuanto, de_quien, sitio)
+			n += 1
+	return n
+
+
+## El cerebro del primer animal que hay en una direccion, o null. No mira si hay paredes en medio: eso, con tu RayCast.
+static func apuntado(desde: Vector3, direccion: Vector3, alcance := 50.0, margen := 0.1) -> Node3D:
+	var hasta := desde + direccion.normalized() * alcance
+	var mejor: Node3D = null
+	var cerca := INF
+	for o in _todos:
+		if not is_instance_valid(o) or o.muerto or not o._listo:
+			continue
+		var c: Vector3 = o._centro()
+		var medio: Vector3 = o._rumbo * o.largo * o._escala * 0.32
+		for p: Vector3 in [c, c + medio, c - medio]:
+			var q := Geometry3D.get_closest_point_to_segment(p, desde, hasta)
+			if q.distance_to(p) < maxf(minf(o.radio, o.alto * 0.5) * o._escala, 0.05) * 1.15 + margen and desde.distance_to(q) < cerca:
+				cerca = desde.distance_to(q)
+				mejor = o
+	return mejor
+
+
+func _centro() -> Vector3:
+	return _yo.global_position + Vector3.UP * (alto * _escala * 0.55 if tipo != Tipo.NADA else 0.0)
+
+
+# Se revuelve si es de los que se defienden, o si puede con el que le ataca y no esta en las ultimas.
+func _planta_cara(quien: Node3D) -> bool:
+	if dano <= 0.0 or tipo == Tipo.SALTA or tipo == Tipo.SUELO or tipo == Tipo.VUELA or vida < vida_maxima * 0.3:
+		return false
+	var otro := _cerebro_de(quien)
+	if otro == null:
+		return con_jugador == Jugador.DEFENDERSE
+	if especie in otro.presas:
+		return vida_maxima > otro.vida_maxima * 1.5  # un caballo cocea a un lobo; una oveja, no
+	return otro.vida_maxima < vida_maxima * 1.3 or especie in otro.teme
+
+
+static func _cerebro_de(n: Node3D) -> Node3D:
+	return n.get_node_or_null("Cerebro") if is_instance_valid(n) else null
+
+
+# Muerde. Si el otro es un animal, le quita vida; si es tu jugador y sabe recibir golpes, tambien.
+func _pegar(a_quien: Node3D) -> bool:
+	ataco.emit(a_quien)
+	if not peleas or dano <= 0.0 or not is_instance_valid(a_quien):
+		return false
+	var otro := _cerebro_de(a_quien)
+	var cuanto := dano * randf_range(0.8, 1.2)
+	if otro != null:
+		otro.herir(cuanto, _yo)
+		return not otro.muerto and otro.vida_maxima > 0.0
+	for f in ["herir", "recibir_dano", "take_damage"]:
+		if a_quien.has_method(f):
+			if a_quien.get_method_argument_count(f) >= 2:
+				a_quien.call(f, cuanto, _yo)
+			else:
+				a_quien.call(f, cuanto)
+			break
+	return false
+
+
+# Malherido, cojea.
+func _fuerzas() -> float:
+	return 1.0 if vida_maxima <= 0.0 else lerpf(0.55, 1.0, clampf(vida / (vida_maxima * 0.4), 0.0, 1.0))
+
+
+# El cuerpo cae si estaba en el aire, los peces suben despacio, y al cabo de un rato se hunde en el suelo.
+func _sin_vida(delta: float) -> void:
+	_muerto_hace += delta
+	var p := _yo.global_position
+	if cuerpo_dura > 0.0 and _muerto_hace > cuerpo_dura:
+		p.y -= maxf(alto * _escala, 0.1) * 0.5 * delta
+		_yo.global_position = p
+		if _muerto_hace > cuerpo_dura + 2.5:
+			_yo.queue_free()
+		return
+	if tipo == Tipo.NADA:
+		var w := _agua_en(p)
+		if w > -INF:
+			p.y = move_toward(p.y, w - alto * _escala * 0.35, delta * 0.35 * minf(_muerto_hace, 1.0))
+			_yo.global_position = p
+			return
+	if _muerto_hace > 1.0 and _caida <= 0.0:
+		return
+	var s := _rayo(p, 300.0, 0.5)
+	var y: float = s.position.y if not s.is_empty() else -INF
+	var agua_y := _agua_en(p)
+	if agua_y > -INF and agua_y - alto * _escala * 0.3 > y:
+		y = agua_y - alto * _escala * 0.3  # flota
+		s = {}
+	if y == -INF and not _hay_suelo:
+		return
+	if p.y - y > 0.03:
+		_caida = minf(_caida + 9.8 * delta, 30.0)
+		p += _inercia * delta * Vector3(1, 0, 1)
+		_inercia *= 1.0 - delta * 0.5
+		p.y = maxf(y, p.y - _caida * delta)
+	else:
+		_caida = 0.0
+		p.y = y
+		_inercia = Vector3.ZERO
+	var normal: Vector3 = s.normal if not s.is_empty() and s.normal.y > 0.6 else Vector3.UP
+	_arriba = _arriba.lerp(normal, 1.0 - exp(-8.0 * delta)).normalized()
+	_colocar(p, _rumbo, _arriba)
+
+
+func _pintar_barra() -> void:
+	if not barra_de_vida or vida_maxima <= 0.0:
+		return
+	if _barra == null:
+		_barra = MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.0, 0.12) * clampf(largo * 0.7, 0.25, 1.6)
+		_barra.mesh = q
+		_barra.position.y = alto * 1.12 + q.size.y * 2.0
+		_barra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = """shader_type spatial;
+render_mode unshaded, depth_draw_never, shadows_disabled;
+uniform float v = 1.0;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	vec2 b = step(vec2(0.02, 0.16), UV) * step(UV, vec2(0.98, 0.84));
+	float dentro = b.x * b.y;
+	vec3 color = mix(vec3(0.85, 0.16, 0.12), vec3(0.35, 0.78, 0.25), smoothstep(0.2, 0.7, v));
+	ALBEDO = mix(vec3(0.05), color, dentro * step(UV.x, 0.02 + 0.96 * v));
+	ALPHA = 0.9;
+}"""
+		_barra.material_override = m
+		_yo.add_child(_barra)
+	_barra.visible = vida < vida_maxima
+	_barra.material_override.set_shader_parameter("v", clampf(vida / vida_maxima, 0.0, 1.0))
 
 
 # Si el juego pone un movimiento por su cuenta, el cerebro espera a que termine.
@@ -307,8 +534,8 @@ func _otro_movimiento(nombre: String) -> void:
 	if _mio or not activo:
 		return
 	if nombre == "morir":
-		activo = false
-		_cambiar("muerto")
+		_clip = "morir"
+		morir()
 		return
 	_clip = nombre
 	_pausa = _dura(nombre) if nombre in una_vez else 6.0
@@ -318,6 +545,9 @@ func _otro_movimiento(nombre: String) -> void:
 # ---------------------------------------------------------------- cada cuadro
 
 func _physics_process(delta: float) -> void:
+	if muerto:
+		_sin_vida(delta)
+		return
 	if not activo or not _listo:
 		return
 	# De lejos comprueba el terreno menos veces por segundo; entre medias sigue con la misma velocidad.
@@ -344,6 +574,18 @@ func _physics_process(delta: float) -> void:
 		_dp = delta
 		_asentar(dt)  # hasta tocar suelo no hace nada mas
 		return
+	if _golpe > 0.0:  # encajando un golpe, o dandolo
+		_golpe -= dt
+		_cada = 0.0
+		velocidad_actual = move_toward(velocidad_actual, 0.0, dt * maxf(correr, 1.0) * _escala * 3.0)
+		_inercia = Vector3.ZERO
+		if tipo != Tipo.NADA:
+			_asentar(dt)
+		return
+	_sin_golpes += dt
+	if vida < vida_maxima and _sin_golpes > 10.0 and estado not in ["huir", "cazar"]:
+		vida = minf(vida + vida_maxima * 0.006 * dt, vida_maxima)
+		_pintar_barra()
 	_hambre -= dt
 	_sed -= dt
 	_piensa -= dt
@@ -406,7 +648,7 @@ func _mirar() -> void:
 			continue
 		if o.especie in teme:
 			# Un cazador que corre asusta de mas lejos que uno tumbado.
-			var alcance := (maxf(temor, 3.0 * largo) * _escala + 3.0) * (1.3 if o.estado == "cazar" else 0.6 if o.velocidad_actual < 0.1 else 0.9)
+			var alcance := (maxf(temor, 3.0 * largo) * _escala + 3.0) * (1.3 if o.estado == "cazar" and o._acecha <= 0.0 else 0.6 if o.velocidad_actual < 0.1 or o._acecha > 0.0 else 0.9)
 			if d < alcance and d < cerca:
 				cerca = d
 				amenaza = p
@@ -426,6 +668,8 @@ func _mirar() -> void:
 			continue
 		var p: Vector3 = s[0].global_position
 		var d := aqui.distance_to(p)
+		if s[0] == _enfado and estado == "cazar":
+			continue
 		if s[1] and con_jugador == Jugador.IGNORAR:
 			continue
 		if s[1] and con_jugador == Jugador.DEFENDERSE:
@@ -440,7 +684,7 @@ func _mirar() -> void:
 			amenaza = p
 		elif d < temor * 1.8:
 			alerta = p
-	if amenaza != Vector3.INF:
+	if amenaza != Vector3.INF and not is_instance_valid(_enfado):
 		if estado != "huir" or _lado_resta <= 0.0:
 			asustar(amenaza)
 	elif asusta_amigo != Vector3.INF and estado != "huir":
@@ -448,6 +692,7 @@ func _mirar() -> void:
 	elif presa != null and estado not in ["huir", "cazar"] and _vuelo == 0:
 		_objetivo = presa
 		_resta = randf_range(7.0, 12.0)
+		_acecha = 25.0 if _cerebro_de(presa) != null and tipo == Tipo.TIERRA else 0.0
 		_cola.clear()
 		_cambiar("cazar")
 	elif alerta != Vector3.INF and estado in ["quieto", "pasear"] and tipo != Tipo.VUELA and tipo != Tipo.NADA:
@@ -664,6 +909,12 @@ func _decidir_rumbo() -> void:
 			if is_instance_valid(_objetivo):
 				quiero = _llano(_objetivo.global_position - aqui)
 				_quiere = correr
+				# Un arranque para alcanzarla: al principio gana terreno; si se le acaba el aliento, se le escapa.
+				var otro := _cerebro_de(_objetivo)
+				if _acecha > 0.0:
+					_quiere = trotar if trotar > 0.0 and quiero.length() > 18.0 else andar * 1.6
+				elif otro != null and otro.correr * otro._escala > correr * _escala:
+					_quiere = minf(correr * 2.2, otro.correr * otro._escala / _escala * (0.86 + 0.42 * _aliento))
 		"alerta", "quieto":
 			return
 		_:
@@ -900,32 +1151,57 @@ func _cansado(dt: float, gasto: float) -> bool:
 
 
 func _cazar(dt: float) -> void:
-	if not is_instance_valid(_objetivo):
+	var otro := _cerebro_de(_objetivo)
+	if not is_instance_valid(_objetivo) or (otro != null and otro.muerto):
+		_enfado = null
 		_pararse()
 		return
 	var hacia := _llano(_objetivo.global_position - _yo.global_position)
-	if hacia.length() < largo * _escala * 0.75 + 0.35:
+	if _acecha > 0.0:
+		_acecha -= dt
+		_resta += dt
+		_aliento = minf(_aliento + dt * 0.06, 1.0)
+		if otro == null or otro.estado in ["huir", "alerta"] or hacia.length() < largo * _escala * 2.2 + 1.5:
+			_acecha = 0.0  # ahora, a por ella
+			_piensa = 0.0
+	var suyo: float = otro.largo * otro._escala * 0.3 if otro != null else 0.0
+	if hacia.length() < largo * _escala * 0.75 + 0.35 + suyo:
 		var golpe := ""
 		for c in ["morder", "atacar", "zarpazo", "embestir"]:
 			if _tiene(c) and (golpe == "" or randf() < 0.4):
 				golpe = c
 		var a_quien := _objetivo
-		_hambre = randf_range(50.0, 110.0)
-		_aliento = minf(_aliento, 0.55)
 		velocidad_actual = 0.0
 		_rumbo = hacia.normalized() if hacia.length() > 0.01 else _rumbo
+		if _pegar(a_quien):  # sigue vivo: la pelea continua
+			_aliento = maxf(_aliento - 0.05, 0.05)
+			_resta = maxf(_resta, 4.0)
+			_golpe = 1.0
+			if golpe != "":
+				_golpe = minf(_dura(golpe), 1.3)
+				_poner(golpe, clampf(_dura(golpe) / 1.3, 1.0, 1.8), true)
+			return
+		var comida: bool = otro != null and otro.muerto
+		_enfado = null
+		_hambre = randf_range(90.0, 180.0) if comida else randf_range(50.0, 110.0)
+		_aliento = minf(_aliento, 0.55)
 		_pararse()
 		if golpe != "":
 			_cola = [[golpe, _dura(golpe)], ["reposo", 3.0]]
-		ataco.emit(a_quien)
+		if comida:
+			for c in ["pastar", "olfatear"]:
+				if _tiene(c):
+					_cola = ([[golpe, _dura(golpe)]] if golpe != "" else []) + [[c, randf_range(8.0, 16.0)]]
+					break
 	elif _resta <= 0.0 or _cansado(dt, 0.06):
+		_enfado = null
 		_hambre = randf_range(25.0, 60.0)  # se le ha escapado
 		_pararse()
 
 
 func _avanzar(dt: float) -> void:
 	var aqui := _yo.global_position
-	var meta := _quiere * _escala
+	var meta := _quiere * _escala * _fuerzas()
 	if _flota and nado > 0.0 and meta > 0.0:
 		meta = nado * _escala * (1.7 if estado == "huir" else maxf(_quiere / maxf(andar, 0.01), 1.0) if not sigue_a.is_empty() else 1.0)
 	if meta > 0.0:
@@ -1509,11 +1785,13 @@ func _nadar(dt: float) -> void:
 			_objetivo = null
 			_cambiar("nadar")
 		elif aqui.distance_to(_objetivo.global_position) < largo * _escala * 0.6 + 0.15:
-			var a_quien := _objetivo
-			_hambre = randf_range(50.0, 110.0)
-			_objetivo = null
-			_cambiar("nadar")
-			ataco.emit(a_quien)
+			if _pegar(_objetivo):
+				_golpe = 0.5  # coge impulso y vuelve a por el
+				_aliento -= 0.05
+			else:
+				_hambre = randf_range(60.0, 130.0)
+				_objetivo = null
+				_cambiar("nadar")
 	elif estado != "nadar":
 		_cambiar("nadar")
 	if estado == "nadar":
@@ -1722,23 +2000,28 @@ func _se_puede(p: Vector3) -> bool:
 
 
 func _buscar_aguas() -> void:
+	mirar_aguas(get_tree())
+
+
+## Repasa donde hay agua. Lo hace solo cada pocos segundos.
+static func mirar_aguas(arbol: SceneTree) -> void:
 	var ahora := Time.get_ticks_msec()
 	if ahora - _aguas_en < 4000:
 		return
 	_aguas_en = ahora
 	_aguas.clear()
 	_tapas.clear()
-	var raiz := get_tree().current_scene if get_tree().current_scene != null else get_tree().root
+	var raiz := arbol.current_scene if arbol.current_scene != null else arbol.root
 	_rebuscar(raiz)
 	if not is_instance_valid(_sol) or not _sol.is_inside_tree():
 		_sol = null
-		var luces := raiz.find_children("*", "DirectionalLight3D", true, false)
+		var luces: Array[Node] = raiz.find_children("*", "DirectionalLight3D", true, false)
 		for l: DirectionalLight3D in luces:
 			if _sol == null or l.light_energy > _sol.light_energy:
 				_sol = l
 
 
-func _rebuscar(n: Node) -> void:
+static func _rebuscar(n: Node) -> void:
 	if n.has_node("Cerebro"):
 		return  # un animal, aunque se llame "caballito de mar"
 	if n is Node3D and (n.is_in_group("agua") or n.is_in_group("water") or ((n is VisualInstance3D or n is Area3D or n is PhysicsBody3D) and _suena_a_agua(n.name))):

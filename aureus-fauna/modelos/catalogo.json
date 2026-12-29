@@ -29,7 +29,6 @@
 ],
 "anime": true,
 "ligera": true,
-"voz": true,
 "patas": 0.2282,
 "paso": 0.0,
 "flota": false,
@@ -42,7 +41,8 @@
 "alto": 0.468,
 "hondo": 0.2027,
 "cuerpo_r": 0.085,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "arpia",
@@ -73,7 +73,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.2544,
 "paso": 0.0,
 "flota": false,
@@ -86,7 +85,8 @@
 "alto": 0.5537,
 "hondo": 0.225,
 "cuerpo_r": 0.098,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "halcon_peregrino",
@@ -117,7 +117,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1203,
 "paso": 0.0,
 "flota": false,
@@ -130,7 +129,8 @@
 "alto": 0.2262,
 "hondo": 0.1029,
 "cuerpo_r": 0.058,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "condor_andino",
@@ -204,7 +204,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.2152,
 "paso": 0.0,
 "flota": false,
@@ -217,7 +216,8 @@
 "alto": 0.5298,
 "hondo": 0.1807,
 "cuerpo_r": 0.115,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "lechuza",
@@ -248,7 +248,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1387,
 "paso": 0.0,
 "flota": false,
@@ -261,7 +260,8 @@
 "alto": 0.2819,
 "hondo": 0.1222,
 "cuerpo_r": 0.055,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "albatros",
@@ -337,7 +337,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1766,
 "paso": 0.292,
 "flota": true,
@@ -350,7 +349,8 @@
 "alto": 0.2621,
 "hondo": 0.1562,
 "cuerpo_r": 0.068,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "pelicano",
@@ -469,7 +469,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.6225,
 "paso": 0.7034,
 "flota": false,
@@ -482,7 +481,8 @@
 "alto": 1.0702,
 "hondo": 0.597,
 "cuerpo_r": 0.085,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "garza_azulada",
@@ -558,7 +558,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1277,
 "paso": 0.2259,
 "flota": true,
@@ -571,7 +570,8 @@
 "alto": 0.228,
 "hondo": 0.1079,
 "cuerpo_r": 0.066,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "cisne",
@@ -603,7 +603,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.2866,
 "paso": 0.3724,
 "flota": true,
@@ -616,7 +615,8 @@
 "alto": 0.8165,
 "hondo": 0.2461,
 "cuerpo_r": 0.135,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "pinguino_rey",
@@ -640,11 +640,11 @@
 "nadar"
 ],
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "paloma",
@@ -676,7 +676,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.0905,
 "paso": 0.1764,
 "flota": false,
@@ -689,7 +688,8 @@
 "alto": 0.1617,
 "hondo": 0.0761,
 "cuerpo_r": 0.048,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "guacamayo",
@@ -720,7 +720,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.104,
 "paso": 0.0,
 "flota": false,
@@ -733,7 +732,8 @@
 "alto": 0.2435,
 "hondo": 0.0848,
 "cuerpo_r": 0.064,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "tucan",
@@ -764,7 +764,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1279,
 "paso": 0.0,
 "flota": false,
@@ -777,7 +776,8 @@
 "alto": 0.2201,
 "hondo": 0.1129,
 "cuerpo_r": 0.05,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "ave_del_paraiso",
@@ -966,7 +966,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.1955,
 "paso": 0.3024,
 "flota": false,
@@ -979,7 +978,8 @@
 "alto": 0.3226,
 "hondo": 0.1733,
 "cuerpo_r": 0.074,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "pavo_real",
@@ -1011,7 +1011,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.3429,
 "paso": 0.4437,
 "flota": false,
@@ -1024,7 +1023,8 @@
 "alto": 0.6523,
 "hondo": 0.3099,
 "cuerpo_r": 0.11,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "martin_pescador",
@@ -1142,7 +1142,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.0435,
 "paso": 0.0,
 "flota": false,
@@ -1156,7 +1155,8 @@
 "alto": 0.1026,
 "hondo": 0.036,
 "cuerpo_r": 0.024,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "gorrion",
@@ -1188,7 +1188,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.047,
 "paso": 0.0,
 "flota": false,
@@ -1202,7 +1201,8 @@
 "alto": 0.1101,
 "hondo": 0.0389,
 "cuerpo_r": 0.0259,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "anime": true,
@@ -1239,11 +1239,11 @@
 "licencia": "CC-BY-NC-4.0"
 },
 "calado": 0.2592,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "anime": true,
@@ -1281,11 +1281,11 @@
 "variante": true
 },
 "calado": 0.2592,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "anime": true,
@@ -1323,11 +1323,11 @@
 "variante": true
 },
 "calado": 0.2981,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "azulejo",
@@ -1359,7 +1359,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.0513,
 "paso": 0.0,
 "flota": false,
@@ -1373,7 +1372,8 @@
 "alto": 0.1252,
 "hondo": 0.0425,
 "cuerpo_r": 0.0283,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "mirlo",
@@ -1405,7 +1405,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.0674,
 "paso": 0.0,
 "flota": false,
@@ -1419,7 +1418,8 @@
 "alto": 0.1555,
 "hondo": 0.0558,
 "cuerpo_r": 0.0372,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "id": "canario",
@@ -1451,7 +1451,6 @@
 "aletear"
 ],
 "anime": true,
-"voz": true,
 "patas": 0.0405,
 "paso": 0.0,
 "flota": false,
@@ -1465,7 +1464,8 @@
 "alto": 0.0943,
 "hondo": 0.0335,
 "cuerpo_r": 0.0223,
-"en_pies": true
+"en_pies": true,
+"voz": true
 },
 {
 "anime": true,
@@ -1503,11 +1503,11 @@
 "variante": true
 },
 "calado": 0.3435,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "pato",
@@ -1545,11 +1545,11 @@
 },
 "anime": true,
 "calado": 0.1707,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "pata",
@@ -1587,11 +1587,11 @@
 },
 "anime": true,
 "calado": 0.1707,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "patito",
@@ -1629,11 +1629,11 @@
 },
 "anime": true,
 "calado": 0.0698,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "gallina",
@@ -1672,7 +1672,8 @@
 "fuente": "https://sketchfab.com/3d-models/chicken-rig-b92464211274439b955700e3aa5c321f",
 "licencia": "CC-BY-NC-4.0"
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "gallina_blanca",
@@ -1712,7 +1713,8 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "gallo",
@@ -1752,7 +1754,8 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "pollito",
@@ -1792,7 +1795,8 @@
 "licencia": "CC-BY-NC-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "atun",
@@ -3174,11 +3178,11 @@
 "licencia": "CC-BY-4.0"
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "uapiti",
@@ -4412,11 +4416,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "raton",
@@ -4455,11 +4459,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "carnero_blanco",
@@ -4741,7 +4745,8 @@
 "fuente": "https://sketchfab.com/3d-models/horse-6b16309d6dfc4ed1978e1748ebcf4530",
 "licencia": "CC-BY-4.0"
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "caballo_negro",
@@ -4788,7 +4793,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "caballo_blanco",
@@ -4835,7 +4841,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "potro",
@@ -4882,7 +4889,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "perro",
@@ -4927,7 +4935,8 @@
 "fuente": "https://sketchfab.com/3d-models/dog-a89b49b3d9c647a8805d8d5287f47f48",
 "licencia": "CC-BY-4.0"
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "perro_negro",
@@ -4973,7 +4982,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "perro_pastor",
@@ -5019,7 +5029,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "cachorro",
@@ -5065,7 +5076,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "anime": true,
@@ -5110,7 +5122,8 @@
 "titulo": "3d modelling my cat: Fripouille",
 "fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
 "licencia": "CC-BY-4.0"
-}
+},
+"voz": true
 },
 {
 "anime": true,
@@ -5156,7 +5169,8 @@
 "fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"voz": true
 },
 {
 "anime": true,
@@ -5202,7 +5216,8 @@
 "fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"voz": true
 },
 {
 "anime": true,
@@ -5248,7 +5263,8 @@
 "fuente": "https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c",
 "licencia": "CC-BY-4.0",
 "variante": true
-}
+},
+"voz": true
 },
 {
 "id": "cerdo",
@@ -5294,7 +5310,8 @@
 "fuente": "https://sketchfab.com/3d-models/pig-041ea96fc6ae4839bf9ce16f8ea4ad68",
 "licencia": "CC-BY-4.0"
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "lechon",
@@ -5341,9 +5358,11 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
+"anime": true,
 "id": "conejo",
 "nombre": "Conejo",
 "cient": "Oryctolagus cuniculus",
@@ -5380,10 +5399,10 @@
 "titulo": "Rabbit Rigged",
 "fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
 "licencia": "CC-BY-4.0"
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "conejo_blanco",
 "nombre": "Conejo blanco",
 "cient": "Oryctolagus cuniculus",
@@ -5421,10 +5440,10 @@
 "fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
+"anime": true,
 "id": "conejo_gris",
 "nombre": "Conejo gris",
 "cient": "Oryctolagus cuniculus",
@@ -5462,8 +5481,7 @@
 "fuente": "https://sketchfab.com/3d-models/rabbit-rigged-e7213589744d436b9d96e2dbb31198a5",
 "licencia": "CC-BY-4.0",
 "variante": true
-},
-"anime": true
+}
 },
 {
 "id": "leon",
@@ -5509,7 +5527,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "leona",
@@ -5555,7 +5574,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "cachorro_leon",
@@ -5601,7 +5621,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "tigre",
@@ -5647,7 +5668,8 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
 "id": "tigre_blanco",
@@ -5693,9 +5715,11 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"anime": true,
+"voz": true
 },
 {
+"anime": true,
 "id": "elefante",
 "nombre": "Elefante asiático",
 "cient": "Elephas maximus",
@@ -5703,14 +5727,14 @@
 "medida": 3.808,
 "eje": "largo",
 "centro": [
--0.0399,
-1.5074,
-0.2952
+-0.0425,
+1.5079,
+0.2953
 ],
 "caja": [
-1.7448,
-3.0594,
-3.9364
+1.7498,
+3.0585,
+3.9366
 ],
 "clips": [
 "reposo",
@@ -5731,9 +5755,10 @@
 "fuente": "https://sketchfab.com/3d-models/elephant-cycle-50e17ba5c2dc4e3d9ed0effc7d2f9fd5",
 "licencia": "CC-BY-4.0"
 },
-"anime": true
+"voz": true
 },
 {
+"anime": true,
 "id": "cria_elefante",
 "nombre": "Cría de elefante",
 "cient": "Elephas maximus",
@@ -5741,14 +5766,14 @@
 "medida": 1.655,
 "eje": "largo",
 "centro": [
--0.0188,
-0.5895,
+-0.02,
+0.5887,
 0.1501
 ],
 "caja": [
-0.8124,
-1.4131,
-1.7055
+0.8147,
+1.4146,
+1.7056
 ],
 "clips": [
 "reposo",
@@ -5770,7 +5795,7 @@
 "licencia": "CC-BY-4.0",
 "variante": true
 },
-"anime": true
+"voz": true
 },
 {
 "anime": true,
@@ -5852,11 +5877,11 @@
 "licencia": "CC-BY-4.0"
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "anime": true,
@@ -5990,11 +6015,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "rana_dardo_azul",
@@ -6028,11 +6053,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "rana_dardo_dorada",
@@ -6066,11 +6091,11 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 },
 {
 "id": "rana_bermeja",
@@ -6104,10 +6129,10 @@
 "variante": true
 },
 "anime": true,
-"voz": true,
 "una": [
 "morir",
 "herido"
-]
+],
+"voz": true
 }
 ]

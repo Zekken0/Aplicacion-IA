@@ -37,6 +37,9 @@ V = {
     'rata': ([('rata_19', 26.4, 27.95), ('rata_19', 21.3, 22.6), ('rata_m042', 69.95, 70.85)], 900), 'raton': ([('raton_03', 27.3, 28.9), ('raton_03', 29.0, 30.5)], 4000),
     'cocodrilo': ([('cocodrilo_02', 0.7, 2.05)], 50), 'aligator': ([('aligator_14', 2.6, 3.6), ('aligator_m033', 40.7, 42.75)], 50),
     'rana': ([('perezi_p010', 41.4, 43.7), ('perezi_p005', 5.65, 6.6), ('perezi_p004', 11.75, 13.5)], 300), 'rana_ojos_rojos': ([('rana_roja_00', 2.35, 4.15), ('rana_roja_08', 3.0, 3.8)], 400), 'rana_dardo': ([('dardo_m014', 6.25, 7.5), ('dardo_m014', 10.5, 12.85)], 1500),
+    'caballo': ([('caballo_i11', 0.01, 1.6), ('caballo_i31', 7.19, 8.87), ('caballo_i04', 0.42, 2.22)], 200), 'perro': ([('perro_i12', 19.28, 20.74), ('perro_i12', 13.95, 14.97), ('perro_i24', 0.0, 0.43)], 180), 'gato': ([('gato_i19', 3.61, 4.37), ('gato_i19', 1.57, 2.25), ('gato_i23', 2.23, 3.49)], 300),
+    'gallina': ([('gallina_i16', 1.35, 1.82), ('gallina_i16', 2.07, 3.03), ('gallina_i37', 0.08, 1.62)], 250), 'gallo': ([('gallina_i40', 0.83, 4.96), ('gallina_i40', 15.52, 19.27)], 300), 'cerdo': ([('cerdo_i18', 0.65, 1.03), ('cerdo_i18', 3.98, 4.48), ('cerdo_i26', 17.81, 19.91)], 100),
+    'leon': ([('leon_i30', 0.03, 2.0), ('leon_i31', 0.11, 1.38), ('leon_i22', 4.47, 5.79)], 50), 'tigre': ([('tigre_i10', 18.55, 20.53), ('tigre_i10', 23.72, 25.02)], 60), 'elefante': ([('elefante_c00', 0.05, 1.0), ('elefante_c00', 0.05, 1.3)], 90),
     'rana_dorada': ([('dorada_m021', 3.7, 7.7), ('dorada_m021', 15.2, 16.2)], 1200), 'rana_bermeja': ([('bermeja_09', 59.5, 60.4), ('bermeja_10', 5.4, 7.25)], 150, 3000)}
 
 
@@ -59,6 +62,13 @@ A = {
     'oso_polar': ('oso', .9, 90, (18, 50), 'es la voz de un oso pardo, más grave'), 'oso_pardo': ('oso', 1, 90, (18, 50)), 'oso_negro': ('oso_negro', 1, 60, (15, 45)), 'panda': ('oso_negro', 1.15, 40, (15, 45), 'es la voz de un oso negro, más aguda'), 'osezno': ('oso', 1.55, 40, (12, 35), 'es la voz de un oso adulto, más aguda'),
     'rata': ('rata', 1, 15, (8, 25)), 'rata_blanca': ('rata', 1.06, 15, (8, 25)), 'raton': ('raton', 1, 10, (6, 20)),
     'cocodrilo': ('aligator', 1, 80, (18, 55)), 'cocodrilo_nilo': ('cocodrilo', .92, 70, (20, 60), 'es la voz de un cocodrilo marino'), 'aligator_blanco': ('aligator', 1, 80, (18, 55)),
+    'caballo': ('caballo', 1, 110, (15, 45)), 'caballo_negro': ('caballo', .95, 110, (15, 45)), 'caballo_blanco': ('caballo', 1.04, 110, (15, 45)), 'potro': ('caballo', 1.3, 70, (12, 35), 'es la voz de un caballo adulto, más aguda'),
+    'perro': ('perro', 1, 90, (10, 35)), 'perro_negro': ('perro', .92, 90, (10, 35)), 'perro_pastor': ('perro', .88, 100, (10, 35)), 'cachorro': ('perro', 1.45, 45, (8, 25), 'es la voz de un perro adulto, más aguda'),
+    'gato': ('gato', 1, 35, (10, 35)), 'gato_negro': ('gato', .94, 35, (10, 35)), 'gato_gris': ('gato', 1.05, 35, (10, 35)), 'gatito': ('gato', 1.4, 20, (7, 22), 'es la voz de un gato adulto, más aguda'),
+    'gallina': ('gallina', 1, 40, (4, 14)), 'gallina_blanca': ('gallina', 1.06, 40, (4, 14)), 'gallo': ('gallo', 1, 140, (20, 60)), 'pollito': ('gallina', 1.9, 15, (3, 10), 'es la voz de una gallina, mucho más aguda'),
+    'cerdo': ('cerdo', 1, 45, (6, 22)), 'lechon': ('cerdo', 1.45, 25, (5, 18), 'es la voz de un cerdo adulto, más aguda'),
+    'leon': ('leon', 1, 200, (25, 80)), 'leona': ('leon', 1.1, 160, (30, 90)), 'cachorro_leon': ('leon', 1.7, 40, (15, 45), 'es la voz de un león adulto, más aguda'), 'tigre': ('tigre', 1, 170, (25, 80)), 'tigre_blanco': ('tigre', 1.04, 170, (25, 80)),
+    'elefante': ('elefante', 1, 220, (25, 80)), 'cria_elefante': ('elefante', 1.35, 110, (18, 55), 'es la voz de un elefante adulto, más aguda'),
     'rana': ('rana', 1, 35, (3, 9)), 'rana_ojos_rojos': ('rana_ojos_rojos', 1, 25, (4, 12)), 'rana_bermeja': ('rana_bermeja', 1, 20, (4, 12)), 'rana_dardo_azul': ('rana_dardo', 1, 20, (4, 12), 'es la voz de otra rana de su familia'), 'rana_dardo_dorada': ('rana_dorada', 1, 20, (4, 12), 'es la voz de otra rana de su género')}
 # Movimientos que suenan en el acto. Los lobos aullan y gruñen; los demas usan su voz de siempre.
 AL_ACTO = ('alerta', 'atacar', 'aullar', 'embestir', 'grunir', 'herido', 'morder', 'zarpazo')

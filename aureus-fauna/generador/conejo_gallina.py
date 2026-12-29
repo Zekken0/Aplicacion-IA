@@ -36,7 +36,7 @@ def conejo(m):
     def herido(u): a = clave(u, (0, 0), (.15, 1), (.45, .5), (1, 0)); return pose(raiz=(8 * a, 14 * a, -10 * a), lomo=12 * a, cab=(-16 * a, 18 * a, 0), ore=40 * a, mueve=(-.8 * a, -1.2 * a, -.8 * a))
     C['herido'] = hacer(herido, .55, False)
     def morir(u): a = float(sm(.08, .55, u)); b = float(sm(.0, .22, u) - sm(.22, .5, u)); q = {f: (-(1 if f[1] == 'I' else -1) * 0 - 3.5 * a, 1.6 * a * (1 if f[1] == 'I' else .3), (2.2 if f[0] == 'D' else -2.8) * a) for f in ('DI', 'DD', 'TI', 'TD')}; return pose(raiz=(0, 0, 84 * a), lomo=-10 * a, cuello=-10 * a, cab=(-12 * a - 14 * b, 0, 0), ore=30 * a, mueve=(-3.0 * a, -5.0 * a + 1.2 * b, 0), pies=q, planta={f: 30 * a for f in q})
-    C['morir'] = t.apoyar(m, hacer(morir, .9, False)); C['correr'] = salto(.40, 1.0, 1.0, .24, 22); C['caminar'] = salto(.62, .42, .45, .42, 8); return C
+    C['morir'] = t.apoyar(m, hacer(morir, .9, False)); C['correr'] = salto(.32, 1.6, 1.15, .24, 26); C['caminar'] = salto(.62, .42, .45, .42, 8); return C
 
 
 def gallina(m, talla=1.0):

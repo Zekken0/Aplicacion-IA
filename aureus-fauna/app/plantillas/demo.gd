@@ -1,6 +1,8 @@
 # Creado por Aureus Fauna. Escena de prueba: abre DEMO.tscn y pulsa F6.
 # Mueves la capsula naranja con WASD (Mayusculas para correr) y la camara con el raton y la rueda.
 # Con N se hace de noche o de dia: unos se duermen y otros se despiertan.
+# Con clic le disparas al animal que senales, y con F golpeas a los que tengas al lado: se quejan, huyen, se defienden o mueren.
+# DEMO_ZONAS.tscn es lo mismo, pero los animales los ponen las zonas (granja, bosque, lago y sabana).
 # Pone los animales que hayas exportado en un terreno con casa, valla, arboles, cuestas y un lago.
 extends Node3D
 
@@ -8,6 +10,20 @@ const LADO := 90.0
 const LAGO := Vector3(18, 0, 14)
 const AGUA_Y := -0.6
 @export var cuantos := 3
+@export var con_zonas := false
+
+
+class Tu extends CharacterBody3D:
+	signal golpeado(cuanto: float, de_quien: Node3D)
+	# Los animales que se defienden llaman a esta funcion cuando te alcanzan. Ponla igual en tu jugador.
+	func herir(cuanto: float, de_quien: Node3D) -> void:
+		golpeado.emit(cuanto, de_quien)
+
+
+var _texto: Label
+var _aviso := ""
+var _aviso_resta := 0.0
+var _apretado := Vector2.ZERO
 
 var _jugador: CharacterBody3D
 var _giro := 0.6
@@ -31,8 +47,12 @@ static func altura(x: float, z: float) -> float:
 
 func _ready() -> void:
 	_mundo()
-	_animales()
+	if con_zonas:
+		_zonas()
+	else:
+		_animales()
 	_poner_jugador()
+	_poner_texto()
 
 
 func _mundo() -> void:
@@ -164,7 +184,7 @@ func _animales() -> void:
 	var lista := []
 	for f in DirAccess.get_files_at(dir):
 		f = f.trim_suffix(".remap")
-		if f.ends_with("_lod.tscn") or (f.ends_with(".tscn") and f != "DEMO.tscn" and not ResourceLoader.exists(dir + "/" + f.replace(".tscn", "_lod.tscn"))):
+		if f.ends_with("_lod.tscn") or (f.ends_with(".tscn") and not f.begins_with("DEMO") and not ResourceLoader.exists(dir + "/" + f.replace(".tscn", "_lod.tscn"))):
 			lista.append(dir + "/" + f)
 	var veces := cuantos if lista.size() <= 14 else 1
 	var azar := RandomNumberGenerator.new()
@@ -191,11 +211,62 @@ func _animales() -> void:
 				p.y += 8.0
 			a.position = p
 			a.rotation.y = azar.randf() * TAU
+			if a.has_node("Cerebro"):
+				a.get_node("Cerebro").barra_de_vida = true
 			add_child(a)
 
 
+func _zonas() -> void:
+	var dir: String = get_script().resource_path.get_base_dir()
+	for z in [["Granja", Vector3(22, 2, -28), Vector3(34, 20, 28), 16], ["Lago", Vector3(18, 0, 14), Vector3(40, 16, 40), 14], ["Bosque", Vector3(-26, 4, 22), Vector3(34, 30, 40), 10], ["Sabana", Vector3(-30, 2, -28), Vector3(26, 20, 28), 7]]:
+		var a: Node3D = load("%s/zonas/%s.tscn" % [dir, z[0]]).instantiate()
+		a.position = z[1]
+		a.tamano = z[2]
+		a.cuantos = z[3]
+		a.reponer = 20.0
+		a.barra_de_vida = true
+		add_child(a)
+
+
+func _poner_texto() -> void:
+	var capa := CanvasLayer.new()
+	_texto = Label.new()
+	_texto.position = Vector2(14, 10)
+	_texto.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_texto.add_theme_constant_override("outline_size", 6)
+	capa.add_child(_texto)
+	add_child(capa)
+	_avisar("")
+
+
+func _avisar(t: String) -> void:
+	_aviso = t
+	_aviso_resta = 3.0
+	_texto.text = "WASD mover   Mayus correr   Arrastrar mirar   Clic disparar   F golpear   N dia y noche\n" + t
+
+
+func _disparar(donde: Vector2) -> void:
+	var cerebros: GDScript = load(get_script().resource_path.get_base_dir() + "/cerebro.gd")
+	var desde := _camara.project_ray_origin(donde)
+	var hacia := _camara.project_ray_normal(donde)
+	var hasta := desde + hacia * 80.0
+	var pared := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(desde, hasta, 1, [_jugador.get_rid()]))
+	var animal: Node3D = cerebros.apuntado(desde, hacia, 80.0, 0.12)
+	if animal == null or not pared.is_empty() and pared.collider.get_parent() != animal.get_parent() and desde.distance_to(pared.position) < desde.distance_to(animal.global_position) - 1.0:
+		_avisar("Fallaste")
+		return
+	animal.herir(25.0, _jugador)
+	_contar(animal)
+
+
+func _contar(animal: Node3D) -> void:
+	var nombre: String = animal.especie.capitalize()
+	_avisar("%s: ha muerto" % nombre if animal.muerto else "%s: le quedan %d de %d" % [nombre, ceili(animal.vida), roundi(animal.vida_maxima)])
+
+
 func _poner_jugador() -> void:
-	_jugador = CharacterBody3D.new()
+	_jugador = Tu.new()
+	_jugador.golpeado.connect(func(cuanto, de_quien): _avisar("%s te ha hecho %d de dano" % [de_quien.name.capitalize(), roundi(cuanto)]))
 	_jugador.name = "Tu"
 	_jugador.add_to_group("jugador")
 	var f := CollisionShape3D.new()
@@ -223,6 +294,14 @@ func _poner_jugador() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_N:
 		_dia = not _dia
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F:
+		var n: int = load(get_script().resource_path.get_base_dir() + "/cerebro.gd").herir_cerca(_jugador.global_position + Vector3.UP * 0.6, 2.5, 15.0, _jugador)
+		_avisar("Golpeas a %d" % n)
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_apretado = e.position
+		elif _apretado.distance_to(e.position) < 6.0:
+			_disparar(e.position)
 	if e is InputEventMouseMotion and (e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT)):
 		_giro -= e.relative.x * 0.006
 		_alza = clampf(_alza + e.relative.y * 0.005, 0.05, 1.4)
@@ -235,6 +314,10 @@ func de_noche(si: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _aviso != "":
+		_aviso_resta -= delta
+		if _aviso_resta <= 0.0:
+			_avisar("")
 	var meta := 1.0 if _dia else 0.0
 	if _hora == meta:
 		return

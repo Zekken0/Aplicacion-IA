@@ -106,7 +106,7 @@ def elefante(o):
 
 def trompa(m, propio):
     """La trompa y las orejas del elefante se mueven por su cuenta; come y bebe con ella, sin agachar la cabeza."""
-    T = [f'Hobot{k}_Armature' for k in range(1, 6)]; ore = ('Uho1.L_Armature', 'Uho1.R_Armature'); C = m.clips; C['caminar'] = propio; C['correr'] = t.estira(propio, .5); [C.pop(k, None) for k in ('trotar', 'acechar', 'saltar', 'echarse', 'levantarse', 'descansar')]; C['pastar'] = np.concatenate([C['reposo'], C['reposo'][1:]]); base = C['pastar']; F = len(base); u = np.linspace(0, 1, F); s = lambda k, f=0: np.sin(2 * np.pi * (k * u + f)); from pajarillo import clave
+    T = [f'Hobot{k}_Armature' for k in range(1, 6)]; ore = ('Uho1.L_Armature', 'Uho1.R_Armature'); C = m.clips; C['caminar'] = t.estira(propio, .62); C['correr'] = t.estira(propio, .27); [C.pop(k, None) for k in ('trotar', 'acechar', 'saltar', 'echarse', 'levantarse', 'descansar')]; C['pastar'] = np.concatenate([C['reposo'], C['reposo'][1:]]); base = C['pastar']; F = len(base); u = np.linspace(0, 1, F); s = lambda k, f=0: np.sin(2 * np.pi * (k * u + f)); from pajarillo import clave
     a = clave(u, (0, 0), (.12, 1), (.30, 1), (.42, 0), (.50, 0), (.62, 1), (.80, 1), (.92, 0), (1, 0)); b = clave(u, (0, 0), (.30, 0), (.41, 1), (.50, 1), (.58, 0), (.80, 0), (.90, 1), (.96, 1), (1, 0)); X = (1, 0, 0)      # a: abajo, a coger; b: enrollada, a la boca
     C['pastar'] = girar(m, base, {T[0]: (X, -8 * a - 30 * b), T[1]: (X, 6 * a + 5 * s(5) * a - 38 * b), T[2]: (X, 8 * a + 45 * b), T[3]: (X, -14 * a + 72 * b), T[4]: (X, -30 * a + 80 * b), ore[0]: ((0, 1, 0), 9 + 9 * s(6)), ore[1]: ((0, 1, 0), -9 - 9 * s(6))})
     for c in ('reposo', 'caminar', 'correr'):

@@ -67,6 +67,7 @@ cada_minimo = ${z.cada[0].toFixed(1)}
 cada_maximo = ${z.cada[1].toFixed(1)}
 `;
 const recursosCerebro = (q, ruta) => !q ? '' : `[ext_resource type="Script" path="res://${ruta}/cerebro.gd" id="cerebro"]\n`;
+const ZONAS = [['A_mi_gusto', 40], ['Bosque', 60], ['Pradera', 70], ['Granja', 40], ['Pueblo', 50], ['Lago', 50], ['Rio', 40], ['Mar', 120], ['Sabana', 100], ['Selva', 60], ['Nieve', 80], ['Montana', 80], ['Pantano', 50]]; // en el orden de zona.gd
 const TIPOS = ['tierra', 'salta', 'suelo', 'vuela', 'nada'], AGUAS = ['evita', 'vadea', 'flota', 'vive'], JUGADOR = ['huir', 'ignorar', 'defenderse'];
 // Comportamiento (plantillas/cerebro.gd), con la ficha de la especie (modelos/conducta.json).
 const nodoCerebro = (q, id) => !q ? '' : `
@@ -105,6 +106,8 @@ teme = ${packed(q.teme)}
 calma = {${Object.entries(q.calma).map(([c, v]) => `\n"${c}": Vector3(${v.join(', ')})`).join(',')}
 }
 una_vez = ${packed(q.una)}
+vida_maxima = ${(q.vida || 0).toFixed(1)}
+dano = ${(q.dano || 0).toFixed(1)}
 `;
 const pasos = (n, z, q) => n + (z ? 1 + z.voces.length + z.accion.length : 0) + (q ? 1 : 0);
 
@@ -191,8 +194,14 @@ async function exportar({ modelos, motor, ids, carpeta, paquete = true, ligera =
   }
   const hablan = Object.keys(conVoz).length;
   if (conducta && motor === 'godot') {
-    for (const f of ['cerebro.gd', 'demo.gd']) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
+    for (const f of ['cerebro.gd', 'zona.gd', 'demo.gd']) fs.copyFileSync(path.join(__dirname, 'plantillas', f), path.join(destino, f));
     fs.writeFileSync(path.join(destino, 'DEMO.tscn'), `[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${sub}/demo.gd" id="1"]\n\n[node name="Demo" type="Node3D"]\nscript = ExtResource("1")\n`);
+
+    fs.writeFileSync(path.join(destino, 'DEMO_ZONAS.tscn'), fs.readFileSync(path.join(destino, 'DEMO.tscn'), 'utf8') + 'con_zonas = true\n');
+  }
+  if (conducta && motor === 'godot') {      // zonas que se llenan solas: una escena por bioma, lista para arrastrar
+    fs.mkdirSync(path.join(destino, 'zonas'), { recursive: true });
+    ZONAS.forEach(([n, t], i) => { const f = path.join(destino, 'zonas', n + '.tscn'); if (!fs.existsSync(f)) fs.writeFileSync(f, `[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${sub}/zona.gd" id="1"]\n\n[node name="${n}" type="Node3D"]\nscript = ExtResource("1")\nbioma = ${i}\ntamano = Vector3(${t}, ${n === 'Mar' ? 40 : 30}, ${t})\n`); });
   }
   if (hablan && motor === 'godot') fs.copyFileSync(path.join(__dirname, 'plantillas', 'voz.gd'), path.join(destino, 'voz.gd'));
   if (motor === 'unity') {

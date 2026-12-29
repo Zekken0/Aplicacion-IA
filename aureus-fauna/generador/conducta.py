@@ -42,7 +42,8 @@ CARDUMEN = ('caballa', 'atun', 'tetra_neon', 'pirana', 'salmon', 'bacalao', 'per
 
 def pasos(id):
     """Velocidad de cada marcha: la de las suelas mientras tocan el suelo."""
-    m = glb.leer(SAL / f'{id}.glb', 'todos'); ms = [x for x in m.mallas]; o = {}
+    m = glb.leer(SAL / f'{id}.glb', 'todos'); ms = [x for x in m.mallas if x['mat']['nombre'] not in ('melena', 'crin')]; o = {}
+    if id in ELEFANTES: q = [i for i, n in enumerate(m.nombres) if n.startswith(('pie_', 'Ruka', 'Noga'))]; ms = [dict(x, v=x['v'][k], j=x['j'][k], w=x['w'][k]) for x in ms if (k := (x['w'] * np.isin(x['j'], q)).sum(1) > .5).sum() > 50]      # la trompa tambien toca el suelo
     for c in ('caminar', 'trotar', 'correr'):
         if c not in m.clips: continue
         G = m.clips[c]; W = [np.stack([m.piel(g, x) for g in G[::max(1, len(G) // 40)]]) for x in ms]; mn = min(t[..., 1].min() for t in W); h = max(np.ptp(t[0][:, 1]) for t in W); sel = []
@@ -75,7 +76,7 @@ if __name__ == '__main__':
             v = V[i]; d.update(tipo='suelo', velocidad=[round(v['caminar'] * (2.2 if i == 'patito' else 1), 3), 0, 8 if m < .8 else 11], paso=[round(v['caminar'], 3), 1, 1], nado=round(.75 * m ** .5 * .62, 3), calado=round(v['calado'], 4), terreno=30 if m < .8 else 45, crucero=5 if m < .8 else 7, calma={'reposo': (2, 4, 10), 'pastar': (4, 8, 20)}, anda=.6, saltitos=False)
             if i == 'patito': d.update(tipo='tierra', velocidad=[d['velocidad'][0], 0, .55])      # aun no sabe volar
         elif i in V and i not in POSA:
-            v = V[i]; r = min(v['correr'] * 1.15 if v['correr'] < f['tope'] else v['correr'], f['tope']); k = 2.2 if i in ROEDORES else 1; d.update(tipo='tierra', paso=[round(v['caminar'], 3), round(v.get('trotar', 0), 3), round(v['correr'], 3)], velocidad=[round(v['caminar'] * min(k, 1.5), 3), round(min(v.get('trotar', 0), f['tope'] * .45), 3), round(r * k if i in ROEDORES else r, 3)], terreno=6 if i in ROEDORES else 35)
+            v = V[i]; r = min(v['correr'] * 1.15 if v['correr'] < f['tope'] else v['correr'], f['tope']); k = 2.2 if i in ROEDORES else 1.7 if i in CONEJOS else 1.5 if i in (*PERROS, *GATOS) else 1; d.update(tipo='tierra', paso=[round(v['caminar'], 3), round(v.get('trotar', 0), 3), round(v['correr'], 3)], velocidad=[round(v['caminar'] * (min(k, 1.5) if i in ROEDORES else 1), 3), round(min(v.get('trotar', 0), f['tope'] * .45), 3), round(r * k, 3)], terreno=6 if i in ROEDORES else 35)
             d['calma'] = {c: CALMA[c] for c in cl if c in CALMA and not (c == 'echarse' and c in una)}; d['anda'] = .35 if i in COCOS + OSOS[3:4] else .5
         elif i in RANAS: d.update(tipo='salta', velocidad=[round(m * 6, 3), 0, round(m * 11, 3)], paso=[1, 1, 1], terreno=4, calma={'reposo': (1, 2, 9)}, anda=.5)
         elif i in POSA:

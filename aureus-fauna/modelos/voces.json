@@ -1620,6 +1620,336 @@
 ]
 }
 ],
+"caballo": [
+{
+"f": "caballo-1",
+"dur": 1.59,
+"autor": "José Gabriel Sodré",
+"fuente": "https://www.inaturalist.org/observations/262033132",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+161178,
+16196
+]
+},
+{
+"f": "caballo-2",
+"dur": 1.68,
+"autor": "Sam",
+"fuente": "https://www.inaturalist.org/observations/194867844",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+177374,
+17241
+]
+},
+{
+"f": "caballo-3",
+"dur": 1.8,
+"autor": "José Gabriel Sodré",
+"fuente": "https://www.inaturalist.org/observations/262033132",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+1,
+194615,
+18286
+]
+}
+],
+"perro": [
+{
+"f": "perro-1",
+"dur": 1.46,
+"autor": "Ramnarayan K",
+"fuente": "https://www.inaturalist.org/observations/92663106",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+136101,
+14890
+]
+},
+{
+"f": "perro-2",
+"dur": 1.02,
+"autor": "Ramnarayan K",
+"fuente": "https://www.inaturalist.org/observations/92663106",
+"licencia": "CC-BY-4.0",
+"nc": false,
+"paq": [
+2,
+150991,
+10710
+]
+},
+{
+"f": "perro-3",
+"dur": 0.43,
+"autor": "lorrymcc",
+"fuente": "https://www.inaturalist.org/observations/374471816",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+2,
+161701,
+4702
+]
+}
+],
+"gato": [
+{
+"f": "gato-1",
+"dur": 0.76,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/342887103",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+195661,
+8098
+]
+},
+{
+"f": "gato-2",
+"dur": 0.68,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/342887103",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+203759,
+7315
+]
+},
+{
+"f": "gato-3",
+"dur": 1.26,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/342887103",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+3,
+211074,
+13061
+]
+}
+],
+"gallina": [
+{
+"f": "gallina-1",
+"dur": 0.47,
+"autor": "José Gabriel Sodré",
+"fuente": "https://www.inaturalist.org/observations/261788012",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+4,
+177636,
+4964
+]
+},
+{
+"f": "gallina-2",
+"dur": 0.96,
+"autor": "José Gabriel Sodré",
+"fuente": "https://www.inaturalist.org/observations/261788012",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+4,
+182600,
+9927
+]
+},
+{
+"f": "gallina-3",
+"dur": 1.54,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/261891862",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+4,
+192527,
+15674
+]
+}
+],
+"gallo": [
+{
+"f": "gallo-1",
+"dur": 4.13,
+"autor": "Alexander Baransky",
+"fuente": "https://www.inaturalist.org/observations/194835880",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+5,
+121734,
+41796
+]
+},
+{
+"f": "gallo-2",
+"dur": 3.75,
+"autor": "Alexander Baransky",
+"fuente": "https://www.inaturalist.org/observations/194835880",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+5,
+163530,
+37878
+]
+}
+],
+"cerdo": [
+{
+"f": "cerdo-1",
+"dur": 0.38,
+"autor": "Ginna Abigail Fajardo Galarza",
+"fuente": "https://www.inaturalist.org/observations/83828599",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+6,
+138191,
+4180
+]
+},
+{
+"f": "cerdo-2",
+"dur": 0.5,
+"autor": "Ginna Abigail Fajardo Galarza",
+"fuente": "https://www.inaturalist.org/observations/83828599",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+6,
+142371,
+5486
+]
+},
+{
+"f": "cerdo-3",
+"dur": 2.1,
+"autor": "Misha Zitser",
+"fuente": "https://www.inaturalist.org/observations/126158454",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+6,
+147857,
+21421
+]
+}
+],
+"leon": [
+{
+"f": "leon-1",
+"dur": 1.97,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/303066452",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+7,
+234583,
+20115
+]
+},
+{
+"f": "leon-2",
+"dur": 1.27,
+"autor": "Colaborador de iNaturalist",
+"fuente": "https://www.inaturalist.org/observations/303066452",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+7,
+254698,
+13061
+]
+},
+{
+"f": "leon-3",
+"dur": 1.32,
+"autor": "Sean Daniels",
+"fuente": "https://www.inaturalist.org/observations/91042075",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+7,
+267759,
+13584
+]
+}
+],
+"tigre": [
+{
+"f": "tigre-1",
+"dur": 1.98,
+"autor": "Jahana Izzath C K",
+"fuente": "https://www.inaturalist.org/observations/263961856",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+8,
+164051,
+20115
+]
+},
+{
+"f": "tigre-2",
+"dur": 1.3,
+"autor": "Jahana Izzath C K",
+"fuente": "https://www.inaturalist.org/observations/263961856",
+"licencia": "CC-BY-NC-4.0",
+"nc": true,
+"paq": [
+8,
+184166,
+13323
+]
+}
+],
+"elefante": [
+{
+"f": "elefante-1",
+"dur": 0.95,
+"autor": "Wikimedia Commons",
+"fuente": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+9,
+249470,
+9927
+]
+},
+{
+"f": "elefante-2",
+"dur": 1.25,
+"autor": "Wikimedia Commons",
+"fuente": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+"licencia": "CC0",
+"nc": false,
+"paq": [
+9,
+259397,
+12800
+]
+}
+],
 "rana_dorada": [
 {
 "f": "rana_dorada-1",
@@ -1629,8 +1959,8 @@
 "licencia": "CC-BY-NC-4.0",
 "nc": true,
 "paq": [
-1,
-161178,
+10,
+273505,
 40490
 ]
 },
@@ -1642,8 +1972,8 @@
 "licencia": "CC-BY-NC-4.0",
 "nc": true,
 "paq": [
-1,
-201668,
+10,
+313995,
 9143
 ]
 }
@@ -1657,8 +1987,8 @@
 "licencia": "CC-BY-4.0",
 "nc": false,
 "paq": [
-2,
-136101,
+11,
+99527,
 9404
 ]
 },
@@ -1670,8 +2000,8 @@
 "licencia": "CC-BY-4.0",
 "nc": false,
 "paq": [
-2,
-145505,
+11,
+108931,
 18808
 ]
 }
@@ -1686,7 +2016,9 @@
 14,
 40
 ],
-"mov": {}
+"mov": {
+"herido": "aguila"
+}
 },
 "arpia": {
 "voz": "arpia",
@@ -1696,7 +2028,9 @@
 14,
 40
 ],
-"mov": {}
+"mov": {
+"herido": "arpia"
+}
 },
 "halcon_peregrino": {
 "voz": "halcon",
@@ -1706,7 +2040,9 @@
 12,
 35
 ],
-"mov": {}
+"mov": {
+"herido": "halcon"
+}
 },
 "buho_real": {
 "voz": "buho",
@@ -1716,7 +2052,9 @@
 10,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "buho"
+}
 },
 "lechuza": {
 "voz": "lechuza",
@@ -1726,7 +2064,9 @@
 14,
 40
 ],
-"mov": {}
+"mov": {
+"herido": "lechuza"
+}
 },
 "gaviota": {
 "voz": "gaviota",
@@ -1736,7 +2076,9 @@
 6,
 20
 ],
-"mov": {}
+"mov": {
+"herido": "gaviota"
+}
 },
 "flamenco": {
 "voz": "flamenco",
@@ -1746,7 +2088,9 @@
 6,
 20
 ],
-"mov": {}
+"mov": {
+"herido": "flamenco"
+}
 },
 "anade_real": {
 "voz": "pato",
@@ -1756,7 +2100,9 @@
 6,
 22
 ],
-"mov": {}
+"mov": {
+"herido": "pato"
+}
 },
 "cisne": {
 "voz": "cisne_mudo",
@@ -1766,7 +2112,9 @@
 12,
 35
 ],
-"mov": {}
+"mov": {
+"herido": "cisne_mudo"
+}
 },
 "pinguino_rey": {
 "voz": "pinguino",
@@ -1776,7 +2124,9 @@
 10,
 30
 ],
-"mov": {}
+"mov": {
+"herido": "pinguino"
+}
 },
 "paloma": {
 "voz": "paloma",
@@ -1786,7 +2136,9 @@
 6,
 20
 ],
-"mov": {}
+"mov": {
+"herido": "paloma"
+}
 },
 "guacamayo": {
 "voz": "guacamayo",
@@ -1796,7 +2148,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "guacamayo"
+}
 },
 "tucan": {
 "voz": "tucan",
@@ -1806,7 +2160,9 @@
 5,
 16
 ],
-"mov": {}
+"mov": {
+"herido": "tucan"
+}
 },
 "cuervo": {
 "voz": "cuervo",
@@ -1816,17 +2172,9 @@
 8,
 25
 ],
-"mov": {}
-},
-"gorrion": {
-"voz": "gorrion",
-"tono": 1,
-"alcance": 25,
-"cada": [
-3,
-10
-],
-"mov": {}
+"mov": {
+"herido": "cuervo"
+}
 },
 "pavo_real": {
 "voz": "pavo",
@@ -1836,7 +2184,9 @@
 14,
 40
 ],
-"mov": {}
+"mov": {
+"herido": "pavo"
+}
 },
 "petirrojo": {
 "voz": "petirrojo",
@@ -1846,7 +2196,21 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "petirrojo"
+}
+},
+"gorrion": {
+"voz": "gorrion",
+"tono": 1,
+"alcance": 25,
+"cada": [
+3,
+10
+],
+"mov": {
+"herido": "gorrion"
+}
 },
 "ganso": {
 "voz": "ganso",
@@ -1856,7 +2220,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "ganso"
+}
 },
 "ganso_blanco": {
 "voz": "ganso",
@@ -1866,7 +2232,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "ganso"
+}
 },
 "ganso_canada": {
 "voz": "ganso_canada",
@@ -1876,7 +2244,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "ganso_canada"
+}
 },
 "azulejo": {
 "voz": "azulejo",
@@ -1886,7 +2256,9 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "azulejo"
+}
 },
 "mirlo": {
 "voz": "mirlo",
@@ -1896,7 +2268,9 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "mirlo"
+}
 },
 "canario": {
 "voz": "canario",
@@ -1906,7 +2280,9 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "canario"
+}
 },
 "cisne_mudo": {
 "voz": "cisne_mudo",
@@ -1916,7 +2292,9 @@
 12,
 35
 ],
-"mov": {}
+"mov": {
+"herido": "cisne_mudo"
+}
 },
 "pato": {
 "voz": "pato",
@@ -1926,7 +2304,9 @@
 8,
 28
 ],
-"mov": {}
+"mov": {
+"herido": "pato"
+}
 },
 "pata": {
 "voz": "pato",
@@ -1936,7 +2316,9 @@
 6,
 22
 ],
-"mov": {}
+"mov": {
+"herido": "pato"
+}
 },
 "patito": {
 "voz": "pato",
@@ -1946,8 +2328,59 @@
 3,
 11
 ],
-"mov": {},
+"mov": {
+"herido": "pato"
+},
 "aprox": "es la voz de un pato adulto, más aguda"
+},
+"gallina": {
+"voz": "gallina",
+"tono": 1,
+"alcance": 40,
+"cada": [
+4,
+14
+],
+"mov": {
+"herido": "gallina"
+}
+},
+"gallina_blanca": {
+"voz": "gallina",
+"tono": 1.06,
+"alcance": 40,
+"cada": [
+4,
+14
+],
+"mov": {
+"herido": "gallina"
+}
+},
+"gallo": {
+"voz": "gallo",
+"tono": 1,
+"alcance": 140,
+"cada": [
+20,
+60
+],
+"mov": {
+"herido": "gallo"
+}
+},
+"pollito": {
+"voz": "gallina",
+"tono": 1.9,
+"alcance": 15,
+"cada": [
+3,
+10
+],
+"mov": {
+"herido": "gallina"
+},
+"aprox": "es la voz de una gallina, mucho más aguda"
 },
 "lobo_gris": {
 "voz": "lobo-aullar",
@@ -1958,6 +2391,7 @@
 90
 ],
 "mov": {
+"herido": "lobo-aullar",
 "aullar": "lobo-aullar",
 "grunir": "lobo-grunir",
 "morder": "lobo-grunir"
@@ -2008,7 +2442,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "rata"
+}
 },
 "uapiti": {
 "voz": "uapiti",
@@ -2031,6 +2467,7 @@
 50
 ],
 "mov": {
+"herido": "oso",
 "atacar": "oso",
 "zarpazo": "oso",
 "embestir": "oso"
@@ -2145,6 +2582,7 @@
 50
 ],
 "mov": {
+"herido": "oso",
 "atacar": "oso",
 "zarpazo": "oso",
 "embestir": "oso"
@@ -2159,6 +2597,7 @@
 45
 ],
 "mov": {
+"herido": "oso_negro",
 "atacar": "oso_negro",
 "zarpazo": "oso_negro",
 "embestir": "oso_negro"
@@ -2173,6 +2612,7 @@
 45
 ],
 "mov": {
+"herido": "oso_negro",
 "atacar": "oso_negro",
 "zarpazo": "oso_negro",
 "embestir": "oso_negro"
@@ -2188,6 +2628,7 @@
 35
 ],
 "mov": {
+"herido": "oso",
 "atacar": "oso",
 "zarpazo": "oso",
 "embestir": "oso"
@@ -2203,6 +2644,7 @@
 90
 ],
 "mov": {
+"herido": "lobo-aullar",
 "aullar": "lobo-aullar",
 "grunir": "lobo-grunir",
 "morder": "lobo-grunir"
@@ -2217,6 +2659,7 @@
 90
 ],
 "mov": {
+"herido": "lobo-aullar",
 "aullar": "lobo-aullar",
 "grunir": "lobo-grunir",
 "morder": "lobo-grunir"
@@ -2231,6 +2674,7 @@
 70
 ],
 "mov": {
+"herido": "coyote",
 "aullar": "coyote",
 "grunir": "coyote",
 "morder": "coyote"
@@ -2245,6 +2689,7 @@
 50
 ],
 "mov": {
+"herido": "zorro",
 "aullar": "zorro",
 "grunir": "zorro",
 "morder": "zorro"
@@ -2259,6 +2704,7 @@
 50
 ],
 "mov": {
+"herido": "zorro_artico",
 "aullar": "zorro_artico",
 "grunir": "zorro_artico",
 "morder": "zorro_artico"
@@ -2337,7 +2783,9 @@
 8,
 25
 ],
-"mov": {}
+"mov": {
+"herido": "rata"
+}
 },
 "raton": {
 "voz": "raton",
@@ -2347,7 +2795,9 @@
 6,
 20
 ],
-"mov": {}
+"mov": {
+"herido": "raton"
+}
 },
 "carnero_blanco": {
 "voz": "carnero",
@@ -2397,6 +2847,303 @@
 "herido": "oveja"
 }
 },
+"caballo": {
+"voz": "caballo",
+"tono": 1,
+"alcance": 110,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "caballo"
+}
+},
+"caballo_negro": {
+"voz": "caballo",
+"tono": 0.95,
+"alcance": 110,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "caballo"
+}
+},
+"caballo_blanco": {
+"voz": "caballo",
+"tono": 1.04,
+"alcance": 110,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "caballo"
+}
+},
+"potro": {
+"voz": "caballo",
+"tono": 1.3,
+"alcance": 70,
+"cada": [
+12,
+35
+],
+"mov": {
+"herido": "caballo"
+},
+"aprox": "es la voz de un caballo adulto, más aguda"
+},
+"perro": {
+"voz": "perro",
+"tono": 1,
+"alcance": 90,
+"cada": [
+10,
+35
+],
+"mov": {
+"aullar": "perro",
+"grunir": "perro",
+"morder": "perro",
+"herido": "perro"
+}
+},
+"perro_negro": {
+"voz": "perro",
+"tono": 0.92,
+"alcance": 90,
+"cada": [
+10,
+35
+],
+"mov": {
+"aullar": "perro",
+"grunir": "perro",
+"morder": "perro",
+"herido": "perro"
+}
+},
+"perro_pastor": {
+"voz": "perro",
+"tono": 0.88,
+"alcance": 100,
+"cada": [
+10,
+35
+],
+"mov": {
+"aullar": "perro",
+"grunir": "perro",
+"morder": "perro",
+"herido": "perro"
+}
+},
+"cachorro": {
+"voz": "perro",
+"tono": 1.45,
+"alcance": 45,
+"cada": [
+8,
+25
+],
+"mov": {
+"aullar": "perro",
+"grunir": "perro",
+"morder": "perro",
+"herido": "perro"
+},
+"aprox": "es la voz de un perro adulto, más aguda"
+},
+"gato": {
+"voz": "gato",
+"tono": 1,
+"alcance": 35,
+"cada": [
+10,
+35
+],
+"mov": {
+"herido": "gato",
+"aullar": "gato",
+"grunir": "gato",
+"morder": "gato"
+}
+},
+"gato_negro": {
+"voz": "gato",
+"tono": 0.94,
+"alcance": 35,
+"cada": [
+10,
+35
+],
+"mov": {
+"herido": "gato",
+"aullar": "gato",
+"grunir": "gato",
+"morder": "gato"
+}
+},
+"gato_gris": {
+"voz": "gato",
+"tono": 1.05,
+"alcance": 35,
+"cada": [
+10,
+35
+],
+"mov": {
+"herido": "gato",
+"aullar": "gato",
+"grunir": "gato",
+"morder": "gato"
+}
+},
+"gatito": {
+"voz": "gato",
+"tono": 1.4,
+"alcance": 20,
+"cada": [
+7,
+22
+],
+"mov": {
+"herido": "gato",
+"aullar": "gato",
+"grunir": "gato",
+"morder": "gato"
+},
+"aprox": "es la voz de un gato adulto, más aguda"
+},
+"cerdo": {
+"voz": "cerdo",
+"tono": 1,
+"alcance": 45,
+"cada": [
+6,
+22
+],
+"mov": {
+"herido": "cerdo"
+}
+},
+"lechon": {
+"voz": "cerdo",
+"tono": 1.45,
+"alcance": 25,
+"cada": [
+5,
+18
+],
+"mov": {
+"herido": "cerdo"
+},
+"aprox": "es la voz de un cerdo adulto, más aguda"
+},
+"leon": {
+"voz": "leon",
+"tono": 1,
+"alcance": 200,
+"cada": [
+25,
+80
+],
+"mov": {
+"herido": "leon",
+"aullar": "leon",
+"grunir": "leon",
+"morder": "leon"
+}
+},
+"leona": {
+"voz": "leon",
+"tono": 1.1,
+"alcance": 160,
+"cada": [
+30,
+90
+],
+"mov": {
+"herido": "leon",
+"aullar": "leon",
+"grunir": "leon",
+"morder": "leon"
+}
+},
+"cachorro_leon": {
+"voz": "leon",
+"tono": 1.7,
+"alcance": 40,
+"cada": [
+15,
+45
+],
+"mov": {
+"herido": "leon",
+"aullar": "leon",
+"grunir": "leon",
+"morder": "leon"
+},
+"aprox": "es la voz de un león adulto, más aguda"
+},
+"tigre": {
+"voz": "tigre",
+"tono": 1,
+"alcance": 170,
+"cada": [
+25,
+80
+],
+"mov": {
+"herido": "tigre",
+"aullar": "tigre",
+"grunir": "tigre",
+"morder": "tigre"
+}
+},
+"tigre_blanco": {
+"voz": "tigre",
+"tono": 1.04,
+"alcance": 170,
+"cada": [
+25,
+80
+],
+"mov": {
+"herido": "tigre",
+"aullar": "tigre",
+"grunir": "tigre",
+"morder": "tigre"
+}
+},
+"elefante": {
+"voz": "elefante",
+"tono": 1,
+"alcance": 220,
+"cada": [
+25,
+80
+],
+"mov": {
+"herido": "elefante"
+}
+},
+"cria_elefante": {
+"voz": "elefante",
+"tono": 1.35,
+"alcance": 110,
+"cada": [
+18,
+55
+],
+"mov": {
+"herido": "elefante"
+},
+"aprox": "es la voz de un elefante adulto, más aguda"
+},
 "cocodrilo": {
 "voz": "aligator",
 "tono": 1,
@@ -2406,6 +3153,7 @@
 55
 ],
 "mov": {
+"herido": "aligator",
 "morder": "aligator",
 "atacar": "aligator"
 }
@@ -2418,7 +3166,9 @@
 3,
 9
 ],
-"mov": {}
+"mov": {
+"herido": "rana"
+}
 },
 "cocodrilo_nilo": {
 "voz": "cocodrilo",
@@ -2429,6 +3179,7 @@
 60
 ],
 "mov": {
+"herido": "cocodrilo",
 "morder": "cocodrilo",
 "atacar": "cocodrilo"
 },
@@ -2443,6 +3194,7 @@
 55
 ],
 "mov": {
+"herido": "aligator",
 "morder": "aligator",
 "atacar": "aligator"
 }
@@ -2455,7 +3207,9 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "rana_ojos_rojos"
+}
 },
 "rana_dardo_azul": {
 "voz": "rana_dardo",
@@ -2465,7 +3219,9 @@
 4,
 12
 ],
-"mov": {},
+"mov": {
+"herido": "rana_dardo"
+},
 "aprox": "es la voz de otra rana de su familia"
 },
 "rana_dardo_dorada": {
@@ -2476,7 +3232,9 @@
 4,
 12
 ],
-"mov": {},
+"mov": {
+"herido": "rana_dorada"
+},
 "aprox": "es la voz de otra rana de su género"
 },
 "rana_bermeja": {
@@ -2487,7 +3245,9 @@
 4,
 12
 ],
-"mov": {}
+"mov": {
+"herido": "rana_bermeja"
+}
 }
 }
 }

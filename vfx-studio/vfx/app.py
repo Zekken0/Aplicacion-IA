@@ -1171,6 +1171,29 @@ def main(argv=None):
             w.grab().save(out + ".png")
             Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\nsonidos={len(w.player.library.clips)}\naudio={'ok' if w.player.device else w.player.error}\nnivel={w.player.peak:.3f}\ngl={error or 'ok'}\n", encoding="utf-8")
             w.preview.play(False)
+            if not error and w.preview._ok:
+                # Evidencia visual de la herramienta: misma toma, tiempo y renderizador.
+                original = copy.deepcopy(prefabs.by_name("Erupción de tinta"))
+                variant = model.particle_budget(original, 280)
+                w.load(original, original["name"])
+                w.preview.play(False)
+                w.preview.show_grid = False
+                for label, instant in (("034", .34), ("065", .65)):
+                    w.preview.set_effect(None)
+                    w.preview.elapsed = instant
+                    empty = w.preview.grabFramebuffer()
+                    frames = []
+                    for name, effect in (("850", original), ("280", variant)):
+                        w.preview.set_effect(effect)
+                        w.preview.seek(instant)
+                        frame = w.preview.grabFramebuffer()
+                        if frame.isNull() or frame == empty:
+                            raise RuntimeError("La captura de presupuesto no contiene el efecto.")
+                        if not frame.save(out + "-presupuesto-" + label + "-" + name + ".png"):
+                            raise RuntimeError("No se pudo guardar la captura.")
+                        frames.append(frame)
+                    if frames[0] == frames[1]:
+                        raise RuntimeError("Las dos densidades se dibujaron de forma idéntica.")
             app.exit(0)
         QTimer.singleShot(2500, finish)
     else:

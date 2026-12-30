@@ -249,6 +249,32 @@ def performance(effect):
     return level, count, len(layers), tips
 
 
+def particle_budget(effect, budget):
+    """Crea una variante de densidad con un máximo de partículas configuradas.
+
+    Reserva una partícula por capa (incluidas las ocultas, que Godot exporta),
+    reparte el resto proporcionalmente y usa el resto mayor para no perder
+    capacidad por redondeo. No modifica el original ni cambia el ritmo,
+    materiales, sonidos o geometría. Es un presupuesto, no una medida de FPS.
+    """
+    layers = effect["layers"]
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget < len(layers):
+        raise ValueError(f"El presupuesto mínimo es de {len(layers)} partículas (una por capa).")
+    result = copy.deepcopy(effect)
+    count = sum(l["amount"] for l in layers)
+    if budget >= count:
+        return result
+    extra = budget - len(layers)
+    available = count - len(layers)
+    allocations = [divmod((l["amount"] - 1) * extra, available) for l in layers]
+    remaining = extra - sum(q for q, _ in allocations)
+    ranked = sorted(range(len(layers)), key=lambda i: (-allocations[i][1], i))
+    bonus = set(ranked[:remaining])
+    for i, layer in enumerate(result["layers"]):
+        layer["amount"] = 1 + allocations[i][0] + (i in bonus)
+    return result
+
+
 # -------------------------------------------------------------- biblioteca propia
 def user_dir():
     base = os.environ.get("VFX_STUDIO_HOME")

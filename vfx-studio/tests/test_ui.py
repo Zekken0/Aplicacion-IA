@@ -2,6 +2,7 @@ import copy
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox, QPushButton
 
@@ -313,3 +314,24 @@ def test_timeline_sound_drag(win, qapp):
     from PySide6.QtCore import QEvent, QPointF
     t.mouseMoveEvent(QMouseEvent(QEvent.Type.MouseMove, QPointF(260, y), QPointF(260, y), Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier))
     assert seen and seen[-1][0] == 0 and seen[-1][1] > 0 and win.effect["sounds"][0]["time"] == seen[-1][1]
+
+
+def test_particle_budget_tool_cancel_apply_undo_redo(win, monkeypatch):
+    start = copy.deepcopy(win.effect)
+    total = sum(l['amount'] for l in start['layers'])
+    budget = max(len(start['layers']), total // 2)
+    monkeypatch.setattr(A.QInputDialog, 'getInt', lambda *a: (budget, True))
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a: QMessageBox.StandardButton.No)
+    action = next(a for a in win.findChildren(QAction) if a.text() == "Ajustar presupuesto de partículas…")
+    action.trigger()
+    assert win.effect == start and not win.history
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a: QMessageBox.StandardButton.Yes)
+    action.trigger()
+    assert sum(l['amount'] for l in win.effect['layers']) == budget
+    variant = copy.deepcopy(win.effect)
+    assert len(win.history) == 1
+    assert win.preview.effect == variant
+    win.undo()
+    assert win.effect == start
+    win.redo()
+    assert win.effect == variant

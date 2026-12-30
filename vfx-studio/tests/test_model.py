@@ -264,3 +264,37 @@ def test_single_ink_slash_starts_on_time(tmp_path):
     text = path.read_text(encoding="utf-8")
     node = lambda n: text[text.index(f'[node name="{n}"'):].split("\n\n")[0]
     assert "draw_order" not in node("Cuerpo de tinta") and "draw_order" in node("Humo negro")
+
+
+def test_particle_budget_exact_proportional_and_non_destructive():
+    e = model.new_effect(layers=[model.new_layer(amount=n) for n in (1, 101, 201, 51)])
+    e['layers'][3]['visible'] = False
+    original = copy.deepcopy(e)
+    got = model.particle_budget(e, 179)
+    assert [l['amount'] for l in got['layers']] == [1, 51, 101, 26]
+    assert e == original and got is not e and model.validate(got) == got
+    restored = copy.deepcopy(got)
+    for a, b in zip(restored['layers'], e['layers']):
+        a['amount'] = b['amount']
+    assert restored == e
+    assert model.loads(model.dumps(got)) == got
+    assert model.particle_budget(e, 4)['layers'][1]['amount'] == 1
+    assert model.particle_budget(e, 500) == e
+    for bad in (0, 3, 3.5, True, '10'):
+        with pytest.raises(ValueError):
+            model.particle_budget(e, bad)
+
+
+def test_particle_budget_all_prefabs_and_export(tmp_path):
+    for effect in prefabs.ALL:
+        n = len(effect['layers'])
+        total = sum(l['amount'] for l in effect['layers'])
+        budget = max(n, total // 3)
+        variant = model.particle_budget(effect, budget)
+        assert sum(l['amount'] for l in variant['layers']) == budget
+        assert all(1 <= a['amount'] <= b['amount'] for a, b in zip(variant['layers'], effect['layers']))
+        assert model.validate(variant) == variant
+    effect = model.new_effect(layers=[model.new_layer(amount=70), model.new_layer(amount=30)])
+    variant = model.particle_budget(effect, 50)
+    path, _ = godot_export.export(variant, tmp_path / 'variant.tscn', TEXTURES)
+    assert sum(map(int, re.findall(r'^amount = (\d+)$', path.read_text(encoding='utf-8'), re.M))) == 50

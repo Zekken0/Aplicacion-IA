@@ -1,4 +1,4 @@
-# VFX Studio 6
+# VFX Studio 11
 
 Editor de efectos de partículas para aprender y producir: 222 prefabs por capas, 154 materiales, 17 mundos, 6 modelos 3D, cámara cinematográfica,
 106 texturas, 7 acabados de superficie, 355 sonidos y ayuda en cada parámetro.
@@ -50,6 +50,16 @@ El resultado queda en `dist/VFX Studio.exe`. GitHub Actions también lo compila 
 
 La conversión es aproximada: la turbulencia, el frenado y el estirado de Godot usan fórmulas distintas,
 y la mezcla «Suave» se exporta como aditiva.
+
+## Variantes de densidad para juegos
+
+En **Herramientas → Ajustar presupuesto de partículas…**, elige cuántas partículas
+configuradas puede tener el efecto. VFX Studio reparte el presupuesto entre las capas
+sin eliminarlas y muestra una comparación antes de aplicar el cambio. Conserva las
+capas de una sola partícula, materiales, tiempos y sonidos. También cuenta las capas
+ocultas porque se exportan a Godot. Usa Deshacer para comparar o Guardar como… para
+conservar ambas versiones. Es una estimación de densidad, no un perfil de FPS:
+revisa el aspecto y mide el rendimiento en el dispositivo final.
 
 ## Ampliar
 

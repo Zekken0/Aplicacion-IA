@@ -156,7 +156,7 @@ class Main(QMainWindow):
         bar.addWidget(self.redo_b)
         tools = QPushButton("Herramientas")
         menu = QMenu(tools)
-        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Guardar toma de cámara aquí", self.add_shot), ("Quitar tomas de cámara", self.clear_shots), ("Exportar solo el sonido (WAV)…", self.export_wav)):
+        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Ajustar presupuesto de partículas…", self.tool_budget), ("Guardar toma de cámara aquí", self.add_shot), ("Quitar tomas de cámara", self.clear_shots), ("Exportar solo el sonido (WAV)…", self.export_wav)):
             a = QAction(text, menu)
             a.triggered.connect(lambda _=False, s=slot: s())
             menu.addAction(a)
@@ -980,6 +980,40 @@ class Main(QMainWindow):
             self.edit("", lambda: model.scale(self.effect, v))
             self.refresh()
             self.say("Escala cambiada en todas las capas.")
+
+    def tool_budget(self):
+        count = sum(l["amount"] for l in self.effect["layers"])
+        minimum = len(self.effect["layers"])
+        if count == minimum:
+            self.say("Todas las capas ya tienen una sola partícula; no hay densidad que reducir.")
+            return
+        budget, ok = QInputDialog.getInt(
+            self, "Presupuesto de partículas",
+            f"Partículas configuradas: {count:,}.\n"
+            "Elige un máximo para la variante (por ejemplo, para móviles).\n"
+            "Se conserva al menos una partícula por capa, incluso si está oculta.",
+            max(minimum, count // 2), minimum, count)
+        if not ok or budget == count:
+            return
+        variant = model.particle_budget(self.effect, budget)
+        changed = sum(a["amount"] != b["amount"] for a, b in zip(self.effect["layers"], variant["layers"]))
+        before, after = model.performance(self.effect)[0], model.performance(variant)[0]
+        answer = QMessageBox.question(
+            self, "Revisar variante",
+            f"Partículas configuradas: {count:,} → {budget:,} ({100 * (count-budget)/count:.0f}% menos).\n"
+            f"Capas con menor densidad: {changed} de {minimum}.\n"
+            f"Coste visual estimado: {LEVELS[before][0]} → {LEVELS[after][0]}.\n\n"
+            "No se cambian materiales, tiempos, sonidos ni el número de capas. "
+            "La apariencia puede variar; compruébala en la vista 3D. "
+            "No es una garantía de FPS. Puedes deshacer o guardar como un proyecto distinto.\n\n"
+            "¿Aplicar la variante?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No)
+        if answer == QMessageBox.StandardButton.Yes:
+            def change():
+                self.effect = variant
+            self.edit("", change)
+            self.refresh()
+            self.say(f"Presupuesto aplicado: {count:,} → {budget:,} partículas. Guarda como… para conservar ambas versiones.")
 
     # ======================================================== reproducción
     def _toggle_play(self, paused):

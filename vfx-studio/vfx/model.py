@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .properties import BACKDROPS, DURATION, HIT_PROPS, PROPS, SOUND_PROPS
 
-FORMAT, FORMAT_VERSION = "vfx-studio", 10
+FORMAT, FORMAT_VERSION = "vfx-studio", 11
 MAX_LAYERS = 140
 CATEGORIES = ["Aventura y entorno", "Magia y fantasía", "Elementos", "Combate e impacto", "Ciencia ficción",
               "Combos de espada", "Terreno y destrucción", "Realistas", "Bases para empezar",
@@ -150,7 +150,9 @@ def validate(d):
 
 
 def dumps(effect):
-    return json.dumps({"format": FORMAT, "version": FORMAT_VERSION, "effect": effect}, ensure_ascii=False, indent=2)
+    # Los proyectos sin el punto intermedio aún se pueden abrir con VFX Studio 11.1.
+    version = FORMAT_VERSION if any(l.get("size_mid_at", 0) for l in effect["layers"]) else 10
+    return json.dumps({"format": FORMAT, "version": version, "effect": effect}, ensure_ascii=False, indent=2)
 
 
 def loads(text):
@@ -186,26 +188,82 @@ def camera_at(shots, t):
     return shots[-1][1:]
 
 
+# -------------------------------------------------------------- curva de tamaño
+def size_curve_at(layer, u):
+    """Escala relativa a la edad (0–1), igual a la vista GLSL y la gráfica."""
+    u = max(0., min(1., float(u)))
+    start, end, ease = layer["size_start"], layer["size_end"], layer["size_ease"]
+    at = layer.get("size_mid_at", 0) / 100.
+    if at > 0:
+        mid = layer.get("size_mid", 1.)
+        if u <= at:
+            end, u = mid, u / at
+        else:
+            start, u = mid, (u - at) / (1 - at)
+    return start + (end - start) * (1 - (1 - u) ** ease)
+
+
+def size_curve_points(layer):
+    """Muestrea cada segmento y conserva exactamente la clave intermedia al exportar."""
+    at = layer.get("size_mid_at", 0) / 100.
+    edges = (0., at, 1.) if at > 0 else (0., 1.)
+    count = 32 if at > 0 else 8
+    times = [a + (b - a) * k / count for a, b in zip(edges, edges[1:]) for k in range(count)] + [1.]
+    return [(u, size_curve_at(layer, u)) for u in times]
+
+
+def pulse_example():
+    """Ejercicio original y editable: carga, pulso, onda y chispas."""
+    burst = dict(emission="Ráfaga", explosiveness=1, lifetime_random=0, size_random=0, shape="Punto", gravity=0, speed=0)
+    return new_effect("Pulso de resonancia", description="Ejercicio de combate: anticipación, impacto expansivo y disipación, con curva de tres puntos.",
+        layers=[
+            new_layer("01 · Núcleo de resonancia", "Solo esta capa y compara los tres tamaños. La clave intermedia crea la expansión y el colapso.",
+                **dict(burst, amount=1, render="Esfera", texture="energia", blend="Aditiva", size=1.45, height=1.1, lifetime=1.2,
+                       size_start=.15, size_mid_at=35, size_mid=1.8, size_end=.08, size_ease=1.4, fresnel=.8,
+                       color="#e8ffff", color_mid="#52e4f1", color_end="#3864bd", emission_power=2.8, fade_in=.08, fade_out=.35)),
+            new_layer("02 · Halo de impacto", "Empieza un poco después: marca el alcance. El núcleo sube y el halo lo rodea.",
+                **dict(burst, amount=1, texture="anillo", render="Suelo", height=.09, delay=.32, lifetime=.85, size=3.2,
+                       size_start=.12, size_mid_at=42, size_mid=1.6, size_end=.18, size_ease=2.2, fade_in=.02, fade_out=.38,
+                       color="#e1ffff", color_mid="#5ce7dc", color_end="#2a5db7", emission_power=2.2)),
+            new_layer("03 · Chispas cálidas", "El contraste cálido resalta la energía fría. Ajusta la velocidad al final.",
+                **dict(burst, amount=65, direction="Hacia fuera", shape="Esfera", radius=.2, speed=5, speed_random=.7, gravity=1.5,
+                       render="Estirada", texture="chispa", size=.1, height=1.1, delay=.38, lifetime=.9, lifetime_random=.6, size_random=.65,
+                       size_start=1, size_end=0, fade_out=.5, color="#ffefc6", color_mid="#ffb64f", color_end="#935127", emission_power=3)),
+            new_layer("04 · Residuo energético", "Queda un resplandor suave después del golpe; no debe competir con el núcleo.",
+                **dict(burst, amount=1, texture="resplandor", height=1.05, delay=.48, lifetime=1.3, size=2.4, size_start=.7, size_end=1.5,
+                       fade_in=.12, fade_out=.85, opacity=.26, color="#a5e9ff", color_mid="#49bce0", color_end="#35428c", emission_power=1.2))],
+        duration=2.1, steps=["Aísla el núcleo y mira la gráfica de tamaño en «Aspecto y tamaño».",
+            "Pausa y busca el punto intermedio al 35 %: la partícula alcanza su mayor escala. Cambia el momento a 70 % para retrasar el impacto.",
+            "Activa la onda y las chispas. Sus retrasos dan ritmo al golpe; el residuo deja respirar el efecto.",
+            "Reproduce a 0.25×, cambia un solo ajuste cada vez y guarda tu versión con un nombre nuevo."],
+        tips=["Desactiva el punto intermedio (0 %) para comparar la antigua curva con el nuevo pulso.",
+              "En otra capa prueba una escala intermedia menor que los extremos para crear un colapso.",
+              "Exporta a Godot 4 y revisa la curva y la apariencia con el renderizador de tu proyecto."])
+
+
 # ---------------------------------------------------------------- rendimiento
 def layer_cost(l):
     """Píxeles cubiertos aproximados (m²) que pinta una capa en su peor momento."""
     mean = 1 - l["size_random"] / 2
     s0, s1 = l["size_start"], l["size_end"]
-    area = (l["size"] * mean) ** 2 * (s0 * s0 + s0 * s1 + s1 * s1) / 3
+    peak_scale = max(s0, s1, l.get("size_mid", 0) if l.get("size_mid_at", 0) else 0)
+    # Conservador para el pico: un pulso grande también puede provocar sobrecarga.
+    scale_area = peak_scale ** 2 if l.get("size_mid_at", 0) else (s0 * s0 + s0 * s1 + s1 * s1) / 3
+    area = (l["size"] * mean) ** 2 * scale_area
     if l["render"] == "Esfera":
         area *= 1.6
     elif l["render"] == "Arco":
         area *= .5 * l["thickness"] * l["arc"] / 360
     elif l["render"] == "Cinta":
-        area = l["size"] * max(s0, s1) * l["path_radius"] * l["path_length"] * 6
+        area = l["size"] * peak_scale * l["path_radius"] * l["path_length"] * 6
     elif l["render"] == "Modelo 3D":
-        area = l["path_radius"] ** 2 * l["path_length"] * (1.2 if l["model"] == "Dragón" else .25) if l["path"] != "Ninguna" else (l["size"] * max(s0, s1)) ** 2 * .6
+        area = l["path_radius"] ** 2 * l["path_length"] * (1.2 if l["model"] == "Dragón" else .25) if l["path"] != "Ninguna" else (l["size"] * peak_scale) ** 2 * .6
     elif l["render"] == "Terreno":
         area *= .4
     elif l["render"] == "Estela":
-        area = l["size"] * mean * max(s0, s1) * (l["speed"] * l["stretch"] + .1)
+        area = l["size"] * mean * peak_scale * (l["speed"] * l["stretch"] + .1)
     elif l["render"] == "Estirada":
-        area = l["size"] * mean * max(s0, s1) * (l["size"] * l["aspect"] + l["speed"] * l["stretch"])
+        area = l["size"] * mean * peak_scale * (l["size"] * l["aspect"] + l["speed"] * l["stretch"])
     else:
         area *= l["aspect"] * (.4 if l["render"] == "Suelo" else 1)     # el suelo se ve en escorzo
         if l["render"] in ("Cilindro", "Tornado"):

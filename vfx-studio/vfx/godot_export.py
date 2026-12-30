@@ -7,7 +7,7 @@ import math
 import shutil
 from pathlib import Path
 
-from .model import slug, validate, write_atomic
+from .model import size_curve_points, slug, validate, write_atomic
 import numpy as np
 
 from . import paths
@@ -736,7 +736,7 @@ class _Doc:
 def _layer_node(doc, l, index, ext, name):
     L_, drag, speed = l["lifetime"], l["drag"], l["speed"]
     # tamaño: la curva de Godot va de 0 a 1, así que el máximo pasa a la malla
-    pts = [(u / 8, l["size_start"] + (l["size_end"] - l["size_start"]) * (1 - (1 - u / 8) ** l["size_ease"])) for u in range(9)]
+    pts = size_curve_points(l)
     peak = max(max(y for _, y in pts), 1e-4)
     scale_curve = doc.add("Curve", _curve([(x, y / peak) for x, y in pts]))
     scale_tex = doc.add("CurveTexture", f"curve = {scale_curve}\n")

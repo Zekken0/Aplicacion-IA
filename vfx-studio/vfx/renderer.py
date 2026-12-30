@@ -22,7 +22,7 @@ SOLID = {"Terreno", "Bloque", "Cubo", "Modelo 3D"}        # escriben profundidad
 _FLOATS = dict(uLife="lifetime", uLifeR="lifetime_random", uExpl="explosiveness", uRadius="radius", uShapeH="shape_height",
                uThick="thickness", uSweep="sweep", uDepth="terrain_depth", uRim="terrain_rim", uRough="terrain_rough", uSpeed="speed", uSpeedR="speed_random", uGravity="gravity", uDrag="drag", uOrbit="orbit",
                uTurb="turbulence", uTurbS="turbulence_scale", uSize="size", uSizeR="size_random", uS0="size_start",
-               uS1="size_end", uEase="size_ease", uAspect="aspect", uTaper="taper", uFlare="flare", uStretch="stretch", uAngleR="angle_random",
+               uS1="size_end", uSMid="size_mid", uSMidAt="size_mid_at", uEase="size_ease", uAspect="aspect", uTaper="taper", uFlare="flare", uStretch="stretch", uAngleR="angle_random",
                uFadeIn="fade_in", uFadeOut="fade_out", uFlicker="flicker", uFlip="flipbook", uOpacity="opacity",
                uEmit="emission_power", uCore="core", uHeat="heat", uToon="toon", uErosion="erosion", uErosionSoft="erosion_soft", uDistort="distortion",
                uFresnel="fresnel", uEnds="soft_ends", uDisp="dispersion", uPathR="path_radius", uPathL="path_length", uPathRnd="path_random", uPathV="path_speed", uTwist="path_twist", uWave="wave", uWaveF="wave_freq", uWaveV="wave_speed")

@@ -335,3 +335,25 @@ def test_particle_budget_tool_cancel_apply_undo_redo(win, monkeypatch):
     assert win.effect == start
     win.redo()
     assert win.effect == variant
+
+
+def test_scale_pulse_tool_and_guided_example(win, monkeypatch):
+    old = copy.deepcopy(win.effect)
+    win.pulse_b.click()
+    assert win.current()["size_mid_at"] == 35 and win.current()["size_mid"] == 1.8
+    assert win.size_graph.layer["size_mid_at"] == 35
+    assert len(win.history) == 1
+    win.undo()
+    assert win.effect == old
+    win.redo()
+    assert win.current()["size_mid_at"] == 35
+    win.rows["size_mid_at"].try_value(65)
+    assert win.size_graph.layer["size_mid_at"] == 65
+    # The example is fully editable and uses its own project.
+    monkeypatch.setattr(win, "_discard_ok", lambda: True)
+    action = next(a for a in win.findChildren(QAction) if a.text() == "Aprender: pulso de resonancia")
+    action.trigger()
+    assert win.effect == model.pulse_example()
+    assert win.path is None and win.info_tabs.currentIndex() == 0
+    assert "Cómo se construye" in win.recipe.toPlainText()
+    assert win.size_graph.layer["size_mid_at"] == 35

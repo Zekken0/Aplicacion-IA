@@ -12,7 +12,7 @@ uniform mat4 uVP; uniform vec3 uCam, uRight, uUp;
 uniform float uT, uClock; uniform int uCycle, uSeed, uAmount, uBurst;
 uniform int uShape, uDir, uRender; uniform ivec2 uGrid;
 uniform float uLife, uLifeR, uExpl, uRadius, uShapeH, uSpeed, uSpeedR, uSpread, uGravity, uDrag;
-uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uEase, uAspect, uTaper, uStretch;
+uniform float uOrbit, uTurb, uTurbS, uSize, uSizeR, uS0, uS1, uSMid, uSMidAt, uEase, uAspect, uTaper, uStretch;
 uniform mat3 uRot; uniform vec3 uPos; uniform sampler2D uNoise; uniform int uCollide;
 uniform int uFrames; uniform float uArc, uThick, uSweep, uDepth, uRim, uRough;
 uniform float uAngle, uAngleR, uSpin, uFadeIn, uFadeOut, uFlicker, uFlip;
@@ -114,7 +114,13 @@ void main(){
   vec2 corner[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
   vec2 uv=(vec2(cx,cy)+corner[gl_VertexID%6])/vec2(uGrid);
   float ue=1.0-pow(1.0-u,uEase), uu=u;
-  float s=uSize*(1.0-uSizeR*rnd(13u)*.9)*mix(uS0,uS1,ue);
+  float animatedScale=mix(uS0,uS1,ue);
+  float middle=uSMidAt*.01;
+  if(middle>0.0){
+    if(u<=middle){ float seg=u/middle; animatedScale=mix(uS0,uSMid,1.0-pow(1.0-seg,uEase)); }
+    else { float seg=(u-middle)/(1.0-middle); animatedScale=mix(uSMid,uS1,1.0-pow(1.0-seg,uEase)); }
+  }
+  float s=uSize*(1.0-uSizeR*rnd(13u)*.9)*animatedScale;
   findHit(age, uRender==8?s*.28:s*.1);
   float ang=uAngle+(rnd(14u)-.5)*TAU*uAngleR+uSpin*restTime(age)*(uAngleR>0.0&&rnd(15u)<.5?-1.0:1.0);
   float ca=cos(ang), sa=sin(ang); vec2 q=uv-.5;

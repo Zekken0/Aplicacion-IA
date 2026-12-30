@@ -353,7 +353,7 @@ _P = [
         "Aparece pequeña y necesita crecer: entrada suave.",
         1, "Cuenta igual que el tamaño: más grande, más píxeles.",
         "Para un impacto, empieza grande (1.5) y termina pequeño (0)."),
-        0, 10, 2, curve=2, samples=(0, 2)),
+        0, 10, 2, basic=True, curve=2, samples=(0, 2)),
     Prop("size_end", "Scale at End", "Escala al morir", "Aspecto y tamaño", "float", 1.0, H(
         "Multiplica el tamaño en el momento de desaparecer.",
         "Junto a «Escala al nacer» define la evolución del tamaño.",
@@ -372,6 +372,24 @@ _P = [
         0, "No tiene coste.",
         "Es el secreto de una buena onda de choque: prueba con 4."),
         .1, 10, 2, curve=2, samples=(.4, 5)),
+    Prop("size_mid_at", "Scale Middle Key Time", "Momento de escala intermedia", "Aspecto y tamaño", "int", 0, H(
+        "Coloca un punto de control intermedio en la vida de cada partícula; 0 lo desactiva.",
+        "La escala pasa del tamaño inicial al intermedio y después al final, según el porcentaje seleccionado.",
+        "Pulsos de energía, impactos que se hinchan y colapsan, sellos que se encogen y auras con anticipación.",
+        "El cambio intermedio sucede más tarde y queda menos tiempo para regresar al final.",
+        "El cambio sucede antes; con 0 se recupera la curva original de dos puntos.",
+        1, "El coste depende del área cubierta al llegar al punto intermedio, no del número de puntos.",
+        "Prueba 35 %, escala inicial 0.15, intermedia 1.8 y final 0.1 para un pulso de combate."),
+        0, 95, 0, "%", True, samples=(0, 35)),
+    Prop("size_mid", "Scale at Middle Key", "Escala intermedia", "Aspecto y tamaño", "float", 1.0, H(
+        "Multiplica el tamaño en el punto intermedio. No hace nada si el momento intermedio está desactivado.",
+        "Puede ser mayor que inicio y final (expansión y contracción), o menor (compresión y expansión).",
+        "Para un golpe contundente con una silueta que crece y luego se recoge sin duplicar la capa.",
+        "El pulso alcanza un volumen superior y puede cubrir una gran parte de la pantalla.",
+        "El efecto se comprime antes de recuperar tamaño; puede desaparecer por completo con 0.",
+        2, "Los tamaños grandes aumentan el área y el coste de transparencia; vigila el medidor.",
+        "Compara el pico con la vista de curvas y usa Solo para analizar una sola capa."),
+        0, 10, 2, basic=True, curve=2, samples=(.15, 2.5)),
     Prop("aspect", "Aspect Ratio", "Proporción alto/ancho", "Aspecto y tamaño", "float", 1.0, H(
         "Alarga o achata la partícula respecto a su ancho.",
         "Con 1 es cuadrada; con 4 es cuatro veces más alta que ancha.",

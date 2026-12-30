@@ -1,10 +1,11 @@
 """Piezas de interfaz: fila de propiedad, ayuda emergente, línea de tiempo e iconos."""
-from PySide6.QtCore import QLocale, QPoint, QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPen, QPixmap
+from PySide6.QtCore import QLocale, QPoint, QPointF, QRect, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                QLineEdit, QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox, QTextBrowser, QToolButton, QVBoxLayout, QWidget)
 
 from .guides import help_html
+from .model import size_curve_at
 from .properties import FLIPBOOKS, HIT_PROPS, PROPS, VARIANTS
 
 STEPS = 1000
@@ -246,6 +247,59 @@ class Section(QWidget):
     def _toggle(self, on):
         self.header.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
         self.body.setVisible(on)
+
+
+class ScaleCurve(QWidget):
+    """Gráfica de la escala real a lo largo de la vida de la partícula."""
+    def __init__(self):
+        super().__init__()
+        self.layer = None
+        self.setMinimumHeight(132)
+        self.setAccessibleName("Curva de animación de escala")
+        self.setToolTip("Horizontal: vida de la partícula. Vertical: multiplicador de tamaño. El punto intermedio se activa con un porcentaje mayor que 0.")
+
+    def set_layer(self, layer):
+        self.layer = {k: layer[k] for k in ("size_start", "size_end", "size_ease", "size_mid", "size_mid_at")}
+        self.update()
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(self.rect(), QColor("#111925"))
+        p.setPen(QColor("#dbe8fa"))
+        p.drawText(8, 17, "Escala durante la vida (%)")
+        if not self.layer:
+            return
+        l = self.layer
+        x0, x1, y0, y1 = 35., self.width() - 18., self.height() - 26., 29.
+        if x0 >= x1:
+            return
+        keys = [(0., l["size_start"]), (1., l["size_end"])]
+        if l["size_mid_at"]:
+            keys.insert(1, (l["size_mid_at"] / 100., l["size_mid"]))
+        top = max(1., max(v for _, v in keys)) * 1.12
+        def point(t, value):
+            return QPointF(x0 + (x1-x0)*t, y0 - (y0-y1)*value/top)
+        p.setPen(QPen(QColor("#31405a"), 1))
+        for frac in (0., .5, 1.):
+            p.drawLine(point(frac, 0), point(frac, top))
+        p.drawLine(point(0, 0), point(1, 0))
+        p.drawLine(point(0, 1), point(1, 1))
+        p.setPen(QColor("#a3b3c7"))
+        p.drawText(4, int(point(0, 1).y()+4), "1×")
+        p.drawText(int(x0)-7, self.height()-8, "0")
+        p.drawText(int((x0+x1)/2)-12, self.height()-8, "50")
+        p.drawText(int(x1)-15, self.height()-8, "100")
+        curve = QPainterPath(point(0, size_curve_at(l, 0)))
+        times = sorted({i/100 for i in range(1,101)} | {t for t, _ in keys})
+        for t in times:
+            curve.lineTo(point(t, size_curve_at(l,t)))
+        p.setPen(QPen(QColor("#5ae0d8"), 2.5))
+        p.drawPath(curve)
+        p.setBrush(QColor("#ffd98a"))
+        p.setPen(QPen(QColor("#171f2b"), 1))
+        for t,v in keys:
+            p.drawEllipse(point(t,v), 4.5, 4.5)
 
 
 class Timeline(QWidget):

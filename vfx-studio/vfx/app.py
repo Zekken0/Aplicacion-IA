@@ -15,7 +15,7 @@ from . import VERSION, godot_export, guides, materials, model, prefabs, sound
 from .properties import BACKDROPS, BY_GROUP, DURATION, FLIPBOOKS, GROUPS, HIT_PROPS, PROPS
 from .renderer import Preview, surface_format
 from .sound_panel import SoundPanel
-from .widgets import HitDialog, PropRow, Section, Timeline, texture_icon
+from .widgets import HitDialog, PropRow, ScaleCurve, Section, Timeline, texture_icon
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 TEXTURES, THUMBS = ROOT / "data" / "textures", ROOT / "data" / "thumbs"
@@ -156,7 +156,7 @@ class Main(QMainWindow):
         bar.addWidget(self.redo_b)
         tools = QPushButton("Herramientas")
         menu = QMenu(tools)
-        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Ajustar presupuesto de partículas…", self.tool_budget), ("Guardar toma de cámara aquí", self.add_shot), ("Quitar tomas de cámara", self.clear_shots), ("Exportar solo el sonido (WAV)…", self.export_wav)):
+        for text, slot in (("Combinar con otro efecto…", self.tool_combine), ("Cambiar tono de todo el efecto…", self.tool_hue), ("Cambiar escala de todo el efecto…", self.tool_scale), ("Ajustar presupuesto de partículas…", self.tool_budget), ("Aprender: pulso de resonancia", self.open_pulse_example), ("Guardar toma de cámara aquí", self.add_shot), ("Quitar tomas de cámara", self.clear_shots), ("Exportar solo el sonido (WAV)…", self.export_wav)):
             a = QAction(text, menu)
             a.triggered.connect(lambda _=False, s=slot: s())
             menu.addAction(a)
@@ -656,6 +656,11 @@ class Main(QMainWindow):
             s = Section(g)
             if g in ("Colocación", "Arco de espada", "Trayectoria", "Terreno"):
                 s.header.setChecked(False)
+            if g == "Aspecto y tamaño":
+                self.size_graph = ScaleCurve()
+                s.lay.addWidget(self.size_graph)
+                self.pulse_b = button("Probar pulso de escala", self.tool_pulse, "Aplica una curva de tres puntos a esta capa. Puedes deshacer con Ctrl+Z.")
+                s.lay.addWidget(self.pulse_b)
             for p in BY_GROUP[g]:
                 r = PropRow(p, (lambda n: texture_icon(TEXTURES, n, size=40)) if p.key == "texture" else None)
                 r.changed.connect(self.set_prop)
@@ -808,6 +813,7 @@ class Main(QMainWindow):
         self.timeline.set_effect(self.effect, self.layer)
         self.time_area.setFixedHeight(min(150, self.timeline.height()))
         l = self.current()
+        self.size_graph.set_layer(l)
         for k, test in RELEVANT.items():
             ok = test(l)
             self.rows[k].editor.setEnabled(ok)
@@ -980,6 +986,17 @@ class Main(QMainWindow):
             self.edit("", lambda: model.scale(self.effect, v))
             self.refresh()
             self.say("Escala cambiada en todas las capas.")
+
+    def tool_pulse(self):
+        self.edit("", lambda: self.current().update(size_start=.15, size_mid_at=35, size_mid=1.8, size_end=.1, size_ease=1.4))
+        self.refresh()
+        self.say("Pulso: la capa crece al 35 % de su vida y se contrae. Cambia la clave y observa la gráfica.")
+
+    def open_pulse_example(self):
+        if self._discard_ok():
+            self._reset_project(model.pulse_example(), None)
+            self.info_tabs.setCurrentIndex(0)
+            self.say("Practica con las cuatro capas del pulso. El tutorial está en «Cómo se hace».")
 
     def tool_budget(self):
         count = sum(l["amount"] for l in self.effect["layers"])
@@ -1171,6 +1188,28 @@ def main(argv=None):
             w.grab().save(out + ".png")
             Path(out + ".txt").write_text(f"version={VERSION}\nprefabs={len(prefabs.ALL)}\nmateriales={len(materials.ALL)}\nsonidos={len(w.player.library.clips)}\naudio={'ok' if w.player.device else w.player.error}\nnivel={w.player.peak:.3f}\ngl={error or 'ok'}\n", encoding="utf-8")
             w.preview.play(False)
+            if not error and w.preview._ok:
+                # Capturas verificables del ejercicio en el ejecutable real.
+                w.load(model.pulse_example())
+                w.preview.play(False)
+                w.preview.show_grid = False
+                w.preview.solo = frozenset({0})
+                first = None
+                for name, instant in (("anticipacion", .12), ("pico", .42), ("disipacion", .96)):
+                    w.preview.seek(instant)
+                    frame = w.preview.grabFramebuffer()
+                    if frame.isNull() or not frame.save(out + "-pulso-" + name + ".png"):
+                        raise RuntimeError("No se pudo capturar el ejemplo de curva.")
+                    if first is not None and frame == first:
+                        raise RuntimeError("La curva de escala no modificó el fotograma.")
+                    first = frame
+                w.preview.solo = frozenset()
+                w.preview.seek(.5)
+                full = w.preview.grabFramebuffer()
+                if full.isNull() or not full.save(out + "-pulso-completo.png"):
+                    raise RuntimeError("No se pudo capturar el efecto completo.")
+                if not w.size_graph.grab().save(out + "-pulso-curva.png"):
+                    raise RuntimeError("No se pudo capturar la gráfica.")
             app.exit(0)
         QTimer.singleShot(2500, finish)
     else:

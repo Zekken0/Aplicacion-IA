@@ -174,6 +174,15 @@ Si la mueves durante la reproducción, tomas el control hasta volver al inicio. 
 <li><b>Filo:</b> blanco, «Barrido» alto y muy breve. Es la hoja que pasa.</li>
 <li><b>Estela:</b> color apagado que asoma al final.</li></ol>
 <p>Prueba siempre con <b>fondo gris o claro</b>: el negro no se ve sobre negro. Para una ráfaga, lanza un corte cada 0.1 s y deja que la tinta se acumule.</p>
+
+<h3>20. Animación de escala: pulso y compresión</h3>
+<p>En <b>Aspecto y tamaño</b>, la gráfica muestra a qué ritmo cambia el tamaño de una partícula durante su vida.
+Con el punto intermedio al 0 % funciona como antes. Colócalo en 35 % para crear un pico temprano, y ajusta
+<b>Escala intermedia</b> por encima o por debajo del inicio y del final. Puedes expandir y contraer la misma capa o comprimirla antes de expandir.</p>
+<ol><li>Abre <b>Herramientas → Aprender: pulso de resonancia</b>.</li>
+<li>Aísla el núcleo y observa la gráfica. Cambia el momento intermedio; verás cuándo alcanza el tamaño máximo.</li>
+<li>En cualquier capa pulsa <b>Probar pulso de escala</b> para aplicar un ejemplo editable; usa Deshacer para comparar.</li>
+<li>Refuerza el contraste con la onda y las chispas. El tamaño en el pico aumenta el coste visual, no es gratis.</li></ol>
 """
 
 SHORTCUTS = """

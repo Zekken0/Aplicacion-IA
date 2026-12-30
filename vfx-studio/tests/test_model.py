@@ -298,3 +298,46 @@ def test_particle_budget_all_prefabs_and_export(tmp_path):
     variant = model.particle_budget(effect, 50)
     path, _ = godot_export.export(variant, tmp_path / 'variant.tscn', TEXTURES)
     assert sum(map(int, re.findall(r'^amount = (\d+)$', path.read_text(encoding='utf-8'), re.M))) == 50
+
+
+def test_scale_middle_key_and_legacy_compatibility():
+    layer = model.new_layer(size_start=.2, size_end=.4, size_ease=2)
+    original = model.new_effect(layers=[layer])
+    assert json.loads(model.dumps(original))["version"] == 10
+    assert model.size_curve_at(layer, .5) == pytest.approx(.35)
+    # Legacy projects have no mid fields; loading supplies disabled defaults.
+    raw = copy.deepcopy(original)
+    for k in ("size_mid_at", "size_mid"):
+        raw["layers"][0].pop(k)
+    assert model.loads(json.dumps({"format": model.FORMAT, "version": 10, "effect": raw})) == original
+    layer.update(size_mid_at=35, size_mid=2.4, size_ease=1)
+    assert model.size_curve_at(layer, 0) == pytest.approx(.2)
+    assert model.size_curve_at(layer, .35) == pytest.approx(2.4)
+    assert model.size_curve_at(layer, 1) == pytest.approx(.4)
+    assert model.size_curve_at(layer, .175) == pytest.approx(1.3)
+    assert model.size_curve_at(layer, .675) == pytest.approx(1.4)
+    assert json.loads(model.dumps(original))["version"] == 11
+    assert model.loads(model.dumps(original)) == original
+    pts = model.size_curve_points(layer)
+    assert len(pts) == 65 and all(a[0] < b[0] for a,b in zip(pts,pts[1:]))
+    assert any(t == .35 and v == pytest.approx(2.4) for t,v in pts)
+    layer.update(size_mid=0, size_mid_at=1)
+    assert model.size_curve_at(layer, .01) == pytest.approx(0)
+    assert all(0 <= v <= 10 for _,v in model.size_curve_points(layer))
+    layer.update(size_mid_at=95)
+    assert model.size_curve_at(layer,.95) == pytest.approx(0)
+
+
+def test_pulse_example_and_godot_three_point_curve(tmp_path):
+    effect = model.pulse_example()
+    assert model.validate(effect) == effect
+    assert len(effect["steps"]) >= 3 and len(effect["layers"]) == 4
+    assert model.loads(model.dumps(effect)) == effect
+    layer = effect["layers"][0]
+    disabled = dict(layer, size_mid_at=0)
+    assert model.layer_cost(layer) > model.layer_cost(disabled)
+    scene, _ = godot_export.export(effect, tmp_path / "pulse.tscn", TEXTURES)
+    text = scene.read_text(encoding="utf-8")
+    assert 'point_count = 65' in text
+    assert re.search(r'Vector2\(0\.35, 1(?:\.0+)?\)', text)
+    assert text.count('type="GPUParticles3D"') == 4

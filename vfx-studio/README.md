@@ -61,6 +61,16 @@ ocultas porque se exportan a Godot. Usa Deshacer para comparar o Guardar como…
 conservar ambas versiones. Es una estimación de densidad, no un perfil de FPS:
 revisa el aspecto y mide el rendimiento en el dispositivo final.
 
+## Animación de escala con punto intermedio
+
+En «Aspecto y tamaño» de cada capa se ve la curva real. Ajusta **Momento de
+escala intermedia** (0 % desactiva) y **Escala intermedia** para expandir y
+contraer en la misma partícula. El botón «Probar pulso de escala» aplica una
+curva editable y reversible. En «Herramientas → Aprender: pulso de resonancia»
+hay un ejercicio original con cuatro capas, editable y exportable a Godot.
+Las curvas nuevas se exportan como curvas de escala con la clave intermedia;
+los proyectos que no la usan conservan el formato previo.
+
 ## Ampliar
 
 | Quiero… | Archivo |
